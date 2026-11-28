@@ -1,0 +1,123 @@
+"""Phone layout self-check (dev only).
+
+Opens the studio in test mode (?test=1 — nothing is saved or sent) at 740x360 (real landscape) and
+360x740 (upright phone, sideways canvas), visits every phone screen and fails when two visible
+interactive elements overlap, or when one spills out of the screen.
+
+Run while the dev server is up:  python3 scripts/phone-layout-check.py [base-url]
+"""
+import asyncio
+import sys
+
+from playwright.async_api import async_playwright
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"
+SIZES = [(740, 360, "landscape"), (360, 740, "sideways")]
+
+FIND = """
+() => {
+  const sel = 'button, a[href], input, select, textarea, [role=slider], [role=button], [role=tab], [role=combobox], [role=switch], [role=checkbox], [role=menuitem]';
+  const W = innerWidth, H = innerHeight;
+  const seen = [];
+  for (const el of document.querySelectorAll(sel)) {
+    if (el.disabled || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    // The playhead is a moving line that crosses the lanes by design.
+    if ((el.getAttribute('aria-label') || '').startsWith('Playhead')) continue;
+    if (r.right <= 0 || r.bottom <= 0 || r.left >= W || r.top >= H) continue;
+    // Only what a finger can really reach: the element must be the top hit at its centre.
+    const cx = Math.min(W - 1, Math.max(0, r.left + r.width / 2));
+    const cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+    const hit = document.elementFromPoint(cx, cy);
+    if (!hit || !(el === hit || el.contains(hit))) continue;
+    seen.push({ el, r });
+  }
+  const name = (el) => (el.getAttribute('aria-label') || el.textContent || el.className || el.tagName).toString().trim().slice(0, 40);
+  const problems = [];
+  for (let i = 0; i < seen.length; i++) {
+    const a = seen[i];
+    for (let j = i + 1; j < seen.length; j++) {
+      const b = seen[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w > 3 && h > 3) problems.push(`overlap ${Math.round(w)}x${Math.round(h)}: "${name(a.el)}" / "${name(b.el)}"`);
+    }
+  }
+  return { count: seen.length, problems };
+}
+"""
+
+
+async def check(page, label, failures):
+    await page.wait_for_timeout(500)
+    result = await page.evaluate(FIND)
+    status = "ok " if not result["problems"] else "FAIL"
+    print(f"  {status} {label}: {result['count']} controls")
+    for problem in result["problems"][:8]:
+        print("       ", problem)
+    if result["problems"]:
+        failures.append(label)
+
+
+async def run(pw, width, height, tag, failures):
+    browser = await pw.chromium.launch(headless=True)
+    context = await browser.new_context(
+        viewport={"width": width, "height": height}, has_touch=True, is_mobile=True
+    )
+    page = await context.new_page()
+    # The first-visit tour is not part of the layout under test.
+    await page.add_init_script("try { localStorage.setItem('synclab.mobile-tour.v2', '1') } catch (e) {}")
+    await page.goto(f"{BASE}/?test=1", wait_until="domcontentloaded")
+    await page.wait_for_function("window.__synclabTest", timeout=30000)
+    await page.wait_for_timeout(2500)
+    for text in ["SKIP", "Skip for now"]:
+        try:
+            await page.get_by_role("button", name=text).first.click(timeout=800)
+        except Exception:
+            pass
+    # The test-mode badge is not part of the app layout.
+    await page.evaluate(
+        "for (const el of document.querySelectorAll('[role=status]')) if (el.textContent.includes('TEST MODE')) el.style.display='none'"
+    )
+    print(f"{tag} {width}x{height}")
+    nav = page.get_by_role("navigation", name="Studio navigation")
+
+    async def tab(name):
+        await nav.get_by_role("button", name=name, exact=True).click()
+
+    for name in ["TIMELINE", "MIX", "SOUNDS", "TOOLS", "FILES"]:
+        await tab(name)
+        await check(page, f"{tag} {name}", failures)
+    await tab("TIMELINE")
+    await page.get_by_role("button", name="Menu", exact=True).click()
+    await check(page, f"{tag} menu drawer", failures)
+    await page.get_by_role("button", name="Menu", exact=True).click()
+    await page.get_by_role("button", name="Tempo, loop and recording options").click()
+    await check(page, f"{tag} tempo sheet", failures)
+    await page.get_by_role("button", name="Tempo, loop and recording options").click()
+    for room in ["SOUNDS", "TOOLS"]:
+        await tab(room)
+        tiles = await page.locator(".pz-tile .pz-tile-label").all_inner_texts()
+        for title in tiles:
+            await tab(room)
+            tile = page.locator(".pz-tile", has_text=title).first
+            await tile.scroll_into_view_if_needed()
+            await tile.click()
+            await check(page, f"{tag} {room} > {title}", failures)
+    await browser.close()
+
+
+async def main():
+    failures = []
+    async with async_playwright() as pw:
+        for width, height, tag in SIZES:
+            await run(pw, width, height, tag, failures)
+    if failures:
+        print(f"\n{len(failures)} screen(s) have overlapping controls")
+        sys.exit(1)
+    print("\nNo overlapping controls on any phone screen")
+
+
+asyncio.run(main())

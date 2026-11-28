@@ -15,16 +15,15 @@ import { Select } from "@/components/ui/select";
 import { useStudio } from "@/lib/synclab/store";
 import { TrackIcon } from "@/components/studio/TrackStyle";
 import { BUILT_IN_PLUGINS } from "@/lib/synclab/plugins";
-import type { AuxId, BusState, Track, TrackBusId, VcaId } from "@/lib/synclab/types";
+import type { AuxId, Track, TrackBusId, VcaId } from "@/lib/synclab/types";
 import { cn } from "@/lib/utils";
 import { clearClip } from "@/lib/synclab/clip-monitor";
-import { RenameTrackButton } from "../RenameTrackButton";
 import { TimelineHScrollbar } from "../timeline/HScrollbar";
 import { VcaAssign } from "./BusStrips";
 import { InsertRack } from "./InsertRack";
-import { PhoneChannelControls } from "./PhoneChannelControls";
+import { PhoneChannelControls, type PhoneChannelTarget } from "./PhoneChannelControls";
+import { toast } from "sonner";
 import { BUS_COLOR, FADER_CAP, Meter, toDb } from "./shared";
-import { Scope } from "../Scope";
 
 /** Phone mixer: add effects to the selected channel from one menu. */
 export function PhoneFxMenu() {
@@ -122,14 +121,26 @@ type MixLevels = {
 const VCA_COLOR = "oklch(0.82 0.14 70)";
 const AUX_COLOR = "oklch(0.78 0.13 225)";
 
+export type TrackFilter = "all" | "drum" | "synth" | "audio";
+const FILTER_KIND: Record<Track["kind"], TrackFilter> = {
+  drum: "drum",
+  instrument: "synth",
+  midi: "synth",
+  sampler: "synth",
+  audio: "audio",
+  "ai-vocal": "audio",
+};
+
 export function PhoneTouchStrips({
   levels,
   routing,
   size = "normal",
+  filter = "all",
 }: {
   levels: MixLevels;
   routing?: { buses: TrackBusId[]; vcas: VcaId[]; aux: AuxId[] };
   size?: TouchStripSize;
+  filter?: TrackFilter;
 }) {
   const {
     tracks,
@@ -138,12 +149,18 @@ export function PhoneTouchStrips({
     busName,
     customBuses,
     setBus,
+    buses,
     vcas,
     setVca,
     auxReturns,
     setAuxReturn,
+    updateTrack,
+    select,
   } = useStudio();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const shown = tracks
+    .map((track, index) => ({ track, index }))
+    .filter(({ track }) => filter === "all" || FILTER_KIND[track.kind] === filter);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
@@ -154,52 +171,154 @@ export function PhoneTouchStrips({
         role="region"
         aria-label="Mixer channels"
       >
-        {tracks.map((t, i) => (
-          <TouchChannel
+        {shown.map(({ track: t, index: i }) => (
+          <TouchStrip
             key={t.id}
-            track={t}
-            index={i}
-            level={t.muted ? 0 : (levels.tracks[t.id] ?? 0)}
+            name={t.name}
+            shown={`${i + 1}. ${t.name}`}
+            color={t.color}
+            icon={<TrackIcon track={t} className="size-4 shrink-0" />}
             selected={t.id === selectedId}
-          />
+            onSelect={() => select(t.id)}
+            volume={t.volume}
+            onVolume={(volume) => updateTrack(t.id, { volume })}
+            resetVolume={0.8}
+            meterId={t.id}
+            level={t.muted ? 0 : (levels.tracks[t.id] ?? 0)}
+            target={{ kind: "track", track: t, index: i }}
+          >
+            <StripButton
+              on={!!t.muted}
+              tone="mute"
+              label={`Mute ${t.name}`}
+              onClick={() => updateTrack(t.id, { muted: !t.muted })}
+            >
+              M
+            </StripButton>
+            <StripButton
+              on={!!t.solo}
+              tone="solo"
+              label={`Solo ${t.name}`}
+              onClick={() => updateTrack(t.id, { solo: !t.solo })}
+            >
+              S
+            </StripButton>
+            <StripButton
+              on={!!t.armed}
+              tone="arm"
+              label={`Arm ${t.name} for recording`}
+              onClick={() => updateTrack(t.id, { armed: !t.armed })}
+            >
+              ●
+            </StripButton>
+          </TouchStrip>
         ))}
-        {routing?.buses.map((id) => (
-          <TouchRouteChannel
-            key={`bus-${id}`}
-            kind="BUS"
-            id={id}
-            title={busName(id)}
-            color={customBuses.find((b) => b.id === id)?.color ?? BUS_COLOR[id] ?? AUX_COLOR}
-            state={busStateOf(id)}
-            level={levels.buses[id] ?? 0}
-            onChange={(p) => setBus(id, p)}
-            memberCount={tracks.filter((t) => t.bus === id).length}
-          />
-        ))}
-        {routing?.vcas.map((id) => (
-          <TouchRouteChannel
-            key={`vca-${id}`}
-            kind="VCA"
-            id={id}
-            color={VCA_COLOR}
-            state={vcas[id]}
-            level={levels.vcas[id] ?? 0}
-            onChange={(p) => setVca(id, p)}
-            memberCount={tracks.filter((t) => t.vca === id).length}
-          />
-        ))}
-        {routing?.aux.map((id) => (
-          <TouchRouteChannel
-            key={`aux-${id}`}
-            kind="AUX"
-            id={id}
-            color={AUX_COLOR}
-            state={auxReturns[id]}
-            level={levels.aux[id] ?? 0}
-            onChange={(p) => setAuxReturn(id, p)}
-          />
-        ))}
-        <TouchChannel level={levels.master} index={-1} selected={false} />
+        {shown.length === 0 && (
+          <p className="flex flex-1 items-center justify-center px-4 text-center text-sm text-muted-foreground">
+            No channels of this kind yet. Tap All to see every channel.
+          </p>
+        )}
+        {routing?.buses.map((id) => {
+          const state = busStateOf(id);
+          const title = busName(id);
+          return (
+            <TouchStrip
+              key={`bus-${id}`}
+              tag="BUS"
+              name={`${title} bus`}
+              shown={title}
+              color={customBuses.find((b) => b.id === id)?.color ?? BUS_COLOR[id] ?? AUX_COLOR}
+              volume={state.volume}
+              onVolume={(volume) => setBus(id, { volume })}
+              meterId={`bus:${id}`}
+              level={state.muted ? 0 : (levels.buses[id] ?? 0)}
+              target={{ kind: "bus", id }}
+              foot={`${tracks.filter((t) => t.bus === id).length} in`}
+            >
+              <StripButton
+                on={!!state.muted}
+                tone="mute"
+                label={`Mute ${title} bus`}
+                onClick={() => setBus(id, { muted: !state.muted })}
+              >
+                M
+              </StripButton>
+              <PhoneRouteFxMenu target={`bus:${id}`} name={`${title} bus`} />
+            </TouchStrip>
+          );
+        })}
+        {routing?.vcas.map((id) => {
+          const state = vcas[id];
+          const members = tracks.filter((t) => t.vca === id).length;
+          return (
+            <TouchStrip
+              key={`vca-${id}`}
+              tag="VCA"
+              name={`VCA ${id}`}
+              shown={id}
+              color={VCA_COLOR}
+              volume={state.volume}
+              onVolume={(volume) => setVca(id, { volume })}
+              meterId={`vca:${id}`}
+              level={state.muted ? 0 : (levels.vcas[id] ?? 0)}
+              target={{ kind: "vca", id }}
+              foot={`${members} ch`}
+            >
+              <StripButton
+                on={!!state.muted}
+                tone="mute"
+                label={`Mute VCA ${id}`}
+                onClick={() => setVca(id, { muted: !state.muted })}
+              >
+                M
+              </StripButton>
+              <VcaAssign id={id} memberCount={members} short className="pz-strip-button" />
+            </TouchStrip>
+          );
+        })}
+        {routing?.aux.map((id) => {
+          const state = auxReturns[id];
+          return (
+            <TouchStrip
+              key={`aux-${id}`}
+              tag="AUX"
+              name={`${id} return`}
+              shown={id}
+              color={AUX_COLOR}
+              volume={state.volume}
+              onVolume={(volume) => setAuxReturn(id, { volume })}
+              meterId={`aux:${id}`}
+              level={state.muted ? 0 : (levels.aux[id] ?? 0)}
+              target={{ kind: "aux", id }}
+            >
+              <StripButton
+                on={!!state.muted}
+                tone="mute"
+                label={`Mute ${id} return`}
+                onClick={() => setAuxReturn(id, { muted: !state.muted })}
+              >
+                M
+              </StripButton>
+              <PhoneRouteFxMenu target={`send:${id}`} name={`${id} return`} />
+            </TouchStrip>
+          );
+        })}
+        <TouchStrip
+          master
+          name="MASTER"
+          shown="MASTER"
+          color="var(--mixer-output-accent)"
+          volume={buses.master.volume}
+          onVolume={(volume) => setBus("master", { volume })}
+          meterId="master"
+          level={levels.master}
+          target={{ kind: "master" }}
+          foot="OUT"
+        >
+          <StripButton label="Reset master clip light" onClick={() => clearClip("master")}>
+            CLIP
+          </StripButton>
+        </TouchStrip>
       </div>
       <TimelineHScrollbar
         scrollRef={scrollRef}
@@ -211,283 +330,143 @@ export function PhoneTouchStrips({
   );
 }
 
-/** Bus, VCA or aux return as a finger-sized strip: name, fader + meter, mute and its effects/members. */
-function TouchRouteChannel({
-  kind,
-  id,
-  title,
-  color,
-  state,
-  level,
-  onChange,
-  memberCount = 0,
+const INK = "#0b0d0e";
+
+function StripButton({
+  on,
+  tone,
+  label,
+  onClick,
+  children,
 }: {
-  kind: "BUS" | "VCA" | "AUX";
-  id: string;
-  /** shown name (custom bus names); defaults to the id */
-  title?: string;
-  color: string;
-  state: BusState;
-  level: number;
-  onChange: (p: Partial<BusState>) => void;
-  memberCount?: number;
+  on?: boolean;
+  tone?: "mute" | "solo" | "arm";
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
 }) {
-  const shown = title ?? id;
-  const name = kind === "BUS" ? `${shown} bus` : kind === "VCA" ? `VCA ${id}` : `${id} return`;
-  const meterId = kind === "BUS" ? `bus:${id}` : kind === "VCA" ? `vca:${id}` : `aux:${id}`;
-  const volume = state.volume;
   return (
-    <section
-      aria-label={`${name} mixer channel`}
-      data-route-kind={kind.toLowerCase()}
-      style={{ "--mixer-channel-color": color } as CSSProperties}
-      className="touch-mix-channel touch-mix-route flex min-w-[118px] max-w-[190px] flex-1 basis-0 flex-col border-r border-border"
+    <button
+      type="button"
+      className="pz-strip-button"
+      data-tone={tone}
+      aria-label={label}
+      aria-pressed={on}
+      onClick={onClick}
     >
-      <div
-        className="touch-mix-name flex h-10 shrink-0 items-center gap-1.5 px-2"
-        style={{ background: color, color: INK }}
-        title={name}
-      >
-        <span className="shrink-0 rounded-sm border border-current px-1 font-mono text-[10px] font-bold leading-4">
-          {kind}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-bold uppercase">{shown}</span>
-      </div>
-      <div className="touch-mix-scope shrink-0 px-1.5 pt-1.5">
-        <Scope scopeId={meterId} height={40} compact color={color} />
-      </div>
-      <div className="flex min-h-0 flex-1 gap-1.5 p-1.5">
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <span className="font-mono text-xs font-bold leading-none text-foreground">
-            {volume === 0 ? "-∞" : toDb(volume).toFixed(1)}
-          </span>
-          <div className="flex min-h-0 flex-1 items-stretch gap-1">
-            <Slider
-              aria-label={`${name} volume`}
-              aria-valuetext={volume === 0 ? "Silent" : `${toDb(volume).toFixed(1)} decibels`}
-              orientation="vertical"
-              className={cn("touch-mix-fader h-full w-9 shrink-0", FADER_CAP)}
-              value={[faderPosition(volume)]}
-              min={0}
-              max={1}
-              step={0.001}
-              onDoubleClick={() => onChange({ volume: 1 })}
-              onValueChange={([v = 0]) => onChange({ volume: faderGain(v) })}
-            />
-            <span className="touch-mix-meter flex h-full shrink-0">
-              <Meter id={meterId} level={state.muted ? 0 : level} tall />
-            </span>
-          </div>
-        </div>
-        <div className="flex w-11 shrink-0 flex-col gap-1">
-          <Button
-            variant={state.muted ? "secondary" : "outline"}
-            className={cn(TOUCH_BTN, state.muted && "bg-amber-500 text-black hover:bg-amber-400")}
-            aria-label={`Mute ${name}`}
-            aria-pressed={state.muted}
-            onClick={() => onChange({ muted: !state.muted })}
-          >
-            M
-          </Button>
-          <div className="flex min-h-0 flex-1 basis-0 [&>button]:!h-full [&>button]:!min-h-0 [&>button]:flex-col [&>button]:gap-0.5 [&>button]:rounded-md [&>button]:border [&>button]:border-border [&>button]:px-0 [&>button]:text-[9px]">
-            {kind === "VCA" ? (
-              <VcaAssign
-                id={id as VcaId}
-                memberCount={memberCount}
-                short
-                className="h-full text-[10px] font-bold"
-              />
-            ) : (
-              <PhoneRouteFxMenu target={kind === "BUS" ? `bus:${id}` : `send:${id}`} name={name} />
-            )}
-          </div>
-          <PhoneChannelControls
-            target={
-              kind === "BUS"
-                ? { kind: "bus", id: id as TrackBusId }
-                : kind === "VCA"
-                  ? { kind: "vca", id: id as VcaId }
-                  : { kind: "aux", id: id as AuxId }
-            }
-            label={name}
-          />
-        </div>
-      </div>
-      <div className="flex h-11 shrink-0 items-center justify-center border-t border-border px-1 text-center font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-        {kind === "VCA"
-          ? `${memberCount} track${memberCount === 1 ? "" : "s"}`
-          : kind === "BUS"
-            ? `${memberCount} in → master`
-            : "→ master"}
-      </div>
-    </section>
+      {children}
+    </button>
   );
 }
 
-const INK = "#0b0d0e";
-const TOUCH_BTN = "h-auto !min-h-0 flex-1 basis-0 px-0 text-sm font-bold";
-
-function TouchChannel({
-  track,
+/**
+ * One tall touch strip for a channel, bus, VCA, aux return or the master: name plate (tap for the
+ * detail sheet, press and hold for the full name), dB readout above the fader, a level meter beside a
+ * tall fader, and its buttons. A real meter, not a scope.
+ */
+function TouchStrip({
+  name,
+  shown,
+  tag,
+  color,
+  icon,
+  selected = false,
+  onSelect,
+  volume,
+  onVolume,
+  resetVolume = 1,
+  meterId,
   level,
-  selected,
-  index,
+  target,
+  master = false,
+  foot,
+  children,
 }: {
-  track?: Track | undefined;
+  name: string;
+  shown: string;
+  tag?: string;
+  color: string;
+  icon?: ReactNode;
+  selected?: boolean;
+  onSelect?: () => void;
+  volume: number;
+  onVolume: (volume: number) => void;
+  resetVolume?: number;
+  meterId: string;
   level: number;
-  selected: boolean;
-  index: number;
+  target: PhoneChannelTarget;
+  master?: boolean;
+  foot?: string;
+  children: ReactNode;
 }) {
-  const { updateTrack, buses, setBus, select } = useStudio();
-  const name = track?.name ?? "MASTER";
-  const volume = track?.volume ?? buses.master.volume;
-  const color = track?.color;
+  const db = volume === 0 ? "-∞" : toDb(volume).toFixed(1);
+  const lastTap = useRef(0);
   return (
     <section
       aria-label={`${name} mixer channel`}
       data-selected={selected || undefined}
-      style={{ "--mixer-channel-color": color ?? "var(--mixer-output-accent)" } as CSSProperties}
+      style={{ "--mixer-channel-color": color } as CSSProperties}
       className={cn(
-        "touch-mix-channel flex min-w-[118px] max-w-[190px] flex-1 basis-0 flex-col border-r border-border",
-        !track && "touch-mix-master sticky right-0 z-10",
-        selected && "ring-2 ring-inset ring-primary",
+        "touch-mix-channel pz-strip",
+        tag && "touch-mix-route",
+        master && "touch-mix-master sticky right-0 z-10",
       )}
     >
-      <div
-        className="touch-mix-name flex h-10 shrink-0 items-stretch"
-        style={{ background: color ?? "var(--mixer-output-accent)", color: INK }}
-      >
-        <button
-          type="button"
-          onClick={() => track && select(track.id)}
-          title={name}
-          aria-label={track ? `Select ${name} mixer channel` : "Master channel"}
-          className="flex h-10 !min-h-0 min-w-0 flex-1 items-center gap-1.5 pl-2 pr-1 text-left"
-        >
-          {track ? <TrackIcon track={track} className="size-4 shrink-0" /> : null}
-          <span className="min-w-0 flex-1 truncate text-sm font-bold uppercase">
-            {track ? `${index + 1}. ${name}` : name}
-          </span>
-        </button>
-        {track && (
-          <RenameTrackButton
-            track={track}
-            className="h-10 !min-h-0 w-9 rounded-none hover:bg-black/15"
-          />
-        )}
-      </div>
-      <div className="touch-mix-scope shrink-0 px-1.5 pt-1.5">
-        <Scope
-          scopeId={track ? `ch:${track.id}` : "master"}
-          height={40}
-          compact
-          color={color ?? "var(--mixer-output-accent)"}
-        />
-      </div>
-      <div className="flex min-h-0 flex-1 gap-1.5 p-1.5">
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <span className="font-mono text-xs font-bold leading-none text-foreground">
-            {volume === 0 ? "-∞" : toDb(volume).toFixed(1)}
-          </span>
-          <div className="flex min-h-0 flex-1 items-stretch gap-1">
-            <Slider
-              aria-label={`${name} volume`}
-              aria-valuetext={volume === 0 ? "Silent" : `${toDb(volume).toFixed(1)} decibels`}
-              orientation="vertical"
-              className={cn("touch-mix-fader h-full w-9 shrink-0", FADER_CAP)}
-              value={[faderPosition(volume)]}
-              min={0}
-              max={1}
-              step={0.001}
-              onDoubleClick={() =>
-                track ? updateTrack(track.id, { volume: 0.8 }) : setBus("master", { volume: 1 })
-              }
-              onValueChange={([v = 0]) =>
-                track
-                  ? updateTrack(track.id, { volume: faderGain(v) })
-                  : setBus("master", { volume: faderGain(v) })
-              }
-            />
-            <span className="touch-mix-meter flex h-full shrink-0">
-              <Meter id={track?.id ?? "master"} level={level} tall />
-            </span>
-          </div>
-        </div>
-        <div className="flex w-11 shrink-0 flex-col gap-1">
-          {track ? (
-            <>
-              <Button
-                variant={track.muted ? "secondary" : "outline"}
-                className={cn(
-                  TOUCH_BTN,
-                  track.muted && "bg-amber-500 text-black hover:bg-amber-400",
-                )}
-                aria-label={`Mute ${name}`}
-                aria-pressed={track.muted}
-                onClick={() => updateTrack(track.id, { muted: !track.muted })}
-              >
-                M
-              </Button>
-              <Button
-                variant={track.solo ? "secondary" : "outline"}
-                className={cn(
-                  TOUCH_BTN,
-                  track.solo && "bg-primary text-primary-foreground hover:bg-primary/90",
-                )}
-                aria-label={`Solo ${name}`}
-                aria-pressed={track.solo}
-                onClick={() => updateTrack(track.id, { solo: !track.solo })}
-              >
-                S
-              </Button>
-              <div className="flex min-h-0 flex-1 basis-0 [&>button]:!min-h-0 [&>button]:size-full [&>button]:rounded-md [&>button]:border [&>button]:border-border">
-                <PhoneChannelFxMenu track={track} />
-              </div>
-            </>
-          ) : (
-            <Button
-              variant="outline"
-              className={TOUCH_BTN}
-              onClick={() => clearClip("master")}
-              aria-label="Reset master clip light"
-            >
-              CLIP
-            </Button>
-          )}
-          <PhoneChannelControls
-            target={track ? { kind: "track", track, index } : { kind: "master" }}
-            label={track ? track.name : "Master"}
-          />
-        </div>
-      </div>
-      {track ? (
-        <div className="grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_40px] items-center gap-1 border-t border-border px-2">
-          <Slider
-            aria-label={`${name} pan`}
-            className="touch-mix-pan h-10 [&_[role=slider]]:size-6"
-            value={[track.pan]}
-            min={-1}
-            max={1}
-            step={0.01}
-            onValueChange={([pan = 0]) => updateTrack(track.id, { pan })}
-          />
-          <Button
-            variant="ghost"
-            className="h-10 px-0 font-mono text-xs font-bold text-foreground"
-            title="Reset pan to centre"
-            aria-label={`Reset ${name} pan to centre`}
-            onClick={() => updateTrack(track.id, { pan: 0 })}
+      <PhoneChannelControls
+        target={target}
+        label={name}
+        trigger={
+          <button
+            type="button"
+            className="pz-strip-name"
+            style={{ background: color, color: INK }}
+            title={name}
+            aria-label={`${name}: open channel details`}
+            onClick={onSelect}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              toast(name);
+            }}
           >
-            {track.pan === 0
-              ? "C"
-              : `${track.pan < 0 ? "L" : "R"}${Math.round(Math.abs(track.pan) * 100)}`}
-          </Button>
+            {tag ? <small>{tag}</small> : icon}
+            <span>{shown}</span>
+          </button>
+        }
+      />
+      <output className="pz-strip-db" aria-label={`${name} level`}>
+        {db} <small>dB</small>
+      </output>
+      <div className="pz-strip-body">
+        <div className="pz-strip-buttons">
+          {children}
+          {foot && <span className="pz-strip-foot">{foot}</span>}
         </div>
-      ) : (
-        <div className="flex h-11 shrink-0 items-center justify-center border-t border-border font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          Main out
+        <div
+          className="pz-strip-fader"
+          style={{ "--pz-db": `"${db} dB"` } as CSSProperties}
+          onPointerDown={() => {
+            // Double-tap the fader to return it to its starting level.
+            const now = Date.now();
+            if (now - lastTap.current < 320) onVolume(resetVolume);
+            lastTap.current = now;
+          }}
+        >
+          <span className="touch-mix-meter flex h-full shrink-0">
+            <Meter id={meterId} level={level} tall />
+          </span>
+          <Slider
+            aria-label={`${name} volume`}
+            aria-valuetext={volume === 0 ? "Silent" : `${db} decibels`}
+            orientation="vertical"
+            className={cn("touch-mix-fader h-full shrink-0", FADER_CAP)}
+            value={[faderPosition(volume)]}
+            min={0}
+            max={1}
+            step={0.001}
+            onValueChange={([v = 0]) => onVolume(faderGain(v))}
+          />
         </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -596,12 +575,9 @@ function PhoneRouteFxMenu({ target, name }: { target: string; name: string }) {
           type="button"
           aria-label={`Effects for ${name}`}
           title={`Effects for ${name}`}
-          className={cn(
-            "font-mono font-bold uppercase",
-            list.length > 0 ? "bg-primary/20 text-primary" : "bg-surface text-foreground",
-          )}
+          className="pz-strip-button"
+          aria-pressed={list.length > 0}
         >
-          <Settings2 className="size-4" />
           <span>{list.length > 0 ? `FX ${list.length}` : "FX"}</span>
         </button>
       }

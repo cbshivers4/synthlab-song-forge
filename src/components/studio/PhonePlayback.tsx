@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/synclab/store";
 import { usePlayStep } from "@/lib/synclab/playhead";
 import { recordingPosition } from "@/lib/synclab/recording-display";
+import { useEffect } from "react";
+import { haptic } from "@/lib/synclab/phone-haptics";
 
 /**
  * The phone's single transport bar: always visible above the stage and backed by the same
@@ -47,7 +49,10 @@ export function PhonePlayback({
           className="pz-rec"
           aria-label={recording ? "Stop recording" : "Record"}
           aria-pressed={recording}
-          onClick={toggleRecord}
+          onClick={() => {
+            haptic(25);
+            toggleRecord();
+          }}
         >
           <Circle className="fill-current" />
         </Button>
@@ -130,6 +135,10 @@ export function PhonePlayback({
 /** Only this readout re-renders on each step. */
 function PhonePosition({ beatsPerBar, running }: { beatsPerBar: number; running: boolean }) {
   const position = recordingPosition(usePlayStep(), beatsPerBar);
+  // Optional pulse on beat 1 of each bar (Menu → Vibrate on taps).
+  useEffect(() => {
+    if (running) haptic(15);
+  }, [position.bar, running]);
   return (
     <div
       className="pz-position"

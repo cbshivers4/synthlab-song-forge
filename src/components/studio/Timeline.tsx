@@ -360,8 +360,62 @@ export function Timeline({
       /* storage unavailable */
     }
     widthKey.current = null;
-    setHeaderWidthRaw(width);
-  }, [widthPrefs]);
+    // Compact phone rows keep name + M / S / ARM + menu on one line, which needs this much room.
+    setHeaderWidthRaw(compactPhone ? Math.max(244, width) : width);
+  }, [widthPrefs, compactPhone]);
+  // Phone view chips (Fit song, zoom, jump to playhead) and two-finger pinch drive the same zoom state.
+  useEffect(() => {
+    if (!compactPhone) return;
+    const onView = (event: Event) => {
+      const command = (event as CustomEvent<string>).detail;
+      const el = scrollRef.current;
+      if (command === "fit") {
+        setZoom(1);
+        el?.scrollTo({ left: 0 });
+      } else if (command === "in") setZoom((z) => Math.min(8, z * 1.5));
+      else if (command === "out") setZoom((z) => Math.max(1, z / 1.5));
+      else if (command === "playhead" && el && el.scrollWidth > el.clientWidth) {
+        const lane = el.scrollWidth - headerWidth;
+        const x = (getPlayStep() / Math.max(1, totalSteps)) * lane;
+        el.scrollTo({ left: Math.max(0, x - (el.clientWidth - headerWidth) / 2) });
+      }
+    };
+    window.addEventListener("synclab:timeline-view", onView);
+    return () => window.removeEventListener("synclab:timeline-view", onView);
+  }, [compactPhone, headerWidth, totalSteps]);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!compactPhone || !el) return;
+    let start: { distance: number; zoom: number } | null = null;
+    const spread = (touches: TouchList) => {
+      const a = touches.item(0);
+      const b = touches.item(1);
+      return a && b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0;
+    };
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length === 2)
+        start = { distance: Math.max(1, spread(event.touches)), zoom: zoomRef.current };
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!start || event.touches.length !== 2) return;
+      event.preventDefault();
+      const next = Math.min(8, Math.max(1, (start.zoom * spread(event.touches)) / start.distance));
+      if (Math.abs(next - zoomRef.current) > 0.03) setZoom(next);
+    };
+    const onEnd = () => {
+      start = null;
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, [compactPhone]);
   useEffect(() => {
     // Skip the pass that just loaded the saved width.
     if (widthKey.current !== widthPrefs.key) {
@@ -652,7 +706,7 @@ export function Timeline({
         <div
           className="min-w-[720px]"
           style={{
-            width: `max(${zoom * 100}%, ${transport.bars * (phone ? 96 * zoom : 32) + headerWidth}px)`,
+            width: `max(${zoom * 100}%, ${transport.bars * (compactPhone ? 20 * zoom : phone ? 96 * zoom : 32) + headerWidth}px)`,
           }}
         >
           {/* SYNCLAB watermark, low and centred in the empty workspace */}

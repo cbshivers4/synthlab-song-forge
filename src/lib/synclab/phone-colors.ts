@@ -1,0 +1,201 @@
+/**
+ * Phone colour settings: device-only preferences (never project data, never applied on a computer).
+ * They restyle the whole phone studio through CSS variables. Level meters keep their own
+ * green → yellow → red colours, which never read these variables.
+ */
+import { useSyncExternalStore } from "react";
+import { inkFor } from "./color-prefs";
+
+export type PhoneBackground = "graphite" | "black" | "charcoal" | "midnight" | "custom";
+
+export interface PhoneColors {
+  background: PhoneBackground;
+  /** Used when background is "custom". */
+  customBackground: string;
+  accent: string;
+  /** Record button and recording highlights: classic red, or the accent colour. */
+  record: "red" | "accent";
+}
+
+export const PHONE_BACKGROUNDS: Record<Exclude<PhoneBackground, "custom">, string> = {
+  graphite: "#15191c",
+  black: "#0b0b0c",
+  charcoal: "#1b1c1f",
+  midnight: "#0c1222",
+};
+
+export const PHONE_ACCENTS = [
+  "#45c8b5",
+  "#22d3ee",
+  "#3b82f6",
+  "#8b5cf6",
+  "#ec4899",
+  "#ff3b5c",
+  "#f97316",
+  "#facc15",
+  "#84cc16",
+  "#f2f5f4",
+] as const;
+
+export const PHONE_RECORD_RED = "#ff3b5c";
+
+export const PHONE_COLORS_DEFAULTS: PhoneColors = {
+  background: "graphite",
+  customBackground: "#15191c",
+  accent: "#45c8b5",
+  record: "red",
+};
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const hexOr = (value: unknown, fallback: string) =>
+  typeof value === "string" && HEX.test(value.trim()) ? value.trim().toLowerCase() : fallback;
+
+/** Never trust stored values. */
+export function sanitizePhoneColors(raw: unknown): PhoneColors {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<
+    Record<keyof PhoneColors, unknown>
+  >;
+  const d = PHONE_COLORS_DEFAULTS;
+  const background =
+    r.background === "custom" ||
+    (typeof r.background === "string" && r.background in PHONE_BACKGROUNDS)
+      ? (r.background as PhoneBackground)
+      : d.background;
+  return {
+    background,
+    customBackground: hexOr(r.customBackground, d.customBackground),
+    accent: hexOr(r.accent, d.accent),
+    record: r.record === "accent" ? "accent" : "red",
+  };
+}
+
+const channels = (hex: string): [number, number, number] => {
+  const n = parseInt(hexOr(hex, "#000000").slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const toHex = (rgb: readonly number[]) =>
+  `#${rgb
+    .map((c) =>
+      Math.round(Math.min(255, Math.max(0, c)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+
+/** Blend two #rrggbb colours; amount 0 keeps a, 1 gives b. */
+export function mixHex(a: string, b: string, amount: number): string {
+  const x = channels(a);
+  const y = channels(b);
+  return toHex(x.map((c, i) => c + ((y[i] ?? c) - c) * amount));
+}
+
+const luminance = (hex: string) => {
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const [r, g, b] = channels(hex);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+
+/** WCAG contrast ratio between two colours, 1 (none) to 21. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** An accent this close to the background is hard to see on buttons, the playhead and active tabs. */
+export const LOW_CONTRAST = 3;
+export const accentTooFaint = (p: PhoneColors) =>
+  contrastRatio(p.accent, phoneBackground(p)) < LOW_CONTRAST;
+
+export const phoneBackground = (p: PhoneColors) =>
+  p.background === "custom" ? p.customBackground : PHONE_BACKGROUNDS[p.background];
+
+/** Hue (0–360) and brightness (0–100) sliders build a vivid colour. */
+export function hueColor(hue: number, brightness: number): string {
+  const h = ((hue % 360) + 360) % 360;
+  const l = Math.min(0.9, Math.max(0.2, brightness / 100));
+  const s = 0.85;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return toHex([f(0) * 255, f(8) * 255, f(4) * 255]);
+}
+
+/** Every variable the phone studio reads. Graphite keeps its original hand-picked surface. */
+export function phoneColorVars(p: PhoneColors): Record<string, string> {
+  const bg = phoneBackground(p);
+  const light = luminance(bg) > 0.4;
+  const fg = light ? "#101214" : "#f2f5f4";
+  const surface = p.background === "graphite" ? "#30383b" : mixHex(bg, fg, 0.11);
+  const rec = p.record === "accent" ? p.accent : PHONE_RECORD_RED;
+  return {
+    "--background": bg,
+    "--foreground": fg,
+    "--surface": surface,
+    "--surface-2": surface,
+    "--primary": p.accent,
+    "--primary-foreground": inkFor(p.accent),
+    "--accent-foreground": inkFor(p.accent),
+    "--destructive": rec,
+    "--pz-rec": rec,
+  };
+}
+
+export const isDefaultPhoneColors = (p: PhoneColors) =>
+  (Object.keys(PHONE_COLORS_DEFAULTS) as (keyof PhoneColors)[]).every(
+    (key) => p[key] === PHONE_COLORS_DEFAULTS[key],
+  );
+
+const KEY = "synclab.phone-colors";
+let cached: PhoneColors | null = null;
+const subs = new Set<() => void>();
+
+export function phoneColors(): PhoneColors {
+  if (cached) return cached;
+  try {
+    cached = sanitizePhoneColors(JSON.parse(localStorage.getItem(KEY) || "{}"));
+  } catch {
+    cached = { ...PHONE_COLORS_DEFAULTS };
+  }
+  return cached;
+}
+
+/** Preview a change at once; `save` also keeps it on this device. */
+export function setPhoneColors(patch: Partial<PhoneColors>, save = false) {
+  cached = sanitizePhoneColors({ ...phoneColors(), ...patch });
+  if (save) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(cached));
+    } catch {
+      /* storage blocked: the colours stay for this visit */
+    }
+  }
+  for (const fn of subs) fn();
+}
+
+const subscribe = (fn: () => void) => {
+  subs.add(fn);
+  return () => {
+    subs.delete(fn);
+  };
+};
+
+export function usePhoneColors(): PhoneColors {
+  return useSyncExternalStore(subscribe, phoneColors, () => PHONE_COLORS_DEFAULTS);
+}
+
+/** Paint the variables on an element; inline !important wins over the phone theme stylesheet. */
+export function applyPhoneColors(el: HTMLElement, p: PhoneColors) {
+  const vars = phoneColorVars(p);
+  for (const [name, value] of Object.entries(vars)) {
+    if (isDefaultPhoneColors(p)) el.style.removeProperty(name);
+    else el.style.setProperty(name, value, "important");
+  }
+}
+
+export function clearPhoneColors(el: HTMLElement) {
+  for (const name of Object.keys(phoneColorVars(PHONE_COLORS_DEFAULTS)))
+    el.style.removeProperty(name);
+}

@@ -49,7 +49,12 @@ export function PhoneRoom({
         <div className="pz-chips" aria-label="Recent">
           <span className="pz-chips-label">RECENT</span>
           {recentItems.map((item) => (
-            <Button key={item.panel} variant="outline" className="pz-chip" onClick={() => open(item)}>
+            <Button
+              key={item.panel}
+              variant="outline"
+              className="pz-chip"
+              onClick={() => open(item)}
+            >
               <item.icon />
               {item.label}
             </Button>

@@ -15,6 +15,7 @@ import {
   PhoneEqButton,
   PhoneFxMenu,
   PhoneTouchStrips,
+  type TrackFilter,
   type TouchStripSize,
 } from "./mixer/PhoneMixer";
 import { PhoneMixerMenu, type RouteKind } from "./mixer/PhoneMixerMenu";
@@ -158,6 +159,7 @@ export function Mixer({
     };
   }, [touchStrips, noTracks]);
   // Timeline tracks are always mirrored in the mixer. Extra routing strips open on request.
+  const [trackFilter, setTrackFilter] = useState<TrackFilter>("all");
   const [showBuses, setShowBuses] = useState(false);
   const [showVcas, setShowVcas] = useState(false);
   const [showAux, setShowAux] = useState(false);
@@ -318,12 +320,30 @@ export function Mixer({
                 />
               }
             />
-            <span className="font-display text-xs font-bold uppercase tracking-widest text-primary">
-              Mixer
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              {tracks.length} ch
-            </span>
+            <div
+              className="phone-mixer-quick flex shrink-0 items-center gap-1.5"
+              role="group"
+              aria-label="Show channels by kind"
+            >
+              {(
+                [
+                  ["all", "All"],
+                  ["drum", "Drums"],
+                  ["synth", "Synth"],
+                  ["audio", "Audio"],
+                ] as const
+              ).map(([k, label]) => (
+                <Button
+                  key={k}
+                  variant={trackFilter === k ? "default" : "outline"}
+                  className="h-11 min-w-14 px-3 text-xs font-bold"
+                  aria-pressed={trackFilter === k}
+                  onClick={() => setTrackFilter(k)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
             <div
               className="phone-mixer-quick flex shrink-0 items-center gap-1.5"
               role="group"
@@ -603,6 +623,7 @@ export function Mixer({
           levels={levels}
           routing={routing}
           size={phone ? phoneView.size : "normal"}
+          filter={phone ? trackFilter : "all"}
         />
       ) : (
         <div

@@ -5668,3 +5668,259 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .phone-console .phone-roll-heading button { width: 48px; padding: 0; font-size: 0; gap: 0; background: var(--surface); border: 1px solid var(--border); }
 .phone-console .phone-roll-heading button svg { width: 22px; height: 22px; }
 .phone-console .phone-drum-view-picker ~ .drum-roll-fit > .drum-roll-grid-wrap { margin-bottom: 0; }
+
+/* ===== Phone zones (Nov 2026 redesign). Phone only: every rule sits under .phone-zones.
+   Fixed, non-overlapping grid: transport bar on top, labeled rail on the left, stage fills the rest.
+   Colours read phone variables (--pz-accent, --pz-rec) so phone colour settings restyle everything. */
+.phone-console.phone-zones {
+  --pz-accent: var(--primary);
+  --pz-on-accent: var(--primary-foreground);
+  --pz-rec: var(--destructive);
+  --pz-bar-h: 48px;
+  --pz-rail-w: 56px;
+  display: grid;
+  grid-template-columns: var(--pz-rail-w) minmax(0, 1fr);
+  grid-template-rows: var(--pz-bar-h) minmax(0, 1fr);
+}
+.phone-zones .pz-transport {
+  grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 4px; min-width: 0;
+  padding: 0 4px; background: var(--surface); border-bottom: 2px solid var(--background);
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; transition: background-color 160ms, border-color 160ms;
+}
+.phone-zones .pz-transport::-webkit-scrollbar { display: none; }
+.phone-zones .pz-transport[data-recording] {
+  background: color-mix(in oklab, var(--pz-rec) 22%, var(--surface)); border-bottom-color: var(--pz-rec);
+}
+.phone-zones .pz-transport-group { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
+.phone-zones .pz-transport button { height: 44px; min-height: 44px; min-width: 44px; flex-shrink: 0; border-radius: 12px; padding: 0; }
+.phone-zones .pz-transport button svg { width: 22px; height: 22px; }
+.phone-zones .pz-transport button[aria-pressed="true"],
+.phone-zones .pz-transport button[aria-expanded="true"] { background: color-mix(in oklab, var(--pz-accent) 22%, transparent); color: var(--pz-accent); }
+.phone-zones .pz-transport .pz-rec { color: var(--pz-rec); }
+.phone-zones .pz-transport .pz-rec svg { width: 26px; height: 26px; }
+.phone-zones .pz-transport .pz-rec[aria-pressed="true"] { background: var(--pz-rec); color: var(--background); }
+.phone-zones .pz-transport .pz-play { color: var(--pz-accent); }
+.phone-zones .pz-position {
+  flex: 1 1 132px; min-width: 132px; height: 40px; display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  padding: 0 8px; border-radius: 10px; background: var(--background); font-family: var(--font-mono, ui-monospace, monospace);
+}
+.phone-zones .pz-position strong { font-size: 17px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phone-zones .pz-position small { font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+.phone-zones .pz-beats { display: flex; gap: 3px; height: 4px; }
+.phone-zones .pz-beats i { flex: 1; border-radius: 2px; background: color-mix(in oklab, var(--foreground) 18%, transparent); }
+.phone-zones .pz-beats i[data-on] { background: var(--pz-accent); }
+.phone-zones .pz-transport[data-recording] .pz-beats i[data-on] { background: var(--pz-rec); }
+.phone-zones .pz-transport .pz-tempo { flex-direction: column; gap: 0; padding: 0 8px; min-width: 72px; background: var(--background); line-height: 1.05; }
+.phone-zones .pz-tempo strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.phone-zones .pz-tempo span { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+.phone-zones .pz-transport .pz-menu-button { gap: 4px; padding: 0 8px; font-size: 11px; font-weight: 700; border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent); }
+
+.phone-zones .pz-rail {
+  grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 2px; min-height: 0; padding: 2px;
+  background: var(--surface); border-right: 2px solid var(--background); overflow-y: auto; scrollbar-width: none;
+}
+.phone-zones .pz-rail::-webkit-scrollbar { display: none; }
+.phone-zones .pz-tab {
+  flex: 1 1 0; min-height: 44px; max-height: 72px; width: 100%; flex-direction: column; gap: 2px; padding: 0; border-radius: 12px;
+  border: 2px solid transparent; color: var(--muted-foreground); font-size: 11px; font-weight: 700; letter-spacing: -0.02em; line-height: 1;
+}
+.phone-zones .pz-tab svg { width: 20px; height: 20px; }
+.phone-zones .pz-tab[aria-current="page"] { color: var(--pz-accent); border-color: var(--pz-accent); background: color-mix(in oklab, var(--pz-accent) 16%, transparent); }
+.phone-zones .pz-tab:active, .phone-zones .pz-tile:active, .phone-zones .pz-command:active { transform: scale(0.96); }
+.phone-zones .pz-stage { grid-column: 2; grid-row: 2; }
+
+/* Sheets and the menu drawer live inside the stage: they never reach the bar or the rail. */
+.phone-zones .pz-dim { position: absolute; inset: 0; z-index: 40; border: 0; padding: 0; background: color-mix(in oklab, var(--background) 62%, transparent); }
+.phone-zones .pz-sheet, .phone-zones .pz-drawer {
+  position: absolute; z-index: 41; display: flex; flex-direction: column; min-height: 0; background: var(--surface);
+  color: var(--foreground); box-shadow: 0 0 24px color-mix(in oklab, var(--background) 80%, transparent);
+}
+.phone-zones .pz-sheet { inset: auto 0 0 0; max-height: 100%; border-top: 2px solid var(--pz-accent); border-radius: 14px 14px 0 0; }
+.phone-zones .pz-drawer { inset: 0 0 0 auto; width: min(330px, 100%); border-left: 2px solid var(--pz-accent); }
+.phone-zones .pz-sheet-head, .phone-zones .pz-drawer-head { display: flex; flex-shrink: 0; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px; }
+.phone-zones .pz-sheet-head strong { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-zones .pz-drawer-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.phone-zones .pz-drawer-title strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-zones .pz-drawer-title > span { font-size: 11px; font-weight: 600; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-zones .pz-drawer-head > button { height: 44px; min-height: 44px; min-width: 44px; flex-shrink: 0; }
+.phone-zones .pz-close { height: 44px; min-width: 44px; flex-shrink: 0; gap: 4px; padding: 0 12px; border-radius: 12px; font-size: 13px; font-weight: 700; }
+.phone-zones .pz-sheet-body { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
+.phone-zones .pz-drawer-body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 12px; }
+.phone-zones .pz-drawer-body h3 { margin: 12px 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--pz-accent); }
+.phone-zones .pz-command-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.phone-zones .pz-command {
+  height: auto; min-height: 44px; padding: 4px 8px; border-radius: 12px; white-space: normal; text-align: center;
+  font-size: 13px; font-weight: 600; line-height: 1.15; background: var(--background);
+}
+.phone-zones .pz-command[aria-pressed="true"] { border-color: var(--pz-accent); color: var(--pz-accent); background: color-mix(in oklab, var(--pz-accent) 16%, var(--background)); }
+.phone-zones .pz-search { position: relative; display: flex; flex-shrink: 0; align-items: center; margin: 0 8px; }
+.phone-zones .pz-search svg { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--muted-foreground); pointer-events: none; }
+.phone-zones .pz-search input { height: 44px; padding-left: 36px; border-radius: 12px; font-size: 16px; background: var(--background); }
+.phone-zones .pz-empty { grid-column: 1 / -1; padding: 16px; font-size: 13px; color: var(--muted-foreground); }
+/* The tempo sheet reuses the full transport panel; playback buttons stay only in the top bar. */
+.phone-zones .pz-sheet .transport-playback { display: none !important; }
+
+/* Sounds / Tools: four big tiles per row, two full rows on screen, snapping so no card is ever cut. */
+.phone-zones .pz-room, .phone-zones .pz-files { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
+.phone-zones .pz-files { overflow-y: auto; padding: 4px; }
+.phone-zones .pz-room-head { display: grid; flex-shrink: 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 6px 8px 6px 12px; }
+.phone-zones .pz-room-head h2 { font-size: 16px; font-weight: 700; }
+.phone-zones .pz-room-head .pz-search { margin: 0; }
+.phone-zones .pz-chips { display: flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 0 8px 6px; overflow-x: auto; scrollbar-width: none; }
+.phone-zones .pz-chips::-webkit-scrollbar { display: none; }
+.phone-zones .pz-chips-label { flex-shrink: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted-foreground); }
+.phone-zones .pz-chip { height: 44px; flex-shrink: 0; gap: 6px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.phone-zones .pz-chip svg { width: 16px; height: 16px; color: var(--pz-accent); }
+.phone-zones .pz-room-grid {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc((100% - 8px) / 2);
+  gap: 8px; padding: 0 8px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding-block: 0;
+}
+.phone-zones .pz-tile {
+  height: 100%; min-height: 0 !important; min-width: 0; flex-direction: column; gap: 6px; padding: 6px; border-radius: 14px;
+  white-space: normal; text-align: center; scroll-snap-align: start; transition: transform 150ms;
+}
+.phone-zones .pz-tile-icon { display: flex; width: 48px !important; height: 48px !important; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 12px; }
+.phone-zones .pz-tile-icon svg { width: 28px !important; height: 28px !important; }
+.phone-zones .pz-tile-label { font-size: 13px; font-weight: 700; line-height: 1.1; }
+
+/* Timeline tools: one horizontally scrolling row of chips; the bars inside dissolve into it. */
+.phone-zones .pz-tool-row {
+  display: flex; flex-shrink: 0; align-items: center; gap: 6px; height: 52px; padding: 4px 6px; overflow-x: auto; overflow-y: hidden;
+  background: var(--surface); border-bottom: 1px solid var(--background); scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.phone-zones .pz-tool-row::-webkit-scrollbar { display: none; }
+.phone-zones .pz-tool-row :is(.workflow-bar, .workflow-row-top, .workflow-row-part, .timeline-edit-toolbar) { display: contents !important; }
+.phone-zones .pz-tool-row :is(button, [role="combobox"]) { height: 44px !important; min-height: 44px !important; min-width: 44px; flex-shrink: 0; border-radius: 12px; font-size: 12px; }
+.phone-zones .pz-tool-row > *, .phone-zones .pz-tool-row :is(.workflow-row-top, .workflow-row-part, .timeline-edit-toolbar) > * { flex-shrink: 0; }
+
+.phone-zones .pz-rec-strip { height: 44px; }
+.phone-zones .pz-rec-strip button { height: 40px; }
+.phone-zones .phone-count-in { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .phone-zones .pz-transport, .phone-zones .pz-tile, .phone-zones .pz-tab { transition: none; }
+  .phone-zones .pz-tab:active, .phone-zones .pz-tile:active, .phone-zones .pz-command:active { transform: none; }
+}
+
+/* Phone timeline: compact one-line rows (name · M · S · ARM · menu); the selected row opens a second
+   line with its other controls. Tools sit in the one chip row above; nothing floats over the tracks. */
+.phone-zones .pz-tool-row { height: 48px; padding: 2px 6px; }
+.phone-zones .pz-tool-row :is([aria-label="Play"], [aria-label="Pause playback"], [aria-label="Stop playback"], [aria-label="Record armed tracks"], [aria-label="Stop or cancel recording"]) { display: none !important; }
+.phone-zones .pz-tool-row .wf-name { font-size: 11px; max-width: 96px; }
+.phone-zones .pz-tool-row div { display: contents; }
+.phone-zones .pz-tool-row button[aria-pressed="true"] { border-color: var(--pz-accent); color: var(--pz-accent); background: color-mix(in oklab, var(--pz-accent) 16%, transparent); }
+.phone-zones .pz-view-chip { padding: 0 12px; white-space: nowrap; }
+.phone-zones .pz-timeline .arrangement-timeline { min-height: 0 !important; flex: 1 1 0; overflow: hidden; border: 0; }
+.phone-zones .pz-timeline #timeline-scroll { min-height: 0; flex: 1 1 0; }
+.phone-zones .pz-timeline .arrangement-timeline .min-w-\[720px\] { min-width: 0 !important; }
+.phone-zones .pz-timeline [data-track-row] { height: 44px !important; min-height: 0 !important; }
+.phone-zones .pz-timeline [data-track-row].track-selected { height: 88px !important; }
+.phone-zones .pz-timeline .lane-grid { min-height: 0; }
+.phone-zones .pz-timeline .arrangement-timeline .track-touch-header.track-touch-header {
+  display: flex !important; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0; padding: 0 0 0 6px !important; overflow: hidden;
+}
+.phone-zones .pz-timeline .track-touch-header > * { margin: 0 !important; }
+.phone-zones .pz-timeline .track-touch-header > div:nth-child(-n+2) { display: contents !important; }
+.phone-zones .pz-timeline .track-touch-header > div:nth-child(n+3) { display: none !important; }
+.phone-zones .pz-timeline .track-touch-header :is(button, [role="combobox"]) {
+  order: 6; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; flex: 0 0 44px; padding: 0 !important; font-size: 11px !important; border-radius: 10px;
+}
+.phone-zones .pz-timeline .track-touch-header :is(button, [role="combobox"]) svg { width: 18px; height: 18px; }
+.phone-zones .pz-timeline .track-touch-header .phone-track-name.phone-track-name {
+  order: 1; flex: 1 1 40px; width: auto !important; min-width: 0 !important; justify-content: flex-start; font-size: 12px !important; font-weight: 700;
+}
+.phone-zones .pz-timeline .track-touch-header :is([aria-label^="Mute "], [aria-label^="Solo "], [aria-label^="Arm "]) { order: 2; font-weight: 800; }
+.phone-zones .pz-timeline .track-touch-header [aria-label^="Arm "][aria-pressed="true"] { background: var(--pz-rec); color: var(--background); }
+.phone-zones .pz-timeline .track-touch-header [aria-label^="Mute "][aria-pressed="true"],
+.phone-zones .pz-timeline .track-touch-header [aria-label^="Solo "][aria-pressed="true"] { background: var(--pz-accent); color: var(--pz-on-accent); }
+.phone-zones .pz-timeline .track-touch-header .channel-menu-trigger.channel-menu-trigger { order: 3; }
+.phone-zones .pz-timeline .track-touch-header::after { content: ""; order: 4; flex: 0 0 100%; height: 0; }
+.phone-zones .pz-timeline .track-touch-header :is(input[type="checkbox"], [aria-label^="Drag to reorder"]) { order: 5; flex: 0 0 auto; margin-inline: 6px !important; }
+.phone-zones .pz-timeline .track-touch-header input[type="checkbox"] { width: 24px; height: 24px; }
+.phone-zones .pz-timeline .track-touch-header .h-0.w-full { display: none; }
+.phone-zones .pz-timeline .track-touch-header [aria-label^="Arm "] { font-size: 0 !important; }
+.phone-zones .pz-timeline .track-touch-header [aria-label^="Arm "]::before { content: "ARM"; font-size: 11px; }
+.phone-zones .pz-timeline [data-new-channel-drop] { min-height: 44px; }
+/* Slim scroll strip: zoom lives in the chip row and in the two-finger pinch. */
+.phone-zones .pz-timeline .is-timeline { height: 24px; min-height: 24px; }
+.phone-zones .pz-timeline .is-timeline > button { display: none; }
+.phone-zones .pz-timeline .arrangement-timeline > .shrink-0 > div > .sticky { height: 24px; }
+.phone-zones .pz-timeline .arrangement-timeline > .shrink-0 > div > .sticky > * { height: 23px; min-height: 0; overflow: hidden; }
+.phone-zones .pz-timeline .arrangement-timeline > .shrink-0 > div > .sticky > .relative.flex { overflow: visible; }
+.phone-zones .pz-timeline .is-timeline { height: 20px; min-height: 20px; padding: 0; }
+.phone-zones .pz-timeline .is-timeline .timeline-hscroll { height: 20px; }
+.phone-zones .pz-timeline .is-timeline .timeline-hscroll-thumb { height: 16px; }
+.phone-zones .pz-timeline [data-track-row].track-selected { height: 132px !important; }
+.phone-zones .pz-timeline .track-touch-header :is([aria-label^="Mute "], [aria-label^="Solo "]) svg { display: none; }
+.phone-zones .pz-timeline .track-touch-header :is([aria-label^="Mute "], [aria-label^="Solo "]) { font-size: 14px !important; }
+.phone-zones .pz-timeline .arrangement-timeline > .shrink-0 > div > .sticky { height: 24px !important; min-height: 0 !important; }
+.phone-zones .pz-timeline .arrangement-timeline > .shrink-0 > div > .sticky > * { height: 23px !important; min-height: 0 !important; }
+.phone-zones .pz-timeline .arrangement-timeline > .shrink-0 > div > .sticky button { height: 22px !important; min-height: 0 !important; }
+.phone-zones .pz-timeline .track-touch-header :is([aria-label^="Record on"], [aria-label^="Stop recording"], [aria-label^="Automation lanes"]) { width: auto !important; flex: 0 0 auto; padding-inline: 8px !important; }
+
+/* Touch mixer strips: name plate, dB above the fader, meter beside a tall fader, buttons in a 44px column. */
+.phone-touch-strips { --pz-strip-w: 74px; }
+.phone-touch-strips[data-strip-size="narrow"] { --pz-strip-w: 66px; }
+.phone-touch-strips[data-strip-size="wide"] { --pz-strip-w: 104px; }
+.phone-touch-strips > .pz-strip.pz-strip {
+  display: flex; flex-direction: column; flex: 0 0 var(--pz-strip-w); width: var(--pz-strip-w); min-width: var(--pz-strip-w); max-width: var(--pz-strip-w);
+  min-height: 0; border-right: 1px solid var(--mixer-edge, var(--border));
+}
+.pz-strip[data-selected] { box-shadow: inset 0 0 0 2px var(--primary); }
+.pz-strip-name {
+  display: flex; flex-shrink: 0; align-items: center; gap: 3px; height: 44px; min-height: 44px !important; width: 100%; padding: 0 4px; border: 0;
+  font-size: 11px; font-weight: 800; line-height: 1.05; text-align: left; text-transform: uppercase;
+}
+.pz-strip-name span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-strip-name small { flex-shrink: 0; border: 1px solid currentColor; border-radius: 3px; padding: 0 2px; font-size: 11px; line-height: 14px; }
+.pz-strip-db { display: block; flex-shrink: 0; height: 18px; text-align: center; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
+.pz-strip-db small { font-size: 11px; opacity: 0.7; }
+.pz-strip-body { display: flex; min-height: 0; flex: 1; gap: 2px; padding: 0 1px 2px; }
+.pz-strip-buttons { display: flex; width: 44px; flex-shrink: 0; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; }
+.pz-strip-button.pz-strip-button {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px !important; min-height: 44px !important; min-width: 44px; padding: 0;
+  border: 1px solid var(--mixer-edge, var(--border)); border-radius: 10px; background: color-mix(in oklab, var(--background) 55%, transparent);
+  color: var(--foreground); font-size: 12px; font-weight: 800; line-height: 1;
+}
+.pz-strip-button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+.pz-strip-button[data-tone="mute"][aria-pressed="true"] { background: var(--amber, #f59e0b); color: #0b0d0e; }
+.pz-strip-button[data-tone="arm"] { color: var(--pz-rec, var(--destructive)); font-size: 16px; }
+.pz-strip-button[data-tone="arm"][aria-pressed="true"] { background: var(--pz-rec, var(--destructive)); color: #0b0d0e; }
+.pz-strip-foot { margin-top: auto; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.pz-strip-fader { position: relative; display: flex; min-width: 0; flex: 1; align-items: stretch; justify-content: center; gap: 2px; touch-action: none; }
+.pz-strip .touch-mix-fader { width: 100%; max-width: 40px; min-width: 18px; flex: 1; }
+.pz-strip .touch-mix-fader [role="slider"] { width: 24px !important; height: 28px !important; }
+.pz-strip .touch-mix-meter { width: 6px; }
+/* Press and hold a fader: its level appears in a bubble above the finger. */
+.pz-strip .touch-mix-fader > span:has([role="slider"]:active)::before {
+  content: var(--pz-db); position: absolute; bottom: calc(100% + 26px); left: 50%; translate: -50% 0; z-index: 5; padding: 4px 8px; border-radius: 10px;
+  background: var(--foreground); color: var(--background); font-size: 13px; font-weight: 800; white-space: nowrap; pointer-events: none;
+}
+/* Mixer filter chips: one scrolling row, nothing runs off the screen. */
+.phone-zones .mx-console-toolbar { min-height: 48px; height: 48px; padding: 2px 6px; gap: 6px; scrollbar-width: none; }
+.phone-zones .mx-console-toolbar::-webkit-scrollbar { display: none; }
+.phone-zones .mx-console-toolbar button { height: 44px; min-height: 44px; border-radius: 12px; flex-shrink: 0; }
+.phone-zones .mixer-hscroll-row { padding: 0 4px; height: 20px; min-height: 20px; }
+.phone-zones .mixer-hscroll-row .timeline-hscroll { height: 18px; }
+.phone-zones .mixer-hscroll-row > button { display: none; }
+.phone-zones .pz-timeline .arrangement-timeline > .shrink-0.overflow-hidden { height: 24px !important; min-height: 0 !important; }
+
+/* Phone colour settings (Appearance on the phone). */
+.pz-colors h4 { margin: 12px 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
+.pz-color-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pz-color-row button { height: 44px; min-height: 44px; border-radius: 12px; gap: 8px; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.pz-color-row button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+.pz-color-row button i { width: 18px; height: 18px; border-radius: 6px; border: 1px solid color-mix(in oklab, var(--foreground) 40%, transparent); }
+.pz-color-pick { display: inline-flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; font-weight: 600; }
+.pz-color-pick input { width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+.pz-swatches { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 8px; }
+.pz-swatches button { width: 44px; height: 44px; min-height: 44px; border-radius: 12px; border: 2px solid transparent; }
+.pz-swatches button[aria-pressed="true"] { border-color: var(--foreground); box-shadow: 0 0 0 2px var(--background) inset; }
+.pz-color-custom { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin-top: 8px; }
+.pz-color-custom label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 600; }
+.pz-color-custom input[type="range"] { height: 44px; accent-color: var(--primary); }
+.pz-color-custom input:not([type="range"]) { height: 44px; font-size: 16px; }
+.pz-color-warning { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--amber, #f59e0b); }
+.pz-color-warning svg { width: 18px; height: 18px; flex-shrink: 0; }
+.pz-color-preview { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px; border-radius: 14px; border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent); font-size: 13px; font-weight: 700; }
+.pz-color-preview span { display: inline-flex; align-items: center; border-radius: 10px; padding: 6px 10px; }
+.pz-color-preview svg { width: 22px; height: 22px; }

@@ -92,22 +92,27 @@ const panText = (p: number) =>
 export function PhoneChannelControls({
   target,
   label,
+  trigger,
 }: {
   target: PhoneChannelTarget;
   label: string;
+  /** Replaces the default "more" button, e.g. the strip's name plate. */
+  trigger?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="h-auto !min-h-0 flex-1 basis-0 px-0 text-sm font-bold"
-          aria-label={`More controls for ${label}`}
-          title="Gain, EQ, effects, sends, routing and channel tools"
-        >
-          <MoreHorizontal className="size-5" />
-        </Button>
+        {trigger ?? (
+          <Button
+            variant="outline"
+            className="h-auto !min-h-0 flex-1 basis-0 px-0 text-sm font-bold"
+            aria-label={`More controls for ${label}`}
+            title="Gain, EQ, effects, sends, routing and channel tools"
+          >
+            <MoreHorizontal className="size-5" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="phone-strip-dialog phone-channel-controls flex max-h-[88dvh] w-[min(96vw,760px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
         {open && <Body target={target} label={label} />}

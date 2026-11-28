@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { PhoneColorSettings } from "./PhoneColorSettings";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Check, Download, ImagePlus, Palette, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -550,6 +552,7 @@ export function Appearance() {
   } = useApp();
   const [draft, setDraft] = useState<ThemeVars>(activeTheme.vars);
   const [name, setName] = useState("My Theme");
+  const phone = useIsMobile();
 
   const save = () => {
     const t: Theme = { id: `custom-${slug(name)}`, name, vars: draft };
@@ -560,6 +563,7 @@ export function Appearance() {
 
   return (
     <div className="space-y-4">
+      {phone && <PhoneColorSettings />}
       <ControlColorsSection />
       <MenuColorsSection />
       <WallpaperSection />

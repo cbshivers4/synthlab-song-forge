@@ -10,30 +10,29 @@ import {
 } from "@/components/ui/dialog";
 import { MOBILE_TOUR_EVENT } from "@/lib/synclab/mobile-accessibility";
 
-const KEY = "synclab.mobile-tour.v1";
+const KEY = "synclab.mobile-tour.v2";
 const steps = [
   {
-    title: "Made for your hands",
-    body: "Phone controls are larger and spaced apart. You can make them even bigger in Settings → Mobile.",
-    icon: <Accessibility className="size-10" />,
+    title: "One bar on top",
+    body: "Record, Play, Stop, back to start and Loop are always at the top, next to the bar and beat you are on. Tap the tempo to change speed, loop and count-in.",
+    icon: <Mic className="size-10" />,
   },
   {
-    title: "Five controls, one studio",
-    body: "HOME returns to your tracks. CREATE opens sounds and instruments. RECORD captures a take. MIX opens channels. MORE holds editors, Settings, and Help.",
+    title: "Five tabs on the left",
+    body: "TIMELINE shows your song. MIX opens the faders. SOUNDS has drums, synths and samplers. TOOLS has effects and helpers. FILES holds your music.",
     icon: (
       <div className="flex items-center gap-3 text-primary">
         <Home />
-        <Plus />
-        <Mic />
         <SlidersHorizontal />
+        <Plus />
         <MoreHorizontal />
       </div>
     ),
   },
   {
-    title: "Fast track gestures",
-    body: "Tap a track to select it. Hold for actions. Swipe right to mute, left to solo, up to move it up, or down to move it down.",
-    icon: <SlidersHorizontal className="size-10" />,
+    title: "Record in two taps",
+    body: "Tap ARM on a track, then tap the red Record button. Tap a track's name for its menu, and MENU (top right) to search every command.",
+    icon: <Accessibility className="size-10" />,
   },
 ] as const;
 
