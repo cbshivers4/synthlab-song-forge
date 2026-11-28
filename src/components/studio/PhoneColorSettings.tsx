@@ -143,6 +143,29 @@ export function PhoneColorSettings() {
         </p>
       )}
 
+      <h4>Track colours</h4>
+      <div className="pz-color-row" role="group" aria-label="Track colours">
+        {colors.tracks.map((color, i) => (
+          <label key={i} className="pz-color-pick">
+            {i + 1}
+            <input
+              type="color"
+              aria-label={`Track colour ${i + 1}`}
+              value={color}
+              onChange={(event) =>
+                change({
+                  tracks: colors.tracks.map((old, n) => (n === i ? event.target.value : old)),
+                })
+              }
+            />
+          </label>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Used on the phone timeline for tracks whose own colour is red. Red is kept for recording, so
+        a red picked here goes back to its default.
+      </p>
+
       <h4>Record button</h4>
       <div className="pz-color-row" role="group" aria-label="Record button colour">
         <Button

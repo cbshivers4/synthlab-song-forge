@@ -12,56 +12,100 @@ import { useStudio } from "@/lib/synclab/store";
 import { INSTRUMENTS } from "@/lib/synclab/presets";
 import { openTrackSettings } from "@/components/studio/TrackSettingsDialog";
 
+type AddTrack = ReturnType<typeof useStudio>["addTrack"];
+
+/** Every kind of channel that can be added; the computer menu and the phone sheet list the same ones. */
+export const TRACK_CHOICES: readonly {
+  label: string;
+  short: string;
+  icon: typeof Mic;
+  add: (addTrack: AddTrack) => void;
+}[] = [
+  {
+    label: "Audio — mic, guitar, line in",
+    short: "Audio / mic",
+    icon: Mic,
+    add: (add) => add("audio", "AUDIO"),
+  },
+  {
+    label: "Instrument — software synth",
+    short: "Synth",
+    icon: Music2,
+    add: (add) => add("instrument", "INSTRUMENT", "Cybotron Lead"),
+  },
+  {
+    label: "Acid bass — TD-3 style, with notes",
+    short: "Acid bass",
+    icon: Waves,
+    add: (add) => add("instrument", "ACID BASS", "TD-3 Acid Saw"),
+  },
+  {
+    label: "Poly synth — chords, with notes",
+    short: "Poly synth",
+    icon: Piano,
+    add: (add) => add("instrument", "POLY SYNTH", "Poly Synth Brass"),
+  },
+  {
+    label: "Modular Tech Synth — patch cables",
+    short: "Modular Tech",
+    icon: Waves,
+    add: (add) => add("instrument", "MODULAR TECH", "Modular Tech Empty Rack"),
+  },
+  {
+    label: "Granular Synth — grain clouds, your samples",
+    short: "Granular synth",
+    icon: Sparkles,
+    add: (add) => add("instrument", "GRANULAR SYNTH", "Granular Glass Cloud"),
+  },
+  {
+    label: "Drum machine",
+    short: "Drum machine",
+    icon: Disc3,
+    add: (add) => add("drum", "DRUM MACHINE"),
+  },
+  {
+    label: "Sampler",
+    short: "Sampler",
+    icon: AudioLines,
+    add: (add) => add("sampler", "SAMPLER", "Metro Pluck"),
+  },
+  {
+    label: "MIDI channel",
+    short: "MIDI channel",
+    icon: Piano,
+    add: (add) => add("midi", "MIDI", "Deep Keys"),
+  },
+  {
+    label: "External MIDI instrument — hardware synth",
+    short: "Hardware synth",
+    icon: Cable,
+    add: (add) => {
+      const id = add("midi", "EXT SYNTH", "Deep Keys");
+      if (id) window.setTimeout(() => openTrackSettings(id), 50);
+    },
+  },
+];
+
 export function AddTrackMenu({ size = "default" }: { size?: "default" | "sm" }) {
   const { addTrack } = useStudio();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size={size} aria-label="Add track" className="glow font-display font-semibold tracking-wide">
+        <Button
+          size={size}
+          aria-label="Add track"
+          className="glow font-display font-semibold tracking-wide"
+        >
           <Plus className="size-4" /> ADD TRACK
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="label-xs">New channel</DropdownMenuLabel>
-        <DropdownMenuItem onClick={() => addTrack("audio", "AUDIO")}>
-          <Mic className="size-4" /> Audio — mic, guitar, line in
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => addTrack("instrument", "INSTRUMENT", "Cybotron Lead")}>
-          <Music2 className="size-4" /> Instrument — software synth
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => addTrack("instrument", "ACID BASS", "TD-3 Acid Saw")}>
-          <Waves className="size-4" /> Acid bass — TD-3 style, with notes
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => addTrack("instrument", "POLY SYNTH", "Poly Synth Brass")}>
-          <Piano className="size-4" /> Poly synth — chords, with notes
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => addTrack("instrument", "MODULAR TECH", "Modular Tech Empty Rack")}
-        >
-          <Waves className="size-4" /> Modular Tech Synth — patch cables
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => addTrack("instrument", "GRANULAR SYNTH", "Granular Glass Cloud")}
-        >
-          <Sparkles className="size-4" /> Granular Synth — grain clouds, your samples
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => addTrack("drum", "DRUM MACHINE")}>
-          <Disc3 className="size-4" /> Drum machine
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => addTrack("sampler", "SAMPLER", "Metro Pluck")}>
-          <AudioLines className="size-4" /> Sampler
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => addTrack("midi", "MIDI", "Deep Keys")}>
-          <Piano className="size-4" /> MIDI channel
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            const id = addTrack("midi", "EXT SYNTH", "Deep Keys");
-            if (id) window.setTimeout(() => openTrackSettings(id), 50);
-          }}
-        >
-          <Cable className="size-4" /> External MIDI instrument — hardware synth
-        </DropdownMenuItem>
+        {TRACK_CHOICES.map(({ label, icon: Icon, add }) => (
+          <DropdownMenuItem key={label} onClick={() => add(addTrack)}>
+            <Icon className="size-4" /> {label}
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="label-xs">Instrument browser</DropdownMenuLabel>
         {INSTRUMENTS.map((group) => (

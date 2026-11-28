@@ -332,6 +332,11 @@
 - [x] Two 14-day starts: Free Access (no card: save/export/master, no AI) and Premium trial (card, everything); trial countdown + cancel in account; AI tools Premium-only enforced on the server.
 - [ ] 3-day trial-ending reminder email — blocked: needs a verified email sending domain.
 
+## Phone timeline corrections (Nov 28). Phone only; desktop untouched.
+- [x] All 15 points of the correction list: identical 124×48 track headers (name, M/S/ARM, menu; rest in Track controls), 18% header share, 5 full rows at 740×360, one row of 30px chips with faded edge, + Track and More sheets, 24px ruler with a number on every bar, single white playhead with bar flag matching BAR · BEAT, Follow / Fit song / Jump to playhead, no zoom slider, scroll pill, watermark or hatching, labelled transport buttons, large readout with filling beat segments and REC badge, padded rail tabs, phone track palette (red only for recording).
+- [x] Checked at 740×360 and 360×740 in test mode: header sizes, chip text, playhead position vs readout, jump/fit, sheets, mute, recording look; layout self-check passes on all 76 screens. Real phones, pinch zoom and real-song recording untested.
+- [ ] Still open from the master brief: phone-specific Drum Machine and Synth screens, long-press shortcuts, empty-state cards; phone mixer strips still use each track's own colour.
+
 ## Phone redesign — master brief (Nov 28). Phone only; desktop untouched. Graphite grey default; clock in Menu drawer only.
 - [x] 1. Top transport bar + fixed labeled nav rail + non-overlapping zones (Transport panel removed, one screen/sheet at a time)
 - [x] 2. Searchable Menu drawer + Sounds/Tools grids (search, Recent, two full rows, no clipped tiles)

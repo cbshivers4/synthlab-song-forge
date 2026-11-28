@@ -55,6 +55,7 @@ export function PhonePlayback({
           }}
         >
           <Circle className="fill-current" />
+          <span>REC</span>
         </Button>
         <Button
           variant="ghost"
@@ -65,9 +66,11 @@ export function PhonePlayback({
           onClick={togglePlay}
         >
           {transport.playing ? <Pause /> : <Play />}
+          <span>{transport.playing ? "PAUSE" : "PLAY"}</span>
         </Button>
         <Button variant="ghost" size="icon" aria-label="Stop song" onClick={() => void stop()}>
           <Square />
+          <span>STOP</span>
         </Button>
         <Button
           variant="ghost"
@@ -76,6 +79,7 @@ export function PhonePlayback({
           onClick={() => setTransport({ step: transport.loop ? (transport.loopStart ?? 0) : 0 })}
         >
           <SkipBack />
+          <span>RTZ</span>
         </Button>
         <Button
           variant="ghost"
@@ -85,11 +89,13 @@ export function PhonePlayback({
           onClick={() => setTransport({ loop: !transport.loop })}
         >
           <Repeat />
+          <span>LOOP</span>
         </Button>
       </div>
       <PhonePosition
         beatsPerBar={transport.beatsPerBar ?? 4}
         running={transport.playing || recording}
+        recording={recording}
       />
       <Button
         variant="ghost"
@@ -110,12 +116,15 @@ export function PhonePlayback({
           onClick={() => setTransport({ metronome: !transport.metronome })}
         >
           <Timer />
+          <span>METRO</span>
         </Button>
         <Button variant="ghost" size="icon" aria-label="Undo" disabled={!canUndo} onClick={undo}>
           <Undo2 />
+          <span>UNDO</span>
         </Button>
         <Button variant="ghost" size="icon" aria-label="Redo" disabled={!canRedo} onClick={redo}>
           <Redo2 />
+          <span>REDO</span>
         </Button>
       </div>
       <Button
@@ -133,7 +142,15 @@ export function PhonePlayback({
 }
 
 /** Only this readout re-renders on each step. */
-function PhonePosition({ beatsPerBar, running }: { beatsPerBar: number; running: boolean }) {
+function PhonePosition({
+  beatsPerBar,
+  running,
+  recording,
+}: {
+  beatsPerBar: number;
+  running: boolean;
+  recording: boolean;
+}) {
   const position = recordingPosition(usePlayStep(), beatsPerBar);
   // Optional pulse on beat 1 of each bar (Menu → Vibrate on taps).
   useEffect(() => {
@@ -145,12 +162,16 @@ function PhonePosition({ beatsPerBar, running }: { beatsPerBar: number; running:
       role="status"
       aria-label={`Bar ${position.bar}, beat ${position.beat}`}
     >
-      <strong>
-        <small>BAR</small> {position.bar} <small>· BEAT</small> {position.beat}
-      </strong>
+      <div className="pz-position-line">
+        {recording && <b className="pz-rec-badge">REC</b>}
+        <strong>
+          BAR {position.bar} · BEAT {position.beat}
+        </strong>
+      </div>
+      {/* One segment per beat; they fill as the bar goes by. */}
       <div className="pz-beats" aria-hidden="true">
         {Array.from({ length: beatsPerBar }, (_, beat) => (
-          <i key={beat} data-on={(running && beat + 1 === position.beat) || undefined} />
+          <i key={beat} data-on={(running && beat + 1 <= position.beat) || undefined} />
         ))}
       </div>
     </div>

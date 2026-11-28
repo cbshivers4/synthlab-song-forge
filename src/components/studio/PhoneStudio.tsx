@@ -28,8 +28,6 @@ import {
   Film,
   X,
   GripHorizontal,
-  ZoomIn,
-  ZoomOut,
   Grid2x2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +37,7 @@ import { PhoneMenuDrawer } from "./PhoneMenuDrawer";
 import { PhoneRoom, type RoomItem } from "./PhoneRoom";
 import { MenuBar } from "./MenuBar";
 import { Timeline } from "./Timeline";
-import { AddTrackMenu } from "./AddTrackMenu";
+import { PhoneAddTrack, PhoneTimelineChips } from "./PhoneTimelineChips";
 import { ComputerFiles } from "./ComputerFiles";
 import { Drum, Guitar } from "lucide-react";
 import { recordingPosition } from "@/lib/synclab/recording-display";
@@ -79,7 +77,7 @@ const tools: readonly RoomItem[] = [
 ];
 const SOUND_PANELS = new Set<string>(sounds.map((item) => item.panel));
 type Room = "edit" | "sounds" | "tools" | "files";
-type Sheet = null | "menu" | "tempo" | "sections";
+type Sheet = null | "menu" | "tempo" | "sections" | "addtrack" | "tools";
 
 export function PhoneStudio({ children }: { children: ReactNode }) {
   const { panel, setPanel, transport, tracks, addTrack, stop } = useStudio();
@@ -282,12 +280,10 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
         {editPage && (
           <div className="pz-timeline flex min-h-0 flex-1 flex-col overflow-hidden">
             {/* One scrolling row holds every arrangement tool; nothing floats over the tracks. */}
-            <div className="pz-tool-row" aria-label="Timeline tools" data-keep-timeline-selection>
-              <AddTrackMenu size="sm" />
-              <WorkflowBar />
-              <EditToolbar />
-              <PhoneViewChips />
-            </div>
+            <PhoneTimelineChips
+              onAddTrack={() => setSheet("addtrack")}
+              onMore={() => setSheet("tools")}
+            />
             <Timeline desktopStyle compactPhone />
           </div>
         )}
@@ -304,6 +300,19 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
         {sheet === "tempo" && (
           <PhoneSheet title="Tempo, loop & recording" onClose={() => setSheet(null)}>
             <TopBar />
+          </PhoneSheet>
+        )}
+        {sheet === "addtrack" && (
+          <PhoneSheet title="Add a track" onClose={() => setSheet(null)}>
+            <PhoneAddTrack onDone={() => setSheet(null)} />
+          </PhoneSheet>
+        )}
+        {sheet === "tools" && (
+          <PhoneSheet title="More timeline tools" onClose={() => setSheet(null)}>
+            <div className="pz-more-tools">
+              <WorkflowBar />
+              <EditToolbar />
+            </div>
           </PhoneSheet>
         )}
         {sheet === "sections" && (
@@ -329,37 +338,6 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
         )}
       </main>
     </div>
-  );
-}
-
-/** Timeline view chips: they drive the timeline's own zoom and scroll, and the shared Follow setting. */
-function PhoneViewChips() {
-  const { transport, setTransport } = useStudio();
-  const view = (command: string) => () =>
-    window.dispatchEvent(new CustomEvent("synclab:timeline-view", { detail: command }));
-  return (
-    <>
-      <Button variant="outline" className="pz-view-chip" onClick={view("fit")}>
-        Fit song
-      </Button>
-      <Button variant="outline" size="icon" aria-label="Zoom out" onClick={view("out")}>
-        <ZoomOut />
-      </Button>
-      <Button variant="outline" size="icon" aria-label="Zoom in" onClick={view("in")}>
-        <ZoomIn />
-      </Button>
-      <Button
-        variant="outline"
-        className="pz-view-chip"
-        aria-pressed={!!transport.follow}
-        onClick={() => setTransport({ follow: !transport.follow })}
-      >
-        Follow
-      </Button>
-      <Button variant="outline" className="pz-view-chip" onClick={view("playhead")}>
-        Jump to playhead
-      </Button>
-    </>
   );
 }
 

@@ -31,6 +31,7 @@ import {
   Headphones,
   Mic,
   MoreVertical,
+  NotebookPen,
   Repeat,
   Music2,
   Piano,
@@ -101,6 +102,14 @@ import { TrackIcon, TrackStylePicker } from "@/components/studio/TrackStyle";
 import { trackMenuStyle } from "@/lib/synclab/color-prefs";
 import { mergePaintSelection, paintTrackRange } from "@/lib/synclab/track-paint";
 import { TrackNotes } from "@/components/studio/TrackNotes";
+import { phoneTrackColor, usePhoneColors } from "@/lib/synclab/phone-colors";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { AutomationRow } from "./AutomationRow";
 import { Lane, VcaLevel, Waveform } from "./clips";
 import {
@@ -121,13 +130,20 @@ export function TrackRow({
   index,
   headerWidth,
   setHeaderWidth,
+  compact = false,
 }: {
   track: Track;
   index: number;
   headerWidth: number;
   setHeaderWidth: (width: number) => void;
+  /** Phone timeline: one fixed 48px row (name, M / S / ARM, menu); everything else lives in a sheet. */
+  compact?: boolean;
 }) {
   const isMobile = useIsMobile();
+  const phonePalette = usePhoneColors().tracks;
+  // Phone clips never show red (red means recording there); other views use the track's own colour.
+  const shownColor = compact ? phoneTrackColor(track.color, index, phonePalette) : track.color;
+  const [sheetOpen, setSheetOpen] = useState(false);
   const {
     selectedId,
     selectedIds,
@@ -164,8 +180,7 @@ export function TrackRow({
     swapTake,
     stretchClip,
   } = useStudio();
-  const { transport, setNotes, loadSample, fxChains, customBuses, tracks: allTracks } =
-    useStudio();
+  const { transport, setNotes, loadSample, fxChains, customBuses, tracks: allTracks } = useStudio();
   const fileStudio = useStudio();
   const advanced = useApp().mode === "advanced";
 
@@ -554,6 +569,17 @@ export function TrackRow({
     setPanel(track.kind === "audio" ? "mixer" : (editorPanelFor(track) ?? "synth"));
   };
 
+  /** Arm this track, count in, then record from the playhead; pressing again stops. */
+  const recordHere = () => {
+    if (fileStudio.transport.recording || fileStudio.transport.countInLeft != null) {
+      fileStudio.toggleRecord();
+      return;
+    }
+    fileStudio.select(track.id);
+    if (!track.armed) updateTrack(track.id, { armed: true });
+    window.setTimeout(() => fileStudio.toggleRecord(), 60);
+  };
+
   const startPhoneGesture = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isMobile || e.pointerType === "mouse") return;
     const target = e.target as HTMLElement;
@@ -720,7 +746,7 @@ export function TrackRow({
       <div
         className={`relative flex items-stretch transition-colors ${isSelected ? "track-selected bg-foreground/10" : "hover:bg-surface/50"} ${track.hidden ? "opacity-40" : ""} ${dropping ? "ring-1 ring-primary ring-inset" : ""}`}
         data-track-row={track.id}
-        style={{ height: Math.max(132, track.height ?? 140) }}
+        style={{ height: compact ? 48 : Math.max(132, track.height ?? 140) }}
         onPointerDownCapture={(e) => {
           const target = e.target as HTMLElement;
           clipTapRef.current =
@@ -773,13 +799,13 @@ export function TrackRow({
       >
         <div
           className="track-color-stripe sticky left-0 z-[35] w-1 shrink-0"
-          style={{ background: track.color, opacity: isSelected ? 1 : 0.65 }}
+          style={{ background: shownColor, opacity: isSelected || compact ? 1 : 0.65 }}
         />
         <div
-          className="track-touch-header relative min-w-0 w-[calc(var(--timeline-header-width)_-_4px)] shrink-0 space-y-1 border-r border-border bg-surface px-2 py-1.5"
+          className={`track-touch-header relative min-w-0 w-[calc(var(--timeline-header-width)_-_4px)] shrink-0 space-y-1 border-r border-border bg-surface px-2 py-1.5 ${compact ? "pz-head" : ""}`}
           data-track-tint
           ref={headerRef}
-          style={{ "--track-tint": track.color } as CSSProperties}
+          style={{ "--track-tint": shownColor } as CSSProperties}
           onPointerDown={startPhoneGesture}
           onPointerMove={movePhoneGesture}
           onPointerUp={endPhoneGesture}
@@ -877,7 +903,7 @@ export function TrackRow({
                 }}
               >
                 <span className="truncate">
-                  {index + 1}. {track.name}
+                  {compact ? track.name : `${index + 1}. ${track.name}`}
                 </span>
               </Button>
             )}
@@ -967,6 +993,11 @@ export function TrackRow({
                 style={trackMenuStyle(track.color)}
               >
                 <DropdownMenuLabel>{track.name}</DropdownMenuLabel>
+                {compact && (
+                  <DropdownMenuItem onClick={() => setSheetOpen(true)}>
+                    <Settings2 className="size-4" /> Track controls (rename, colour, notes, FX…)
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onClick={() => {
                     if (track.kind === "instrument" || track.kind === "midi") {
@@ -1708,15 +1739,7 @@ export function TrackRow({
                     : `Record on ${track.name}`
                 }
                 title="Record on this track: arms it, counts in, then records from the playhead. Press again (or STOP) to finish."
-                onClick={() => {
-                  if (fileStudio.transport.recording || fileStudio.transport.countInLeft != null) {
-                    fileStudio.toggleRecord();
-                    return;
-                  }
-                  fileStudio.select(track.id);
-                  if (!track.armed) updateTrack(track.id, { armed: true });
-                  window.setTimeout(() => fileStudio.toggleRecord(), 60);
-                }}
+                onClick={recordHere}
               >
                 <Circle className="size-2.5 fill-current" /> REC
               </Button>
@@ -1802,7 +1825,17 @@ export function TrackRow({
               </DropdownMenu>
             }
             {isMobile && <TrackFxMenu track={track} />}
-            {isMobile && editorPanel && <Button variant="ghost" size="icon" className="phone-track-editor" aria-label={editorLabel} onClick={() => openTrackEditor()}><TrackIcon track={track} className="size-6" /></Button>}
+            {isMobile && editorPanel && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="phone-track-editor"
+                aria-label={editorLabel}
+                onClick={() => openTrackEditor()}
+              >
+                <TrackIcon track={track} className="size-6" />
+              </Button>
+            )}
             {track.vca && (
               <span
                 className="ml-auto rounded-sm border border-primary/60 px-1 font-mono text-[9px] text-primary"
@@ -1892,14 +1925,15 @@ export function TrackRow({
           }`}
           style={
             {
-              backgroundImage: laneGridBackground(transport.bars),
+              // The phone timeline draws its own calm bar grid in CSS.
+              ...(compact ? {} : { backgroundImage: laneGridBackground(transport.bars) }),
               // Clips, waveforms and notes take the track's own colour.
-              "--clip-audio": track.color,
-              "--color-clip-audio": track.color,
-              "--clip-midi": track.color,
-              "--color-clip-midi": track.color,
-              "--clip-drum": track.color,
-              "--color-clip-drum": track.color,
+              "--clip-audio": shownColor,
+              "--color-clip-audio": shownColor,
+              "--clip-midi": shownColor,
+              "--color-clip-midi": shownColor,
+              "--clip-drum": shownColor,
+              "--color-clip-drum": shownColor,
             } as CSSProperties
           }
           title={
@@ -2047,6 +2081,99 @@ export function TrackRow({
           className="timeline-height-handle absolute inset-x-0 bottom-0 z-40 h-2 cursor-ns-resize touch-none hover:bg-primary/40 focus-visible:bg-primary/40"
         />
 
+        {compact && (
+          <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
+            <DialogContent
+              className="phone-strip-dialog pz-track-sheet flex max-h-[88dvh] w-[min(96vw,560px)] max-w-[96vw] flex-col gap-2 overflow-y-auto p-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DialogHeader>
+                <DialogTitle className="text-left text-base">{track.name}</DialogTitle>
+                <DialogDescription className="text-left">
+                  Track {index + 1} · {KIND_LABEL[track.kind]}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="pz-track-sheet-grid">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSheetOpen(false);
+                    beginRename();
+                  }}
+                >
+                  <Pencil /> Rename
+                </Button>
+                {editorPanel && (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSheetOpen(false);
+                      openTrackEditor();
+                    }}
+                  >
+                    <TrackIcon track={track} className="size-5" /> {editorLabel}
+                  </Button>
+                )}
+                {track.kind !== "ai-vocal" && (
+                  <Button
+                    variant="outline"
+                    className="pz-sheet-rec"
+                    onClick={() => {
+                      setSheetOpen(false);
+                      recordHere();
+                    }}
+                  >
+                    <Circle className="fill-current" /> Record on this track
+                  </Button>
+                )}
+                <TrackStylePicker track={track}>
+                  <Button variant="outline">
+                    <i className="size-4 rounded-sm" style={{ background: track.color }} /> Colour
+                    and icon
+                  </Button>
+                </TrackStylePicker>
+                <TrackNotes track={track}>
+                  <Button variant="outline">
+                    <NotebookPen /> {track.memo ? "Notes (written)" : "Notes"}
+                  </Button>
+                </TrackNotes>
+                <TrackFxMenu track={track} />
+                <Button
+                  variant="outline"
+                  aria-pressed={selectedIds.includes(track.id)}
+                  onClick={() => toggleSelectId(track.id)}
+                >
+                  <Copy /> Pick for group copy
+                </Button>
+              </div>
+              <h4 className="pz-track-sheet-title">Automation lanes</h4>
+              <div className="pz-track-sheet-grid">
+                {(["volume", "pan", "sendReverb", "sendDelay"] as AutomationParam[]).map(
+                  (param) => (
+                    <Button
+                      key={param}
+                      variant="outline"
+                      aria-pressed={(track.automation ?? []).some((lane) => lane.param === param)}
+                      onClick={() => toggleAutomationLane(track.id, param)}
+                    >
+                      <Waves /> {laneLabel(track, param)}
+                    </Button>
+                  ),
+                )}
+              </div>
+              <h4 className="pz-track-sheet-title">Volume</h4>
+              <Slider
+                className="h-11"
+                aria-label={`${track.name} volume`}
+                value={[faderPosition(track.volume)]}
+                min={0}
+                max={1}
+                step={0.001}
+                onValueChange={([v = 0]) => updateTrack(track.id, { volume: faderGain(v) })}
+              />
+            </DialogContent>
+          </Dialog>
+        )}
         {isMobile && (
           <NameEditDialog
             open={renaming}

@@ -34,12 +34,19 @@ FIND = """
     seen.push({ el, r });
   }
   const name = (el) => (el.getAttribute('aria-label') || el.textContent || el.className || el.tagName).toString().trim().slice(0, 40);
+  const pinned = (el) => {
+    for (let n = el; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position === 'sticky') return n;
+    return null;
+  };
   const problems = [];
   for (let i = 0; i < seen.length; i++) {
     const a = seen[i];
     for (let j = i + 1; j < seen.length; j++) {
       const b = seen[j];
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // A pinned (sticky) strip, such as the mixer's master, is meant to cover what scrolls under it.
+      const pa = pinned(a.el), pb = pinned(b.el);
+      if (pa !== pb && ((pa && pa.parentElement.contains(b.el)) || (pb && pb.parentElement.contains(a.el)))) continue;
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 3 && h > 3) problems.push(`overlap ${Math.round(w)}x${Math.round(h)}: "${name(a.el)}" / "${name(b.el)}"`);
@@ -97,6 +104,24 @@ async def run(pw, width, height, tag, failures):
     await page.get_by_role("button", name="Tempo, loop and recording options").click()
     await check(page, f"{tag} tempo sheet", failures)
     await page.get_by_role("button", name="Tempo, loop and recording options").click()
+    # Timeline chip row sheets and the per-track controls sheet.
+    await page.get_by_role("button", name="+ Track", exact=True).click()
+    await check(page, f"{tag} add track sheet", failures)
+    await page.get_by_role("button", name="Close Add a track").click()
+    await page.get_by_role("button", name="More", exact=True).click()
+    await check(page, f"{tag} more tools sheet", failures)
+    await page.get_by_role("button", name="Close More timeline tools").click()
+    await page.get_by_role("button", name="Track menu").first.click()
+    await page.get_by_role("menuitem", name="Track controls").click()
+    await check(page, f"{tag} track controls sheet", failures)
+    await page.keyboard.press("Escape")
+    # Every track header is one identical compact size.
+    sizes = await page.evaluate(
+        "[...document.querySelectorAll('.pz-head')].map(e => e.offsetWidth + 'x' + e.offsetHeight)"
+    )
+    if len(set(sizes)) != 1:
+        print("  FAIL track headers differ:", sizes)
+        failures.append(f"{tag} track header sizes")
     for room in ["SOUNDS", "TOOLS"]:
         await tab(room)
         tiles = await page.locator(".pz-tile .pz-tile-label").all_inner_texts()

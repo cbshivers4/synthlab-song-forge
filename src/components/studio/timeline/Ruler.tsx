@@ -20,9 +20,12 @@ import { TimelineOptionsPanel } from "./EditToolbar";
 function BarNumbering({
   gridRef,
   bars,
+  compact = false,
 }: {
   gridRef: React.RefObject<HTMLDivElement | null>;
   bars: number;
+  /** Phone ruler: a number on every bar (every 2nd, 4th… once bars get narrow), plain light text. */
+  compact?: boolean;
 }) {
   const [gridW, setGridW] = useState(0);
   useEffect(() => {
@@ -39,8 +42,11 @@ function BarNumbering({
   const beats = Math.max(1, bars) * bpb;
   const pxPerBar = gridW > 0 ? gridW / Math.max(1, bars) : 0;
   // ~56px keeps up to 5-digit numbers from colliding; snap to a musical step.
-  const need = pxPerBar > 0 ? Math.ceil(56 / pxPerBar) : 1;
-  const step = [1, 2, 5, 10, 25, 50, 100, 250, 500].find((s) => s >= need) ?? need;
+  const need = pxPerBar > 0 ? Math.ceil((compact ? 26 : 56) / pxPerBar) : 1;
+  const step =
+    (compact ? [1, 2, 4, 8, 16, 32, 64, 128] : [1, 2, 5, 10, 25, 50, 100, 250, 500]).find(
+      (s) => s >= need,
+    ) ?? need;
   const showBeats = pxPerBar === 0 || pxPerBar >= 18;
 
   return (
@@ -49,6 +55,16 @@ function BarNumbering({
         const isBar = i % bpb === 0;
         const bar = i / bpb;
         const labeled = isBar && bar % step === 0;
+        if (compact)
+          return (
+            <div key={i} className="tl-beat relative h-full">
+              <span
+                aria-hidden="true"
+                className={`absolute bottom-0 left-0 w-px ${isBar ? "tl-bar-tick" : showBeats ? "tl-beat-tick" : ""}`}
+              />
+              {labeled && <span className="tl-bar-number">{bar + 1}</span>}
+            </div>
+          );
         return (
           <div
             key={i}
@@ -75,7 +91,7 @@ function BarNumbering({
   );
 }
 
-export function Ruler() {
+export function Ruler({ compact = false }: { compact?: boolean }) {
   const liveStep = usePlayStep();
   const { transport, setTransport } = useStudio();
   const isMobile = useIsMobile();
@@ -165,12 +181,12 @@ export function Ruler() {
   };
 
   return (
-    <div className="sticky top-0 z-10 flex border-b border-border bg-surface-2/70 backdrop-blur">
+    <div className="tl-ruler sticky top-0 z-10 flex border-b border-border bg-surface-2/70 backdrop-blur">
       <div
-        className="relative z-40 flex w-[var(--timeline-header-width)] shrink-0 flex-col justify-center gap-1 border-r border-border bg-surface-2 px-2 py-1 sm:px-3"
+        className="tl-ruler-head relative z-40 flex w-[var(--timeline-header-width)] shrink-0 flex-col justify-center gap-1 border-r border-border bg-surface-2 px-2 py-1 sm:px-3"
         style={{ transform: "translateX(var(--timeline-scroll-x, 0px))" }}
       >
-        <div className="flex items-center gap-2">
+        <div className="tl-ruler-title flex items-center gap-2">
           <span className="font-display text-[11px] font-semibold tracking-[0.2em]">TIMELINE</span>
           <span className="label-xs ml-auto">
             {(transport.timebase ?? "bars") === "seconds"
@@ -208,22 +224,22 @@ export function Ruler() {
         ref={gridRef}
         onPointerDown={startDrag}
         title="Drag on the ruler to set the loop region"
-        className="relative flex flex-1 cursor-ew-resize select-none"
+        className="tl-ruler-grid relative flex flex-1 cursor-ew-resize select-none"
       >
         {/* one column per beat; every fourth column starts a new bar.
             Numbering is density-aware: once bars get narrow, only every Nth
             bar keeps a number (small ticks between) so labels never overlap. */}
-        <BarNumbering gridRef={gridRef} bars={bars} />
+        <BarNumbering gridRef={gridRef} bars={bars} compact={compact} />
 
         {/* dim outside the loop */}
         {transport.loop && (
           <>
             <div
-              className="pointer-events-none absolute inset-y-0 left-0 bg-background/60"
+              className="tl-loop-dim pointer-events-none absolute inset-y-0 left-0 bg-background/60"
               style={{ width: `${(lo / total) * 100}%` }}
             />
             <div
-              className="pointer-events-none absolute inset-y-0 right-0 bg-background/60"
+              className="tl-loop-dim pointer-events-none absolute inset-y-0 right-0 bg-background/60"
               style={{ width: `${((total - hi) / total) * 100}%` }}
             />
             {/* loop band — drag it to move the whole region */}
@@ -231,7 +247,7 @@ export function Ruler() {
               onPointerDown={dragLoop("band")}
               aria-label="Move loop range"
               title={`Loop bar ${Math.floor(lo / stepsPerBar()) + 1} to ${Math.floor(hi / stepsPerBar()) + 1} — drag to move`}
-              className="absolute inset-y-0 z-10 cursor-grab touch-none border-x-2 border-y border-primary bg-primary/35 active:cursor-grabbing"
+              className="tl-loop-band absolute inset-y-0 z-10 cursor-grab touch-none border-x-2 border-y border-primary bg-primary/35 active:cursor-grabbing"
               style={{ left: `${(lo / total) * 100}%`, width: `${((hi - lo) / total) * 100}%` }}
             />
             {/* draggable loop markers */}
@@ -263,7 +279,7 @@ export function Ruler() {
                       });
                   }}
                   title={`Loop ${which} — drag or use arrow keys (bar ${Math.floor(p / stepsPerBar()) + 1})`}
-                  className="absolute top-0 z-20 flex h-full w-6 cursor-ew-resize touch-none flex-col items-center outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                  className="tl-loop-marker absolute top-0 z-20 flex h-full w-6 cursor-ew-resize touch-none flex-col items-center outline-none focus-visible:ring-1 focus-visible:ring-primary"
                   style={{ left: `calc(${(p / total) * 100}% - 12px)` }}
                 >
                   <div
@@ -349,6 +365,10 @@ export function Ruler() {
             style={{ borderTopWidth: 10 }}
           />
           <div className="playhead-line pointer-events-none absolute bottom-0 left-1/2 top-2 w-[2px] -translate-x-1/2" />
+          {/* Phone only (hidden elsewhere): the bar the playhead is in, on a small flag. */}
+          <span className="playhead-flag" aria-hidden="true">
+            {Math.floor(liveStep / stepsPerBar()) + 1}
+          </span>
         </div>
       </div>
     </div>

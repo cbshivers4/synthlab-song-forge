@@ -55,6 +55,9 @@ function pressOnPickedLane(target: HTMLElement, picked: string[]): boolean {
   return Boolean(id && picked.includes(id));
 }
 
+/** Phone timeline: every track header is this wide (name, M / S / ARM and the menu button). */
+const PHONE_HEADER_WIDTH = 124;
+
 /** Pop-ups and the menu bar act on the timeline selection, so pressing them must not clear it. */
 const KEEP_SELECTION =
   "[data-radix-popper-content-wrapper],[role='menu'],[role='menubar'],[role='dialog'],[role='alertdialog'],[role='listbox'],[data-sonner-toaster],.app-menu,[data-keep-timeline-selection]";
@@ -360,8 +363,8 @@ export function Timeline({
       /* storage unavailable */
     }
     widthKey.current = null;
-    // Compact phone rows keep name + M / S / ARM + menu on one line, which needs this much room.
-    setHeaderWidthRaw(compactPhone ? Math.max(244, width) : width);
+    // Compact phone headers are one fixed size (about 18% of the stage) so clips get the room.
+    setHeaderWidthRaw(compactPhone ? PHONE_HEADER_WIDTH : width);
   }, [widthPrefs, compactPhone]);
   // Phone view chips (Fit song, zoom, jump to playhead) and two-finger pinch drive the same zoom state.
   useEffect(() => {
@@ -372,7 +375,7 @@ export function Timeline({
       if (command === "fit") {
         setZoom(1);
         el?.scrollTo({ left: 0 });
-      } else if (command === "in") setZoom((z) => Math.min(8, z * 1.5));
+      } else if (command === "in") setZoom((z) => Math.min(24, z * 1.5));
       else if (command === "out") setZoom((z) => Math.max(1, z / 1.5));
       else if (command === "playhead" && el && el.scrollWidth > el.clientWidth) {
         const lane = el.scrollWidth - headerWidth;
@@ -383,6 +386,30 @@ export function Timeline({
     window.addEventListener("synclab:timeline-view", onView);
     return () => window.removeEventListener("synclab:timeline-view", onView);
   }, [compactPhone, headerWidth, totalSteps]);
+  // Tells the phone chip row when the playhead has been scrolled out of sight ("Jump to playhead").
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!compactPhone || !el) return;
+    let away: boolean | null = null;
+    const tell = (next: boolean) => {
+      if (next === away) return;
+      away = next;
+      window.dispatchEvent(new CustomEvent("synclab:timeline-playhead-away", { detail: next }));
+    };
+    const check = () => {
+      const lane = el.scrollWidth - headerWidth;
+      const x = headerWidth + ((getPlayStep() % totalSteps) / Math.max(1, totalSteps)) * lane;
+      tell(x < el.scrollLeft + headerWidth - 1 || x > el.scrollLeft + el.clientWidth + 1);
+    };
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const unsubscribe = subscribePlayStep(check);
+    return () => {
+      el.removeEventListener("scroll", check);
+      unsubscribe();
+      tell(false);
+    };
+  }, [compactPhone, headerWidth, totalSteps, zoom]);
   useEffect(() => {
     const el = scrollRef.current;
     if (!compactPhone || !el) return;
@@ -399,7 +426,7 @@ export function Timeline({
     const onMove = (event: TouchEvent) => {
       if (!start || event.touches.length !== 2) return;
       event.preventDefault();
-      const next = Math.min(8, Math.max(1, (start.zoom * spread(event.touches)) / start.distance));
+      const next = Math.min(24, Math.max(1, (start.zoom * spread(event.touches)) / start.distance));
       if (Math.abs(next - zoomRef.current) > 0.03) setZoom(next);
     };
     const onEnd = () => {
@@ -629,7 +656,12 @@ export function Timeline({
       data-desktop-style={desktopStyle}
       data-page-scroll={pageScroll}
       data-resize-handles={resizeHandlesVisible}
-      style={{ "--timeline-header-width": `${headerWidth}px` } as CSSProperties}
+      style={
+        {
+          "--timeline-header-width": `${headerWidth}px`,
+          "--tl-bars": Math.max(1, transport.bars),
+        } as CSSProperties
+      }
       className={`arrangement-timeline mobile-timeline relative flex min-w-0 flex-col border-x border-b border-border bg-background/60 ${pageScroll ? "" : "min-h-[210px] flex-1 overflow-hidden"}`}
     >
       {!compactPhone && <WorkflowBar />}
@@ -679,7 +711,7 @@ export function Timeline({
       )}
       <div className="shrink-0 overflow-hidden">
         <div ref={timelineHeaderRef} className="min-w-[720px] sm:min-w-0">
-          <Ruler />
+          <Ruler compact={compactPhone} />
           {!phonePaged && !compactPhone && <SectionLane />}
         </div>
       </div>
@@ -706,11 +738,18 @@ export function Timeline({
         <div
           className="min-w-[720px]"
           style={{
-            width: `max(${zoom * 100}%, ${transport.bars * (compactPhone ? 20 * zoom : phone ? 96 * zoom : 32) + headerWidth}px)`,
+            // Phone: zoom 1 always fits the whole song ("Fit song"); pinch widens it from there.
+            width: compactPhone
+              ? `calc(${headerWidth}px + (100% - ${headerWidth}px) * ${zoom})`
+              : `max(${zoom * 100}%, ${transport.bars * (phone ? 96 * zoom : 32) + headerWidth}px)`,
           }}
         >
-          {/* SYNCLAB watermark, low and centred in the empty workspace */}
-          <div className="pointer-events-none sticky top-[68%] z-0 h-0" aria-hidden="true">
+          {/* SYNCLAB watermark, low and centred in the empty workspace (not on the phone timeline) */}
+          <div
+            className="pointer-events-none sticky top-[68%] z-0 h-0"
+            aria-hidden="true"
+            hidden={compactPhone}
+          >
             {logoPrefs.logoMode === "custom" ? (
               <div
                 data-timeline-logo="custom"
@@ -764,6 +803,7 @@ export function Timeline({
                       index={i}
                       headerWidth={headerWidth}
                       setHeaderWidth={setHeaderWidth}
+                      compact={compactPhone}
                     />
                   )}
                 </Fragment>
@@ -788,13 +828,14 @@ export function Timeline({
             className="min-h-28 transition-colors"
             onPointerDown={() => clearTimelineSelection()}
           >
-            <div className="flex items-center gap-3 px-2 pt-2">
+            <div className="flex items-center gap-3 px-2 pt-2" hidden={compactPhone}>
               <AddTrackMenu size="sm" />
               <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                 {tracks.length} tracks
               </span>
             </div>
             <div
+              hidden={compactPhone}
               className={`m-2 rounded-[3px] border border-dashed px-3 py-3 text-center font-mono text-[10px] tracking-widest uppercase transition-colors ${
                 over
                   ? "border-primary bg-primary/10 text-primary"
@@ -878,6 +919,7 @@ export function Timeline({
         </div>
       </div>
       {!phonePaged &&
+        !compactPhone &&
         (phone ? (
           <TimelineHScrollbar
             scrollRef={scrollRef}
@@ -888,7 +930,7 @@ export function Timeline({
         ) : (
           <TimelineOverview scrollRef={scrollRef} zoom={zoom} setZoom={setZoom} />
         ))}
-      {phone && <TimelineVScrollbar scrollRef={scrollRef} />}
+      {phone && !compactPhone && <TimelineVScrollbar scrollRef={scrollRef} />}
     </section>
   );
 }

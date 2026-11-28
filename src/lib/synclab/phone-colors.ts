@@ -15,6 +15,8 @@ export interface PhoneColors {
   accent: string;
   /** Record button and recording highlights: classic red, or the accent colour. */
   record: "red" | "accent";
+  /** The eight phone track colours (--track-1 … --track-8). Red is kept for recording only. */
+  tracks: string[];
 }
 
 export const PHONE_BACKGROUNDS: Record<Exclude<PhoneBackground, "custom">, string> = {
@@ -39,11 +41,24 @@ export const PHONE_ACCENTS = [
 
 export const PHONE_RECORD_RED = "#ff3b5c";
 
+/** Default phone track palette: none of them reads as red. */
+export const PHONE_TRACK_COLORS = [
+  "#38bdf8",
+  "#a78bfa",
+  "#facc15",
+  "#4ade80",
+  "#fb923c",
+  "#e879f9",
+  "#2dd4bf",
+  "#94a3b8",
+] as const;
+
 export const PHONE_COLORS_DEFAULTS: PhoneColors = {
   background: "graphite",
   customBackground: "#15191c",
   accent: "#45c8b5",
   record: "red",
+  tracks: [...PHONE_TRACK_COLORS],
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -66,7 +81,47 @@ export function sanitizePhoneColors(raw: unknown): PhoneColors {
     customBackground: hexOr(r.customBackground, d.customBackground),
     accent: hexOr(r.accent, d.accent),
     record: r.record === "accent" ? "accent" : "red",
+    tracks: PHONE_TRACK_COLORS.map((fallback, i) => {
+      const picked = hexOr(Array.isArray(r.tracks) ? r.tracks[i] : undefined, fallback);
+      return looksRed(picked) ? fallback : picked;
+    }),
   };
+}
+
+/** True for colours a musician would call red: on the phone that colour means "recording". */
+export function looksRed(hex: string): boolean {
+  // Built-in track colours are written as oklch(lightness chroma hue); red sits around hue 0–40.
+  const oklch = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i.exec(hex);
+  if (oklch) {
+    const hue = Number(oklch[3]) % 360;
+    return Number(oklch[2]) >= 0.1 && (hue <= 40 || hue >= 355);
+  }
+  if (!HEX.test(hex)) return false;
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (max !== r || delta < 0.25) return false;
+  const light = (max + min) / 2;
+  const saturation = delta / (1 - Math.abs(2 * light - 1) || 1);
+  const hue = (60 * (((g - b) / delta) % 6) + 360) % 360;
+  return (hue <= 16 || hue >= 340) && saturation >= 0.45 && light >= 0.25 && light <= 0.8;
+}
+
+/**
+ * The colour a track shows on the phone timeline: its own colour, unless that is red (or not a
+ * plain colour), when it takes the phone palette slot for its row instead.
+ */
+export function phoneTrackColor(
+  own: string | undefined,
+  index: number,
+  palette: readonly string[],
+) {
+  const slot = palette[((index % 8) + 8) % 8] ?? PHONE_TRACK_COLORS[0];
+  return own && !looksRed(own) ? own : slot;
 }
 
 const channels = (hex: string): [number, number, number] => {
@@ -140,12 +195,15 @@ export function phoneColorVars(p: PhoneColors): Record<string, string> {
     "--accent-foreground": inkFor(p.accent),
     "--destructive": rec,
     "--pz-rec": rec,
+    "--bg": bg,
+    "--rec": rec,
+    ...Object.fromEntries(p.tracks.map((color, i) => [`--track-${i + 1}`, color])),
   };
 }
 
 export const isDefaultPhoneColors = (p: PhoneColors) =>
   (Object.keys(PHONE_COLORS_DEFAULTS) as (keyof PhoneColors)[]).every(
-    (key) => p[key] === PHONE_COLORS_DEFAULTS[key],
+    (key) => String(p[key]) === String(PHONE_COLORS_DEFAULTS[key]),
   );
 
 const KEY = "synclab.phone-colors";

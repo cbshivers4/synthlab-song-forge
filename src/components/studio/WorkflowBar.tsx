@@ -32,6 +32,74 @@ import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/sync
 import { loopRegion } from "@/lib/synclab/recording-region";
 import { barsForSteps, positionLabel } from "@/lib/synclab/timebase";
 
+/**
+ * Copy / Cut / Paste and "Loop selected part" exactly as the workflow bar runs them, so the phone
+ * chip row and the bar can never disagree.
+ */
+export function useWorkflowActions() {
+  const {
+    selected,
+    transport,
+    setTransport,
+    copyClip,
+    cutClip,
+    pasteClip,
+    clipClipboardName,
+    selectedIds,
+    copyTracks,
+    cutTracks,
+    pasteTrack,
+    clipboardName,
+  } = useStudio();
+  const clip = selectedClip(selected);
+  const part = selectedPartBounds(
+    selected,
+    transport.bpm,
+    transport.bars,
+    transport.loop ? loopRegion(transport) : undefined,
+  );
+  // Ticked channels (2+) copy together; otherwise the selected channel.
+  const picked = selectedIds.length > 1 ? selectedIds : selected ? [selected.id] : [];
+  const copyNow = () => {
+    if (clip && picked.length < 2 && selected) copyClip(selected.id, clip.id);
+    else copyTracks(picked);
+  };
+  const cutNow = () => {
+    if (clip && picked.length < 2 && selected) cutClip(selected.id, clip.id);
+    else cutTracks(picked);
+  };
+  const pasteNow = () => {
+    if (clipClipboardName) pasteClip(false, selected?.id);
+    else pasteTrack(selected?.id);
+  };
+  const loopPart = () => {
+    if (transport.loop) {
+      setTransport({ loop: false });
+      return;
+    }
+    if (!part || part[1] <= part[0]) {
+      setTransport({ loop: true });
+      return;
+    }
+    setTransport({
+      loop: true,
+      loopStart: part[0],
+      loopEnd: part[1],
+      ...(!transport.playing ? { step: part[0] } : {}),
+      bars: Math.max(transport.bars, barsForSteps(part[1])),
+    });
+  };
+  return {
+    picked,
+    copyNow,
+    cutNow,
+    pasteNow,
+    loopPart,
+    canCopy: picked.length > 0,
+    canPaste: !!clipClipboardName || !!clipboardName,
+  };
+}
+
 export function WorkflowBar() {
   const {
     selected,
@@ -69,20 +137,7 @@ export function WorkflowBar() {
   const armed = tracks.filter((track) => track.armed || track.recording);
   const targets = armed.length ? armed : selected ? [selected] : [];
   const bounds = loopRegion(transport);
-  // Ticked channels (2+) copy together; otherwise the selected channel.
-  const picked = selectedIds.length > 1 ? selectedIds : selected ? [selected.id] : [];
-  const copyNow = () => {
-    if (clip && picked.length < 2 && selected) copyClip(selected.id, clip.id);
-    else copyTracks(picked);
-  };
-  const cutNow = () => {
-    if (clip && picked.length < 2 && selected) cutClip(selected.id, clip.id);
-    else cutTracks(picked);
-  };
-  const pasteNow = () => {
-    if (clipClipboardName) pasteClip(false, selected?.id);
-    else pasteTrack(selected?.id);
-  };
+  const { picked, copyNow, cutNow, pasteNow, loopPart } = useWorkflowActions();
   const removePart = () => {
     if (!selected || !part) return;
     if (clip) {
@@ -254,23 +309,7 @@ export function WorkflowBar() {
               variant={transport.loop ? "default" : "outline"}
               aria-pressed={!!transport.loop}
               className="h-8 shrink-0 gap-1 px-2 text-[11px]"
-              onClick={() => {
-                if (transport.loop) {
-                  setTransport({ loop: false });
-                  return;
-                }
-                if (!part || part[1] <= part[0]) {
-                  setTransport({ loop: true });
-                  return;
-                }
-                setTransport({
-                  loop: true,
-                  loopStart: part[0],
-                  loopEnd: part[1],
-                  ...(!transport.playing ? { step: part[0] } : {}),
-                  bars: Math.max(transport.bars, barsForSteps(part[1])),
-                });
-              }}
+              onClick={loopPart}
             >
               <Repeat className="size-3.5" />
               Loop selected part
