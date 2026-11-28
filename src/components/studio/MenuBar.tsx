@@ -265,7 +265,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
   };
 
   /** Native desktop menu — every command below runs the same action as the in-app menu. */
-  useDesktopMenu({
+  const desktopCommands: Record<string, () => void> = {
     "file:new": () => setStage("start"),
     "file:open": () => setStage("start"),
     "file:save": () => void save(),
@@ -319,7 +319,49 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
           ? "The studio inside the desktop app refreshes from synclabsapp.com each time it opens online. New versions of the desktop app itself are installed by downloading the latest installer."
           : "You're offline, so this is the copy stored on this computer. It refreshes the next time the app opens online.",
       }),
-  });
+  };
+  useDesktopMenu(desktopCommands);
+  // Phone menu drawer: runs the very same handlers as the menus below, so no command logic is duplicated.
+  const phoneCommandsRef = useRef<Record<string, () => void>>({});
+  phoneCommandsRef.current = {
+    ...desktopCommands,
+    "file:save-template": openSaveTemplate,
+    "file:ableton": () => setAbletonOpen(true),
+    "edit:tool-select": () => setEditTool("select"),
+    "edit:tool-draw": () => setEditTool("draw"),
+    "edit:tool-split": () => setEditTool("split"),
+    "edit:tool-razor": () => setEditTool("razor"),
+    "clip:fade-in": needClip((t, c) => updateClip(t, c, { fadeIn: 0.25 })),
+    "clip:fade-out": needClip((t, c) => updateClip(t, c, { fadeOut: 0.25 })),
+    "clip:preview": needClip((t, c) => previewClip(t, c)),
+    "clip:delete": needClip((t, c) => removeClip(t, c)),
+    "transport:rtz": () => go(0),
+    "transport:goto-bar": gotoBar,
+    "transport:loop": () => setTransport({ loop: !transport.loop }),
+    "transport:loop4": () => {
+      const s = Math.floor(getPlayStep() / spb) * spb;
+      setTransport({ loopStart: s, loopEnd: s + spb * 4, loop: true });
+    },
+    "transport:marker": () => {
+      addSection(undefined, Math.floor(getPlayStep() / spb) * spb, spb * 4);
+      toast("Marker added at the playhead");
+    },
+    "transport:next-marker": () => nextMark(1),
+    "transport:prev-marker": () => nextMark(-1),
+    "transport:next-event": () => nextEvent(1),
+    "transport:prev-event": () => nextEvent(-1),
+    "audio:metronome": () => setTransport({ metronome: !transport.metronome }),
+    "audio:countin": () => setTransport({ countIn: !transport.countIn }),
+    "view:mode": toggleMode,
+  };
+  useEffect(() => {
+    if (!phone) return;
+    const run = (event: Event) => {
+      phoneCommandsRef.current[(event as CustomEvent<string>).detail]?.();
+    };
+    window.addEventListener("synclab:menu-command", run);
+    return () => window.removeEventListener("synclab:menu-command", run);
+  }, [phone]);
 
   const trig = phone
     ? "phone-menubar-trigger min-h-10 shrink-0 touch-manipulation font-semibold"

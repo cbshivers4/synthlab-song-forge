@@ -331,3 +331,12 @@
 
 - [x] Two 14-day starts: Free Access (no card: save/export/master, no AI) and Premium trial (card, everything); trial countdown + cancel in account; AI tools Premium-only enforced on the server.
 - [ ] 3-day trial-ending reminder email — blocked: needs a verified email sending domain.
+
+## Phone redesign — master brief (Nov 28). Phone only; desktop untouched. Graphite grey default; clock in Menu drawer only.
+- [ ] 1. Top transport bar + fixed labeled nav rail + non-overlapping zones (Transport panel removed, one screen/sheet at a time)
+- [ ] 2. Searchable Menu drawer + Sounds/Tools grids (search, Recent, no clipped tiles)
+- [ ] 3. Timeline: compact rows (5+), chip tool row, Fit song, Follow/Jump, recording region + REC strip on instruments
+- [ ] 4. Mixer: tall 74px strips, level meters, pinned master, filter chips, detail sheet
+- [ ] 5. Drum Machine (PADS/STEPS/SOUND/KIT) and Synth (PLAY/SOUND/FX/ARP/ROLL) phone screens
+- [ ] 6. Phone colors in Appearance (background, accent, track colors, record colour) as device-only prefs
+- [ ] 7. Polish: Keep/Redo/Undo take chip, haptics toggle, wake lock, empty states, onboarding tour, layout self-check
