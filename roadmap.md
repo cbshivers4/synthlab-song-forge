@@ -333,10 +333,13 @@
 - [ ] 3-day trial-ending reminder email — blocked: needs a verified email sending domain.
 
 ## Phone redesign — master brief (Nov 28). Phone only; desktop untouched. Graphite grey default; clock in Menu drawer only.
-- [ ] 1. Top transport bar + fixed labeled nav rail + non-overlapping zones (Transport panel removed, one screen/sheet at a time)
-- [ ] 2. Searchable Menu drawer + Sounds/Tools grids (search, Recent, no clipped tiles)
-- [ ] 3. Timeline: compact rows (5+), chip tool row, Fit song, Follow/Jump, recording region + REC strip on instruments
-- [ ] 4. Mixer: tall 74px strips, level meters, pinned master, filter chips, detail sheet
-- [ ] 5. Drum Machine (PADS/STEPS/SOUND/KIT) and Synth (PLAY/SOUND/FX/ARP/ROLL) phone screens
-- [ ] 6. Phone colors in Appearance (background, accent, track colors, record colour) as device-only prefs
-- [ ] 7. Polish: Keep/Redo/Undo take chip, haptics toggle, wake lock, empty states, onboarding tour, layout self-check
+- [x] 1. Top transport bar + fixed labeled nav rail + non-overlapping zones (Transport panel removed, one screen/sheet at a time)
+- [x] 2. Searchable Menu drawer + Sounds/Tools grids (search, Recent, two full rows, no clipped tiles)
+- [x] 3a. Timeline: compact 44px rows (5 visible), one chip tool row, Fit song / zoom / pinch / Follow / Jump to playhead
+- [ ] 3b. Timeline: growing red recording block with "REC · bars 3 -> 5", playhead bar-number flag, loop handles polish
+- [x] 4. Mixer: 74px strips (9+ visible), level meters instead of scopes, pinned master, filter chips, name opens detail sheet, double-tap reset, dB bubble
+- [ ] 5. Drum Machine (PADS/STEPS/SOUND/KIT) and Synth (PLAY/SOUND/FX/ARP/ROLL) phone screens — not started; current screens pass the overlap check
+- [x] 6. Phone colours in Appearance (background, accent swatches + hue/brightness/hex, record colour, preview, Save theme, Reset)
+- [ ] 6b. Editable track colours on the phone (track colours are saved in the song, so a phone-only override needs its own design)
+- [x] 7a. Layout self-check script (scripts/phone-layout-check.py, passes on every screen at both sizes), new tour, screen stays awake, optional vibration
+- [ ] 7b. Keep / Redo / Undo take chip, empty-state cards, long-press tab shortcuts

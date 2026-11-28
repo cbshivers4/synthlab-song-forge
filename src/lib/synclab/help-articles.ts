@@ -44,7 +44,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     title: "Work on a song together, live",
     tags: "collaborate collaboration share invite live together friend band partner co-write shared song",
     body: [
-      "Save the song first (File → Save). Then press SHARE in the top bar (on a phone: the people button on the Edit screen).",
+      "Save the song first (File → Save). Then press SHARE in the top bar (on a phone: the people button at the top of the Menu drawer).",
       "Type the other person's email and press Invite. SYNCLAB doesn't email them for you: press the envelope next to their name to send the link from your own email app, or press Copy song link and send it any way you like.",
       "They sign in to SYNCLAB with that same email. The song appears under Recent files marked “Shared with you”, or opens straight away from the link.",
       "While you both have it open, the SHARE button shows LIVE and each person's initials. New channels, notes, drum hits, recordings, mixer moves, effects, tempo and song length show up on the other screens within a moment.",
@@ -71,8 +71,9 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "start welcome workspace templates recent cloud open new project",
     body: [
       "The start screen lists your cloud projects, projects opened on this device, starter templates and your own saved templates.",
-      "Pick a template or a blank project to open the studio. On a computer the File–Help menus stay at the top. On a phone, open Song & editing with the menu button beside the song name; it holds the same menus and full editing controls.",
-      "Phone playback stays along the bottom: Record, Play, Stop, Return to start and Loop. Tap BPM or the options icon for the full transport. Track names and their separate Mute, Solo, Arm and instrument buttons leave more room for clips. Drum grid Settings opens its inspector; close it for a wider beat grid.",
+      "Pick a template or a blank project to open the studio. On a computer the File–Help menus stay at the top. On a phone, tap MENU at the top right: it opens a drawer where you can search every command (save, export, add track, MIDI, settings, help) and shows the time.",
+      "On a phone the top bar always shows Record, Play, Stop, Return to start and Loop, the bar and beat you are on, the tempo (tap it for tempo, loop and count-in), the metronome and Undo/Redo. The tabs on the left never change order: TIMELINE, MIX, SOUNDS, TOOLS, FILES. Timeline rows show the name with M, S, ARM and a menu; tap a row to see its other buttons. The row of chips above the tracks holds copy, cut, paste, Fit song, zoom and Follow — swipe it sideways, or pinch the tracks with two fingers to zoom.",
+      "The phone mixer shows tall channels with a level meter beside each fader and the master fixed on the right. Tap a channel name for gain, EQ, effects, sends and routing; double-tap a fader to reset it. Menu → Appearance has Phone colours (background, accent and record button) that change only this phone.",
       "The left menu (SYNCLAB TOOLS) opens every instrument and tool. Search Studio, above the timeline, finds any tool by name.",
     ],
     can: [

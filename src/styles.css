@@ -5924,3 +5924,10 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .pz-color-preview { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px; border-radius: 14px; border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent); font-size: 13px; font-weight: 700; }
 .pz-color-preview span { display: inline-flex; align-items: center; border-radius: 10px; padding: 6px 10px; }
 .pz-color-preview svg { width: 22px; height: 22px; }
+/* The clock lives in the Menu drawer header on the phone, not on tool screens. */
+.phone-zones .pz-stage div[aria-label^="Device clock"] { display: none; }
+/* Channel detail, effects and mixer-menu windows open over the stage only: the transport bar and tabs stay in view. */
+.phone-console-active .phone-strip-dialog { left: calc(50% + 28px); top: calc(50% + 24px); max-width: calc(100vw - 72px); max-height: calc(100dvh - 60px); }
+@media (orientation: portrait) and (max-width: 767px) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) {
+  .phone-sideways-default.phone-console-active .phone-strip-dialog { max-width: calc(100dvh - 72px); max-height: calc(100dvw - 60px); }
+}
