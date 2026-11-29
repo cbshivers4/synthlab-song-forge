@@ -1,7 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
-import { Cable, MoreHorizontal, Piano, Plus, Save, Star, Trash2 } from "lucide-react";
+import { Cable, ChevronLeft, MoreHorizontal, Piano, Plus, Save, Star, Trash2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { PianoRoll } from "./PianoRoll";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { FitToBox } from "./FitToBox";
@@ -165,29 +174,32 @@ export function SynthEditor({ track }: { track: Track }) {
     );
   }
 
+  // Phone: one screen with Back, PLAY / SOUND / FX / ARP / ROLL tabs and the preset arrows; the channel
+  // and synth-model pickers live in its More window.
   return (
-    <Tabs value={track.id} onValueChange={select} className="min-w-0">
-      <TabsList
-        aria-label="Timeline synths"
-        className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-md"
-      >
-        {synthTracks.map((item) => (
-          <TabsTrigger
-            key={item.id}
-            value={item.id}
-            title={item.name}
-            className="min-h-10 min-w-0 max-w-full gap-2"
-          >
-            <Piano className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.name}</span>
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      <SynthModelPicker current={track} synthTracks={synthTracks} />
-      <TabsContent value={track.id} className="min-w-0">
-        <SynthTrackEditor key={track.id} track={track} />
-      </TabsContent>
-    </Tabs>
+    <SynthTrackEditor
+      key={track.id}
+      track={track}
+      phone
+      channels={
+        <div className="space-y-2">
+          <Select value={track.id} onValueChange={select}>
+            <SelectTrigger aria-label="Timeline synths" className="h-12 w-full gap-2">
+              <Piano className="size-4 shrink-0" aria-hidden="true" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {synthTracks.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <SynthModelPicker current={track} synthTracks={synthTracks} />
+        </div>
+      }
+    />
   );
 }
 
@@ -296,19 +308,28 @@ export function AddSynthTrack() {
   );
 }
 
+type PhoneSynthScreen = "play" | "sound" | "fx" | "arp" | "seq" | "roll";
+
 function SynthTrackEditor({
   track,
   fit = false,
+  phone = false,
   channels,
 }: {
   track: Track;
+  /** Phone layout: Back, screen tabs and preset arrows on one bar; PLAY shows knobs, X-Y pad and keys. */
+  phone?: boolean;
   /** Computer layout: header, page tabs and keyboard all fit the panel; pages shrink to fit. */
   fit?: boolean;
   /** Channel picker + synth models, shown in the header of the fit layout. */
   channels?: ReactNode;
 }) {
-  const { updatePatch, savePreset, loadPreset, userPresets, previewNote } = useStudio();
+  const { updatePatch, updateTrack, setPanel, savePreset, loadPreset, userPresets, previewNote } =
+    useStudio();
   const [presetName, setPresetName] = useState("");
+  const [screen, setScreen] = useState<PhoneSynthScreen>(() =>
+    /^touch synth$/i.test(track.name) ? "sound" : "play",
+  );
   const [showKeyboard, setShowKeyboard] = useState(true);
   // Computer layout: each knob's own MIDI LEARN button shows on demand (assigned ones always show).
   const [learnButtons, setLearnButtons] = useState(false);
@@ -502,7 +523,9 @@ function SynthTrackEditor({
         className={
           fit
             ? "synth-fit-tablist flex h-full w-32 shrink-0 flex-col items-stretch justify-start gap-1 p-1"
-            : "flex h-auto w-full flex-wrap justify-start gap-1"
+            : phone
+              ? "pz-synth-pages-list"
+              : "flex h-auto w-full flex-wrap justify-start gap-1"
         }
       >
         {fit && isAcid && <TabsTrigger value="sequencer">TD-3 Sequencer</TabsTrigger>}
@@ -512,8 +535,8 @@ function SynthTrackEditor({
         <TabsTrigger value="lfos">LFOs</TabsTrigger>
         <TabsTrigger value="global">Global</TabsTrigger>
         <TabsTrigger value="matrix">Mod Matrix</TabsTrigger>
-        <TabsTrigger value="fx">Effects</TabsTrigger>
-        <TabsTrigger value="arp">Arpeggiator</TabsTrigger>
+        {!phone && <TabsTrigger value="fx">Effects</TabsTrigger>}
+        {!phone && <TabsTrigger value="arp">Arpeggiator</TabsTrigger>}
         <TabsTrigger value="chords">Chords / Scale</TabsTrigger>
         <TabsTrigger value="touch">Touch Synth</TabsTrigger>
         <TabsTrigger value="xy">X-Y Pads</TabsTrigger>
@@ -1574,6 +1597,246 @@ function SynthTrackEditor({
       </Pages>
     </Tabs>
   );
+
+  if (phone) {
+    const classic = !patch.granular && !patch.modular;
+    const screens: [PhoneSynthScreen, string][] = classic
+      ? [
+          ["play", "PLAY"],
+          ["sound", "SOUND"],
+          ["fx", "FX"],
+          ["arp", "ARP"],
+          ...(isAcid ? ([["seq", "SEQ"]] as [PhoneSynthScreen, string][]) : []),
+          ["roll", "ROLL"],
+        ]
+      : [
+          ["play", "PLAY"],
+          ["sound", "SOUND"],
+          ["roll", "ROLL"],
+        ];
+    const shown = screens.some(([id]) => id === screen) ? screen : "play";
+    const open = (next: PhoneSynthScreen) => {
+      setScreen(next);
+      if (next === "fx" || next === "arp") setPage(next);
+      else if (next === "sound" && (page === "fx" || page === "arp")) setPage("oscillators");
+    };
+    const pagesShown = shown === "sound" || shown === "fx" || shown === "arp";
+    return (
+      <div
+        className="pz-synth studio-wallpaper hardware-device synth-hardware"
+        data-studio-panel="synth"
+        data-learn-buttons={learnButtons ? "on" : "off"}
+        data-synth-style={synthStyle}
+        data-synth-screen={shown}
+        style={skinBackground(skin)}
+        {...drop}
+      >
+        <div className="pz-inst-bar">
+          <Button
+            variant="outline"
+            className="pz-back"
+            aria-label="Back to sounds"
+            onClick={() => setPanel(null)}
+          >
+            <ChevronLeft />
+          </Button>
+          <div role="tablist" aria-label="Synth screens" className="pz-inst-tabs">
+            {screens.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={shown === id}
+                onClick={() => open(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="pz-inst-preset">{presetNavigator}</div>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="pz-back"
+                aria-label="More synth options"
+                title="Channel, synth model, save preset, favorites, colours and MIDI learn"
+              >
+                <MoreHorizontal />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="phone-strip-dialog pz-synth-more flex max-h-[88dvh] w-[min(96vw,640px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
+              <DialogHeader className="space-y-0">
+                <DialogTitle className="truncate pr-10 text-sm font-bold uppercase tracking-wider">
+                  {track.name} — more
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Pick the synth channel and model, save or reset the sound, favorites, colours and
+                  MIDI learn
+                </DialogDescription>
+              </DialogHeader>
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1">
+                {channels}
+                <div className="flex flex-wrap items-center gap-2">
+                  <HardwareBypass track={track} />
+                  {auditionButton}
+                  {initializeButton}
+                  <Button
+                    variant={learnButtons ? "secondary" : "outline"}
+                    aria-pressed={learnButtons}
+                    title="Show the MIDI LEARN button under every knob"
+                    onClick={() => setLearnButtons((on) => !on)}
+                  >
+                    <Cable className="size-4" aria-hidden="true" /> MIDI learn buttons
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">{savePresetControls}</div>
+                {favorites}
+                <PitchWheels trackId={track.id} />
+                {skinControls}
+                {midiLearn}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+        {shown === "play" && (
+          <div className="pz-synth-play">
+            <div className="pz-synth-controls">
+              {classic ? (
+                <>
+                  <div className="pz-synth-knobs" role="group" aria-label="Main sound knobs">
+                    <Knob
+                      size={38}
+                      label="CUTOFF"
+                      midiTarget={{ id: track.id, param: "synth:cutoff" }}
+                      min={40}
+                      max={16000}
+                      step={10}
+                      value={patch.cutoff}
+                      onChange={(v) => set({ cutoff: v })}
+                    />
+                    <Knob
+                      size={38}
+                      label="RES"
+                      midiTarget={{ id: track.id, param: "synth:resonance" }}
+                      min={0}
+                      max={28}
+                      step={0.5}
+                      value={patch.resonance}
+                      onChange={(v) => set({ resonance: v })}
+                    />
+                    <Knob
+                      size={38}
+                      label="ATTACK"
+                      midiTarget={{ id: track.id, param: "synth:amp:attack" }}
+                      min={0}
+                      max={3}
+                      value={patch.amp.attack}
+                      onChange={(v) => set({ amp: { ...patch.amp, attack: v } })}
+                    />
+                    <Knob
+                      size={38}
+                      label="RELEASE"
+                      midiTarget={{ id: track.id, param: "synth:amp:release" }}
+                      min={0}
+                      max={3}
+                      value={patch.amp.release}
+                      onChange={(v) => set({ amp: { ...patch.amp, release: v } })}
+                    />
+                    <Knob
+                      size={38}
+                      label="DETUNE"
+                      midiTarget={{ id: track.id, param: "synth:unison:detune" }}
+                      min={0}
+                      max={60}
+                      step={1}
+                      value={patch.unison.detune}
+                      onChange={(v) => set({ unison: { ...patch.unison, detune: v } })}
+                    />
+                    <Knob
+                      size={38}
+                      label="DRIVE"
+                      midiTarget={{ id: track.id, param: "synth:drive" }}
+                      value={patch.drive}
+                      onChange={(v) => set({ drive: v })}
+                    />
+                    <Knob
+                      size={38}
+                      label="REVERB"
+                      midiTarget={{ id: track.id, param: "synth:fx:reverb" }}
+                      value={patch.fx.reverb ?? 0}
+                      onChange={(v) => set({ fx: { ...patch.fx, reverb: v } })}
+                    />
+                    <Knob
+                      size={38}
+                      label="VOLUME"
+                      value={track.volume}
+                      onChange={(v) => updateTrack(track.id, { volume: v })}
+                    />
+                  </div>
+                  <div className="pz-synth-xy">
+                    <SynthXYPad
+                      x={{
+                        label: "Cutoff",
+                        value: patch.cutoff,
+                        min: 40,
+                        max: 16000,
+                        step: 1,
+                        logarithmic: true,
+                        unit: "Hz",
+                      }}
+                      y={{
+                        label: "Resonance",
+                        value: patch.resonance,
+                        min: 0,
+                        max: 28,
+                        step: 0.5,
+                      }}
+                      onChange={(cutoff, resonance) => set({ cutoff, resonance })}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="pz-synth-knobs" role="group" aria-label="Main sound knobs">
+                  <Knob
+                    size={38}
+                    label="VOLUME"
+                    value={track.volume}
+                    onChange={(v) => updateTrack(track.id, { volume: v })}
+                  />
+                  <p>
+                    {patch.granular ? "Granular Synth" : "Modular Tech"} sound controls are on the
+                    SOUND tab.
+                  </p>
+                </div>
+              )}
+              <div className="pz-synth-side">
+                <SynthHoldButton track={track} />
+                {auditionButton}
+              </div>
+            </div>
+            <div className="pz-synth-keys" aria-label="Synth keyboard">
+              <Keyboard track={track} skinKey="synth-keyboard" compact />
+            </div>
+          </div>
+        )}
+        {/* Stays mounted on every screen so Touch loops keep playing while you play keys or edit notes. */}
+        <div className="pz-synth-pages @container" hidden={!pagesShown}>
+          {pages}
+        </div>
+        {shown === "seq" && (
+          <div className="pz-synth-scroll">
+            <AcidSequencer track={track} />
+          </div>
+        )}
+        {shown === "roll" && (
+          <div className="pz-synth-scroll pz-synth-roll">
+            <PianoRoll track={track} openTrackMenu={false} />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (fit) {
     return (

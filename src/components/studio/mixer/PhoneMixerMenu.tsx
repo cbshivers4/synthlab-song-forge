@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Maximize2, Menu, VolumeX } from "lucide-react";
+import { Maximize2, Settings2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -82,7 +82,7 @@ export function PhoneMixerMenu({
           aria-label="Open mixer menu"
           title="Mixer menu: channels, buses, VCA, aux, desk colour"
         >
-          <Menu className="size-5" /> MENU
+          <Settings2 className="size-5" /> SETUP
         </Button>
       </DialogTrigger>
       <DialogContent className="phone-strip-dialog phone-mixer-menu max-h-[88dvh] max-w-[96vw] overflow-y-auto p-4">

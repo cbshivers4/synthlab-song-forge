@@ -5989,3 +5989,104 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 @media (orientation: portrait) and (max-width: 767px) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) {
   .phone-sideways-default.phone-console-active .phone-strip-dialog { max-width: calc(100dvh - 96px); max-height: calc(100dvw - 60px); }
 }
+
+/* ===== Phone instrument screens (Drum Machine, Synth). Phone only.
+   Each has one bar of its own (Back, screen tabs, presets or patterns) instead of the window header,
+   so the stage height goes to pads, steps, knobs and keys. */
+.phone-zones .editor-panel-header[data-phone-own-bar] { display: none !important; }
+.phone-zones .pz-inst-bar, .phone-zones .pz-drum-bar { display: flex; flex-shrink: 0; align-items: center; gap: 6px; min-width: 0; height: 48px; }
+.phone-zones .pz-back.pz-back { flex-shrink: 0; width: 44px; min-width: 44px; height: 44px !important; min-height: 44px !important; padding: 0; border-radius: 12px; }
+.phone-zones .pz-back svg { width: 22px; height: 22px; }
+.phone-zones .pz-inst-tabs { display: flex; flex-shrink: 0; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in oklab, var(--background) 65%, transparent); }
+.phone-zones .pz-inst-tabs button {
+  height: 40px !important; min-height: 40px !important; min-width: 46px !important; padding: 0 8px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--muted-foreground); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; transition: background-color 150ms, color 150ms;
+}
+.phone-zones .pz-inst-tabs button[aria-selected="true"] { background: var(--pz-accent); color: var(--pz-on-accent); }
+.phone-zones .pz-inst-preset { flex: 1; min-width: 0; }
+.phone-zones .pz-inst-preset button { height: 44px !important; min-height: 44px !important; }
+
+/* Synth: PLAY shows eight knobs, the X-Y pad and the keyboard without scrolling. */
+.phone-zones .phone-tool-panel:has(.pz-synth) .phone-page-viewport { display: flex; flex-direction: column; overflow: hidden; }
+.phone-zones .phone-editor-content:has(> .pz-synth) { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0; }
+.phone-zones .pz-synth { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; padding: 4px; overflow: hidden; border-radius: 0; }
+.phone-zones .pz-synth[data-learn-buttons="off"] [data-midi-learn="idle"] { display: none; }
+.phone-zones .pz-synth-play { display: flex; flex: 1; flex-direction: column; gap: 4px; min-height: 0; }
+.phone-zones .pz-synth-controls { display: flex; flex: 1; align-items: stretch; gap: 8px; min-height: 0; }
+.phone-zones .pz-synth-knobs { display: grid; flex: 1; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-evenly; justify-items: center; gap: 2px 4px; min-width: 0; }
+.phone-zones .pz-synth-knobs p { grid-column: span 3; align-self: center; font-size: 13px; color: var(--muted-foreground); }
+.phone-zones .pz-synth-xy { flex-shrink: 0; height: 100%; aspect-ratio: 1 / 1; }
+.phone-zones .pz-synth-xy > [role="slider"] { width: 100%; height: 100%; border-radius: 12px; }
+.phone-zones .pz-synth-side { display: flex; flex-shrink: 0; flex-direction: column; justify-content: center; gap: 6px; width: 88px; }
+.phone-zones .pz-synth-side button { width: 100%; height: 44px !important; min-height: 44px !important; }
+.phone-zones .pz-synth-keys { flex: 0 0 40%; min-height: 104px; max-height: 190px; }
+.phone-zones .pz-synth[data-learn-buttons="off"] .pz-synth-knobs .hardware-knob { width: 100%; gap: 1px; }
+.phone-zones .pz-synth[data-learn-buttons="off"] .pz-synth-knobs .hardware-knob-label { font-size: 10px; }
+.phone-zones .pz-synth[data-learn-buttons="off"] .pz-synth-knobs .hardware-knob-value { min-height: 0; padding: 0 4px; font-size: 11px; line-height: 14px; }
+.phone-zones .pz-synth[data-learn-buttons="on"] .pz-synth-controls { overflow-y: auto; }
+.phone-zones .pz-inst-preset .synth-preset-window { width: auto; flex: 1; padding-inline: 8px; }
+.phone-zones .pz-inst-preset .synth-preset-tag { display: none; }
+.phone-zones .pz-synth-keys .instrument-keyboard { padding: 3px; gap: 3px; }
+.phone-zones .pz-synth-keys .instrument-keyboard > div:first-child button { height: 36px !important; min-height: 36px !important; min-width: 36px; }
+.phone-zones .pz-synth-keys .instrument-keyboard > div:first-child button[title^="A W S E"] { display: none; }
+.phone-zones .pz-synth-pages { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+.phone-zones .pz-synth-pages[hidden] { display: none; }
+.phone-zones .pz-synth-pages-list {
+  position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 4px; width: 100%; height: auto; padding: 2px;
+  overflow-x: auto; scrollbar-width: none; border-radius: 12px; background: var(--surface);
+}
+.phone-zones .pz-synth-pages-list::-webkit-scrollbar { display: none; }
+.phone-zones .pz-synth-pages-list > * { flex-shrink: 0; height: 40px !important; min-height: 40px !important; border-radius: 10px; }
+.phone-zones .pz-synth:is([data-synth-screen="fx"], [data-synth-screen="arp"]) .pz-synth-pages-list { display: none; }
+.phone-zones .pz-synth-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+
+/* Drum Machine: Back and STEPS / PADS / SOUND / KIT stay on one bar in every view; no wooden side rails. */
+.phone-zones .phone-tool-panel:has(.drum-machine[data-phone-view]) .phone-editor-content { padding: 0; }
+.phone-zones .drum-machine[data-phone-view] { border-width: 0; border-radius: 0; }
+.phone-zones .drum-machine[data-phone-view]::before, .phone-zones .drum-machine[data-phone-view]::after { display: none; }
+.phone-zones .drum-machine[data-phone-view] > .drum-view-tabs,
+.phone-zones .drum-machine[data-phone-view] > [aria-label="Drum playback"] { display: none !important; }
+.phone-zones .pz-drum-bar .pz-tap-rec { flex-shrink: 0; height: 44px !important; min-height: 44px !important; margin-left: auto; padding: 0 14px; border-radius: 12px; font-weight: 800; }
+/* STEPS: the bar, pattern chips and sound switches share the top row; the step grid takes the rest. */
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) { grid-template-columns: auto minmax(0, 1fr) 100px !important; grid-template-rows: 48px minmax(0, 1fr) !important; gap: 4px 6px; padding: 4px; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > .pz-drum-bar { grid-column: 1; grid-row: 1; width: auto; height: 48px; }
+.phone-zones .drum-machine[data-phone-view="roll"] .drum-roll-fit > .phone-roll-heading { top: -50px; height: 44px; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > div:first-child button,
+.phone-zones .drum-machine[data-phone-view="roll"] .phone-roll-heading button { height: 44px !important; min-height: 44px !important; }
+.phone-zones .drum-machine .drum-roll-fit .drum-fit-rows { grid-template-rows: 24px repeat(var(--drum-fit-rows, 17), 43px) !important; }
+.phone-zones .drum-machine .drum-roll-fit .drum-step { height: 37px !important; min-height: 37px !important; }
+/* PADS, SOUND and KIT scroll under the pinned bar. */
+.phone-zones .drum-machine[data-phone-view]:not([data-phone-view="roll"]) { display: flex; flex-direction: column; gap: 8px; padding: 0 4px 8px; }
+.phone-zones .drum-machine[data-phone-view]:not([data-phone-view="roll"]) > * { flex-shrink: 0; margin-top: 0; }
+.phone-zones .drum-machine[data-phone-view]:not([data-phone-view="roll"]) > div:first-child { display: none; }
+.phone-zones .drum-machine[data-phone-view]:not([data-phone-view="roll"]) > .pz-drum-bar { position: sticky; top: 0; z-index: 20; order: -10; height: 52px; padding: 4px 0; background: var(--background); }
+/* PADS: ten big pads in two rows of five, straight under the bar. */
+.phone-zones .drum-machine[data-phone-view="pads"] .drum-display { display: none; }
+.phone-zones .drum-machine[data-phone-view="pads"] > .drum-surface { padding: 6px; }
+.phone-zones .drum-machine[data-phone-view="pads"] .drum-pad-grid.drum-pad-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; grid-auto-rows: auto !important; gap: 6px; max-width: 590px; margin-inline: auto; overflow: visible; }
+.phone-zones .drum-machine[data-phone-view="pads"] .drum-pad-grid .mpc-pad { min-width: 0; aspect-ratio: 1 / 1; }
+
+/* Mixer strips: buttons, meter and fader each keep their own column inside the 74px strip. */
+.phone-zones .pz-strip-body { gap: 3px; padding: 0 2px 2px; }
+.phone-zones .pz-strip-buttons { width: 34px; }
+.phone-zones .pz-strip-button.pz-strip-button { width: 34px; min-width: 34px !important; }
+.phone-zones .pz-strip-foot { font-size: 10px; }
+.phone-zones .pz-strip-fader { flex: 1; justify-content: space-between; gap: 2px; }
+.phone-zones .pz-strip .touch-mix-meter { flex: 0 0 7px; width: 7px; overflow: hidden; }
+.phone-zones .pz-strip .touch-mix-meter > div { width: 7px; gap: 0; }
+.phone-zones .pz-strip .touch-mix-meter > div > div:last-child { width: 7px; }
+.phone-zones .pz-strip .touch-mix-fader.touch-mix-fader { flex: 1 1 0; width: auto !important; min-width: 0 !important; max-width: 30px; }
+.phone-zones .pz-strip .touch-mix-fader [role="slider"] { width: 22px !important; min-width: 22px !important; height: 30px !important; }
+.phone-zones .phone-touch-strips[data-strip-size="wide"] .pz-strip-buttons { width: 44px; }
+.phone-zones .phone-touch-strips[data-strip-size="wide"] .pz-strip-button.pz-strip-button { width: 44px; min-width: 44px !important; }
+.phone-zones .mixer-hscroll-row { height: 16px; min-height: 16px; }
+.phone-zones .mixer-hscroll-row .timeline-hscroll { height: 12px; }
+.phone-zones .pz-inst-preset .synth-preset-window { gap: 2px; font-size: 12px; letter-spacing: 0; }
+.phone-zones .pz-inst-preset .synth-preset-window > svg, .phone-zones .pz-inst-preset .synth-preset-window > span.hidden { display: none; }
+.phone-zones .pz-inst-bar .pz-inst-tabs button { min-width: 42px !important; padding: 0 6px; }
+/* SOUND and KIT open on their own controls; banks, patterns and the chain follow underneath. */
+.phone-zones .drum-machine[data-phone-view="sound"] > .drum-surface,
+.phone-zones .drum-machine[data-phone-view="kit"] > :is(.drum-kit-tools, .drum-presets) { order: -5; }
+.phone-zones .pz-synth-keys .keyboard-key { min-height: 0 !important; }
+.phone-zones .pz-synth-keys .keyboard-sharp { height: 58% !important; }
+.phone-zones .drum-machine .drum-roll-fit :is(.drum-row-name, .drum-row-mute) { height: 43px !important; min-height: 0 !important; }

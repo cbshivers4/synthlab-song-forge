@@ -335,7 +335,7 @@
 ## Phone timeline corrections (Nov 28). Phone only; desktop untouched.
 - [x] All 15 points of the correction list: identical 124×48 track headers (name, M/S/ARM, menu; rest in Track controls), 18% header share, 5 full rows at 740×360, one row of 30px chips with faded edge, + Track and More sheets, 24px ruler with a number on every bar, single white playhead with bar flag matching BAR · BEAT, Follow / Fit song / Jump to playhead, no zoom slider, scroll pill, watermark or hatching, labelled transport buttons, large readout with filling beat segments and REC badge, padded rail tabs, phone track palette (red only for recording).
 - [x] Checked at 740×360 and 360×740 in test mode: header sizes, chip text, playhead position vs readout, jump/fit, sheets, mute, recording look; layout self-check passes on all 76 screens. Real phones, pinch zoom and real-song recording untested.
-- [ ] Still open from the master brief: phone-specific Drum Machine and Synth screens, long-press shortcuts, empty-state cards; phone mixer strips still use each track's own colour.
+- [ ] Still open from the master brief: long-press shortcuts, empty-state cards; phone mixer strips still use each track's own colour.
 
 ## Phone redesign — master brief (Nov 28). Phone only; desktop untouched. Graphite grey default; clock in Menu drawer only.
 - [x] 1. Top transport bar + fixed labeled nav rail + non-overlapping zones (Transport panel removed, one screen/sheet at a time)
@@ -343,8 +343,15 @@
 - [x] 3a. Timeline: compact 44px rows (5 visible), one chip tool row, Fit song / zoom / pinch / Follow / Jump to playhead
 - [ ] 3b. Timeline: growing red recording block with "REC · bars 3 -> 5", playhead bar-number flag, loop handles polish
 - [x] 4. Mixer: 74px strips (9+ visible), level meters instead of scopes, pinned master, filter chips, name opens detail sheet, double-tap reset, dB bubble
-- [ ] 5. Drum Machine (PADS/STEPS/SOUND/KIT) and Synth (PLAY/SOUND/FX/ARP/ROLL) phone screens — not started; current screens pass the overlap check
+- [x] 5. Drum Machine (STEPS/PADS/SOUND/KIT) and Synth (PLAY/SOUND/FX/ARP/ROLL) phone screens with their own Back bar (Nov 28 screenshots). Still open: mini step roll beside the pads, bank chips on the bar.
 - [x] 6. Phone colours in Appearance (background, accent swatches + hue/brightness/hex, record colour, preview, Save theme, Reset)
 - [ ] 6b. Editable track colours on the phone (track colours are saved in the song, so a phone-only override needs its own design)
 - [x] 7a. Layout self-check script (scripts/phone-layout-check.py, passes on every screen at both sizes), new tour, screen stays awake, optional vibration
 - [ ] 7b. Keep / Redo / Undo take chip, empty-state cards, long-press tab shortcuts
+
+## Phone screenshot fixes (Nov 28, second round). Phone only; desktop untouched.
+- [x] Mixer: M/S/record, meter and fader each in their own column (they overlapped); mixer menu chip renamed SETUP; slimmer scroll bar.
+- [x] Drum Machine: one bar (Back, STEPS/PADS/SOUND/KIT, patterns), no window header or wooden rails; 5 drum rows visible; 10 pads in two rows; Tap REC on the bar.
+- [x] Synth: one bar (Back, PLAY/SOUND/FX/ARP/ROLL, preset arrows, More); PLAY fits 8 knobs, X-Y pad, HOLD and keyboard without scrolling.
+- [x] Tool windows can no longer be dragged loose on a phone (it hid the transport bar and tabs).
+- [x] Checked in test mode at 669×360, 740×360 and 360×740: overlap check passes on all 100 screens; a key and a pad make sound; knobs, presets, tabs and Back work. Real phone not tested.

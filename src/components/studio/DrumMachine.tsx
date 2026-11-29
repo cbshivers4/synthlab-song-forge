@@ -248,6 +248,7 @@ export function DrumMachine({ track }: { track: Track }) {
     transport,
     togglePlay,
     stop,
+    setPanel,
   } = useStudio();
   const stepLightsRef = useRef<HTMLDivElement>(null);
   useStepLights(stepLightsRef, transport.playing);
@@ -589,7 +590,11 @@ export function DrumMachine({ track }: { track: Track }) {
         <span className="label-xs">SYNCLAB · DRUM MACHINE</span>
         <HardwareBypass track={track} />
       </div>
-      <div className="grid grid-cols-4 gap-1" role="tablist" aria-label="Drum machine views">
+      <div
+        className="drum-view-tabs grid grid-cols-4 gap-1"
+        role="tablist"
+        aria-label="Drum machine views"
+      >
         {(
           [
             ["roll", "Drum roll"],
@@ -610,7 +615,52 @@ export function DrumMachine({ track }: { track: Track }) {
           </Button>
         ))}
       </div>
-      {isMobile && phoneView === "roll" && <Select value={phoneView} onValueChange={(value) => { if (value === "roll" || value === "pads" || value === "sound" || value === "kit") setPhoneView(value); }}><SelectTrigger className="phone-drum-view-picker" aria-label="Drum machine view"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="roll">Drum roll</SelectItem><SelectItem value="pads">Play pads</SelectItem><SelectItem value="sound">Sound</SelectItem><SelectItem value="kit">Kit</SelectItem></SelectContent></Select>}
+      {isMobile && (
+        <div className="pz-drum-bar phone-drum-view-picker">
+          <Button
+            variant="outline"
+            className="pz-back"
+            aria-label="Back to sounds"
+            onClick={() => setPanel(null)}
+          >
+            <ChevronLeft />
+          </Button>
+          <div role="tablist" aria-label="Drum machine screens" className="pz-inst-tabs">
+            {(
+              [
+                ["roll", "STEPS"],
+                ["pads", "PADS"],
+                ["sound", "SOUND"],
+                ["kit", "KIT"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={phoneView === id}
+                onClick={() => setPhoneView(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {phoneView === "pads" && (
+            <Button
+              variant={tapRec ? "destructive" : "outline"}
+              className="pz-tap-rec"
+              aria-pressed={tapRec}
+              title="Record your pad taps onto the steps while the beat plays"
+              onClick={() => {
+                setTapRec(!tapRec);
+                if (!tapRec && !transport.playing) togglePlay();
+              }}
+            >
+              {tapRec ? "Stop tap REC" : "Tap REC"}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="drum-skin">
         <SkinControls skinKey="drums" image />
       </div>

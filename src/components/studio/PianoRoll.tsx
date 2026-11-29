@@ -83,7 +83,14 @@ type Drag =
   | { mode: "resize"; id: string; startX: number; length: number }
   | null;
 
-export function PianoRoll({ track }: { track: Track }) {
+export function PianoRoll({
+  track,
+  openTrackMenu = true,
+}: {
+  track: Track;
+  /** False when the roll is a tab inside an instrument screen: no actions menu pops up on open. */
+  openTrackMenu?: boolean;
+}) {
   const isMobile = useIsMobile();
   const {
     setNotes,
@@ -120,7 +127,7 @@ export function PianoRoll({ track }: { track: Track }) {
   const [scaleName, setScaleName] = useState("Minor");
   const [sel, setSel] = useState<string[]>([]);
   const [noteMenu, setNoteMenu] = useState(false);
-  const [trackMenu, setTrackMenu] = useState(true);
+  const [trackMenu, setTrackMenu] = useState(openTrackMenu);
   const trackAnchor = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const open = (e: Event) => {

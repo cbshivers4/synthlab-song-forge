@@ -21,7 +21,16 @@ FIND = """
   const seen = [];
   for (const el of document.querySelectorAll(sel)) {
     if (el.disabled || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-    const r = el.getBoundingClientRect();
+    // Only the part that is really on screen: clip to every scrolling or clipping ancestor.
+    let { left, top, right, bottom } = el.getBoundingClientRect();
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      const o = getComputedStyle(n);
+      if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+      const c = n.getBoundingClientRect();
+      left = Math.max(left, c.left); top = Math.max(top, c.top);
+      right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+    }
+    const r = { left, top, right, bottom, width: right - left, height: bottom - top };
     if (r.width < 4 || r.height < 4) continue;
     // The playhead is a moving line that crosses the lanes by design.
     if ((el.getAttribute('aria-label') || '').startsWith('Playhead')) continue;
@@ -44,6 +53,8 @@ FIND = """
     for (let j = i + 1; j < seen.length; j++) {
       const b = seen[j];
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // Black piano keys sit on top of the white keys by design.
+      if (a.el.classList.contains('keyboard-key') && b.el.classList.contains('keyboard-key')) continue;
       // A pinned (sticky) strip, such as the mixer's master, is meant to cover what scrolls under it.
       const pa = pinned(a.el), pb = pinned(b.el);
       if (pa !== pb && ((pa && pa.parentElement.contains(b.el)) || (pb && pb.parentElement.contains(a.el)))) continue;
@@ -131,6 +142,20 @@ async def run(pw, width, height, tag, failures):
             await tile.scroll_into_view_if_needed()
             await tile.click()
             await check(page, f"{tag} {room} > {title}", failures)
+    # Instrument screens: every tab of the Drum Machine and the Synth, and the Synth's More window.
+    for tile, tabs in [("Drum Machine", ["STEPS", "PADS", "SOUND", "KIT"]), ("Synth", ["PLAY", "SOUND", "FX", "ARP", "ROLL"])]:
+        await tab("SOUNDS")
+        await page.locator(".pz-tile", has_text=tile).first.click()
+        for name in tabs:
+            await page.get_by_role("tab", name=name, exact=True).click()
+            await check(page, f"{tag} {tile} > {name}", failures)
+        if tile == "Synth":
+            await page.get_by_role("tab", name="PLAY", exact=True).click()
+            await page.get_by_role("button", name="More synth options").click()
+            await check(page, f"{tag} Synth > More", failures)
+            await page.keyboard.press("Escape")
+        await page.get_by_role("button", name="Back to sounds").click()
+        await check(page, f"{tag} {tile} > Back", failures)
     await browser.close()
 
 

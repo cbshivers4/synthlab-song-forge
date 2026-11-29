@@ -414,25 +414,32 @@ function Panels({
   return (
     <HardwareWindow
       id={panel}
-      enabled={[
-        "mixer",
-        "synth",
-        "drums",
-        "keys",
-        "plugins",
-        "sampler",
-        "pads",
-        "mastering",
-        "live",
-        "looper",
-        "reel-recorder",
-        "video-sampler",
-        "studio-view",
-      ].includes(panel)}
+      enabled={
+        // Phones never float tool windows: a floated window covered the transport bar and tabs.
+        !isMobile &&
+        [
+          "mixer",
+          "synth",
+          "drums",
+          "keys",
+          "plugins",
+          "sampler",
+          "pads",
+          "mastering",
+          "live",
+          "looper",
+          "reel-recorder",
+          "video-sampler",
+          "studio-view",
+        ].includes(panel)
+      }
     >
       {(windowControls) => (
         <>
-          <div className="editor-panel-header flex min-h-14 items-center gap-2 border-b border-border bg-surface-2/60 px-3 py-1.5">
+          <div
+            className="editor-panel-header flex min-h-14 items-center gap-2 border-b border-border bg-surface-2/60 px-3 py-1.5"
+            data-phone-own-bar={panel === "synth" || panel === "drums" ? "true" : undefined}
+          >
             <span className="shrink-0 text-primary">{current.icon}</span>
             <h2 className="min-w-0 flex-1 truncate font-display text-sm font-semibold tracking-[0.12em] sm:text-[11px] sm:tracking-[0.2em]">
               {current.title}
