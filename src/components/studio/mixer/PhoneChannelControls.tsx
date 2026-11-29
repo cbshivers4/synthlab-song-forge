@@ -93,9 +93,12 @@ export function PhoneChannelControls({
   target,
   label,
   trigger,
+  startOn,
 }: {
   target: PhoneChannelTarget;
   label: string;
+  /** Open straight on the effects section (the strip's "⋯" button). */
+  startOn?: "effects";
   /** Replaces the default "more" button, e.g. the strip's name plate. */
   trigger?: ReactNode;
 }) {
@@ -115,13 +118,21 @@ export function PhoneChannelControls({
         )}
       </DialogTrigger>
       <DialogContent className="phone-strip-dialog phone-channel-controls flex max-h-[88dvh] w-[min(96vw,760px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
-        {open && <Body target={target} label={label} />}
+        {open && <Body target={target} label={label} startOn={startOn} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function Body({ target, label }: { target: PhoneChannelTarget; label: string }) {
+function Body({
+  target,
+  label,
+  startOn,
+}: {
+  target: PhoneChannelTarget;
+  label: string;
+  startOn: "effects" | undefined;
+}) {
   const { tracks, buses, vcas, auxReturns, busStateOf, customBuses } = useStudio();
   // Read the live track so edits made here show at once.
   const track = target.kind === "track" ? tracks.find((t) => t.id === target.track.id) : undefined;
@@ -180,13 +191,13 @@ function Body({ target, label }: { target: PhoneChannelTarget; label: string }) 
         <DialogDescription className="sr-only">All controls for {heading}</DialogDescription>
       </DialogHeader>
       {target.kind === "track" ? (
-        <TrackPanel t={track!} index={target.index} color={color} />
+        <TrackPanel t={track!} index={target.index} color={color} startOn={startOn} />
       ) : target.kind === "master" ? (
-        <MasterPanel color={color} />
+        <MasterPanel color={color} startOn={startOn} />
       ) : target.kind === "vca" ? (
-        <VcaPanel id={target.id} />
+        <VcaPanel id={target.id} startOn={startOn} />
       ) : (
-        <RoutePanel kind={target.kind} id={target.id} color={color} />
+        <RoutePanel kind={target.kind} id={target.id} color={color} startOn={startOn} />
       )}
     </div>
   );
@@ -275,8 +286,15 @@ function Panel({ children }: { children: ReactNode }) {
 
 type TrackTab = "sound" | "effects" | "routing" | "channel";
 
-function TrackPanel({ t, index, color }: { t: Track; index: number; color: string }) {
-  const [tab, setTab] = useState<TrackTab>("sound");
+type StartOn = { startOn: "effects" | undefined };
+
+function TrackPanel({
+  t,
+  index,
+  color,
+  startOn,
+}: { t: Track; index: number; color: string } & StartOn) {
+  const [tab, setTab] = useState<TrackTab>(startOn ?? "sound");
   return (
     <>
       <Tabs<TrackTab>
@@ -569,8 +587,8 @@ function TrackChannel({ t, index }: { t: Track; index: number }) {
 
 type MasterTab = "sound" | "effects" | "midi";
 
-function MasterPanel({ color }: { color: string }) {
-  const [tab, setTab] = useState<MasterTab>("sound");
+function MasterPanel({ color, startOn }: { color: string } & StartOn) {
+  const [tab, setTab] = useState<MasterTab>(startOn ?? "sound");
   const {
     buses,
     setBus,
@@ -745,11 +763,12 @@ function RoutePanel({
   kind,
   id,
   color,
+  startOn,
 }: {
   kind: "bus" | "aux";
   id: TrackBusId | AuxId;
   color: string;
-}) {
+} & StartOn) {
   const {
     tracks,
     busStateOf,
@@ -764,7 +783,7 @@ function RoutePanel({
     setFxParam,
     updateTrack,
   } = useStudio();
-  const [tab, setTab] = useState<RouteTab>("level");
+  const [tab, setTab] = useState<RouteTab>(startOn ?? "level");
   const state: BusState = kind === "bus" ? busStateOf(id as TrackBusId) : auxReturns[id as AuxId];
   const change = (p: Partial<BusState>) =>
     kind === "bus" ? setBus(id as TrackBusId, p) : setAuxReturn(id as AuxId, p);
@@ -917,11 +936,28 @@ function RoutePanel({
 
 /* ---------------- VCA ---------------- */
 
-type VcaTab = "level" | "members" | "midi";
+function VcaMemberEffects({ t }: { t: Track }) {
+  const { addPlugin, removePlugin, togglePluginBypass, setPluginParam } = useStudio();
+  return (
+    <Section title={`${t.name} effects`} className="col-span-full">
+      <InsertRack
+        title={`${t.name} — inserts`}
+        midiId={t.id}
+        list={t.plugins ?? []}
+        onAdd={(def) => addPlugin(t.id, def)}
+        onRemove={(id) => removePlugin(t.id, id)}
+        onBypass={(id) => togglePluginBypass(t.id, id)}
+        onParam={(id, p, v) => setPluginParam(t.id, id, p, v)}
+      />
+    </Section>
+  );
+}
 
-function VcaPanel({ id }: { id: VcaId }) {
+type VcaTab = "level" | "effects" | "members" | "midi";
+
+function VcaPanel({ id, startOn }: { id: VcaId } & StartOn) {
   const { tracks, vcas, setVca, updateTrack } = useStudio();
-  const [tab, setTab] = useState<VcaTab>("level");
+  const [tab, setTab] = useState<VcaTab>(startOn ?? "level");
   const state = vcas[id];
   const members = tracks.filter((t) => t.vca === id);
   return (
@@ -929,12 +965,25 @@ function VcaPanel({ id }: { id: VcaId }) {
       <Tabs<VcaTab>
         tabs={[
           ["level", "Level"],
+          ["effects", "Effects"],
           ["members", `Channels (${members.length})`],
           ["midi", "Hardware control"],
         ]}
         value={tab}
         onChange={setTab}
       />
+      {tab === "effects" && (
+        <Panel>
+          <p className="col-span-full text-sm text-muted-foreground">
+            A VCA is a remote control for its channels, so sound does not pass through it. These are
+            the effects on the channels it controls.
+            {members.length === 0 && " Add channels in the Channels tab first."}
+          </p>
+          {members.map((t) => (
+            <VcaMemberEffects key={t.id} t={t} />
+          ))}
+        </Panel>
+      )}
       {tab === "level" && (
         <Panel>
           <Section title={`VCA ${id} level`}>

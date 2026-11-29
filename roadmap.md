@@ -1,5 +1,13 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Nov 29 — Phone mixer effects button, any-synth Bass Generator, sideways menus, full screen, METRO
+- [x] "⋯" effects button above the name on every phone mixer strip (channels, bus, VCA, aux, master); layout check clean at four sizes.
+- [x] Bass Generator PLAYED BY: Spec 4, Acid Bass, Poly Synth, Modular Tech, Granular; Granular bass added to the timeline in the test phone.
+- [x] Phone drop-down lists open sideways with the app (SidewaysSelectPicker); a choice changed its list in the test phone.
+- [x] METRO clicks during playback (-11 dB with every track muted, silent when off).
+- [x] Full screen on first touch + Home Screen manifest. Not exercised: needs a real phone.
+- [ ] Still upright on a sideways phone: browser confirm/prompt boxes, colour and file pickers (drawn by the phone).
+
 ## Nov 27 — Reference phone DAW workflow
 - [x] Replace stacked phone bars with a compact song header, expandable commands and bottom playback dock.
 - [x] Simplify phone track headers and consolidate drum views/patterns into one row; open the drum inspector on demand while preserving the shared grid and audio actions.

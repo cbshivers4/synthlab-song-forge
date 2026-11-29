@@ -9,19 +9,19 @@ import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/synclab/store";
 import { getBeatsPerBar, stepSeconds } from "@/lib/synclab/timebase";
 import { fitBassline, songContentBars } from "@/lib/synclab/bass-fit";
-import { SYNTH_PRESETS, applyPreset } from "@/lib/synclab/presets";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { useLoopPreview } from "@/lib/synclab/use-loop-preview";
 import { activeSongClock } from "@/lib/synclab/song-clock";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import { Copy, Dices, Play, RotateCcw, Square, Trash2 } from "lucide-react";
 import {
-  cleanBassPatch,
-  NOTE_NAMES,
-  PROGRESSIONS,
-  rootsFromKey,
-  rootsFromTracks,
-} from "@/lib/synclab/bass-gen";
+  BASS_SYNTHS,
+  bassPatchFor,
+  bassSoundsFor,
+  bassTrackName,
+  type BassSynthId,
+} from "@/lib/synclab/bass-synths";
+import { NOTE_NAMES, PROGRESSIONS, rootsFromKey, rootsFromTracks } from "@/lib/synclab/bass-gen";
 import {
   BLG_GENRES,
   BLG_PRESETS,
@@ -39,7 +39,6 @@ import {
 } from "@/lib/synclab/bassline-player";
 import { BlgDiamond, BlgLanePanel, BlgNoteDisplay, BlgStepper } from "./BasslineParts";
 
-const BASS_SOUNDS = SYNTH_PRESETS.filter((p) => p.category === "Bass").map((p) => p.name);
 const SLOTS = 8;
 
 interface Session {
@@ -48,6 +47,8 @@ interface Session {
   names: (string | null)[];
   octave: number;
   sound: string;
+  /** Which synth plays the line; older sessions had Spec 4 only. */
+  synth?: BassSynthId;
   bars: number;
   follow: boolean;
   minorKey: boolean;
@@ -128,7 +129,9 @@ export function BassGenerator() {
     return () => clearTimeout(t);
   }, [notes]);
 
-  const drawPatch = useMemo(() => cleanBassPatch(applyPreset(s.sound)), [s.sound]);
+  const synth: BassSynthId = s.synth ?? "spec4";
+  const sounds = bassSoundsFor(synth);
+  const drawPatch = useMemo(() => bassPatchFor(synth, s.sound), [synth, s.sound]);
   const name = s.names[s.slot] ?? `Pattern ${s.slot + 1}`;
   const label = name.toUpperCase();
   const total = s.bars * barSteps;
@@ -154,9 +157,9 @@ export function BassGenerator() {
   );
   const fillBars = Math.min(transport.bars, contentBars || transport.bars);
   const fit = (n: typeof notes) => fitBassline(n, total, fillBars, transport.bars, barSteps);
-  const build = (trackName: string, withSound = s.sound) => {
+  const build = (trackName: string, withSound = s.sound, withSynth = synth) => {
     const id = addTrack("instrument", trackName, withSound, { keepPanel: true });
-    updateTrack(id, { ...fit(settled), patch: cleanBassPatch(applyPreset(withSound)) });
+    updateTrack(id, { ...fit(settled), patch: bassPatchFor(withSynth, withSound) });
     return id;
   };
   const { previewing, update: updatePreview } = pv;
@@ -174,12 +177,12 @@ export function BassGenerator() {
     sent.current = settled;
     updatePreview(fitBassline(settled, total, fillBars, transport.bars, barSteps));
   }, [previewing, settled, total, fillBars, transport.bars, barSteps, updatePreview]);
-  const preview = (withSound?: string) =>
-    pv.start((n) => build(n(`BASS · ${label}`), withSound ?? s.sound));
+  const preview = (withSound?: string, withSynth = synth) =>
+    pv.start((n) => build(n(bassTrackName(withSynth, label)), withSound ?? s.sound, withSynth));
 
   const phone = useIsLandscapePhone();
   const solo = useLoopPreview();
-  const soloKey = `${JSON.stringify(settled)}|${s.sound}|${total}|${transport.bpm}`;
+  const soloKey = `${JSON.stringify(settled)}|${synth}|${s.sound}|${total}|${transport.bpm}`;
   const soloPlayed = useRef("");
   const playSolo = () => {
     soloPlayed.current = soloKey;
@@ -206,12 +209,12 @@ export function BassGenerator() {
       });
       return;
     }
-    if (pv.keep(`BASS · ${label}`)) {
+    if (pv.keep(bassTrackName(synth, label))) {
       toast.success("Bassline added");
       return;
     }
-    const id = addTrack("instrument", `BASS · ${label}`, s.sound, { keepPanel: true });
-    updateTrack(id, { ...fit(notes), patch: cleanBassPatch(applyPreset(s.sound)) });
+    const id = addTrack("instrument", bassTrackName(synth, label), s.sound, { keepPanel: true });
+    updateTrack(id, { ...fit(notes), patch: bassPatchFor(synth, s.sound) });
     toast.success("Bassline added", {
       description: `Fills ${fillBars} bar${fillBars > 1 ? "s" : ""} to match your song — edit the notes in the piano roll.`,
     });
@@ -225,7 +228,9 @@ export function BassGenerator() {
       slots[cur.slot] = presetPattern(p);
       const names = cur.names.slice();
       names[cur.slot] = p.label;
-      return { ...cur, slots, names, sound: p.sound, octave: p.octave };
+      // A patch brings its Spec 4 sound; another chosen synth keeps its own sound.
+      const keep = (cur.synth ?? "spec4") !== "spec4";
+      return { ...cur, slots, names, sound: keep ? cur.sound : p.sound, octave: p.octave };
     });
     toast.success(p.label, {
       description: `${p.genre} · ${p.sound}${transport.bpm !== p.bpm ? ` · usually ${p.bpm} BPM` : ""}`,
@@ -610,13 +615,49 @@ export function BassGenerator() {
       </div>
 
       <div className="space-y-2">
-        <p className="blg-label">BASS SOUND · {BASS_SOUNDS.length} TO PICK FROM</p>
+        <p className="blg-label">PLAYED BY · PICK ANY SYNTH</p>
+        <div
+          className="flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label="Synth that plays the bassline"
+        >
+          {BASS_SYNTHS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={synth === m.id}
+              onClick={() => {
+                if (m.id === synth) return;
+                const next = bassSoundsFor(m.id)[0]!;
+                set({ synth: m.id, sound: next });
+                if (pv.previewing) {
+                  pv.stop();
+                  setTimeout(() => preview(next, m.id), 60);
+                }
+              }}
+              className={chip(synth === m.id)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        {synth !== "spec4" && (
+          <p className="text-xs text-muted-foreground">
+            This synth plays the bassline with its own sound, unchanged. Spec 4 uses the cleaned-up
+            bass voice.
+          </p>
+        )}
+        <p className="blg-label">
+          {BASS_SYNTHS.find((m) => m.id === synth)!.label.toUpperCase()} SOUND · {sounds.length} TO
+          PICK FROM
+        </p>
         <div
           className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6"
           role="radiogroup"
           aria-label="Bass sound"
         >
-          {BASS_SOUNDS.map((snd) => (
+          {sounds.map((snd) => (
             <button
               key={snd}
               type="button"

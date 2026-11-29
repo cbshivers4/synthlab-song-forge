@@ -1,6 +1,6 @@
 import { faderGain, faderPosition } from "@/lib/synclab/fader-taper";
 import { useRef, type CSSProperties, type ReactNode } from "react";
-import { Settings2 } from "lucide-react";
+import { MoreHorizontal, Settings2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import {
@@ -412,6 +412,22 @@ function TouchStrip({
         master && "touch-mix-master sticky right-0 z-10",
       )}
     >
+      <PhoneChannelControls
+        target={target}
+        label={name}
+        startOn="effects"
+        trigger={
+          <button
+            type="button"
+            className="pz-strip-more"
+            title={`${name} effects`}
+            aria-label={`${name}: effects`}
+            onClick={onSelect}
+          >
+            <MoreHorizontal aria-hidden="true" />
+          </button>
+        }
+      />
       <PhoneChannelControls
         target={target}
         label={name}

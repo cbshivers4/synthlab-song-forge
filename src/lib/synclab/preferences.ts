@@ -30,6 +30,17 @@ export function notifyPreferencesChanged() {
   refreshPreferences();
   window.dispatchEvent(new Event(PREFS_EVENT));
 }
+/** Change device preferences from outside Settings (e.g. the phone METRO button). */
+export function setPreferences(patch: Partial<typeof PLAYBACK_DEFAULTS>) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as object;
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...saved, ...patch }));
+  } catch {
+    /* private mode: keep the change for this visit */
+  }
+  current = { ...current, ...patch };
+  window.dispatchEvent(new Event(PREFS_EVENT));
+}
 export function curvedVelocity(value: number, curve: string): number {
   const v = Math.min(1, Math.max(0, value));
   if (v === 0) return 0;

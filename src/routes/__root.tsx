@@ -19,6 +19,7 @@ import { installSidewaysModalScroll } from "@/lib/sideways-scroll";
 import { FOUNDER_TOASTER_ID, FounderAlerts } from "@/components/founder/FounderAlerts";
 import { VisitTracker } from "@/components/founder/VisitTracker";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
+import { SidewaysSelectPicker } from "@/components/studio/SidewaysSelectPicker";
 
 function NotFoundComponent() {
   return (
@@ -112,6 +113,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "A one-page Detroit DAW in the browser." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      // Added to a phone's Home Screen, the app opens full screen without browser bars.
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       {
         name: "google-site-verification",
         content: "SmgESHOtIFaO_YBAnehPcFwr15VCXGrKznDF082T1QM",
@@ -129,6 +134,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Google+Sans:wght@500&display=swap",
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/app-icon-192.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -187,6 +194,7 @@ function RootComponent() {
             toastOptions={{ closeButtonAriaLabel: "Delete notification" }}
           />
           <FounderAlerts />
+          <SidewaysSelectPicker />
           <VisitTracker />
         </StudioProvider>
       </AppProvider>

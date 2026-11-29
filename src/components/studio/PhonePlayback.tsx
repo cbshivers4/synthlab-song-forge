@@ -16,6 +16,8 @@ import { usePlayStep } from "@/lib/synclab/playhead";
 import { recordingPosition } from "@/lib/synclab/recording-display";
 import { useEffect } from "react";
 import { haptic } from "@/lib/synclab/phone-haptics";
+import { getEngine } from "@/lib/synclab/audio-engine";
+import { playbackPreferences, setPreferences } from "@/lib/synclab/preferences";
 
 /**
  * The phone's single transport bar: always visible above the stage and backed by the same
@@ -35,6 +37,23 @@ export function PhonePlayback({
   const { transport, togglePlay, toggleRecord, stop, setTransport, undo, redo, canUndo, canRedo } =
     useStudio();
   const recording = !!transport.recording;
+  // METRO must be heard as soon as it is on: the click is otherwise only played while recording
+  // (a Settings choice) or can be turned all the way down, which made the button look broken.
+  const toggleMetronome = () => {
+    const on = !transport.metronome;
+    if (on) {
+      const prefs = playbackPreferences();
+      if (!prefs.clickWhilePlaying || prefs.clickLevel <= 0) {
+        setPreferences({
+          clickWhilePlaying: true,
+          ...(prefs.clickLevel <= 0 ? { clickLevel: 0.6 } : {}),
+        });
+      }
+      getEngine().playClick(true);
+    }
+    haptic(15);
+    setTransport({ metronome: on });
+  };
   return (
     <header
       className="pz-transport"
@@ -113,7 +132,7 @@ export function PhonePlayback({
           size="icon"
           aria-label="Metronome"
           aria-pressed={!!transport.metronome}
-          onClick={() => setTransport({ metronome: !transport.metronome })}
+          onClick={toggleMetronome}
         >
           <Timer />
           <span>METRO</span>

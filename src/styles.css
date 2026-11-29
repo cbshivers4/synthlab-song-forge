@@ -6123,3 +6123,20 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .pz-toasts [data-sonner-toast] { left: auto !important; right: 0 !important; width: 300px !important; padding: 8px 10px; gap: 6px; font-size: 12px; }
 .pz-toasts [data-sonner-toast] [data-description] { font-size: 11px; line-height: 1.25; }
 .pz-toasts [data-sonner-toast] [data-button] { height: 32px; padding: 0 10px; font-size: 12px; }
+
+/* Phone mixer: a "⋯" effects button on top of every strip's name plate (channels, bus, VCA, aux, master). */
+.phone-zones .pz-strip-more {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 100%; height: 26px; min-height: 26px !important; padding: 0;
+  border: 0; border-bottom: 1px solid var(--mixer-edge, var(--border)); background: color-mix(in oklab, var(--background) 70%, transparent); color: var(--foreground);
+}
+.phone-zones .pz-strip-more svg { width: 22px; height: 22px; }
+.phone-zones .pz-strip-more:active { background: var(--primary); color: var(--primary-foreground); }
+.phone-zones .pz-strip .pz-strip-name { height: 36px; min-height: 36px !important; }
+
+/* Sideways phone: the phone draws built-in drop-down lists upright, so they are switched off here and
+   SidewaysSelectPicker opens a list inside the turned canvas instead (lib/synclab/sideways-select.ts). */
+@media (orientation: portrait) and (max-width: 767px) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) {
+  .phone-sideways-default select:not([multiple]) { pointer-events: none; }
+}
+/* The "⋯" row takes 18px from the strip, so on short screens the M / S / record buttons share the space left instead of the last one being sliced. */
+.phone-zones .pz-strip-buttons > .pz-strip-button.pz-strip-button { flex: 0 1 44px; height: auto !important; min-height: 34px !important; }
