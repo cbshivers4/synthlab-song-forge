@@ -185,7 +185,20 @@ async def run(pw, width, height, tag, failures):
         for name in tabs:
             await page.get_by_role("tab", name=name, exact=True).click()
             await check(page, f"{tag} {tile} > {name}", failures)
+        if tile == "Drum Machine":
+            # STEPS at each step size: half a bar, one bar and the whole beat.
+            await page.get_by_role("tab", name="STEPS", exact=True).click()
+            for size in ["1 BAR", "ALL", "½ BAR"]:
+                await page.get_by_role("button", name="Steps on screen").click()
+                await check(page, f"{tag} Drum Machine > STEPS {size}", failures)
         if tile == "Synth":
+            # ROLL with its note tools open (the tab loop above ends on ROLL).
+            await page.get_by_role("button", name="NOTE TOOLS", exact=True).click()
+            await check(page, f"{tag} Synth > ROLL note tools", failures)
+            await page.get_by_role("button", name="CLOSE", exact=True).click()
+            await page.get_by_role("button", name="Velocity, pitch bend and mod wheel lanes").click()
+            await check(page, f"{tag} Synth > ROLL lanes", failures)
+            await page.get_by_role("button", name="Velocity, pitch bend and mod wheel lanes").click()
             await page.get_by_role("tab", name="PLAY", exact=True).click()
             await page.get_by_role("button", name="More synth options").click()
             await check(page, f"{tag} Synth > More", failures)

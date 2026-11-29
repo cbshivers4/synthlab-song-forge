@@ -26,7 +26,17 @@ import type { DrumPad, Track } from "@/lib/synclab/types";
 import { useIsMobile, useIsLandscapePhone } from "@/hooks/use-mobile";
 import { editInstrumentNotes, type DrumHitField } from "@/lib/synclab/drum-bulk";
 import { Knob } from "./Knob";
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Minus, Plus, Upload, Settings2, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Plus,
+  Upload,
+  Settings2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { loopRegion } from "@/lib/synclab/recording-region";
 import { useDrumEditorView } from "@/lib/synclab/drum-editor-view";
@@ -40,14 +50,29 @@ import {
   drumLengthOptions,
   dropHitsOutsideBlock,
   trimSilentDrumOverhang,
+  unrollDrumBeat,
+  barsLabel,
 } from "@/lib/synclab/drum-roll-length";
 
 const VELOCITIES = [0, 0.35, 0.7, 1] as const;
+
+/** Phone step sizes: half a bar, one bar or the whole beat across the screen. Remembered while the app is open. */
+const STEP_VIEWS = ["half", "bar", "all"] as const;
+type StepView = (typeof STEP_VIEWS)[number];
+const STEP_VIEW_LABEL: Record<StepView, string> = { half: "½ BAR", bar: "1 BAR", all: "ALL" };
+let rememberedStepView: StepView = "half";
 
 export function DrumRoll({ track, initialFull = false }: { track: Track; initialFull?: boolean }) {
   const isMobile = useIsMobile();
   const fit = useIsLandscapePhone();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [stepView, setStepViewState] = useState<StepView>(rememberedStepView);
+  const setStepView = (next: StepView) => {
+    rememberedStepView = next;
+    setStepViewState(next);
+  };
+  // Which bar the sideways scroll is showing, and whether there is more to either side.
+  const [barAt, setBarAt] = useState({ bar: 0, atStart: true, atEnd: true });
   const [noteScope, setNoteScope] = useState<"one" | "all">("all");
   const { updatePad, updateTrack, setStepCount, transport, setTransport } = useStudio();
   const pads = track.pads ?? [];
@@ -190,6 +215,58 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
       last = visible[visible.length - 1];
     if (first != null && last != null) setVisibleRows([first, last]);
   };
+  // One press of the arrows moves one screen: half a bar or a whole bar, as the step size shows.
+  const perPage = stepView === "half" ? barSteps / 2 : barSteps;
+  const barWidth = () => {
+    const el = gridRef.current;
+    const first = el?.querySelector<HTMLElement>(".drum-step");
+    const sheet = el?.firstElementChild as HTMLElement | null;
+    if (!el || !first || !sheet) return 0;
+    // Layout sizes, so the sideways canvas rotation does not matter.
+    return ((sheet.offsetWidth - first.offsetLeft) / total) * perPage;
+  };
+  const readBar = () => {
+    const el = gridRef.current;
+    if (!el || !fit) return;
+    const w = barWidth();
+    const last = Math.ceil(total / perPage) - 1;
+    const bar = w > 0 ? Math.min(last, Math.round(el.scrollLeft / w)) : 0;
+    const next = {
+      bar,
+      atStart: el.scrollLeft <= 4,
+      atEnd: bar >= last || el.scrollLeft >= el.scrollWidth - el.clientWidth - 4,
+    };
+    setBarAt((b) =>
+      b.bar === next.bar && b.atStart === next.atStart && b.atEnd === next.atEnd ? b : next,
+    );
+  };
+  const goToBar = (bar: number) => {
+    const el = gridRef.current;
+    if (el) el.scrollLeft = Math.max(0, bar) * barWidth();
+  };
+  const songSteps = Math.max(1, transport.bars ?? 4) * barSteps;
+  const unrolled = fit ? unrollDrumBeat(track, songSteps) : null;
+  const pendingBar = useRef<number | null>(null);
+  const showWholeSong = () => {
+    if (!unrolled) return;
+    pendingBar.current = Math.ceil(total / perPage);
+    updateTrack(track.id, unrolled);
+    toast.success(`Beat is now ${barsLabel(songSteps, barSteps)} long`, {
+      description:
+        "The new bars repeat your beat, so it sounds the same. Change any bar on its own.",
+    });
+  };
+  useEffect(() => {
+    if (!fit) return;
+    const id = requestAnimationFrame(() => {
+      if (pendingBar.current != null) {
+        goToBar(pendingBar.current);
+        pendingBar.current = null;
+      }
+      readBar();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [fit, total, stepView]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isMobile) return;
     const id = requestAnimationFrame(readRows);
@@ -409,6 +486,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   return (
     <div
       className={`drum-roll space-y-1.5 ${isMobile ? "phone-drum-roll" : ""} ${fit ? "drum-roll-fit" : ""}`}
+      data-step-view={fit ? stepView : undefined}
       data-settings-open={settingsOpen}
       onPointerUp={() => setPaint(null)}
       onPointerLeave={() => setPaint(null)}
@@ -429,7 +507,22 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
           </Button>
         </div>
       ) : null}
-      {fit && <div className="phone-roll-heading"><span className="truncate text-xs font-semibold">{track.name} · {total / barSteps} bars</span><Button variant={settingsOpen ? "secondary" : "ghost"} className="gap-2" aria-label="Drum grid settings" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((open) => !open)}>{settingsOpen ? <X /> : <Settings2 />} Settings</Button></div>}
+      {fit && (
+        <div className="phone-roll-heading">
+          <span className="truncate text-xs font-semibold">
+            {track.name} · {barsLabel(total, barSteps)}
+          </span>
+          <Button
+            variant={settingsOpen ? "secondary" : "ghost"}
+            className="gap-2"
+            aria-label="Drum grid settings"
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            {settingsOpen ? <X /> : <Settings2 />} Settings
+          </Button>
+        </div>
+      )}
       <div className={fit ? "phone-drum-settings" : "contents"}>
         {fit ? (
           <details className="drum-fit-bulk">
@@ -651,7 +744,10 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
         <div
           ref={gridRef}
           id={fit ? "drum-roll-scroll" : undefined}
-          onScroll={readRows}
+          onScroll={() => {
+            readRows();
+            readBar();
+          }}
           aria-label="Drum roll grid"
           className={`overflow-auto rounded-[2px] border border-border bg-background ${fit ? "" : "mb-1.5 "}${full ? "max-h-[78dvh]" : fit ? "" : isMobile ? "max-h-[45dvh] touch-pan-y" : ""}`}
         >
@@ -671,6 +767,8 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                     gridTemplateRows: `24px repeat(${rows.length}, minmax(34px, 1fr))`,
                     ["--drum-fit-rows" as string]: rows.length,
                     ["--phone-drum-steps" as string]: total,
+                    ["--pz-per" as string]:
+                      stepView === "all" ? total : stepView === "bar" ? barSteps : barSteps / 2,
                   }
                 : isMobile && full
                   ? { minWidth: 212 + total * (50 * view.zoom) }
@@ -682,12 +780,53 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
             {/* bar numbers */}
             <div className="sticky top-0 z-10 flex border-b border-border bg-surface-2">
               <div className="drum-roll-label-header w-32 shrink-0 border-r border-border px-2 py-0.5 font-mono text-[8px] uppercase tracking-widest text-muted-foreground">
-                Drum · note
+                {fit ? (
+                  <div className="pz-bar-pager" role="group" aria-label="Bars of the beat">
+                    <Button
+                      variant="outline"
+                      aria-label="Earlier steps"
+                      disabled={barAt.atStart}
+                      onClick={() => goToBar(barAt.bar - 1)}
+                    >
+                      <ChevronLeft />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      aria-label={
+                        barAt.atEnd && unrolled
+                          ? `Show all ${barsLabel(songSteps, barSteps)} of the song`
+                          : "Later steps"
+                      }
+                      disabled={barAt.atEnd && !unrolled}
+                      onClick={() =>
+                        barAt.atEnd && unrolled ? showWholeSong() : goToBar(barAt.bar + 1)
+                      }
+                    >
+                      {barAt.atEnd && unrolled ? <Plus /> : <ChevronRight />}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      className="pz-step-view"
+                      aria-label={`Steps on screen: ${STEP_VIEW_LABEL[stepView]}. Tap to change.`}
+                      onClick={() =>
+                        setStepView(
+                          STEP_VIEWS[(STEP_VIEWS.indexOf(stepView) + 1) % STEP_VIEWS.length] ??
+                            "half",
+                        )
+                      }
+                    >
+                      {STEP_VIEW_LABEL[stepView]}
+                    </Button>
+                  </div>
+                ) : (
+                  "Drum · note"
+                )}
               </div>
               <div className="flex flex-1 gap-[2px] px-1 py-0.5">
                 {visibleSteps.map((i) => (
                   <div
                     key={i}
+                    data-bar-start={i % barSteps === 0 ? "" : undefined}
                     className={`min-w-0 flex-1 text-center font-mono ${i % barSteps === 0 ? "font-semibold text-foreground" : "text-muted-foreground"} ${isMobile ? "text-xs" : i % barSteps === 0 ? "text-[9px]" : "text-[7px]"}`}
                   >
                     {/* Bar numbers match the timeline ruler; beats are dots, so a 4-bar beat reads 1–4 here too. */}

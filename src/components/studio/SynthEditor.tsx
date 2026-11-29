@@ -1831,7 +1831,7 @@ function SynthTrackEditor({
         )}
         {shown === "roll" && (
           <div className="pz-synth-scroll pz-synth-roll">
-            <PianoRoll track={track} openTrackMenu={false} />
+            <PianoRoll track={track} openTrackMenu={false} compact />
           </div>
         )}
       </div>

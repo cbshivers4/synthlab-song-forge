@@ -280,6 +280,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Every editor shares one timebase, so a note at bar 3 beat 1 shows at bar 3 beat 1 everywhere.",
       "Move a group of notes: in Select mode drag a box over them (hold Shift or Ctrl/⌘ to add more), then drag any selected note and they all move together. The arrow keys nudge them one grid step left or right, or one note up or down.",
       "When you let go of the box, a menu opens next to your mouse with Copy, Cut, Paste at cursor, Duplicate after, earlier/later and octave up/down moves, Select all, Unselect and Delete. Right-click empty grid to open it any time.",
+      "On a phone the piano roll (Synth → ROLL) fits the screen without scrolling. The up and down arrows show higher or lower notes, the left and right arrows show earlier or later bars, and the magnifier buttons zoom. Two bars fill the screen to start with; zoom out to see the whole part. NOTE TOOLS opens the grid size, note length, part length, quantize and the other note tools over the grid; CLOSE puts them away. VELOCITY swaps the note rows for the velocity, pitch bend and mod wheel lanes; NOTES brings the rows back.",
     ],
     can: [
       "Copy, cut, paste and duplicate groups of notes inside the piano roll.",
@@ -448,6 +449,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Banks A–H and patterns 1–8 hold different beats; Chain plays patterns in the order you add them.",
       "Play pads: tap pads to play and record. Note Repeat rolls a held pad at the chosen rate.",
       "On a phone the Drum Machine has one bar: Back, then STEPS, PADS, SOUND and KIT. STEPS shows five drums at a time with the pattern numbers beside the tabs; PADS shows ten large pads in two rows with Tap REC on the bar (the PLAY button at the top starts the beat). Scroll down on PADS for the selected pad's Solo, Mute, MIDI Learn and Delete, banks and Note Repeat.",
+      "Phone STEPS, top-left corner: the two arrows move one screen of steps earlier or later, and the button beside them changes the step size: ½ BAR (largest boxes), 1 BAR, or ALL to see the whole beat at once. A beat shorter than your song repeats across it; when you reach its end the right arrow turns into a plus that writes those repeats out, so a 1-bar beat in a 4-bar song becomes 4 bars you can change one by one. It sounds the same until you change a bar, and Undo puts it back.",
       "Sound and Kit: shape each drum and load kits.",
       "The drum roll's bars match the block on the timeline. Steps keep the same size however many bars you add; scroll sideways to reach later bars (the drum names stay in place).",
       "Clear all removes every hit in the pattern, even outside the loop markers; a drum's own clear wipes that whole row. Undo brings them back.",

@@ -5,6 +5,7 @@ import {
   drumLengthOptions,
   dropHitsOutsideBlock,
   trimSilentDrumOverhang,
+  unrollDrumBeat,
 } from "./drum-roll-length";
 import type { Track } from "./types";
 
@@ -78,5 +79,20 @@ describe("drum block edits", () => {
       patternRegion: [0, 64] as [number, number],
     });
     expect(cleared.pads![0]!.steps.some((v) => v > 0)).toBe(false);
+  });
+});
+
+describe("unrollDrumBeat", () => {
+  it("repeats a 1-bar beat across a 4-bar song", () => {
+    const next = unrollDrumBeat(drum(16, [0, 4, 10]), 64);
+    expect(next?.steps).toBe(64);
+    const steps = next?.pads?.[0]?.steps ?? [];
+    expect(steps.flatMap((v, i) => (v > 0 ? [i] : []))).toEqual([
+      0, 4, 10, 16, 20, 26, 32, 36, 42, 48, 52, 58,
+    ]);
+  });
+  it("leaves a beat alone when it already fills the song or is a cut block", () => {
+    expect(unrollDrumBeat(drum(64, [0]), 64)).toBeNull();
+    expect(unrollDrumBeat(drum(16, [0], [8]), 64)).toBeNull();
   });
 });

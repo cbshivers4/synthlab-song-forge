@@ -6140,3 +6140,55 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 }
 /* The "⋯" row takes 18px from the strip, so on short screens the M / S / record buttons share the space left instead of the last one being sliced. */
 .phone-zones .pz-strip-buttons > .pz-strip-button.pz-strip-button { flex: 0 1 44px; height: auto !important; min-height: 34px !important; }
+
+/* Phone piano roll: one tool row and a note grid that fills the rest; nothing on the page scrolls.
+   Rows and bars move with the arrow buttons, and the other tools open over the grid from TOOLS. */
+.phone-zones .pz-synth-roll { overflow: hidden; display: flex; flex-direction: column; padding: 4px; }
+.phone-zones .pz-roll { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.phone-zones .pz-roll > * { margin: 0 !important; flex-shrink: 0; }
+.phone-zones .pz-roll > [aria-label="Piano roll horizontal navigation"] { display: none; }
+.phone-zones .pz-roll-bar { position: static; flex-wrap: nowrap; height: 48px; padding: 3px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--border); border-radius: 12px; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.phone-zones .pz-roll-bar::-webkit-scrollbar { display: none; }
+.phone-zones .pz-roll-bar > * { flex-shrink: 0; }
+.phone-zones .pz-roll-bar button { border-radius: 10px; }
+.phone-zones .pz-roll > .pz-roll-grid { flex: 1 1 0; min-height: 0; }
+.phone-zones .pz-roll-extra { position: absolute; inset: 52px 0 0 0; z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.phone-zones .pz-roll-extra[hidden] { display: none; }
+.phone-zones .pz-roll-extra > * { flex-shrink: 0; flex-wrap: wrap; white-space: normal; overflow: visible; row-gap: 6px; }
+
+/* Phone drum STEPS: bar buttons and a step-size button sit in the corner above the drum names.
+   The step-size button shows half a bar, one bar or the whole beat across the screen. */
+.phone-zones .drum-machine .drum-roll-fit [aria-label="Drum roll grid"] { container-type: inline-size; }
+.phone-zones .drum-machine .drum-roll-fit .drum-fit-rows {
+  --pz-lab: 150px;
+  width: max(100%, calc(var(--pz-lab) + var(--phone-drum-steps, 16) * (100cqw - var(--pz-lab)) / var(--pz-per, 8))) !important;
+  grid-template-rows: 40px repeat(var(--drum-fit-rows, 17), 40px) !important;
+}
+.phone-zones .drum-machine .drum-roll-fit :is(.drum-row-name, .drum-row-mute) { height: 40px !important; }
+.phone-zones .drum-machine .drum-roll-fit .drum-row-name { width: 100px; padding: 0 6px; }
+.phone-zones .drum-machine .drum-roll-fit .drum-row-name > span:last-child { display: none; }
+.phone-zones .drum-machine .drum-roll-fit .drum-row-mute { left: 104px; width: 42px; }
+.phone-zones .drum-machine .drum-roll-fit .drum-step { height: 34px !important; min-height: 34px !important; }
+.phone-zones .drum-machine .drum-roll-fit .drum-roll-label-header { width: var(--pz-lab); height: 39px; padding: 2px; z-index: 6; background: var(--surface-2); }
+.phone-zones .drum-machine .drum-roll-fit .drum-roll-label-header + div { align-items: center; }
+.phone-zones .pz-bar-pager { display: grid; grid-template-columns: 42px 42px minmax(0, 1fr); gap: 3px; height: 100%; }
+.phone-zones .drum-machine .drum-roll-fit .pz-bar-pager button { height: 100% !important; min-height: 0 !important; min-width: 0; padding: 0; border-radius: 9px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.phone-zones .pz-bar-pager button svg { width: 20px; height: 20px; }
+.phone-zones .drum-roll-fit[data-step-view="bar"] .drum-step span { font-size: 10px; }
+.phone-zones .drum-roll-fit[data-step-view="all"] .drum-step > span { display: none; }
+.phone-zones .drum-roll-fit[data-step-view="all"] div:has(> .drum-step) { gap: 1px; padding: 3px 1px; }
+.phone-zones .drum-roll-fit[data-step-view="all"] .drum-step { border-radius: 1px; }
+.phone-zones .drum-roll-fit[data-step-view="all"] .drum-roll-label-header + div { gap: 1px; padding-inline: 1px; }
+.phone-zones .drum-roll-fit[data-step-view="all"] .drum-roll-label-header + div > div:not([data-bar-start]) { visibility: hidden; font-size: 0; }
+.phone-zones .drum-roll-fit[data-step-view="all"] .drum-roll-label-header + div > div { overflow: visible; white-space: nowrap; text-align: left; }
+/* The note-name keys must stay exactly as tall as the note rows beside them (phone buttons default to 48px). */
+.phone-zones .pz-roll-grid > div:first-child > button { min-height: 0 !important; font-size: 10px; border-radius: 0; }
+.phone-zones .drum-machine .drum-roll-fit[data-step-view] .drum-step { min-width: 0 !important; }
+/* One column that never grows past the sheet, so the whole-beat view really fits the screen. */
+.phone-zones .drum-machine .drum-roll-fit .drum-fit-rows { grid-template-columns: minmax(0, 1fr); }
+.phone-zones .pz-roll-extra .pr-oct-pick { display: none; }
+/* Phone piano roll: VELOCITY swaps the note rows for the velocity, bend and mod lanes in the same box. */
+.phone-zones .pz-roll-grid[data-lanes="off"] .pr-lane { display: none; }
+.phone-zones .pz-roll-grid[data-lanes="on"] :is(.pr-notes, div:first-child > button) { display: none; }
+.phone-zones .pz-roll-grid[data-lanes="on"] [aria-label="Scrollable piano notes"] > div { display: flex; flex-direction: column; height: 100%; }
+.phone-zones .pz-roll-grid[data-lanes="on"] .pr-lane { flex: 1 1 0; min-height: 0; height: auto; }

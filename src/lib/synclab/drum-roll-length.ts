@@ -111,3 +111,31 @@ export function clearAllHits(track: Track): Partial<Track> {
     })),
   };
 }
+
+/**
+ * A beat shorter than the song loops across it. This writes those repeats out, so the roll shows
+ * every bar of the song and each bar can be changed on its own while it still sounds the same.
+ * Returns null when the beat is already that long, or when it is a cut/recorded block that does
+ * not loop.
+ */
+export function unrollDrumBeat(track: Track, totalSteps: number): Partial<Track> | null {
+  const len = Math.max(1, track.steps || 16);
+  if (track.kind !== "drum" || totalSteps <= len) return null;
+  if (track.patternRegion || track.cuts?.length || track.printedAudio || track.drumChain?.on)
+    return null;
+  const tile = <T>(a: T[] | undefined, empty: T) =>
+    a ? Array.from({ length: totalSteps }, (_, i) => a[i % len] ?? empty) : a;
+  return {
+    steps: totalSteps,
+    pads: (track.pads ?? []).map((p) => ({
+      ...p,
+      steps: tile(p.steps, 0) ?? p.steps,
+      probability: tile(p.probability, 1),
+      stepPitch: tile(p.stepPitch, 0),
+      stepDecay: tile(p.stepDecay, 1),
+      flam: tile(p.flam, 0),
+      retrig: tile(p.retrig, 1),
+      glitch: tile(p.glitch, 0),
+    })),
+  };
+}
