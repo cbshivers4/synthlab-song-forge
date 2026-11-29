@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { readRecent, rememberRecent } from "@/lib/synclab/phone-recent";
+import { TimelineVScrollbar } from "./timeline/VScrollbar";
 
 export type RoomItem = { label: string; icon: LucideIcon; panel: string };
 
-/** Sounds / Tools screen: title, search, recent chips and a snapping grid that never shows half a tile. */
+/**
+ * Sounds / Tools screen: title, search, recent chips and a grid of big tiles. The grid always shows
+ * its own finger-sized scroll bar, and on the upright (sideways) phone it is dragged by
+ * lib/sideways-scroll, so the lower rows never depend on the browser scrolling a rotated box.
+ */
 export function PhoneRoom({
   title,
   items,
@@ -18,6 +23,8 @@ export function PhoneRoom({
 }) {
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
+  const grid = useRef<HTMLDivElement>(null);
+  const gridId = `pz-room-grid-${title.toLowerCase()}`;
   useEffect(() => setRecent(readRecent()), []);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -61,7 +68,7 @@ export function PhoneRoom({
           ))}
         </div>
       )}
-      <div className="pz-room-grid">
+      <div ref={grid} id={gridId} className="pz-room-grid">
         {shown.map((item, index) => (
           <Button
             key={item.panel}
@@ -78,6 +85,11 @@ export function PhoneRoom({
         ))}
         {shown.length === 0 && <p className="pz-empty">Nothing matches “{query}”.</p>}
       </div>
+      <TimelineVScrollbar
+        scrollRef={grid}
+        controls={gridId}
+        label={`Scroll ${title.toLowerCase()} up and down`}
+      />
     </section>
   );
 }

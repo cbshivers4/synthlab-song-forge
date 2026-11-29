@@ -2,7 +2,8 @@
 
 Opens the studio in test mode (?test=1 — nothing is saved or sent) at 740x360 (real landscape) and
 360x740 (upright phone, sideways canvas), visits every phone screen and fails when two visible
-interactive elements overlap, or when one spills out of the screen.
+interactive elements overlap, or when one is cut off: partly sliced by a box or the screen edge with
+no way to scroll it into view.
 
 Run while the dev server is up:  python3 scripts/phone-layout-check.py [base-url]
 """
@@ -12,7 +13,8 @@ import sys
 from playwright.async_api import async_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"
-SIZES = [(740, 360, "landscape"), (360, 740, "sideways")]
+# The shorter pair matches a phone with the browser address bar and the 24px test-payments strip showing.
+SIZES = [(740, 360, "landscape"), (360, 740, "sideways"), (669, 312, "short landscape"), (312, 669, "short sideways")]
 
 FIND = """
 () => {
@@ -61,6 +63,40 @@ FIND = """
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 3 && h > 3) problems.push(`overlap ${Math.round(w)}x${Math.round(h)}: "${name(a.el)}" / "${name(b.el)}"`);
+    }
+  }
+  // Cut off: a control partly sliced by a box (or the screen edge) that cannot be scrolled that way.
+  const sideways = document.documentElement.classList.contains('phone-sideways-default') && innerHeight > innerWidth;
+  for (const el of document.querySelectorAll(sel)) {
+    if (el.disabled || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    // The playhead and loop markers ride the ruler and slide under its edge as the song scrolls.
+    if (/^(Playhead|Loop start|Loop end)/.test(el.getAttribute('aria-label') || '')) continue;
+    const f = el.getBoundingClientRect();
+    if (f.width < 4 || f.height < 4) continue;
+    let cutX = 0, cutY = 0, by = null;
+    // The part still showing; a box that scrolls one way makes the control reachable that way.
+    const cur = { left: f.left, top: f.top, right: f.right, bottom: f.bottom };
+    const clip = (c, canX, canY, who) => {
+      const x = Math.max(0, c.left - cur.left) + Math.max(0, cur.right - c.right);
+      const y = Math.max(0, c.top - cur.top) + Math.max(0, cur.bottom - c.bottom);
+      if (!canX && x > 0) { cutX += x; by = by || who; }
+      if (!canY && y > 0) { cutY += y; by = by || who; }
+      cur.left = Math.max(cur.left, c.left); cur.top = Math.max(cur.top, c.top);
+      cur.right = Math.min(cur.right, c.right); cur.bottom = Math.min(cur.bottom, c.bottom);
+    };
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      const o = getComputedStyle(n);
+      if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+      const lx = /auto|scroll/.test(o.overflowX) && n.scrollWidth > n.clientWidth + 1;
+      const ly = /auto|scroll/.test(o.overflowY) && n.scrollHeight > n.clientHeight + 1;
+      // On the rotated canvas a box's own up/down is left/right on the glass.
+      clip(n.getBoundingClientRect(), sideways ? ly : lx, sideways ? lx : ly, n);
+    }
+    clip({ left: 0, top: 0, right: W, bottom: H }, false, false, null);
+    if (cur.right - cur.left < 2 || cur.bottom - cur.top < 2) continue; // scrolled away or deliberately hidden
+    if (cutX > 4 || cutY > 4) {
+      const who = by ? (by.className || by.tagName).toString().trim().slice(0, 50) : 'screen edge';
+      problems.push(`cut off ${Math.round(cutX)}x${Math.round(cutY)}: "${name(el)}" by ${who}`);
     }
   }
   return { count: seen.length, problems };
@@ -165,9 +201,9 @@ async def main():
         for width, height, tag in SIZES:
             await run(pw, width, height, tag, failures)
     if failures:
-        print(f"\n{len(failures)} screen(s) have overlapping controls")
+        print(f"\n{len(failures)} screen(s) have overlapping or cut-off controls")
         sys.exit(1)
-    print("\nNo overlapping controls on any phone screen")
+    print("\nNo overlapping or cut-off controls on any phone screen")
 
 
 asyncio.run(main())

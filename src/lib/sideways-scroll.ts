@@ -26,7 +26,8 @@ export function followFinger(scroll: number, fingerDelta: number, max: number) {
 /** Finger travel (layout px) before a press counts as a scroll instead of a tap. */
 export const DRAG_SCROLL_SLOP = 8;
 
-const LAYER = "[role='menu']";
+/** Boxes dragged by this module on the sideways canvas: pop-up menus and the phone Sounds/Tools tile grid. */
+const LAYER = "[role='menu'], .pz-room-grid";
 
 function scrollerFor(el: HTMLElement, layer: Element) {
   for (let n: HTMLElement | null = el; n; n = n.parentElement) {

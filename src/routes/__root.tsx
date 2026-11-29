@@ -18,6 +18,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installSidewaysModalScroll } from "@/lib/sideways-scroll";
 import { FOUNDER_TOASTER_ID, FounderAlerts } from "@/components/founder/FounderAlerts";
 import { VisitTracker } from "@/components/founder/VisitTracker";
+import { useIsLandscapePhone } from "@/hooks/use-mobile";
 
 function NotFoundComponent() {
   return (
@@ -155,6 +156,9 @@ function RootComponent() {
   useEffect(() => {
     installSidewaysModalScroll();
   }, []);
+  // Phone: messages sit small under the top bar, never over the bottom row of tiles, pads or faders.
+  const phone = useIsLandscapePhone();
+  const phoneToastTop = "calc(56px + var(--banner-h, 0px))";
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -162,7 +166,16 @@ function RootComponent() {
         <StudioProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
-          <Toaster position="bottom-right" />
+          {phone ? (
+            <Toaster
+              className="toaster group pz-toasts"
+              position="top-right"
+              offset={{ top: phoneToastTop, right: 8 }}
+              mobileOffset={{ top: phoneToastTop, right: 8 }}
+            />
+          ) : (
+            <Toaster position="bottom-right" />
+          )}
           {/* Founder alerts: near the top, stay until deleted with their × button */}
           <Toaster
             id={FOUNDER_TOASTER_ID}
