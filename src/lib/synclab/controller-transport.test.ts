@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   controllerAutoButton,
   controllerAutoMap,
+  resolveController,
+  sentByCcLayout,
   shiftStripBank,
   stripTrackIndex,
 } from "./controller-profiles";
+import { mackieAction } from "./mackie-control";
 
 const PORT = "nanoKONTROL Studio CTRL";
 
@@ -36,5 +39,16 @@ describe("Korg nanoKONTROL Studio is set up automatically", () => {
     expect(shiftStripBank(1, 12)).toBe(1);
     expect(shiftStripBank(-1, 12)).toBe(0);
     expect(stripTrackIndex(0)).toBe(0);
+  });
+});
+
+describe("leaving a DAW mode", () => {
+  it("fader, solo and transport CCs belong to the CC layout, so they switch the surface back", () => {
+    const korg = resolveController(PORT)!;
+    for (const cc of [2, 12, 29, 80, 54]) {
+      expect(sentByCcLayout(korg, cc)).toBe(true);
+      expect(mackieAction(0xb0, cc, 100)).toBeNull();
+    }
+    expect(sentByCcLayout(korg, 1)).toBe(false);
   });
 });

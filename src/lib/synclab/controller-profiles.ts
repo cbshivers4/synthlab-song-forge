@@ -395,6 +395,10 @@ export function shiftStripBank(dir: 1 | -1, trackCount: number): number {
 /** Track index a hardware strip controls in the current bank. */
 export const stripTrackIndex = (strip: number) => stripBank * 8 + strip;
 
+/** True when this CC belongs to the profile's factory CC (Assignable) layout: a strip control, a button or the jog wheel. */
+export const sentByCcLayout = (profile: ControllerProfile, cc: number) =>
+  !!profile.map?.[cc] || !!profile.buttons?.[cc] || profile.jog === cc;
+
 /** Whether this port's controller can be in a Mackie Control DAW mode. */
 export const controllerSpeaksMackie = (portName: string | undefined) =>
   !!resolveController(portName)?.mackie;

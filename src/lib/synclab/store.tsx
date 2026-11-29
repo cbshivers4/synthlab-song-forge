@@ -134,6 +134,7 @@ import {
   resolveController,
   shiftStripBank,
   stripTrackIndex,
+  sentByCcLayout,
   withKnownSurfaces,
   type RemoteButton,
   type StripParam,
@@ -1174,6 +1175,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               "Using its Mackie Control layout — faders, knobs and buttons control tracks 1–8.",
           });
         }
+        // Back in its Assignable scene: a CC that only the factory CC layout uses (a fader, a solo
+        // button…) proves it, so one stray note can never leave the faders dead for the session.
+        if (
+          mackiePortsRef.current.has(m.inputId) &&
+          cmd === 0xb0 &&
+          sentByCcLayout(profile, m.d1) &&
+          !mackieAction(m.status, m.d1, m.d2)
+        )
+          mackiePortsRef.current.delete(m.inputId);
         const mackie = mackiePortsRef.current.has(m.inputId);
         const mode = mackie ? "DAW mode (Mackie Control)" : "Assignable (CC)";
         const learnedKey =
@@ -1915,7 +1925,6 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               externalNoteOff(trackId, p);
         }
         finishLatchedNotes(trackId);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
       }),
     [],
   );
@@ -3535,7 +3544,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const next = change.tracks;
         setTracks(next);
         const ids = new Set(next.map((t) => t.id));
-        setSelectedIds((cur) => (cur.every((id) => ids.has(id)) ? cur : cur.filter((id) => ids.has(id))));
+        setSelectedIds((cur) =>
+          cur.every((id) => ids.has(id)) ? cur : cur.filter((id) => ids.has(id)),
+        );
         setSelectedId((cur) => (cur && !ids.has(cur) ? (next[0]?.id ?? null) : cur));
       }
       const song = change.song;
@@ -4948,8 +4959,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         // HOLD latches played notes (never preset auditions, which pass capture off or their own patch).
         const holding = !!t && shouldCapture && !patch && holdApplies(t);
         // A Gate sampler key sounds until releaseNote (letting go), not for a fixed time.
-        const gate =
-          held && !holding && !!t && t.kind === "sampler" && stopsOnRelease(t.sampler);
+        const gate = held && !holding && !!t && t.kind === "sampler" && stopsOnRelease(t.sampler);
         if (t && holding) retriggerHeld(t, midi);
         if (t)
           triggerNote(
