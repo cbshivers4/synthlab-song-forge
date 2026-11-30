@@ -199,7 +199,7 @@ async def run(pw, width, height, tag, failures):
             await page.get_by_role("button", name="Velocity, pitch bend and mod wheel lanes").click()
             await check(page, f"{tag} Synth > ROLL lanes", failures)
             await page.get_by_role("button", name="Velocity, pitch bend and mod wheel lanes").click()
-            await page.get_by_role("tab", name="PLAY", exact=True).click()
+            await page.get_by_role("button", name="Close piano roll").click()
             await page.get_by_role("button", name="More synth options").click()
             await check(page, f"{tag} Synth > More", failures)
             await page.keyboard.press("Escape")

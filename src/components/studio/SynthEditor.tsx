@@ -1831,7 +1831,12 @@ function SynthTrackEditor({
         )}
         {shown === "roll" && (
           <div className="pz-synth-scroll pz-synth-roll">
-            <PianoRoll track={track} openTrackMenu={false} compact />
+            <PianoRoll
+              track={track}
+              openTrackMenu={false}
+              compact
+              onPhoneClose={() => open("play")}
+            />
           </div>
         )}
       </div>

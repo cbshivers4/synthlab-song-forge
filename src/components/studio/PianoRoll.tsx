@@ -86,16 +86,20 @@ type Drag =
 export function PianoRoll({
   track,
   openTrackMenu = true,
-  compact = false,
+  compact: compactProp = false,
+  onPhoneClose,
 }: {
   track: Track;
-  /** Phone synth screen: the roll fits its box with no page scrolling; rows and bars move by buttons. */
+  /** The roll fits its phone box with no page scrolling; rows and bars move by buttons. */
   compact?: boolean;
+  onPhoneClose?: () => void;
   /** False when the roll is a tab inside an instrument screen: no actions menu pops up on open. */
   openTrackMenu?: boolean;
 }) {
   const isMobile = useIsMobile();
+  const compact = isMobile || compactProp;
   const {
+    setPanel,
     setNotes,
     previewNote,
     transport,
@@ -112,7 +116,7 @@ export function PianoRoll({
     clipboardName,
   } = useStudio();
   const litKeys = useSyncExternalStore(subscribeKeys, keysSnapshot, () => NO_KEYS);
-  const ROW_H = compact ? 22 : isMobile ? 28 : 22;
+  const ROW_H = compact ? 24 : 22;
   const RULER_H = compact ? 24 : 36;
   // Phone: only as many note rows as fit, so the roll never scrolls up and down.
   const [fitRows, setFitRows] = useState(7);
@@ -253,8 +257,8 @@ export function PianoRoll({
   const pitches = Array.from({ length: rowCount }, (_, i) => low + rowCount - 1 - i);
   const shiftRows = (dir: 1 | -1) =>
     setLow((l) => Math.max(0, Math.min(120 - rowCount, l + dir * Math.max(1, rowCount - 2))));
-  // Phone: zoom 1 shows two bars across the screen; zooming out fits the whole part.
-  const minZoom = compact ? Math.min(1, 2 / bars) : 1;
+  // Phone reference: three bars across a full-width grid; zoom out fits the whole part.
+  const minZoom = compact ? Math.min(1, 3 / bars) : 1;
   const pageNotes = (dir: 1 | -1) =>
     scrollTo(scrollPosition + dir * (scrollRef.current?.clientWidth ?? 200));
   const scale = SCALES[scaleName] ?? SCALES["Minor"] ?? [];
@@ -773,6 +777,18 @@ export function PianoRoll({
         role="toolbar"
         aria-label="Note editing"
       >
+        {compact && (
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-10 shrink-0"
+            aria-label="Close piano roll"
+            title="Close piano roll"
+            onClick={() => (onPhoneClose ? onPhoneClose() : setPanel(null))}
+          >
+            <X className="size-4" />
+          </Button>
+        )}
         {(
           [
             { id: "draw", icon: Pencil, label: "Draw notes" },
@@ -1443,7 +1459,7 @@ export function PianoRoll({
           <div
             style={
               compact
-                ? { width: `${zoom * 100 * Math.max(1, bars / 2)}%` }
+                ? { width: `${zoom * 100 * Math.max(1, bars / 3)}%` }
                 : { width: `${zoom * 100}%`, minWidth: steps * (isMobile ? 28 : 20) }
             }
           >

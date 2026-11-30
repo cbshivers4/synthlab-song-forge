@@ -6143,16 +6143,23 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 
 /* Phone piano roll: one tool row and a note grid that fills the rest; nothing on the page scrolls.
    Rows and bars move with the arrow buttons, and the other tools open over the grid from TOOLS. */
-.phone-zones .pz-synth-roll { overflow: hidden; display: flex; flex-direction: column; padding: 4px; }
+.phone-zones:has(.pz-roll) .pz-rail { display: none; }
+.phone-zones:has(.pz-roll) .pz-stage { grid-column: 1 / -1; }
+.phone-zones .phone-tool-panel:has(.pz-roll) > .editor-panel-header { display: none; }
+.phone-zones .phone-tool-panel:has(.pz-roll) .phone-page-viewport { display: flex; flex-direction: column; overflow: hidden; }
+.phone-zones .phone-editor-content:has(> .pz-roll) { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0; }
+.phone-zones .pz-synth[data-synth-screen="roll"] { padding: 0; gap: 0; }
+.phone-zones .pz-synth[data-synth-screen="roll"] > .pz-inst-bar { display: none; }
+.phone-zones .pz-synth-roll { overflow: hidden; display: flex; flex-direction: column; padding: 0; }
 .phone-zones .pz-roll { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
 .phone-zones .pz-roll > * { margin: 0 !important; flex-shrink: 0; }
 .phone-zones .pz-roll > [aria-label="Piano roll horizontal navigation"] { display: none; }
-.phone-zones .pz-roll-bar { position: static; flex-wrap: nowrap; height: 48px; padding: 3px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--border); border-radius: 12px; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.phone-zones .pz-roll-bar { order: 2; position: static; flex-wrap: nowrap; height: 48px; padding: 3px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--border); border-radius: 0; touch-action: pan-x pan-y; overscroll-behavior: contain; }
 .phone-zones .pz-roll-bar::-webkit-scrollbar { display: none; }
 .phone-zones .pz-roll-bar > * { flex-shrink: 0; }
 .phone-zones .pz-roll-bar button { border-radius: 10px; }
 .phone-zones .pz-roll > .pz-roll-grid { flex: 1 1 0; min-height: 0; }
-.phone-zones .pz-roll-extra { position: absolute; inset: 52px 0 0 0; z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.phone-zones .pz-roll-extra { position: absolute; inset: 0 0 52px 0; z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .phone-zones .pz-roll-extra[hidden] { display: none; }
 .phone-zones .pz-roll-extra > * { flex-shrink: 0; flex-wrap: wrap; white-space: normal; overflow: visible; row-gap: 6px; }
 
