@@ -1377,9 +1377,6 @@ export function DrumMachine({ track }: { track: Track }) {
                       {hasSteps ? " ·" : ""}
                     </span>
                   </span>
-                  {isMobile && phoneView === "pads" && (
-                    <DrumInstrumentIcon kind={pad.kind} className="mx-auto size-14" />
-                  )}
                   {!(isMobile && phoneView === "pads") && (
                     <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                       <MidiLearnButton
