@@ -787,9 +787,10 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "studio-view",
     category: "Mixing & effects",
     title: "Studio View",
-    tags: "studio view room instruments stands monitors",
+    tags: "studio view room instruments stands monitors synth stand three tier keyboard stand",
     body: [
       "Studio View shows your project's instruments, mixer and effects racks in a room. Tap one to open it.",
+      "Synths sit on a three-tier synth stand. The room always has one stand, empty until you add a synth. Your first synth goes on the lowest tier, the next ones above it, and a 4th synth starts a new stand from the bottom again. Drum machines and samplers keep their own stands.",
     ],
     can: ["Open any editor from the room and see real levels move."],
     cant: ["It shows your project — it isn't a separate set of instruments."],

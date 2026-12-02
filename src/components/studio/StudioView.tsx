@@ -4,6 +4,7 @@ import { Cpu, FlipHorizontal2, Music2, SlidersHorizontal, Speaker } from "lucide
 import { Button } from "@/components/ui/button";
 import { useStudio, type PanelId } from "@/lib/synclab/store";
 import type { Track } from "@/lib/synclab/types";
+import { STAND_TIERS, isStandSynth, synthStands } from "@/lib/synclab/studio-stands";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { Scope } from "./Scope";
 import { StudioBack } from "./StudioBack";
@@ -96,19 +97,69 @@ function InstrumentDrawing({ track }: { track: Track }) {
   );
 }
 
-function EmptyStand() {
+/** Bar heights of the three tiers in the 280x300 stand drawing, lowest tier first. */
+const TIER_BARS = [244, 164, 84] as const;
+
+function SynthStandFrame() {
   return (
     <svg
-      viewBox="0 0 280 195"
+      viewBox="0 0 280 300"
       aria-hidden="true"
-      className="studio-instrument-art"
-      data-studio-empty-stand
+      className="studio-synth-stand-frame"
+      data-studio-synth-stand-frame
     >
-      <path
-        d="M60 64 213 185M220 64 67 185M38 61h52m103 0h52M43 190h51m102 0h51"
-        className="studio-stand"
-      />
-      <circle cx="140" cy="127" r="8" className="studio-hardware-face" />
+      <path d="M30 12 62 262" className="studio-stand" strokeWidth="5" />
+      <path d="M40 100 252 236M252 100 62 236" className="studio-stand" strokeWidth="2.5" />
+      <path d="M22 8v286M258 8v286" className="studio-stand" />
+      <path d="M14 294h16M250 294h16" className="studio-stand" strokeWidth="9" />
+      {TIER_BARS.map((y) => (
+        <g key={y}>
+          <path d={`M22 ${y}h236`} className="studio-stand" />
+          <path
+            d={`M96 ${y - 6}l-12 16M192 ${y - 6}l-12 16`}
+            className="studio-stand"
+            strokeWidth="5"
+          />
+          <circle cx="22" cy={y} r="6" className="studio-hardware-edge" />
+          <circle cx="258" cy={y} r="6" className="studio-hardware-edge" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function StandSynthDrawing({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 220 52" aria-hidden="true" className="studio-synth-tier-art">
+      <path d="M7 2h206l6 44H1z" className="studio-hardware-face" />
+      <path d="M1 46h218v5H1z" className="studio-hardware-edge" />
+      <rect x="13" y="6" width="38" height="11" rx="1.5" className="studio-screen" />
+      <rect x="16" y="10" width="32" height="3" rx="1.5" style={{ fill: color }} />
+      {Array.from({ length: 8 }, (_, i) => (
+        <circle key={i} cx={64 + i * 19} cy="11.5" r="4" className="studio-knob" />
+      ))}
+      {Array.from({ length: 26 }, (_, i) => (
+        <rect
+          key={i}
+          x={8 + i * 7.85}
+          y="21"
+          width="7.85"
+          height="23"
+          className="studio-white-key"
+        />
+      ))}
+      {Array.from({ length: 25 }, (_, i) =>
+        [0, 1, 3, 4, 5].includes(i % 7) ? (
+          <rect
+            key={i}
+            x={13.6 + i * 7.85}
+            y="21"
+            width="4.6"
+            height="14"
+            className="studio-black-key"
+          />
+        ) : null,
+      )}
     </svg>
   );
 }
@@ -447,37 +498,64 @@ export function StudioView() {
               </div>
               <div className="studio-equipment-floor">
                 <div className="studio-instruments">
-                  {tracks.map((track) => (
-                    <Button
-                      key={track.id}
-                      variant="ghost"
-                      aria-label={`Open ${track.name} ${track.kind === "audio" || track.kind === "ai-vocal" ? "channel" : "instrument"}`}
-                      aria-pressed={selectedId === track.id}
-                      className="studio-instrument"
-                      onClick={() => open(instrumentPanel(track), track.id)}
+                  {synthStands(tracks.filter(isStandSynth)).map((stand, n) => (
+                    <div
+                      key={n}
+                      className="studio-synth-stand"
+                      role="group"
+                      aria-label={`Synth stand ${n + 1}, ${stand.length} of ${STAND_TIERS} synths`}
+                      data-studio-synth-stand
+                      data-filled={stand.length}
                     >
-                      <span className="studio-instrument-label">
-                        <Music2 className="size-3" />
-                        <span>{track.name}</span>
-                      </span>
-                      <InstrumentDrawing track={track} />
+                      <div className="studio-synth-stand-body">
+                        <SynthStandFrame />
+                        {stand.map((track, tier) => (
+                          <Button
+                            key={track.id}
+                            variant="ghost"
+                            aria-label={`Open ${track.name} instrument`}
+                            aria-pressed={selectedId === track.id}
+                            className="studio-synth-tier"
+                            data-tier={tier}
+                            onClick={() => open(instrumentPanel(track), track.id)}
+                          >
+                            <span className="studio-synth-tier-name">{track.name}</span>
+                            <StandSynthDrawing color={track.color} />
+                          </Button>
+                        ))}
+                      </div>
                       <span className="studio-instrument-preset">
-                        {track.kind === "audio" || track.kind === "ai-vocal"
-                          ? "Microphone"
-                          : track.kind === "drum"
-                            ? "Drum Machine"
-                            : track.kind === "sampler"
-                              ? (track.sampler?.name ?? "Sampler")
-                              : (track.instrument ?? track.patch?.name ?? "Synth")}
+                        {stand.length ? `SYNTH STAND ${n + 1}` : "SYNTH STAND · EMPTY"}
                       </span>
-                    </Button>
-                  ))}
-                  {!tracks.some((track) => track.kind !== "audio" && track.kind !== "ai-vocal") && (
-                    <div className="studio-instrument" role="img" aria-label="Empty keyboard stand">
-                      <EmptyStand />
-                      <span className="studio-instrument-preset">KEYBOARD STAND</span>
                     </div>
-                  )}
+                  ))}
+                  {tracks
+                    .filter((track) => !isStandSynth(track))
+                    .map((track) => (
+                      <Button
+                        key={track.id}
+                        variant="ghost"
+                        aria-label={`Open ${track.name} ${track.kind === "audio" || track.kind === "ai-vocal" ? "channel" : "instrument"}`}
+                        aria-pressed={selectedId === track.id}
+                        className="studio-instrument"
+                        onClick={() => open(instrumentPanel(track), track.id)}
+                      >
+                        <span className="studio-instrument-label">
+                          <Music2 className="size-3" />
+                          <span>{track.name}</span>
+                        </span>
+                        <InstrumentDrawing track={track} />
+                        <span className="studio-instrument-preset">
+                          {track.kind === "audio" || track.kind === "ai-vocal"
+                            ? "Microphone"
+                            : track.kind === "drum"
+                              ? "Drum Machine"
+                              : track.kind === "sampler"
+                                ? (track.sampler?.name ?? "Sampler")
+                                : (track.instrument ?? track.patch?.name ?? "Synth")}
+                        </span>
+                      </Button>
+                    ))}
                 </div>
                 {inserts.length + buses.length > 0 && (
                   <div className="studio-rack-cabinet">
