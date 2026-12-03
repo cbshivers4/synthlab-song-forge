@@ -1969,6 +1969,7 @@ body:has(.payment-test-banner) .phone-console.mobile-studio { height: calc(100dv
 /* ---- Studio View: back of the rack (cable routing) ---- */
 /* Rear panels share studio surface tokens; columns remain independent on phones. */
 .studio-back { background: var(--background); }
+.studio-back-cables.is-closed { display: none; }
 .studio-back-scroll { isolation: isolate; }
 .studio-back-view-controls { display: flex; }
 .studio-back-canvas { position: relative; }
@@ -3598,6 +3599,38 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .studio-back-rack .studio-rear-speaker-stand { height: 30px; }
 .studio-back-rack .studio-rear-furniture { margin-top: -20px; }
 .studio-back-rack { gap: 8px; }
+/* Rear synths use the exact same stand and tier geometry as the front room. */
+.studio-back-rack .studio-rear-instruments {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: start;
+}
+.studio-back-rack .studio-rear-instruments .studio-synth-stand { max-width: 280px; }
+.studio-back-rack { gap: 0; padding-block: 4px; }
+.studio-back-rack .studio-rear-furniture { margin-top: -40px; }
+.studio-back-rack .studio-rear-floor { margin-top: -35px; }
+.studio-synth-rear-panel { position: relative; width: 100%; }
+.studio-synth-tier-rear-art { overflow: visible; }
+.studio-synth-rear-vent { stroke-width: 2; opacity: 0.65; }
+.studio-synth-rear-print {
+  fill: var(--muted-foreground);
+  font-family: var(--font-mono, monospace);
+  font-size: 5px;
+  letter-spacing: 0;
+}
+.studio-synth-rear-jack { position: absolute; top: 3%; right: 5.5%; z-index: 2; }
+.studio-synth-rear-jack > div { gap: 0; min-width: 0; }
+.studio-back .studio-synth-rear-jack .modular-jack {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+}
+.studio-back .studio-synth-rear-jack .modular-jack-label {
+  font-size: 5px;
+  line-height: 1;
+  white-space: nowrap;
+}
 
 /* Desktop strip above the timeline (recording bar + edit toolbar): controls are
    enlarged evenly so they fill the space instead of floating small inside it.

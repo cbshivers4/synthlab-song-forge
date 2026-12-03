@@ -10,11 +10,13 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { studioCablePatch } from "@/lib/synclab/studio-routing";
+import { STAND_TIERS, isStandSynth, synthStands } from "@/lib/synclab/studio-stands";
 import { useStudio } from "@/lib/synclab/store";
 import type { PluginInstance, Track } from "@/lib/synclab/types";
 import { toast } from "sonner";
 import roomImage from "@/assets/studio-room.jpg";
 import { useConnectedGear, LinkIcon } from "./StudioGear";
+import { StandSynthDrawing, SynthStandFrame } from "./StudioSynthStandArt";
 import { LINK_LABEL } from "@/lib/synclab/studio-gear";
 
 /**
@@ -48,7 +50,7 @@ const fxOut = (p: PluginInstance): JackRef => ({ device: `fx:${p.id}`, port: "ou
 const masterIn = (t: Track): JackRef => ({ device: "master", port: `in:${t.id}` });
 const busIn = (b: string): JackRef => ({ device: `bus:${b}`, port: "in" });
 
-export function StudioBack() {
+export function StudioBack({ fit }: { fit: number }) {
   const { tracks, togglePluginBypass, updateTrack } = useStudio();
   const { gear, interfaceName } = useConnectedGear();
   const gearKey = gear.map((g) => g.id).join(",");
@@ -81,13 +83,12 @@ export function StudioBack() {
       "(max-width: 767px), (orientation: landscape) and (max-width: 1100px) and (max-height: 600px)",
     );
     const measure = () => {
-      // Match the front room: fill the full width of the view and let the
-      // height overflow into the scroll area, instead of shrinking the whole
-      // rear room to fit both dimensions (which made it smaller than the front).
+      // Match the front room's scale exactly so each synth stand keeps the
+      // same on-screen size when flipped; the rear room can scroll instead.
       const phone = true;
       const height = box.offsetHeight;
       const base = Math.max(760, scroll.clientWidth);
-      const scale = overview && height > 0 ? Math.min(1, scroll.clientWidth / base) : 1;
+      const scale = overview && height > 0 ? fit : 1;
       const width = base;
       setView((previous) =>
         previous.phone === phone &&
@@ -107,7 +108,7 @@ export function StudioBack() {
       observer.disconnect();
       phoneQuery.removeEventListener("change", measure);
     };
-  }, [overview]);
+  }, [overview, fit]);
 
   // ---- derive the wiring from real routing state ----
   const wires: Wire[] = [];
@@ -632,33 +633,67 @@ export function StudioBack() {
               </svg>
             </div>
             <div className="studio-rear-floor">
-              <div className="studio-rear-instruments">
-                {tracks.map((track) => (
-                  <div key={track.id} className="studio-rear-instrument">
-                    {unit(
-                      `track:${track.id}`,
-                      track.name,
-                      track.kind === "drum"
-                        ? "DRUM MACHINE"
-                        : track.kind === "sampler"
-                          ? "SAMPLER"
-                          : track.kind === "audio" || track.kind === "ai-vocal"
-                            ? "MICROPHONE"
-                            : (track.instrument ?? "SYNTH"),
-                      jack(trackOut(track), true, "AUDIO OUT"),
-                    )}
-                    <svg
-                      viewBox="0 0 280 82"
-                      aria-hidden="true"
-                      className="studio-rear-instrument-stand"
-                    >
-                      <path
-                        d="M60 3 213 75M220 3 67 75M43 78h51m102 0h51"
-                        className="studio-stand"
-                      />
-                    </svg>
+              <div className="studio-instruments studio-rear-instruments">
+                {synthStands(tracks.filter(isStandSynth)).map((stand, n) => (
+                  <div
+                    key={n}
+                    className="studio-synth-stand studio-synth-stand-rear"
+                    role="group"
+                    aria-label={`Rear of synth stand ${n + 1}, ${stand.length} of ${STAND_TIERS} synths`}
+                    data-studio-synth-stand
+                    data-view="rear"
+                    data-filled={stand.length}
+                  >
+                    <div className="studio-synth-stand-body">
+                      <SynthStandFrame />
+                      {stand.map((track, tier) => (
+                        <div
+                          key={track.id}
+                          className="studio-synth-tier studio-synth-tier-rear"
+                          data-tier={tier}
+                          data-device={`track:${track.id}`}
+                        >
+                          <span className="studio-synth-tier-name">{track.name}</span>
+                          <div className="studio-synth-rear-panel">
+                            <StandSynthDrawing color={track.color} rear />
+                            <div className="studio-synth-rear-jack">
+                              {jack(trackOut(track), true, "OUT")}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <span className="studio-instrument-preset">
+                      {stand.length ? `SYNTH STAND ${n + 1} · REAR` : "SYNTH STAND · EMPTY"}
+                    </span>
                   </div>
                 ))}
+                {tracks
+                  .filter((track) => !isStandSynth(track))
+                  .map((track) => (
+                    <div key={track.id} className="studio-rear-instrument">
+                      {unit(
+                        `track:${track.id}`,
+                        track.name,
+                        track.kind === "drum"
+                          ? "DRUM MACHINE"
+                          : track.kind === "sampler"
+                            ? "SAMPLER"
+                            : "MICROPHONE",
+                        jack(trackOut(track), true, "AUDIO OUT"),
+                      )}
+                      <svg
+                        viewBox="0 0 280 82"
+                        aria-hidden="true"
+                        className="studio-rear-instrument-stand"
+                      >
+                        <path
+                          d="M60 3 213 75M220 3 67 75M43 78h51m102 0h51"
+                          className="studio-stand"
+                        />
+                      </svg>
+                    </div>
+                  ))}
               </div>
               <section
                 className="studio-back-column studio-back-effects"
