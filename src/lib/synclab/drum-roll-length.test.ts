@@ -4,6 +4,7 @@ import {
   clearAllHits,
   drumLengthOptions,
   dropHitsOutsideBlock,
+  regionForDrumEdit,
   regionForDrumLength,
   trimSilentDrumOverhang,
   unrollDrumBeat,
@@ -108,5 +109,18 @@ describe("regionForDrumLength", () => {
   it("shortening moves the block end back, and a beat without a block stays without one", () => {
     expect(regionForDrumLength([0, 64], 32)).toEqual([0, 32]);
     expect(regionForDrumLength(undefined, 64)).toBeUndefined();
+  });
+});
+
+describe("regionForDrumEdit", () => {
+  it("a 4-bar beat stays 4 bars when a step is edited with the loop ending in bar 3", () => {
+    const t = { ...drum(64, [4, 50]), patternRegion: [0, 64] as [number, number] };
+    const edited = { ...t, patternRegion: regionForDrumEdit(t, [0, 42]) } as Track;
+    expect(edited.patternRegion).toEqual([0, 64]);
+    expect(dropHitsOutsideBlock(edited)).toBeNull();
+  });
+  it("a beat no longer than the loop is tied to the loop, and no loop means no block", () => {
+    expect(regionForDrumEdit(drum(16, [4]), [0, 32])).toEqual([0, 32]);
+    expect(regionForDrumEdit(drum(64, [4]), undefined)).toBeUndefined();
   });
 });

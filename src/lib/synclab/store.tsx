@@ -1,4 +1,4 @@
-import { regionForDrumLength } from "./drum-roll-length";
+import { regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
 import {
   createContext,
@@ -4362,7 +4362,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               ...t,
               pads,
               drumPatterns: patterns,
-              ...(edit.scope !== "sounds" ? { patternRegion: region } : {}),
+              ...(edit.scope !== "sounds" ? { patternRegion: regionForDrumEdit(t, region) } : {}),
             });
           }),
         ),
@@ -4374,9 +4374,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                   ...t,
                   ...(patch.steps
                     ? {
-                        patternRegion: transportRef.current.loop
-                          ? loopRegion(transportRef.current)
-                          : undefined,
+                        patternRegion: regionForDrumEdit(
+                          t,
+                          transportRef.current.loop ? loopRegion(transportRef.current) : undefined,
+                        ),
                       }
                     : {}),
                   pads: t.pads.map((p) => (p.id === padId ? { ...p, ...patch } : p)),
@@ -4584,9 +4585,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 recording: true,
                 ...(armedNote.kind === "drum"
                   ? {
-                      patternRegion: transportRef.current.loop
-                        ? loopRegion(transportRef.current)
-                        : undefined,
+                      patternRegion: regionForDrumEdit(
+                        armedNote,
+                        transportRef.current.loop ? loopRegion(transportRef.current) : undefined,
+                      ),
                     }
                   : {}),
               });

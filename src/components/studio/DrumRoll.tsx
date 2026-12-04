@@ -50,6 +50,7 @@ import {
   clearAllHits,
   drumLengthOptions,
   dropHitsOutsideBlock,
+  regionForDrumEdit,
   trimSilentDrumOverhang,
   unrollDrumBeat,
   barsLabel,
@@ -281,8 +282,11 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   }, [isMobile, track.id, rows.length, selected]);
 
   const write = (pad: DrumPad, patch: Partial<DrumPad>) => {
-    if (patch.steps && transport.loop) {
-      const region = loopRegion(transport);
+    // A beat made longer than the loop in the length menu keeps its own length: tying it to the
+    // loop here would shrink the roll straight back to the loop end.
+    const loop = transport.loop ? loopRegion(transport) : undefined;
+    if (patch.steps && loop && regionForDrumEdit(track, loop) === loop) {
+      const region = loop;
       updateTrack(track.id, { patternRegion: region });
       const next = patch.steps;
       const count = Math.max(1, next.length);

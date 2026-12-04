@@ -152,3 +152,18 @@ export function regionForDrumLength(
   const lo = Math.max(0, Math.round(region[0]));
   return steps > lo ? [lo, steps] : undefined;
 }
+
+/**
+ * The block a beat is tied to when it is edited or recorded with Loop on. Normally that is the loop.
+ * A beat already longer than the loop (the length was picked in the drum roll, e.g. 4 bars with the
+ * loop ending in bar 3) keeps its own block, otherwise every edit would shrink the roll back to the
+ * loop end and erase the hits after it.
+ */
+export function regionForDrumEdit(
+  track: Pick<Track, "steps" | "patternRegion">,
+  loop: [number, number] | undefined,
+): [number, number] | undefined {
+  if (!loop) return undefined;
+  const total = Math.max(1, track.steps || 16);
+  return total > Math.round(loop[1]) ? track.patternRegion : loop;
+}
