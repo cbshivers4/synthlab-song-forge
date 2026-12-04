@@ -5359,6 +5359,7 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .blg .blg-hover { fill: color-mix(in oklab, var(--blg-lcd-ink) 25%, transparent); }
 .blg .blg-note.is-on { fill: var(--blg-on); }
 .blg .blg-note.is-off { fill: var(--blg-off); }
+.blg .blg-output-note { fill: var(--blg-lcd-ink); stroke: var(--bass-teal); stroke-width: 0.7; vector-effect: non-scaling-stroke; pointer-events: none; }
 .blg .blg-vel { width: 100%; height: 40px; display: block; background: oklch(0.14 0.02 215); border-radius: 2px; touch-action: none; cursor: ns-resize; }
 .blg .blg-ties { display: grid; gap: 1px; }
 .blg .blg-tie { min-height: 24px; border-radius: 2px; background: oklch(0.22 0.02 215); color: oklch(0.6 0.03 210); font-size: 11px; }

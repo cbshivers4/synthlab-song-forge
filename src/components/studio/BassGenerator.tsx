@@ -771,10 +771,16 @@ export function BassGenerator() {
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="blg-label">
-            {harmony.output === "notes" ? "NOTE DISPLAY" : "SOURCE NOTES"}
+            {harmony.output === "notes"
+              ? "NOTE DISPLAY"
+              : harmony.output === "chords"
+                ? "SOURCE + CHORD NOTES"
+                : "SOURCE + ARP NOTES"}
           </span>
           <span className="text-xs text-muted-foreground">
-            Tap or drag to draw notes, tap a note to remove it. Green = on-beat, blue = off-beat.
+            {harmony.output === "notes"
+              ? "Tap or drag to draw notes, tap a note to remove it. Green = on-beat, blue = off-beat."
+              : "Bright cyan shows the actual chord/arp notes; dimmed green/blue notes remain the editable source."}
           </span>
           {pat.edits && <span className="blg-edited">EDITED</span>}
           <span className="ml-auto flex flex-wrap gap-1">
@@ -807,6 +813,17 @@ export function BassGenerator() {
           onEdit={(edits) => setPat({ edits }, true)}
           onAudition={audition}
           playPos={playPos}
+          {...(harmony.output === "notes"
+            ? {}
+            : {
+                output: {
+                  kind: harmony.output,
+                  label: harmony.output === "chords" ? "Chord tones" : "Arp notes",
+                  notes,
+                  octave: s.octave,
+                  stepsPerCell: rateLen(pat.rate),
+                },
+              })}
         />
       </div>
 

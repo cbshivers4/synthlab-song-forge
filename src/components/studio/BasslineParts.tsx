@@ -3,6 +3,7 @@ import { Dices } from "lucide-react";
 import { Knob } from "./Knob";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { NOTE_NAMES } from "@/lib/synclab/bass-gen";
+import type { MidiNote } from "@/lib/synclab/types";
 import {
   BLG_SOURCES,
   VARIATOR_SHAPES,
@@ -330,16 +331,44 @@ export function BlgNoteDisplay({
   onEdit,
   onAudition,
   playPos,
+  output,
 }: {
   line: (BlgCell | null)[];
   root: number;
   onEdit: (l: (BlgCell | null)[]) => void;
   onAudition: (iv: number) => void;
   playPos: () => number | null;
+  /** Real harmony output overlaid on the editable source line, limited to its first pattern pass. */
+  output?: {
+    kind: "chords" | "arp";
+    label: string;
+    notes: MidiNote[];
+    octave: number;
+    stepsPerCell: number;
+  };
 }) {
   const L = line.length;
   const W = L * CELL_W,
     H = ROWS * ROW_H;
+  const outputCells = (output?.notes ?? []).flatMap((note) => {
+    if (!output) return [];
+    const cell = note.step / output.stepsPerCell;
+    if (cell < 0 || cell >= L) return [];
+    const x = cell * CELL_W;
+    const iv = note.pitch - 12 * (output.octave + 1) - root;
+    return [
+      {
+        id: note.id,
+        x,
+        y: (HIGH - Math.max(LOW, Math.min(HIGH, iv))) * ROW_H,
+        width: Math.max(
+          2,
+          Math.min(W - x, (note.length / output.stepsPerCell) * CELL_W - 1),
+        ),
+        velocity: note.velocity,
+      },
+    ];
+  });
   const grid = useRef<SVGSVGElement>(null);
   const vel = useRef<SVGSVGElement>(null);
   const head = useRef<SVGRectElement>(null);
@@ -414,7 +443,7 @@ export function BlgNoteDisplay({
             viewBox={`0 0 ${W} ${H}`}
             preserveAspectRatio="none"
             className="blg-grid"
-            aria-label="Bassline notes"
+            aria-label={output ? `${output.label} with editable source notes` : "Bassline notes"}
             onPointerDown={(e) => {
               (e.target as Element).setPointerCapture?.(e.pointerId);
               const { s, y } = cellAt(e.currentTarget, e, H);
@@ -490,10 +519,23 @@ export function BlgNoteDisplay({
                     height={ROW_H}
                     rx={1.5}
                     className={`blg-note is-${c.lane}`}
-                    style={{ opacity: 0.45 + c.vel * 0.55 }}
+                    style={{ opacity: output ? 0.22 : 0.45 + c.vel * 0.55 }}
                   />
                 ),
             )}
+            {outputCells.map((note) => (
+              <rect
+                key={note.id}
+                data-output-note={output?.kind}
+                x={note.x + 0.5}
+                y={note.y}
+                width={note.width}
+                height={ROW_H}
+                rx={1.5}
+                className={`blg-output-note is-${output?.kind}`}
+                style={{ opacity: 0.55 + note.velocity * 0.45 }}
+              />
+            ))}
           </svg>
           <svg
             ref={vel}
@@ -556,6 +598,7 @@ export function BlgNoteDisplay({
         </div>
       </div>
       <div className="blg-display-legend">
+        {output && <span>{output.label}: bright cyan · source: dimmed</span>}
         <span>VEL ▲ drag</span>
         <span>TIE → slides into next note</span>
         <span className="ml-auto">
