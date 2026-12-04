@@ -391,7 +391,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Run the pattern on its own or preview it with your song; both keep looping until you press Stop. Preview with song temporarily enables your song's loop and restores the previous loop setting when you finish. The step light shows where it is. Changes swap in on time.",
       "Add the line to the timeline or send its notes to an existing synth track. You can then edit it in the piano roll.",
       "Knobs, sliders, patches and the synth choice are heard straight away while Run or Preview is playing — nothing stops and restarts.",
-      "Press Run pattern, then open the SYNTH PRESETS window or use its arrows. The synth's own categorized browser stays open while you try sounds, and the generator keeps looping. Your sound choice is preview-only: no channel or notes are added until Add pattern to timeline or Send notes to track. Choose PLAYED BY to start with an existing channel's sound; that channel is unchanged until you send the notes. Bass presets stay separate.",
+      "Press Run pattern, then open the SYNTH PRESETS window or use its arrows. The synth's own categorized browser stays open while you try sounds, and the generator keeps looping. Preset changes replace even a sustained preview chord at the current loop position rather than waiting for its next note. The waveform picture updates separately. Your sound choice is preview-only: no channel or notes are added until Add pattern to timeline or Send notes to track. Choose PLAYED BY to start with an existing channel's sound; that channel is unchanged until you send the notes. Bass presets stay separate.",
       "Randomize everything, or only one lane with its dice button.",
     ],
     cant: [

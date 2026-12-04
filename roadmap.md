@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Immediate Melody Generator preset previews
+- [x] Run swaps sustained/queued voices at the current loop position; all generator recipe, chord, synth and preset selection paths share that update. Waveform sound/notes are deferred together so offline drawing cannot precede the live change. 25 focused tests pass; signed-in unsaved chords switched three synth presets in 97–117 ms including browser click overhead, Run stayed active, no channels were added, Stop cancelled scheduling, and no runtime errors occurred. Physical-device latency and listening remain unverified.
+
 ## Dec 4 — Melody Generator chord-shape presets
 - [x] Added 20 individual triad, seventh, sixth/ninth, suspended, fifth, open, shell and spread voicings. Signed-in unsaved browser check: Open major and Minor 7 shell changed while Run stayed active, Arp used the selected shape, Add created editable chord notes, key/progression stayed unchanged, and no runtime errors occurred. 19 focused tests passed; listening remains unverified.
 

@@ -44,6 +44,64 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("Bass Generator loops until Stop", () => {
+  it("changes a sustained preset immediately without resetting the loop clock", () => {
+    const run = useLoopPreview();
+    const notes = [{ step: 0, pitch: 60, length: 16, velocity: 0.8 }];
+    run.play({ notes, steps: 16, patch: applyPreset("Init Saw") }, 120);
+    mocks.ctx.currentTime = 0.75;
+    vi.advanceTimersByTime(750);
+    const phase = run.phase();
+    mocks.playNote.mockClear();
+    const patch = applyPreset("Init Sine");
+    run.play({ notes, steps: 16, patch }, 120);
+    expect(mocks.silenceChannels).toHaveBeenCalledExactlyOnceWith(["bassgen-run"]);
+    expect(mocks.playNote).toHaveBeenCalledOnce();
+    const call = mocks.playNote.mock.calls[0];
+    expect(call?.[1]).toBe(patch);
+    expect(call?.[2]).toBe(60);
+    expect(call?.[5]).toBeCloseTo(0.752);
+    expect(call?.[3]).toBeCloseTo(1.28);
+    expect(run.phase()).toBeCloseTo(phase ?? -1);
+    run.stop();
+  });
+
+  it("uses changed chord notes immediately and preserves intentional rests", () => {
+    const run = useLoopPreview();
+    const patch = applyPreset("Init Saw");
+    run.play({ notes: [{ step: 0, pitch: 60, length: 16, velocity: 0.8 }], steps: 16, patch }, 120);
+    mocks.ctx.currentTime = 0.75;
+    vi.advanceTimersByTime(750);
+    mocks.playNote.mockClear();
+    run.play(
+      {
+        notes: [60, 64, 67].map((pitch) => ({ step: 0, pitch, length: 16, velocity: 0.8 })),
+        steps: 16,
+        patch,
+      },
+      120,
+    );
+    expect(mocks.playNote.mock.calls.map((call) => call[2])).toEqual([60, 64, 67]);
+    mocks.playNote.mockClear();
+    run.play({ notes: [{ step: 12, pitch: 72, length: 1, velocity: 0.8 }], steps: 16, patch }, 120);
+    expect(mocks.playNote).not.toHaveBeenCalled();
+    run.stop();
+  });
+
+  it("does not retrigger unchanged notes on a repeated render", () => {
+    const run = useLoopPreview();
+    const pattern = {
+      notes: [{ step: 0, pitch: 60, length: 16, velocity: 0.8 }],
+      steps: 16,
+      patch: applyPreset("Init Saw"),
+    };
+    run.play(pattern, 120);
+    mocks.playNote.mockClear();
+    run.play({ ...pattern }, 120);
+    expect(mocks.playNote).not.toHaveBeenCalled();
+    expect(mocks.silenceChannels).not.toHaveBeenCalled();
+    run.stop();
+  });
+
   it("continues scheduling through eight song loop wraps and cancels on Stop", () => {
     const run = useLoopPreview();
     const dur = 0.125;

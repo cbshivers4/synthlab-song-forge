@@ -75,8 +75,41 @@ export function useLoopPreview() {
   const play = useCallback(
     (pattern: GeneratedPattern, bpm: number) => {
       const ctx = getEngine().init();
+      const previous = live.current;
       live.current = { pattern, bpm };
-      if (timer.current) return;
+      if (timer.current) {
+        if (
+          previous &&
+          (previous.pattern.notes !== pattern.notes || previous.pattern.patch !== pattern.patch)
+        ) {
+          // Replace old sounding/queued voices at the current loop position, not at
+          // the next note (a sustained chord could otherwise keep the old preset for bars).
+          const now = ctx.currentTime;
+          const stepSec = activeSongClock(now)?.dur ?? 60 / Math.max(1, previous.bpm) / 4;
+          const pos = cursor.current.pos - (cursor.current.time - now) / stepSec;
+          const nextStepSec = activeSongClock(now)?.dur ?? 60 / Math.max(1, bpm) / 4;
+          const engine = getEngine();
+          engine.silenceChannels([VOICE]);
+          const patch = pattern.patch ?? applyPreset(pattern.instrument ?? "Init Saw");
+          for (const note of pattern.notes ?? []) {
+            if (note.step < 0 || note.step >= pattern.steps || !(pattern.steps > 0)) continue;
+            const start = Math.floor((pos - note.step) / pattern.steps) * pattern.steps + note.step;
+            const remaining = start + note.length - pos;
+            if (start < pos - 1e-9 && remaining > 1e-9)
+              engine.playNote(
+                VOICE,
+                patch,
+                note.pitch,
+                remaining * nextStepSec,
+                note.velocity,
+                now + 0.002,
+              );
+          }
+          cursor.current = { pos, time: now };
+          tick();
+        }
+        return;
+      }
       const first = pattern.notes?.length ? Math.min(...pattern.notes.map((n) => n.step)) : 0;
       const when = ctx.currentTime + 0.03;
       const song = activeSongClock(ctx.currentTime);

@@ -1,6 +1,6 @@
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   MELODY_PRESETS,
   melodySoundFor,
@@ -190,13 +190,6 @@ export function BassGenerator() {
       },
     }));
   };
-  // Sound follows every change at once; only the drawn waveform (a full re-render) waits for a knob to settle.
-  const [settled, setSettled] = useState(notes);
-  useEffect(() => {
-    const t = setTimeout(() => setSettled(notes), 160);
-    return () => clearTimeout(t);
-  }, [notes]);
-
   const melody = s.mode === "melody";
   const presets = melody ? MELODY_PRESETS : BLG_PRESETS;
   const genres = [...new Set(presets.map((p) => p.genre))];
@@ -226,6 +219,20 @@ export function BassGenerator() {
   const trackName = generatorTrackName(synth, label, melody);
   const total = s.bars * barSteps;
   const loopBars = (clampSteps(pat.steps) * rateLen(pat.rate)) / barSteps;
+  // Only the offline picture waits: never build a whole waveform before the live preset swap.
+  const [settled, setSettled] = useState(() => ({
+    notes,
+    patch: drawPatch,
+    steps: total,
+    bpm: transport.bpm,
+  }));
+  useEffect(() => {
+    const t = setTimeout(
+      () => setSettled({ notes, patch: drawPatch, steps: total, bpm: transport.bpm }),
+      160,
+    );
+    return () => clearTimeout(t);
+  }, [notes, drawPatch, total, transport.bpm]);
 
   const pv = usePreviewTrack({ loopUntilStop: true });
   // The bassline fills only the bars your song already has (an 8-bar beat gets 8 bars of bass),
@@ -296,7 +303,7 @@ export function BassGenerator() {
     }
   };
   // While it runs, every knob, slider, patch or synth change is handed over at once.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (soloPlaying) soloPlay({ notes, patch: drawPatch, steps: total }, transport.bpm);
   }, [soloPlaying, soloPlay, notes, drawPatch, total, transport.bpm]);
 
@@ -1015,8 +1022,8 @@ export function BassGenerator() {
       </div>
 
       <PatternWaveform
-        pattern={{ notes: settled, instrument: sound.instrument, patch: drawPatch, steps: total }}
-        bpm={transport.bpm}
+        pattern={settled}
+        bpm={settled.bpm}
         label="Pattern waveform"
         closeUp
         color="var(--display-cyan)"
