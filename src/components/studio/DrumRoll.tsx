@@ -1126,7 +1126,11 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
           ).find((p) => p.id === pad.id);
           if (!next) return;
           updatePad(track.id, pad.id, { [field]: next[field] });
-          if (transport.loop) updateTrack(track.id, { patternRegion: loopRegion(transport) });
+          // Same rule as step taps: a beat longer than the loop keeps its own length.
+          if (transport.loop)
+            updateTrack(track.id, {
+              patternRegion: regionForDrumEdit(track, loopRegion(transport)),
+            });
         };
         return (
           <div className="drum-note-dock" role="group" aria-label="Selected instrument notes">
