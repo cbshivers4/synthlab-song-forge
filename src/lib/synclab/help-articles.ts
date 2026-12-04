@@ -387,7 +387,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
     can: [
       "Follow the chords in your song, or play over a progression you pick.",
-      "Run the bass on its own or preview it with your song; the step light shows where it is. Changes swap in on time.",
+      "Run the bass on its own or preview it with your song; both keep looping until you press Stop. Preview with song temporarily enables your song's loop and restores the previous loop setting when you finish. The step light shows where it is. Changes swap in on time.",
       "Add the line to the timeline or send its notes to an existing synth track. You can then edit it in the piano roll.",
       "Knobs, sliders, patches and the synth choice are heard straight away while Run or Preview is playing — nothing stops and restarts.",
       "Pick which synth plays the line under PLAYED BY: Sync 4, Acid Bass, Poly Synth, Modular Tech or Granular, each with its own list of sounds. The new channel opens in that synth, so you can keep shaping the sound there.",

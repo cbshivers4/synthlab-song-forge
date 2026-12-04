@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Bass Generator continuous looping
+- [x] Run keeps scheduling across song loop wraps; Stop silences its channel. Preview with song temporarily enables looping and restores the previous toggle on Stop/Keep/close. 13 focused tests pass; signed-in unsaved Run produced notes for 17 seconds across repeated phrases, Stop cancelled scheduling, and song Preview remained active after repeated loop boundaries with no runtime errors.
+
 ## Dec 3 — Drum roll scroll bar, instant Bass Generator, Sync 4 Synth name, loop scrolling
 - [x] Computer drum roll: sideways scroll bar pinned above the bars (4-bar roll scrolled to its end in the test browser).
 - [x] Bass Generator: Run and Preview follow knob, slider, patch and synth changes at once (notes kept starting through each change; no restart).

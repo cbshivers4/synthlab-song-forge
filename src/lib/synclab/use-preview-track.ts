@@ -8,8 +8,23 @@ const PREFIX = "PREVIEW · ";
  * the song through the normal engine. Stop removes it; Keep turns it into a
  * normal project track.
  */
-export function usePreviewTrack() {
-  const { transport, togglePlay, stop: stopTransport, removeTrack, updateTrack } = useStudio();
+export function usePreviewTrack(options: { loopUntilStop?: boolean } = {}) {
+  const {
+    transport,
+    togglePlay,
+    stop: stopTransport,
+    removeTrack,
+    updateTrack,
+    setTransport,
+  } = useStudio();
+  const previousLoop = useRef<boolean | null>(null);
+  const setTransportRef = useRef(setTransport);
+  setTransportRef.current = setTransport;
+  const restoreLoop = useCallback(() => {
+    if (previousLoop.current === null) return;
+    setTransportRef.current({ loop: previousLoop.current });
+    previousLoop.current = null;
+  }, []);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const idRef = useRef<string | null>(null);
   const startedPlay = useRef(false);
@@ -30,12 +45,16 @@ export function usePreviewTrack() {
       const id = build((n) => `${PREFIX}${n}`.slice(0, 40));
       idRef.current = id;
       setPreviewId(id);
+      if (options.loopUntilStop) {
+        previousLoop.current ??= transport.loop;
+        setTransportRef.current({ loop: true });
+      }
       if (!transport.playing) {
         togglePlay();
         startedPlay.current = true;
       }
     },
-    [clear, transport.playing, togglePlay],
+    [clear, transport.playing, transport.loop, togglePlay, options.loopUntilStop],
   );
 
   const stop = useCallback(() => {
@@ -44,7 +63,8 @@ export function usePreviewTrack() {
       stopRef.current();
       startedPlay.current = false;
     }
-  }, [clear]);
+    restoreLoop();
+  }, [clear, restoreLoop]);
 
   /** Keep the previewed track in the project. Returns true if there was one. */
   const keep = useCallback(
@@ -55,9 +75,10 @@ export function usePreviewTrack() {
       idRef.current = null;
       startedPlay.current = false;
       setPreviewId(null);
+      restoreLoop();
       return true;
     },
-    [updateTrack],
+    [updateTrack, restoreLoop],
   );
 
   /** Change the track being auditioned (e.g. a regenerated pattern) without restarting playback. */
@@ -72,8 +93,9 @@ export function usePreviewTrack() {
   useEffect(
     () => () => {
       if (idRef.current) removeRef.current(idRef.current);
+      restoreLoop();
     },
-    [],
+    [restoreLoop],
   );
 
   return { previewing: previewId !== null, start, stop, keep, update };

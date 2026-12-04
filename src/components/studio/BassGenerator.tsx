@@ -146,7 +146,7 @@ export function BassGenerator() {
   const total = s.bars * barSteps;
   const loopBars = (clampSteps(pat.steps) * rateLen(pat.rate)) / barSteps;
 
-  const pv = usePreviewTrack();
+  const pv = usePreviewTrack({ loopUntilStop: true });
   const [target, setTarget] = useState("new");
   const synthTracks = tracks.filter(
     (t) => t.kind === "instrument" && !t.name.startsWith("PREVIEW · "),

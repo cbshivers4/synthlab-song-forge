@@ -34,8 +34,9 @@ export function useLoopPreview() {
     const song = activeSongClock(now);
     const stepSec = song?.dur ?? 60 / Math.max(1, bpm) / 4;
     const c = cursor.current;
-    // Follow the song's grid while it plays; otherwise keep our own steady clock.
-    if (song) c.time = song.time + (c.pos - song.step) * song.dur;
+    // Keep an unwrapped audio clock. The song step wraps at its loop boundary,
+    // but our position keeps counting; remapping it every tick would postpone
+    // the next bass note by another whole song loop on each pass.
     if (c.time < now) {
       // Fell behind (first tick, or a sleeping tab): pick up from now rather than replaying a burst.
       c.pos = song ? song.step + (now - song.time) / song.dur : c.pos + (now - c.time) / stepSec;
@@ -66,6 +67,7 @@ export function useLoopPreview() {
 
   const stop = useCallback(() => {
     halt();
+    getEngine().silenceChannels([VOICE]);
     setPlaying(false);
   }, []);
 
@@ -76,8 +78,13 @@ export function useLoopPreview() {
       live.current = { pattern, bpm };
       if (timer.current) return;
       const first = pattern.notes?.length ? Math.min(...pattern.notes.map((n) => n.step)) : 0;
-      // From the top (the song grid takes over on the first tick when the song is playing).
-      cursor.current = { pos: Math.floor(first), time: ctx.currentTime + 0.03 };
+      const when = ctx.currentTime + 0.03;
+      const song = activeSongClock(ctx.currentTime);
+      // Align once to the song, then continue across any number of song wraps.
+      cursor.current = {
+        pos: song ? song.step + (when - song.time) / song.dur : Math.floor(first),
+        time: when,
+      };
       timer.current = setInterval(tick, TICK_MS);
       setPlaying(true);
       tick();
