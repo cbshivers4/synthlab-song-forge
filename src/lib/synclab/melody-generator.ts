@@ -14,25 +14,226 @@ export const GENERATOR_CHORDS = [
   { id: "sus2", label: "Sus 2", intervals: [0, 2, 7] },
   { id: "sus4", label: "Sus 4", intervals: [0, 5, 7] },
   { id: "fifth", label: "Power fifth", intervals: [0, 7] },
+  { id: "add9", label: "Add 9", intervals: [0, 4, 7, 14] },
+  { id: "sixth", label: "Major 6", intervals: [0, 4, 7, 9] },
+  { id: "min6", label: "Minor 6", intervals: [0, 3, 7, 9] },
+  { id: "maj9", label: "Major 9", intervals: [0, 4, 7, 11, 14] },
+  { id: "min9", label: "Minor 9", intervals: [0, 3, 7, 10, 14] },
+  { id: "dom9", label: "Dominant 9", intervals: [0, 4, 7, 10, 14] },
 ] as const;
 export type GeneratorOutput = "notes" | "chords" | "arp";
+
+export interface GeneratorChordPreset {
+  id: string;
+  label: string;
+  group: string;
+  chord: string;
+  intervals: readonly number[];
+  inversion: number;
+}
+
+/** Individual chord shapes. Open and shell voicings deliberately omit or spread chord tones. */
+export const GENERATOR_CHORD_PRESETS: GeneratorChordPreset[] = [
+  {
+    id: "major",
+    label: "Major triad",
+    group: "Triads",
+    chord: "major",
+    intervals: [0, 4, 7],
+    inversion: 0,
+  },
+  {
+    id: "minor",
+    label: "Minor triad",
+    group: "Triads",
+    chord: "minor",
+    intervals: [0, 3, 7],
+    inversion: 0,
+  },
+  {
+    id: "open-major",
+    label: "Open major",
+    group: "Triads",
+    chord: "major",
+    intervals: [0, 7, 16],
+    inversion: 0,
+  },
+  {
+    id: "open-minor",
+    label: "Open minor",
+    group: "Triads",
+    chord: "minor",
+    intervals: [0, 7, 15],
+    inversion: 0,
+  },
+  {
+    id: "maj7",
+    label: "Major 7",
+    group: "Sevenths",
+    chord: "maj7",
+    intervals: [0, 4, 7, 11],
+    inversion: 0,
+  },
+  {
+    id: "min7",
+    label: "Minor 7",
+    group: "Sevenths",
+    chord: "min7",
+    intervals: [0, 3, 7, 10],
+    inversion: 0,
+  },
+  {
+    id: "dom7",
+    label: "Dominant 7",
+    group: "Sevenths",
+    chord: "dom7",
+    intervals: [0, 4, 7, 10],
+    inversion: 0,
+  },
+  {
+    id: "maj7-shell",
+    label: "Major 7 shell",
+    group: "Sevenths",
+    chord: "maj7",
+    intervals: [0, 11, 16],
+    inversion: 0,
+  },
+  {
+    id: "min7-shell",
+    label: "Minor 7 shell",
+    group: "Sevenths",
+    chord: "min7",
+    intervals: [0, 10, 15],
+    inversion: 0,
+  },
+  {
+    id: "dom7-shell",
+    label: "Dominant 7 shell",
+    group: "Sevenths",
+    chord: "dom7",
+    intervals: [0, 10, 16],
+    inversion: 0,
+  },
+  {
+    id: "add9",
+    label: "Add 9",
+    group: "Sixths & ninths",
+    chord: "add9",
+    intervals: [0, 4, 7, 14],
+    inversion: 0,
+  },
+  {
+    id: "sixth",
+    label: "Major 6",
+    group: "Sixths & ninths",
+    chord: "sixth",
+    intervals: [0, 4, 7, 9],
+    inversion: 0,
+  },
+  {
+    id: "min6",
+    label: "Minor 6",
+    group: "Sixths & ninths",
+    chord: "min6",
+    intervals: [0, 3, 7, 9],
+    inversion: 0,
+  },
+  {
+    id: "maj9",
+    label: "Major 9",
+    group: "Sixths & ninths",
+    chord: "maj9",
+    intervals: [0, 4, 7, 11, 14],
+    inversion: 0,
+  },
+  {
+    id: "min9",
+    label: "Minor 9",
+    group: "Sixths & ninths",
+    chord: "min9",
+    intervals: [0, 3, 7, 10, 14],
+    inversion: 0,
+  },
+  {
+    id: "dom9",
+    label: "Dominant 9",
+    group: "Sixths & ninths",
+    chord: "dom9",
+    intervals: [0, 4, 7, 10, 14],
+    inversion: 0,
+  },
+  {
+    id: "spread-min9",
+    label: "Spread minor 9",
+    group: "Sixths & ninths",
+    chord: "min9",
+    intervals: [0, 7, 15, 22, 26],
+    inversion: 0,
+  },
+  {
+    id: "sus2",
+    label: "Sus 2",
+    group: "Sus & fifths",
+    chord: "sus2",
+    intervals: [0, 2, 7],
+    inversion: 0,
+  },
+  {
+    id: "sus4",
+    label: "Sus 4",
+    group: "Sus & fifths",
+    chord: "sus4",
+    intervals: [0, 5, 7],
+    inversion: 0,
+  },
+  {
+    id: "fifth",
+    label: "Power fifth",
+    group: "Sus & fifths",
+    chord: "fifth",
+    intervals: [0, 7],
+    inversion: 0,
+  },
+];
+
+export function generatorChordPreset(id: string | null | undefined) {
+  return GENERATOR_CHORD_PRESETS.find((preset) => preset.id === id) ?? null;
+}
+
 export interface GeneratorHarmony {
   output: GeneratorOutput;
   chord: string;
   inversion: number;
+  preset: string | null;
   arp: SynthPatch["arp"];
 }
 export const defaultGeneratorHarmony = (): GeneratorHarmony => ({
   output: "notes",
   chord: "minor",
   inversion: 0,
+  preset: null,
   arp: { on: true, rate: 2, direction: "up", octaves: 1, gate: 0.75, rhythm: "", notes: [] },
 });
-export function generatorChordPitches(root: number, chord: string, inversion: number): number[] {
-  const recipe = GENERATOR_CHORDS.find((c) => c.id === chord) ?? GENERATOR_CHORDS[0];
-  return recipe.intervals
+function generatorVoicingPitches(
+  root: number,
+  intervals: readonly number[],
+  inversion: number,
+): number[] {
+  return intervals
     .map((iv, i) => Math.min(127, Math.max(0, root + iv + (i < inversion ? 12 : 0))))
     .sort((a, b) => a - b);
+}
+
+export function generatorChordPitches(root: number, chord: string, inversion: number): number[] {
+  const recipe = GENERATOR_CHORDS.find((c) => c.id === chord) ?? GENERATOR_CHORDS[0];
+  return generatorVoicingPitches(root, recipe.intervals, inversion);
+}
+
+function generatorHarmonyPitches(root: number, harmony: GeneratorHarmony): number[] {
+  const preset = generatorChordPreset(harmony.preset);
+  return preset
+    ? generatorVoicingPitches(root, preset.intervals, harmony.inversion)
+    : generatorChordPitches(root, harmony.chord, harmony.inversion);
 }
 
 /** Print harmony into actual notes once; the synth arp is disabled for this output to avoid doubling. */
@@ -47,7 +248,7 @@ export function generatorHarmonyNotes(
   if (harmony.output === "notes") return base;
   if (harmony.output === "chords")
     return base.flatMap((note) =>
-      generatorChordPitches(note.pitch, harmony.chord, harmony.inversion).map((pitch, i) => ({
+      generatorHarmonyPitches(note.pitch, harmony).map((pitch, i) => ({
         ...note,
         id: `${note.id}-chord-${i}`,
         pitch,
@@ -61,11 +262,7 @@ export function generatorHarmonyNotes(
     const step = tick * rate;
     const bar = Math.floor(step / barSteps);
     const root = 12 * (octave + 1) + (roots[bar % Math.max(1, roots.length)] ?? 0);
-    const hit = arpHit(
-      harmony.arp,
-      generatorChordPitches(root, harmony.chord, harmony.inversion),
-      tick,
-    );
+    const hit = arpHit(harmony.arp, generatorHarmonyPitches(root, harmony), tick);
     if (!hit) continue;
     const boundary = Math.min(total, (bar + 1) * barSteps);
     for (const [i, pitch] of hit.pitches.entries())

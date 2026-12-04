@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Melody Generator chord-shape presets
+- [x] Added 20 individual triad, seventh, sixth/ninth, suspended, fifth, open, shell and spread voicings. Signed-in unsaved browser check: Open major and Minor 7 shell changed while Run stayed active, Arp used the selected shape, Add created editable chord notes, key/progression stayed unchanged, and no runtime errors occurred. 19 focused tests passed; listening remains unverified.
+
 ## Dec 4 — Four-bar drum label matches its timeline block
 - [x] Repaired loop-shortened legacy blocks on reopen/editor open; a newly chosen four-bar pattern gets its own block even with no prior block or a shorter active loop. Cut/recorded/chained/custom parts keep their boundaries. Signed-in unsaved browser check: loop end 42 steps, block 0–64, right edge exactly at bar 5, later step edit preserved it; no runtime errors. 17 focused length tests passed.
 

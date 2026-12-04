@@ -8,7 +8,9 @@ import {
   generatorPreviewSound,
   generatorTrackName,
   GENERATOR_CHORDS,
+  GENERATOR_CHORD_PRESETS,
   defaultGeneratorHarmony,
+  generatorChordPreset,
   generatorHarmonyNotes,
   generatorHarmonyPatch,
   type GeneratorHarmony,
@@ -168,6 +170,24 @@ export function BassGenerator() {
   );
   const setHarmony = (patch: Partial<GeneratorHarmony>) =>
     set({ harmony: { ...harmony, ...patch } });
+  const chordPreset = generatorChordPreset(harmony.preset);
+  const chooseChordPreset = (id: string) => {
+    const preset = generatorChordPreset(id);
+    if (!preset) {
+      setHarmony({ preset: null });
+      return;
+    }
+    setS((cur) => ({
+      ...cur,
+      harmony: {
+        ...(cur.harmony ?? defaultGeneratorHarmony()),
+        output: "chords",
+        preset: preset.id,
+        chord: preset.chord,
+        inversion: preset.inversion,
+      },
+    }));
+  };
   // Sound follows every change at once; only the drawn waveform (a full re-render) waits for a knob to settle.
   const [settled, setSettled] = useState(notes);
   useEffect(() => {
@@ -480,12 +500,41 @@ export function BassGenerator() {
         {harmony.output !== "notes" && (
           <>
             <label className="blg-lcd">
+              <span className="blg-label">CHORD PRESET</span>
+              <select
+                className="blg-select"
+                aria-label="Chord preset"
+                value={chordPreset?.id ?? "custom"}
+                onChange={(e) => chooseChordPreset(e.target.value)}
+              >
+                <option value="custom">Custom chord</option>
+                {[...new Set(GENERATOR_CHORD_PRESETS.map((preset) => preset.group))].map(
+                  (group) => (
+                    <optgroup key={group} label={group}>
+                      {GENERATOR_CHORD_PRESETS.filter((preset) => preset.group === group).map(
+                        (preset) => (
+                          <option key={preset.id} value={preset.id}>
+                            {preset.label}
+                          </option>
+                        ),
+                      )}
+                    </optgroup>
+                  ),
+                )}
+              </select>
+            </label>
+            <label className="blg-lcd">
               <span className="blg-label">CHORD TYPE</span>
               <select
                 className="blg-select"
                 aria-label="Chord type"
                 value={harmony.chord}
-                onChange={(e) => setHarmony({ chord: e.target.value })}
+                title={
+                  chordPreset
+                    ? "Changing this switches from the preset to a Custom chord."
+                    : "Chord quality stacked on every source note"
+                }
+                onChange={(e) => setHarmony({ chord: e.target.value, preset: null })}
               >
                 {GENERATOR_CHORDS.map((c) => (
                   <option key={c.id} value={c.id}>

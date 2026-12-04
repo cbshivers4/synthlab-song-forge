@@ -378,12 +378,12 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "bass-generator",
     category: "Synths & keys",
     title: "Melody Generator",
-    tags: "melody generator melodies piano leads plucks bass generator bassline player on-beat off-beat diamond variator minorness note range shuffle shift patterns patch send to",
+    tags: "melody generator melodies piano leads plucks bass generator bassline player on-beat off-beat diamond variator minorness note range shuffle shift patterns patch send to chord presets shapes voicings triads sevenths ninths open shell spread",
     body: [
       "The Melody Generator mixes two built-in phrase banks: ON-BEAT lines (green, notes on the 8th-note grid) and OFF-BEAT lines (blue, the 16ths in between). Drag the dot in the diamond, or the two PATTERN sliders, from sparse root notes up to busy melodic lines. Each lane has bank A or B, VELOCITY (all the way down turns it off), LENGTH, and a VARIATOR that swaps in other phrases during the cycle by AMOUNT.",
       "Choose Melodies for six melodic recipes (keys, lead, plucks, slow and sequences), or Bass patterns for the original bass recipes. Melody recipes start in octave 4; OCTAVE goes up to 6. Choose your sound in the synth, not in the recipe menu. Across the top: PATCH (pattern recipes), ROOT, OCTAVE, STEPS (16–64), RATE, SHUFFLE and SHIFT. NOTE RANGE stretches or shrinks the jumps away from the root, and MINORNESS 1–4 turns 7ths, then 3rds, 6ths and 2nds minor. There are 8 PATTERN slots, and Copy to pattern makes a variation in the next one.",
       "The line only fills as many bars as your song already has — the FILLS N BARS readout shows how many. The pattern length (STEPS) is separate and simply repeats inside that.",
-      "Choose Single notes, Chords or Arp. Chords stack the selected chord type on each note in your pattern, with root/first/second inversions. Arp plays the chord progression one tone at a time: choose rate, direction, rhythm, octaves and gate. Changes are heard while Run continues; nothing is kept until Add/Send. In SOURCE + CHORD NOTES or SOURCE + ARP NOTES, bright cyan shows the actual output while the dimmed green/blue source line stays editable. The waveform and piano-roll output contain the same full chords or arp.",
+      "Choose Single notes, Chords or Arp. CHORD PRESET offers 20 individual chord shapes grouped into Triads, Sevenths, Sixths & ninths, and Sus & fifths. Besides major, minor, seventh and ninth shapes, try Open major/minor, shell sevenths and Spread minor 9 for wider voicings. Choosing a shape selects Chords without changing your key, progression or pattern; switch to Arp to play that same shape one tone at a time. Custom chord returns to the ordinary CHORD TYPE menu. Both modes offer root/first/second inversions. Arp has rate, direction, rhythm, octaves and gate. Changes are heard while Run continues; nothing is kept until Add/Send. In SOURCE + CHORD NOTES or SOURCE + ARP NOTES, bright cyan shows the actual output while the dimmed green/blue source line stays editable. The waveform and piano-roll output contain the same full chords or arp.",
       "The NOTE DISPLAY shows the exact line. Tap or drag to draw notes, tap a note to remove it, drag the velocity bars, and use TIE → to slide into the next note. Back to generated returns to the generator's line.",
     ],
     can: [
@@ -397,7 +397,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     cant: [
       "Moving any generator control (diamond, sliders, knobs, variator, steps, shift, range, minorness) replaces your hand edits. Root, rate and shuffle keep them.",
       "The 8 pattern slots last while the studio is open; they aren't saved in the project. Add a pattern to the timeline to keep it.",
-      "Chord type is explicit (Major, Minor, sevenths, Sus or fifth), not automatic chord-quality detection from audio. It does not generate drums.",
+      "Chord presets are fixed written voicings, not automatic chord-quality detection from audio. It does not generate drums.",
       "Existing synth channels keep their full preset and sound controls unchanged, including drive or resonance. Only new Sync 4 bass tracks use the cleaned-up bass voice.",
       "To stop it, press Stop run (or Stop in the transport when it's playing with your song). Closing the panel stops it too.",
     ],

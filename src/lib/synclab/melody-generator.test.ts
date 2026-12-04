@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { blgNotes, BLG_PRESETS, presetPattern } from "./bassline-player";
 import {
   MELODY_PRESETS,
+  GENERATOR_CHORD_PRESETS,
   generatorSound,
   generatorPreviewSound,
   generatorChordPitches,
@@ -21,6 +22,40 @@ describe("Melody Generator", () => {
     expect(notes.map((n) => n.step)).toEqual([0, 0, 0]);
     expect(generatorChordPitches(60, "minor", 1)).toEqual([63, 67, 72]);
     expect(generatorChordPitches(60, "min7", 0)).toEqual([60, 63, 67, 70]);
+  });
+  it("offers 20 unique individual chord shapes in useful groups", () => {
+    expect(GENERATOR_CHORD_PRESETS).toHaveLength(20);
+    expect(new Set(GENERATOR_CHORD_PRESETS.map((preset) => preset.id)).size).toBe(20);
+    expect(new Set(GENERATOR_CHORD_PRESETS.map((preset) => preset.group))).toEqual(
+      new Set(["Triads", "Sevenths", "Sixths & ninths", "Sus & fifths"]),
+    );
+    expect(GENERATOR_CHORD_PRESETS.every((preset) => preset.intervals[0] === 0)).toBe(true);
+  });
+  it("prints open, shell and spread chord presets as simultaneous editable tones", () => {
+    const at = (preset: string) =>
+      generatorHarmonyNotes(
+        seed,
+        { ...defaultGeneratorHarmony(), output: "chords", preset },
+        [0],
+        16,
+        4,
+        16,
+      );
+    expect(at("open-major").map((note) => note.pitch)).toEqual([60, 67, 76]);
+    expect(at("min7-shell").map((note) => note.pitch)).toEqual([60, 70, 75]);
+    expect(at("spread-min9").map((note) => note.pitch)).toEqual([60, 67, 75, 82, 86]);
+    expect(at("open-major").every((note) => note.step === 0)).toBe(true);
+  });
+  it("uses the selected chord shape and inversion for arpeggios", () => {
+    const harmony = {
+      ...defaultGeneratorHarmony(),
+      output: "arp" as const,
+      preset: "open-major",
+      inversion: 1,
+    };
+    const notes = generatorHarmonyNotes(seed, harmony, [0], 16, 4, 16);
+    expect(notes.slice(0, 4).map((note) => note.pitch)).toEqual([67, 72, 76, 67]);
+    expect(notes.slice(0, 4).map((note) => note.step)).toEqual([0, 2, 4, 6]);
   });
   it("arpeggiates chord tones at the selected rate and follows bar roots", () => {
     const harmony = { ...defaultGeneratorHarmony(), output: "arp" as const, chord: "major" };
