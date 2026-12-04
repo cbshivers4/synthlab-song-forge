@@ -2,6 +2,15 @@ import { defaultBlgPattern, type BlgPreset } from "./bassline-player";
 import { SYNTH_PRESETS, applyPreset } from "./presets";
 import { presetMatchesSynth } from "./preset-categories";
 import { bassPatchFor, bassTrackName, type BassSynthId } from "./bass-synths";
+import type { SynthPatch } from "./types";
+
+/** Audition is a local sound override, never a write to the selected channel. */
+export function generatorPreviewSound(
+  base: { instrument?: string | undefined; patch: SynthPatch },
+  previewPatch?: SynthPatch,
+) {
+  return previewPatch ? { instrument: previewPatch.name, patch: previewPatch } : base;
+}
 
 /** Melody recipes use the same editable phrase engine as the original bass patterns. */
 export const MELODY_PRESETS: BlgPreset[] = [

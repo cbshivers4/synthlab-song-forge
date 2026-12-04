@@ -5,6 +5,7 @@ import {
   MELODY_PRESETS,
   melodySoundFor,
   generatorSound,
+  generatorPreviewSound,
   generatorTrackName,
 } from "@/lib/synclab/melody-generator";
 import { bassPlaybackSound } from "@/lib/synclab/bass-playback-sound";
@@ -20,7 +21,9 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { useLoopPreview } from "@/lib/synclab/use-loop-preview";
 import { activeSongClock } from "@/lib/synclab/song-clock";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
-import { Copy, Dices, Play, RotateCcw, Square, Trash2, SlidersHorizontal } from "lucide-react";
+import { Copy, Dices, Play, RotateCcw, Square, Trash2 } from "lucide-react";
+import { SynthSoundPresets } from "./SynthSoundPresets";
+import type { SynthPatch } from "@/lib/synclab/types";
 import { BASS_SYNTHS, bassSoundsFor, type BassSynthId } from "@/lib/synclab/bass-synths";
 import { NOTE_NAMES, PROGRESSIONS, rootsFromKey, rootsFromTracks } from "@/lib/synclab/bass-gen";
 import {
@@ -42,6 +45,7 @@ import { BlgDiamond, BlgLanePanel, BlgNoteDisplay, BlgStepper } from "./Bassline
 const SLOTS = 8;
 
 interface Session {
+  previewPatch?: SynthPatch;
   mode?: "melody" | "bass";
   slots: BlgPattern[];
   slot: number;
@@ -82,14 +86,20 @@ export function BassGenerator() {
   const skin = useSkin("bass");
   const skinDrop = useImageDrop("bass");
   const skinned = !!(skin.image || skin.color);
-  const { tracks, transport, addTrack, updateTrack, setTransport, select, setPanel } = useStudio();
+  const { tracks, transport, addTrack, updateTrack, setTransport } = useStudio();
   const barSteps = getBeatsPerBar() * 4;
   const [s, setS] = useState<Session>(() => session ?? freshSession());
   useEffect(() => {
     session = s;
   }, [s]);
   const pat = s.slots[s.slot]!;
-  const set = (patch: Partial<Session>) => setS((cur) => ({ ...cur, ...patch }));
+  const set = (patch: Partial<Session>) =>
+    setS((cur) => {
+      const next = { ...cur, ...patch };
+      if (!patch.previewPatch && ("sound" in patch || "synth" in patch || "target" in patch))
+        delete next.previewPatch;
+      return next;
+    });
   /** Change the current pattern. Generator moves replace hand edits; `keepEdits` is for note-display edits. */
   const setPat = (patch: Partial<BlgPattern>, keepEdits = false) =>
     setS((cur) => {
@@ -155,10 +165,13 @@ export function BassGenerator() {
   const sounds = bassSoundsFor("spec4");
   const sound = useMemo(
     () =>
-      destination
-        ? bassPlaybackSound(synth, s.sound, destination)
-        : generatorSound(synth, s.sound, melody),
-    [synth, s.sound, destination, melody],
+      generatorPreviewSound(
+        destination
+          ? bassPlaybackSound(synth, s.sound, destination)
+          : generatorSound(synth, s.sound, melody),
+        s.previewPatch,
+      ),
+    [synth, s.sound, destination, melody, s.previewPatch],
   );
   const drawPatch = sound.patch;
   const name = s.names[s.slot] ?? `Pattern ${s.slot + 1}`;
@@ -245,7 +258,10 @@ export function BassGenerator() {
     const dest = synthTracks.find((t) => t.id === target);
     if (dest) {
       pv.stop();
-      updateTrack(dest.id, fit(notes));
+      updateTrack(dest.id, {
+        ...fit(notes),
+        ...(s.previewPatch ? { patch: drawPatch, instrument: sound.instrument } : {}),
+      });
       toast.success(`Pattern sent to ${dest.name}`, {
         description: `Fills ${fillBars} bar${fillBars > 1 ? "s" : ""}, played by that track's own sound.`,
       });
@@ -262,15 +278,15 @@ export function BassGenerator() {
   };
 
   const presetIdx = presets.findIndex((p) => p.label === s.names[s.slot]);
-  const openSynth = () => {
-    solo.stop();
-    pv.stop();
-    const id = destination?.id ?? build(trackName);
-    if (destination) updateTrack(id, fit(notes));
-    set({ target: id });
-    select(id);
-    setPanel("synth");
-  };
+  const presetStyle = drawPatch.granular
+    ? "granular"
+    : drawPatch.modular
+      ? "modular"
+      : /acid|td-3/i.test(destination?.name ?? drawPatch.name)
+        ? "acid"
+        : /^poly/i.test(drawPatch.name)
+          ? "poly"
+          : synth;
 
   const loadPreset = (i: number) => {
     const p = presets[(i + presets.length) % presets.length];
@@ -282,7 +298,9 @@ export function BassGenerator() {
       names[cur.slot] = p.label;
       // A patch brings its Sync 4 sound; another chosen synth keeps its own sound.
       const keep = cur.mode === "melody" || (cur.synth ?? "spec4") !== "spec4";
-      return { ...cur, slots, names, sound: keep ? cur.sound : p.sound, octave: p.octave };
+      const next = { ...cur, slots, names, sound: keep ? cur.sound : p.sound, octave: p.octave };
+      if (!keep) delete next.previewPatch;
+      return next;
     });
     toast.success(p.label, {
       description: `${p.genre} · ${p.sound}${transport.bpm !== p.bpm ? ` · usually ${p.bpm} BPM` : ""}`,
@@ -397,8 +415,9 @@ export function BassGenerator() {
                 slots[cur.slot] = presetPattern(first);
                 const names = cur.names.slice();
                 names[cur.slot] = first.label;
+                const { previewPatch: _previousPreview, ...rest } = cur;
                 return {
-                  ...cur,
+                  ...rest,
                   mode,
                   slots,
                   names,
@@ -715,10 +734,15 @@ export function BassGenerator() {
               </option>
             ))}
           </select>
-          <Button variant="secondary" className="min-h-11" onClick={openSynth}>
-            <SlidersHorizontal className="size-4" /> Open synth
-          </Button>
         </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="blg-label">SYNTH PRESETS</span>
+          <SynthSoundPresets
+            style={presetStyle}
+            patch={drawPatch}
+            onSelect={(previewPatch) => set({ previewPatch })}
+          />
+        </div>
         <div
           className="flex flex-wrap gap-2"
           role="radiogroup"

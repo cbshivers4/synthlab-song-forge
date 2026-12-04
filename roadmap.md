@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Preview synth presets before adding a melody
+- [x] Shared SYNTH PRESETS browser/arrows keep the generator mounted and looping; chosen patches remain local until Add/Send. 12 focused tests pass. Signed-in unsaved Run changed piano → lead → next preset with ongoing scheduled notes, zero channels before Add, and the chosen sound on the added channel; no runtime errors. Physical phones/listening untested.
+
 ## Dec 4 — Melody Generator
 - [x] Melody Generator: six distinct melodic recipes, octave 0–6, original bass patterns, synth-owned presets and new melody channels. 30 focused tests pass; signed-in unsaved piano melody Run, live recipe switch, timeline output and synth editing verified without runtime errors. Listening and physical phones remain untested.
 

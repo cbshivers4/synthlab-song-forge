@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { blgNotes, BLG_PRESETS, presetPattern } from "./bassline-player";
-import { MELODY_PRESETS, generatorSound } from "./melody-generator";
+import { MELODY_PRESETS, generatorSound, generatorPreviewSound } from "./melody-generator";
 import { applyPreset } from "./presets";
 import { bassPlaybackSound } from "./bass-playback-sound";
 
 describe("Melody Generator", () => {
+  it("auditions another synth preset without changing the destination sound", () => {
+    const original = generatorSound("poly", "Poly Synth Stage Piano", true);
+    const snapshot = structuredClone(original);
+    const alternate = applyPreset("Init Saw");
+    expect(generatorPreviewSound(original, alternate).patch).toBe(alternate);
+    expect(original).toEqual(snapshot);
+    expect(generatorPreviewSound(original)).toBe(original);
+  });
   it("generates distinct melodic phrases above the bass register", () => {
     const phrases = MELODY_PRESETS.map((preset) => {
       const notes = blgNotes(presetPattern(preset), {
