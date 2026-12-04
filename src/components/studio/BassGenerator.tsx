@@ -1,6 +1,7 @@
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { bassPlaybackSound } from "@/lib/synclab/bass-playback-sound";
 import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
 import { PreviewButtons } from "./PreviewButtons";
 import { PatternWaveform } from "./PatternWaveform";
@@ -13,7 +14,7 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { useLoopPreview } from "@/lib/synclab/use-loop-preview";
 import { activeSongClock } from "@/lib/synclab/song-clock";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
-import { Copy, Dices, Play, RotateCcw, Square, Trash2 } from "lucide-react";
+import { Copy, Dices, Play, RotateCcw, Square, Trash2, SlidersHorizontal } from "lucide-react";
 import {
   BASS_SYNTHS,
   bassPatchFor,
@@ -49,6 +50,7 @@ interface Session {
   sound: string;
   /** Which synth plays the line; older sessions had Sync 4 only. */
   synth?: BassSynthId;
+  target?: string;
   bars: number;
   follow: boolean;
   minorKey: boolean;
@@ -77,7 +79,7 @@ export function BassGenerator() {
   const skin = useSkin("bass");
   const skinDrop = useImageDrop("bass");
   const skinned = !!(skin.image || skin.color);
-  const { tracks, transport, addTrack, updateTrack, setTransport } = useStudio();
+  const { tracks, transport, addTrack, updateTrack, setTransport, select, setPanel } = useStudio();
   const barSteps = getBeatsPerBar() * 4;
   const [s, setS] = useState<Session>(() => session ?? freshSession());
   useEffect(() => {
@@ -139,18 +141,23 @@ export function BassGenerator() {
   }, [notes]);
 
   const synth: BassSynthId = s.synth ?? "spec4";
-  const sounds = bassSoundsFor(synth);
-  const drawPatch = useMemo(() => bassPatchFor(synth, s.sound), [synth, s.sound]);
+  const target = s.target ?? "new";
+  const synthTracks = tracks.filter(
+    (t) => (t.kind === "instrument" || t.kind === "midi") && !t.name.startsWith("PREVIEW · "),
+  );
+  const destination = synthTracks.find((t) => t.id === target);
+  const sounds = bassSoundsFor("spec4");
+  const sound = useMemo(
+    () => bassPlaybackSound(synth, s.sound, destination),
+    [synth, s.sound, destination],
+  );
+  const drawPatch = sound.patch;
   const name = s.names[s.slot] ?? `Pattern ${s.slot + 1}`;
   const label = name.toUpperCase();
   const total = s.bars * barSteps;
   const loopBars = (clampSteps(pat.steps) * rateLen(pat.rate)) / barSteps;
 
   const pv = usePreviewTrack({ loopUntilStop: true });
-  const [target, setTarget] = useState("new");
-  const synthTracks = tracks.filter(
-    (t) => t.kind === "instrument" && !t.name.startsWith("PREVIEW · "),
-  );
   // The bassline fills only the bars your song already has (an 8-bar beat gets 8 bars of bass),
   // or the whole song when the timeline is still empty; it never runs past the song end.
   const contentBars = useMemo(
@@ -166,9 +173,9 @@ export function BassGenerator() {
   );
   const fillBars = Math.min(transport.bars, contentBars || transport.bars);
   const fit = (n: typeof notes) => fitBassline(n, total, fillBars, transport.bars, barSteps);
-  const build = (trackName: string, withSound = s.sound, withSynth = synth) => {
-    const id = addTrack("instrument", trackName, withSound, { keepPanel: true });
-    updateTrack(id, { ...fit(notes), patch: bassPatchFor(withSynth, withSound) });
+  const build = (trackName: string) => {
+    const id = addTrack("instrument", trackName, sound.instrument, { keepPanel: true });
+    updateTrack(id, { ...fit(notes), patch: drawPatch });
     return id;
   };
   const { previewing, update: updatePreview } = pv;
@@ -179,17 +186,17 @@ export function BassGenerator() {
       return;
     }
     // Notes and sound go to the running preview track in place, so nothing stops and restarts.
-    const key = `${synth}|${s.sound}`;
-    const last = sent.current as { notes: unknown; key: string } | null;
+    const patch = drawPatch;
+    const last = sent.current as { notes: unknown; patch: unknown } | null;
     if (last === null) {
-      sent.current = { notes, key };
+      sent.current = { notes, patch };
       return;
     }
-    if (last.notes === notes && last.key === key) return;
-    sent.current = { notes, key };
+    if (last.notes === notes && last.patch === patch) return;
+    sent.current = { notes, patch };
     updatePreview({
       ...fitBassline(notes, total, fillBars, transport.bars, barSteps),
-      ...(last.key === key ? {} : { patch: drawPatch }),
+      ...(last.patch === patch ? {} : { patch: drawPatch, instrument: sound.instrument }),
     });
   }, [
     previewing,
@@ -197,6 +204,7 @@ export function BassGenerator() {
     synth,
     s.sound,
     drawPatch,
+    sound.instrument,
     total,
     fillBars,
     transport.bars,
@@ -245,6 +253,13 @@ export function BassGenerator() {
   };
 
   const presetIdx = BLG_PRESETS.findIndex((p) => p.label === s.names[s.slot]);
+  const openSynth = () => {
+    if (!destination) return;
+    create();
+    select(destination.id);
+    setPanel("synth");
+  };
+
   const loadPreset = (i: number) => {
     const p = BLG_PRESETS[(i + BLG_PRESETS.length) % BLG_PRESETS.length]!;
     setS((cur) => {
@@ -639,7 +654,27 @@ export function BassGenerator() {
       </div>
 
       <div className="space-y-2">
-        <p className="blg-label">PLAYED BY · PICK ANY SYNTH</p>
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="blg-label">PLAYED BY</span>
+          <select
+            aria-label="Synth channel that plays the bassline"
+            value={destination ? target : "new"}
+            onChange={(e) => set({ target: e.target.value })}
+            className="min-h-11 rounded-md border border-border bg-surface-2 px-3 text-sm"
+          >
+            <option value="new">New bass track</option>
+            {synthTracks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name} · {t.patch?.name ?? t.instrument}
+              </option>
+            ))}
+          </select>
+          {destination && (
+            <Button variant="secondary" className="min-h-11" onClick={openSynth}>
+              <SlidersHorizontal className="size-4" /> Open synth
+            </Button>
+          )}
+        </label>
         <div
           className="flex flex-wrap gap-2"
           role="radiogroup"
@@ -650,28 +685,17 @@ export function BassGenerator() {
               key={m.id}
               type="button"
               role="radio"
-              aria-checked={synth === m.id}
+              aria-checked={!destination && synth === m.id}
               onClick={() => {
-                if (m.id === synth) return;
-                const next = bassSoundsFor(m.id)[0]!;
-                set({ synth: m.id, sound: next });
+                set({ synth: m.id, sound: bassSoundsFor(m.id)[0] ?? s.sound, target: "new" });
               }}
-              className={chip(synth === m.id)}
+              className={chip(!destination && synth === m.id)}
             >
               {m.label}
             </button>
           ))}
         </div>
-        {synth !== "spec4" && (
-          <p className="text-xs text-muted-foreground">
-            This synth plays the bassline with its own sound, unchanged. Sync 4 uses the cleaned-up
-            bass voice.
-          </p>
-        )}
-        <p className="blg-label">
-          {BASS_SYNTHS.find((m) => m.id === synth)!.label.toUpperCase()} SOUND · {sounds.length} TO
-          PICK FROM
-        </p>
+        <p className="blg-label">BASS PRESETS</p>
         <div
           className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6"
           role="radiogroup"
@@ -684,7 +708,7 @@ export function BassGenerator() {
               role="radio"
               aria-checked={s.sound === snd}
               onClick={() => {
-                set({ sound: snd });
+                set({ sound: snd, synth: "spec4", target: "new" });
               }}
               className={`min-h-11 rounded-md border px-2 text-left text-sm ${s.sound === snd ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
             >
@@ -695,7 +719,7 @@ export function BassGenerator() {
       </div>
 
       <PatternWaveform
-        pattern={{ notes: settled, instrument: s.sound, patch: drawPatch, steps: total }}
+        pattern={{ notes: settled, instrument: sound.instrument, patch: drawPatch, steps: total }}
         bpm={transport.bpm}
         label="Bassline waveform"
         closeUp
@@ -706,7 +730,7 @@ export function BassGenerator() {
         <select
           aria-label="Send bassline to"
           value={target}
-          onChange={(e) => setTarget(e.target.value)}
+          onChange={(e) => set({ target: e.target.value })}
           className="min-h-11 rounded-md border border-border bg-surface-2 px-3 text-sm"
         >
           <option value="new">New bass track ({s.sound})</option>

@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Bass Generator uses synth presets
+- [x] Play existing synth channels with their current preset; keep bass presets separate and open preset editing in the synth. 12 focused tests pass. Signed-in unsaved Poly Synth bass → Stage Piano preset → Bass Generator Run/song Preview/Send notes verified with actual scheduled piano voices, screenshots and no runtime errors; no saved projects changed.
+
 ## Dec 4 — Bass Generator continuous looping
 - [x] Run keeps scheduling across song loop wraps; Stop silences its channel. Preview with song temporarily enables looping and restores the previous toggle on Stop/Keep/close. 13 focused tests pass; signed-in unsaved Run produced notes for 17 seconds across repeated phrases, Stop cancelled scheduling, and song Preview remained active after repeated loop boundaries with no runtime errors.
 
