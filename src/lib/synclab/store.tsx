@@ -1,3 +1,4 @@
+import { regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
 import {
   createContext,
@@ -4405,6 +4406,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               ? {
                   ...t,
                   steps,
+                  // The block the beat lives in ends where the new length ends.
+                  patternRegion: regionForDrumLength(t.patternRegion, steps),
                   pads: (t.pads ?? []).map((p) => ({
                     ...p,
                     steps: Array.from({ length: steps }, (_, i) => p.steps[i] ?? 0),

@@ -139,3 +139,16 @@ export function unrollDrumBeat(track: Track, totalSteps: number): Partial<Track>
     })),
   };
 }
+
+/**
+ * Picking a new length for a beat that lives in a block moves the block's end with it. Otherwise
+ * the roll snaps straight back to the old block end and the length menu looks stuck.
+ */
+export function regionForDrumLength(
+  region: [number, number] | undefined,
+  steps: number,
+): [number, number] | undefined {
+  if (!region) return undefined;
+  const lo = Math.max(0, Math.round(region[0]));
+  return steps > lo ? [lo, steps] : undefined;
+}

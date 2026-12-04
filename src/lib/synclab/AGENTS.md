@@ -104,3 +104,4 @@ Live Drummer/Live Keys panels (LiveChannelNotice) also check the band partner ch
 
 Knob ring/body, slider and front-panel colours (control-colors.ts) are device-only prefs emitted as one generated <style> scoped by each device root's existing class/attribute (CONTROL_DEVICES order = override order), so effects, mixer and pop-out windows follow without per-component styling.
 Sampler key release (sampler-gate.ts): new Sampler/Pad/Video sounds default to Gate (oneShot false); hand-played keys pass previewNote(…, held=true) and call releaseNote on key-up, which fades the voice via engine.releaseVoiceKey and gives the recorded note its held length; saved sounds keep their stored mode (video kits without keyRelease stay One-shot), so older songs never change behaviour.
+Changing a drum beat's length through setStepCount moves its patternRegion end too (regionForDrumLength), otherwise DrumRoll's dropHitsOutsideBlock snaps the length straight back to the old block end.

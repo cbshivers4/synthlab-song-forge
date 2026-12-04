@@ -4,6 +4,7 @@ import {
   clearAllHits,
   drumLengthOptions,
   dropHitsOutsideBlock,
+  regionForDrumLength,
   trimSilentDrumOverhang,
   unrollDrumBeat,
 } from "./drum-roll-length";
@@ -94,5 +95,18 @@ describe("unrollDrumBeat", () => {
   it("leaves a beat alone when it already fills the song or is a cut block", () => {
     expect(unrollDrumBeat(drum(64, [0]), 64)).toBeNull();
     expect(unrollDrumBeat(drum(16, [0], [8]), 64)).toBeNull();
+  });
+});
+
+describe("regionForDrumLength", () => {
+  it("a beat stuck at 2 bars + 10 steps can be set to 4 bars and stays there", () => {
+    const t = { ...drum(42, [4, 12]), patternRegion: [0, 42] as [number, number] };
+    const grown = { ...drum(64, [4, 12]), patternRegion: regionForDrumLength(t.patternRegion, 64) };
+    expect(grown.patternRegion).toEqual([0, 64]);
+    expect(dropHitsOutsideBlock(grown as Track)).toBeNull();
+  });
+  it("shortening moves the block end back, and a beat without a block stays without one", () => {
+    expect(regionForDrumLength([0, 64], 32)).toEqual([0, 32]);
+    expect(regionForDrumLength(undefined, 64)).toBeUndefined();
   });
 });
