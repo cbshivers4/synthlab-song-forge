@@ -91,6 +91,47 @@ function BarNumbering({
   );
 }
 
+/**
+ * Keeps the arrangement scrolling sideways while a ruler drag (loop markers, loop band, export
+ * flags) is held near its left or right edge, re-running the drag so the marker follows.
+ */
+function rulerEdgeScroll(grid: HTMLElement | null, apply: (x: number, y: number) => void) {
+  const scroller = grid?.closest<HTMLElement>("#timeline-scroll") ?? null;
+  const ZONE = 40;
+  let last: { x: number; y: number } | null = null;
+  let raf = 0;
+  const tick = () => {
+    raf = 0;
+    if (!scroller || !grid || !last) return;
+    const r = canvasRect(scroller);
+    const head = grid.previousElementSibling;
+    const left = head ? canvasRect(head).right : r.left;
+    const x = canvasPoint(last.x, last.y).x;
+    const push =
+      x > r.right - ZONE
+        ? Math.min(1, (x - (r.right - ZONE)) / ZONE)
+        : x < left + ZONE
+          ? -Math.min(1, (left + ZONE - x) / ZONE)
+          : 0;
+    if (!push) return;
+    const before = scroller.scrollLeft;
+    scroller.scrollLeft += push * 22;
+    if (scroller.scrollLeft !== before) apply(last.x, last.y);
+    raf = requestAnimationFrame(tick);
+  };
+  return {
+    move(x: number, y: number) {
+      last = { x, y };
+      if (!raf) raf = requestAnimationFrame(tick);
+    },
+    stop() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      last = null;
+    },
+  };
+}
+
 export function Ruler({ compact = false }: { compact?: boolean }) {
   const liveStep = usePlayStep();
   const { transport, setTransport } = useStudio();
@@ -103,6 +144,23 @@ export function Ruler({ compact = false }: { compact?: boolean }) {
   const exportOn = transport.exportStart != null && transport.exportEnd != null;
   const exLo = exportOn ? Math.min(transport.exportStart!, transport.exportEnd! - 1) : 0;
   const exHi = exportOn ? Math.max(transport.exportEnd!, exLo + 1) : total;
+
+  // Mouse wheel over the bar numbers moves the song sideways, so a loop end that is off screen is easy to reach.
+  useEffect(() => {
+    const el = gridRef.current;
+    const scroller = el?.closest<HTMLElement>("#timeline-scroll");
+    if (!el || !scroller) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
+      e.preventDefault();
+      scroller.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, []);
 
   const stepFromX = (clientX: number, clientY: number) => {
     const el = gridRef.current;
@@ -121,15 +179,21 @@ export function Ruler({ compact = false }: { compact?: boolean }) {
     e.preventDefault();
     const s = stepFromX(e.clientX, e.clientY);
     let moved = false;
-    const move = (ev: PointerEvent) => {
-      const end = stepFromX(ev.clientX, ev.clientY);
+    const at = (x: number, y: number) => {
+      const end = stepFromX(x, y);
       if (!moved && end === s) return;
       moved = true;
       const a = Math.min(s, end);
       const b = Math.max(s, end);
       setTransport({ loopStart: a, loopEnd: Math.max(a + 1, b), loop: true });
     };
+    const edge = rulerEdgeScroll(gridRef.current, at);
+    const move = (ev: PointerEvent) => {
+      at(ev.clientX, ev.clientY);
+      edge.move(ev.clientX, ev.clientY);
+    };
     const up = () => {
+      edge.stop();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       if (!moved) setTransport({ step: Math.min(total - 1, s) });
@@ -144,8 +208,8 @@ export function Ruler({ compact = false }: { compact?: boolean }) {
     e.stopPropagation();
     const from = stepFromX(e.clientX, e.clientY);
     const len = hi - lo;
-    const move = (ev: PointerEvent) => {
-      const s = stepFromX(ev.clientX, ev.clientY);
+    const at = (x: number, y: number) => {
+      const s = stepFromX(x, y);
       if (which === "start")
         setTransport({ loopStart: Math.max(0, Math.min(s, hi - 1)), loop: true });
       else if (which === "end")
@@ -156,7 +220,13 @@ export function Ruler({ compact = false }: { compact?: boolean }) {
         setTransport({ loopStart: start, loopEnd: start + len, loop: true });
       }
     };
+    const edge = rulerEdgeScroll(gridRef.current, at);
+    const move = (ev: PointerEvent) => {
+      at(ev.clientX, ev.clientY);
+      edge.move(ev.clientX, ev.clientY);
+    };
     const up = () => {
+      edge.stop();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
     };
@@ -167,12 +237,18 @@ export function Ruler({ compact = false }: { compact?: boolean }) {
   const dragFlag = (which: "start" | "end") => (e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const move = (ev: PointerEvent) => {
-      const s = stepFromX(ev.clientX, ev.clientY);
+    const at = (x: number, y: number) => {
+      const s = stepFromX(x, y);
       if (which === "start") setTransport({ exportStart: Math.min(s, exHi - 1) });
       else setTransport({ exportEnd: Math.max(s, exLo + 1) });
     };
+    const edge = rulerEdgeScroll(gridRef.current, at);
+    const move = (ev: PointerEvent) => {
+      at(ev.clientX, ev.clientY);
+      edge.move(ev.clientX, ev.clientY);
+    };
     const up = () => {
+      edge.stop();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
     };

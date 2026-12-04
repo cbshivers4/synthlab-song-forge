@@ -9,6 +9,7 @@ import { useStepLights } from "./use-step-lights";
  */
 import { useEffect, useRef, useState } from "react";
 import { TimelineVScrollbar } from "./timeline/VScrollbar";
+import { TimelineHScrollbar } from "./timeline/HScrollbar";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -739,11 +740,21 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
         </div>
       )}
 
+      {/* Computer: the grid's own scroll bar sits under the last drum row, often below the screen,
+          so a second one stays in view above the bars. */}
+      {!isMobile && !fit && (
+        <TimelineHScrollbar
+          scrollRef={gridRef}
+          controls="drum-roll-scroll"
+          label="Scroll the drum roll left and right"
+          className="drum-roll-hscroll"
+        />
+      )}
       <div className={fit ? "drum-roll-grid-wrap" : "contents"}>
         {/* Sideways phone: both pan axes (the canvas is rotated, so one-axis panning blocks the swipe), plus a visible scroll bar. */}
         <div
           ref={gridRef}
-          id={fit ? "drum-roll-scroll" : undefined}
+          id={fit || !isMobile ? "drum-roll-scroll" : undefined}
           onScroll={() => {
             readRows();
             readBar();

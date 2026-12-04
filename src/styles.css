@@ -6249,3 +6249,8 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .phone-console.phone-entry .login-optin { align-items: center; gap: 8px; min-height: 28px; font-size: max(11px, calc(10.5 * var(--ls))); line-height: 1.25; color: var(--foreground); text-align: left; }
 .phone-console.phone-entry .login-optin [role="checkbox"] { flex: none; width: 20px; height: 20px; min-width: 0 !important; min-height: 0 !important; margin-top: 0; border-color: var(--foreground); }
 .phone-console.phone-entry .login-browser-note { display: none; }
+
+/* Computer drum roll: a sideways scroll bar that stays in view above the bars. */
+.drum-roll-hscroll { position: sticky; top: 0; z-index: 12; border: 1px solid var(--border); border-radius: 3px; }
+.drum-roll-hscroll .timeline-hscroll { height: 16px; }
+.drum-roll-hscroll .timeline-hscroll-zoom { height: 20px; }

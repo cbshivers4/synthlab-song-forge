@@ -118,11 +118,16 @@ export function BassGenerator() {
   }, [useSong, detected, pat.root, s.minorKey, s.prog, s.bars]);
 
   const line = useMemo(() => currentLine(pat), [pat]);
-  const notes = useMemo(
+  const builtNotes = useMemo(
     () => blgNotes(pat, { bars: s.bars, barSteps, octave: s.octave, rootsPerBar }),
     [pat, s.bars, barSteps, s.octave, rootsPerBar],
   );
-  // Knob drags change the line many times a second; the sound preview and waveform follow once it settles.
+  // Same line, same object: sending it to the preview track changes the song, which rebuilds the
+  // line; without this an unchanged line would be sent again and again.
+  const notesKey = JSON.stringify(builtNotes);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- notesKey is the content of builtNotes
+  const notes = useMemo(() => builtNotes, [notesKey]);
+  // Sound follows every change at once; only the drawn waveform (a full re-render) waits for a knob to settle.
   const [settled, setSettled] = useState(notes);
   useEffect(() => {
     const t = setTimeout(() => setSettled(notes), 160);
@@ -159,7 +164,7 @@ export function BassGenerator() {
   const fit = (n: typeof notes) => fitBassline(n, total, fillBars, transport.bars, barSteps);
   const build = (trackName: string, withSound = s.sound, withSynth = synth) => {
     const id = addTrack("instrument", trackName, withSound, { keepPanel: true });
-    updateTrack(id, { ...fit(settled), patch: bassPatchFor(withSynth, withSound) });
+    updateTrack(id, { ...fit(notes), patch: bassPatchFor(withSynth, withSound) });
     return id;
   };
   const { previewing, update: updatePreview } = pv;
@@ -169,34 +174,49 @@ export function BassGenerator() {
       sent.current = null;
       return;
     }
-    if (sent.current === null) {
-      sent.current = settled;
+    // Notes and sound go to the running preview track in place, so nothing stops and restarts.
+    const key = `${synth}|${s.sound}`;
+    const last = sent.current as { notes: unknown; key: string } | null;
+    if (last === null) {
+      sent.current = { notes, key };
       return;
     }
-    if (sent.current === settled) return;
-    sent.current = settled;
-    updatePreview(fitBassline(settled, total, fillBars, transport.bars, barSteps));
-  }, [previewing, settled, total, fillBars, transport.bars, barSteps, updatePreview]);
-  const preview = (withSound?: string, withSynth = synth) =>
-    pv.start((n) => build(n(bassTrackName(withSynth, label)), withSound ?? s.sound, withSynth));
+    if (last.notes === notes && last.key === key) return;
+    sent.current = { notes, key };
+    updatePreview({
+      ...fitBassline(notes, total, fillBars, transport.bars, barSteps),
+      ...(last.key === key ? {} : { patch: drawPatch }),
+    });
+  }, [
+    previewing,
+    notes,
+    synth,
+    s.sound,
+    drawPatch,
+    total,
+    fillBars,
+    transport.bars,
+    barSteps,
+    updatePreview,
+  ]);
+  const preview = () => pv.start((n) => build(n(bassTrackName(synth, label))));
 
   const phone = useIsLandscapePhone();
   const solo = useLoopPreview();
-  const soloKey = `${JSON.stringify(settled)}|${synth}|${s.sound}|${total}|${transport.bpm}`;
-  const soloPlayed = useRef("");
+  const { playing: soloPlaying, play: soloPlay } = solo;
   const playSolo = () => {
-    soloPlayed.current = soloKey;
-    void solo.play({ notes: settled, patch: drawPatch, steps: total }, transport.bpm).catch(() =>
+    try {
+      soloPlay({ notes, patch: drawPatch, steps: total }, transport.bpm);
+    } catch {
       toast.error("Preview unavailable", {
         description: "This browser couldn't play the bassline preview.",
-      }),
-    );
+      });
+    }
   };
+  // While it runs, every knob, slider, patch or synth change is handed over at once.
   useEffect(() => {
-    if (!solo.playing || soloPlayed.current === soloKey) return;
-    playSolo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- soloKey captures every input playSolo reads
-  }, [soloKey, solo.playing]);
+    if (soloPlaying) soloPlay({ notes, patch: drawPatch, steps: total }, transport.bpm);
+  }, [soloPlaying, soloPlay, notes, drawPatch, total, transport.bpm]);
 
   const create = () => {
     solo.stop();
@@ -631,10 +651,6 @@ export function BassGenerator() {
                 if (m.id === synth) return;
                 const next = bassSoundsFor(m.id)[0]!;
                 set({ synth: m.id, sound: next });
-                if (pv.previewing) {
-                  pv.stop();
-                  setTimeout(() => preview(next, m.id), 60);
-                }
               }}
               className={chip(synth === m.id)}
             >
@@ -665,10 +681,6 @@ export function BassGenerator() {
               aria-checked={s.sound === snd}
               onClick={() => {
                 set({ sound: snd });
-                if (pv.previewing) {
-                  pv.stop();
-                  setTimeout(() => preview(snd), 60);
-                }
               }}
               className={`min-h-11 rounded-md border px-2 text-left text-sm ${s.sound === snd ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
             >

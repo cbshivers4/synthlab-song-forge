@@ -1,116 +1,101 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getEngine } from "./audio-engine";
-import { renderGeneratedPattern, type GeneratedPattern } from "./generated-pattern";
-import { foldLoopTail } from "./loop-buffer";
+import { applyPreset } from "./presets";
+import type { GeneratedPattern } from "./generated-pattern";
+import { loopNotesInWindow } from "./loop-window";
 import { activeSongClock } from "./song-clock";
-import { loopPreviewOffset } from "./loop-preview-phase";
 
-/** Short fade between an old and a new pattern so a swap never clicks. */
-const SWAP_FADE = 0.015;
+/** How far ahead notes are handed to the audio engine; edits are heard within this time. */
+const AHEAD = 0.1;
+const TICK_MS = 25;
+const VOICE = "bassgen-run";
 
 /**
  * Plays a generated pattern on its own, looped — the song on the timeline is not started,
- * and nothing is added to the project. Used by the phone Bass Generator preview.
- * A new pattern (Generate again, another sound) takes over in time: on the song's grid when
- * the song is playing, otherwise at the same point of the loop, so the groove never jumps.
+ * and nothing is added to the project. Used by the Bass Generator "Run (bass only)".
+ * Notes are played live through the real synth voice a few moments ahead, so a knob turn,
+ * another sound or another synth is heard on the very next note instead of after a re-render.
+ * While the song plays, the loop sits on the song's grid.
  */
 export function useLoopPreview() {
-  const sourceRef = useRef<{
-    src: AudioBufferSourceNode;
-    gain: GainNode;
-    startedAt: number;
-    loopSec: number;
-  } | null>(null);
-  const token = useRef(0);
+  const live = useRef<{ pattern: GeneratedPattern; bpm: number } | null>(null);
+  /** Loop position (absolute steps) scheduled so far, and the audio time it falls on. */
+  const cursor = useRef({ pos: 0, time: 0 });
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const [playing, setPlaying] = useState(false);
 
-  const release = (at?: number) => {
-    const cur = sourceRef.current;
-    sourceRef.current = null;
-    if (!cur) return;
-    const ctx = getEngine().ctx;
-    const when = Math.max(at ?? 0, ctx?.currentTime ?? 0);
-    try {
-      cur.gain.gain.setValueAtTime(1, when);
-      cur.gain.gain.linearRampToValueAtTime(0, when + SWAP_FADE);
-      cur.src.stop(when + SWAP_FADE + 0.01);
-    } catch {
-      /* already stopped */
+  const tick = useCallback(() => {
+    const cur = live.current;
+    const engine = getEngine();
+    const ctx = engine.ctx;
+    if (!cur || !ctx) return;
+    const { pattern, bpm } = cur;
+    const now = ctx.currentTime;
+    const song = activeSongClock(now);
+    const stepSec = song?.dur ?? 60 / Math.max(1, bpm) / 4;
+    const c = cursor.current;
+    // Follow the song's grid while it plays; otherwise keep our own steady clock.
+    if (song) c.time = song.time + (c.pos - song.step) * song.dur;
+    if (c.time < now) {
+      // Fell behind (first tick, or a sleeping tab): pick up from now rather than replaying a burst.
+      c.pos = song ? song.step + (now - song.time) / song.dur : c.pos + (now - c.time) / stepSec;
+      c.time = now;
     }
-    cur.src.onended = () => {
-      try {
-        cur.src.disconnect();
-        cur.gain.disconnect();
-      } catch {
-        /* already disconnected */
-      }
-    };
+    const to = c.pos + (now + AHEAD - c.time) / stepSec;
+    if (!(to > c.pos)) return;
+    const patch = pattern.patch ?? applyPreset(pattern.instrument ?? "Init Saw");
+    for (const { note, at } of loopNotesInWindow(pattern.notes ?? [], pattern.steps, c.pos, to)) {
+      engine.playNote(
+        VOICE,
+        patch,
+        note.pitch,
+        Math.max(0.01, note.length * stepSec),
+        note.velocity,
+        c.time + (at - c.pos) * stepSec + 0.002,
+      );
+    }
+    c.time += (to - c.pos) * stepSec;
+    c.pos = to;
+  }, []);
+
+  const halt = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    live.current = null;
   };
 
   const stop = useCallback(() => {
-    token.current++;
-    release();
+    halt();
     setPlaying(false);
   }, []);
 
-  /** Start (or switch to new notes/sound). Call from the tap itself so phone audio unlocks. */
-  const play = useCallback(async (pattern: GeneratedPattern, bpm: number) => {
-    const engine = getEngine();
-    const ctx = engine.init();
-    const mine = ++token.current;
-    setPlaying(true);
-    try {
-      const rendered = await renderGeneratedPattern(pattern, bpm);
-      if (mine !== token.current) return;
-      const stepSec = 60 / Math.max(1, bpm) / 4;
-      const loopSec = pattern.steps * stepSec;
-      const frames = Math.round(loopSec * rendered.sampleRate);
-      const channels = Array.from({ length: rendered.numberOfChannels }, (_, c) =>
-        rendered.getChannelData(c),
-      );
-      const folded = foldLoopTail(channels, frames);
-      const buffer = ctx.createBuffer(folded.length, frames, rendered.sampleRate);
-      folded.forEach((data, c) => buffer.copyToChannel(data as Float32Array<ArrayBuffer>, c));
-      const when = ctx.currentTime + 0.03;
-      const prev = sourceRef.current;
-      const offset = loopPreviewOffset({
-        when,
-        loopSec,
-        loopSteps: pattern.steps,
-        song: activeSongClock(ctx.currentTime),
-        previous: prev ? { startedAt: prev.startedAt, loopSec: prev.loopSec } : null,
-      });
-      release(when);
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      src.loop = true;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(prev ? 0 : 1, when);
-      if (prev) gain.gain.linearRampToValueAtTime(1, when + SWAP_FADE);
-      src.connect(gain);
-      gain.connect(engine.master ?? ctx.destination);
-      src.start(when, offset);
-      sourceRef.current = { src, gain, startedAt: when - offset, loopSec };
-    } catch {
-      if (mine === token.current) setPlaying(false);
-      throw new Error("Preview unavailable");
-    }
-  }, []);
-
-  useEffect(
-    () => () => {
-      token.current++;
-      release();
+  /** Start, or swap in new notes/sound while running. Call from the tap itself so phone audio unlocks. */
+  const play = useCallback(
+    (pattern: GeneratedPattern, bpm: number) => {
+      const ctx = getEngine().init();
+      live.current = { pattern, bpm };
+      if (timer.current) return;
+      const first = pattern.notes?.length ? Math.min(...pattern.notes.map((n) => n.step)) : 0;
+      // From the top (the song grid takes over on the first tick when the song is playing).
+      cursor.current = { pos: Math.floor(first), time: ctx.currentTime + 0.03 };
+      timer.current = setInterval(tick, TICK_MS);
+      setPlaying(true);
+      tick();
     },
-    [],
+    [tick],
   );
+
+  useEffect(() => halt, []);
 
   /** Where the looping preview is right now, 0–1 through the loop (null when silent). For step lights. */
   const phase = useCallback((): number | null => {
-    const cur = sourceRef.current;
+    const cur = live.current;
     const now = getEngine().ctx?.currentTime;
-    if (!cur || now == null || !(cur.loopSec > 0) || now < cur.startedAt) return null;
-    return ((now - cur.startedAt) % cur.loopSec) / cur.loopSec;
+    if (!cur || now == null || !(cur.pattern.steps > 0)) return null;
+    const stepSec = activeSongClock(now)?.dur ?? 60 / Math.max(1, cur.bpm) / 4;
+    const pos = cursor.current.pos - (cursor.current.time - now) / stepSec;
+    const steps = cur.pattern.steps;
+    return (((pos % steps) + steps) % steps) / steps;
   }, []);
 
   return { playing, play, stop, phase };
