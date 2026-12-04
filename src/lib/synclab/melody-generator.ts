@@ -1,9 +1,29 @@
-import { defaultBlgPattern, type BlgPreset } from "./bassline-player";
+import {
+  currentLine,
+  defaultBlgPattern,
+  fitTies,
+  type BlgPattern,
+  type BlgPreset,
+} from "./bassline-player";
 import { SYNTH_PRESETS, applyPreset } from "./presets";
 import { presetMatchesSynth } from "./preset-categories";
 import { bassPatchFor, bassTrackName, type BassSynthId } from "./bass-synths";
 import type { SynthPatch, MidiNote } from "./types";
 import { arpHit } from "./arp-pattern";
+
+/** Rotate generated phrases to their first note before display/rendering; manual edits keep their positions. */
+export function generatorStartPattern(pattern: BlgPattern): BlgPattern {
+  if (pattern.edits) return pattern;
+  const line = currentLine({ ...pattern, shift: 0 });
+  const first = line.findIndex((cell) => cell !== null);
+  if (first < 0) return pattern;
+  const shift = Math.round(pattern.shift);
+  const aligned = line.map((_, index) => {
+    const source = (((index + first - shift) % line.length) + line.length) % line.length;
+    return line[source] ?? null;
+  });
+  return { ...pattern, edits: fitTies(aligned) };
+}
 
 export const GENERATOR_CHORDS = [
   { id: "major", label: "Major", intervals: [0, 4, 7] },

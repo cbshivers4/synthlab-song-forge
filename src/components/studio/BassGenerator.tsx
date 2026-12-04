@@ -13,6 +13,7 @@ import {
   generatorChordPreset,
   generatorHarmonyNotes,
   generatorHarmonyPatch,
+  generatorStartPattern,
   type GeneratorHarmony,
 } from "@/lib/synclab/melody-generator";
 import { ARP_RHYTHMS } from "@/lib/synclab/arp-pattern";
@@ -141,19 +142,20 @@ export function BassGenerator() {
     );
   }, [useSong, detected, pat.root, s.minorKey, s.prog, s.bars]);
 
-  const line = useMemo(() => currentLine(pat), [pat]);
+  const playbackPattern = useMemo(() => generatorStartPattern(pat), [pat]);
+  const line = useMemo(() => currentLine(playbackPattern), [playbackPattern]);
   // Same roots, same line: sending the line to the preview track changes the song, which reads the
   // roots again; without this an unchanged line would be rebuilt and sent again and again.
   const rootsKey = rootsPerBar.join(",");
   const baseNotes = useMemo(
     () =>
-      blgNotes(pat, {
+      blgNotes(playbackPattern, {
         bars: s.bars,
         barSteps,
         octave: s.octave,
         rootsPerBar: rootsKey.split(",").map(Number),
       }),
-    [pat, s.bars, barSteps, s.octave, rootsKey],
+    [playbackPattern, s.bars, barSteps, s.octave, rootsKey],
   );
   const harmony = useMemo(() => s.harmony ?? defaultGeneratorHarmony(), [s.harmony]);
   const notes = useMemo(

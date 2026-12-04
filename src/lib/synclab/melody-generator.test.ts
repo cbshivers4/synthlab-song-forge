@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blgNotes, BLG_PRESETS, presetPattern } from "./bassline-player";
+import { blgNotes, BLG_PRESETS, currentLine, presetPattern } from "./bassline-player";
 import {
   MELODY_PRESETS,
   GENERATOR_CHORD_PRESETS,
@@ -9,11 +9,45 @@ import {
   generatorHarmonyNotes,
   generatorHarmonyPatch,
   defaultGeneratorHarmony,
+  generatorStartPattern,
 } from "./melody-generator";
 import { applyPreset } from "./presets";
 import { bassPlaybackSound } from "./bass-playback-sound";
 
 describe("Melody Generator", () => {
+  it("moves a phrase's first source note to step zero in both the display and timeline output", () => {
+    const recipe = MELODY_PRESETS.find((preset) => preset.id === "melody-piano");
+    if (!recipe) throw new Error("Missing piano recipe");
+    const original = presetPattern(recipe);
+    const before = currentLine(original);
+    expect(before.findIndex(Boolean)).toBe(4);
+    const aligned = generatorStartPattern(original);
+    const display = currentLine(aligned);
+    expect(display[0]?.iv).toBe(before[4]?.iv);
+    expect(display.filter(Boolean)).toHaveLength(before.filter(Boolean).length);
+    const rendered = blgNotes(aligned, { bars: 4, barSteps: 16, octave: 4 });
+    expect(rendered[0]?.step).toBe(0);
+    expect(rendered[0]?.pitch).toBe(60 + (display[0]?.iv ?? 0));
+    const chords = generatorHarmonyNotes(
+      rendered,
+      { ...defaultGeneratorHarmony(), output: "chords" },
+      [0],
+      16,
+      4,
+      64,
+    );
+    expect(chords.slice(0, 3).map((note) => note.step)).toEqual([0, 0, 0]);
+    expect(original.edits).toBeNull();
+  });
+  it("retains deliberate shift and manual note positions after aligning generated phrases", () => {
+    const recipe = MELODY_PRESETS[0];
+    if (!recipe) throw new Error("Missing recipe");
+    const pattern = presetPattern(recipe);
+    expect(currentLine(generatorStartPattern({ ...pattern, shift: 2 })).findIndex(Boolean)).toBe(2);
+    const edited = { ...pattern, edits: currentLine(pattern) };
+    expect(generatorStartPattern(edited)).toBe(edited);
+    expect(currentLine(generatorStartPattern(edited)).findIndex(Boolean)).toBe(4);
+  });
   const seed = [{ id: "root", pitch: 60, step: 0, length: 4, velocity: 0.9 }];
   it("writes major and minor chords as simultaneous editable notes", () => {
     const harmony = { ...defaultGeneratorHarmony(), output: "chords" as const, chord: "major" };
