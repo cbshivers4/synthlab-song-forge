@@ -4,6 +4,7 @@ import {
   clearAllHits,
   drumLengthOptions,
   dropHitsOutsideBlock,
+  drumLoopLengthPatch,
   regionForDrumEdit,
   regionForDrumLength,
   trimSilentDrumOverhang,
@@ -109,6 +110,30 @@ describe("regionForDrumLength", () => {
   it("shortening moves the block end back, and a beat without a block stays without one", () => {
     expect(regionForDrumLength([0, 64], 32)).toEqual([0, 32]);
     expect(regionForDrumLength(undefined, 64)).toBeUndefined();
+  });
+  it("choosing 4 bars with no prior block escapes a loop ending at 2 bars + 10 steps", () => {
+    expect(regionForDrumLength(undefined, 64, [0, 42])).toEqual([0, 64]);
+  });
+  it("an older 4-bar pattern with a 2-bar + 10-step block is repaired on open", () => {
+    const t = { ...drum(64, [4, 50]), patternRegion: [0, 42] as [number, number] };
+    expect(drumLoopLengthPatch(t, [0, 42])).toEqual({ patternRegion: [0, 64] });
+    expect(regionForDrumEdit(t, [0, 42])).toEqual([0, 64]);
+  });
+  it("cut, recorded and chained parts keep their deliberate block boundaries", () => {
+    const cut = { ...drum(64, [4]), cuts: [42], patternRegion: [0, 42] as [number, number] };
+    const recorded = { ...drum(64, [4]), printedAudio: true };
+    const chained = {
+      ...drum(64, [4]),
+      drumChain: { on: true, items: [{ slot: 0, bars: 1 }] },
+    };
+    expect(drumLoopLengthPatch(cut, [0, 42])).toBeNull();
+    expect(drumLoopLengthPatch(recorded, [0, 42])).toBeNull();
+    expect(drumLoopLengthPatch(chained, [0, 42])).toBeNull();
+  });
+  it("a different existing block is deliberate, but explicitly choosing 4 bars extends it", () => {
+    const t = { ...drum(64, [4]), patternRegion: [0, 32] as [number, number] };
+    expect(drumLoopLengthPatch(t, [0, 42])).toBeNull();
+    expect(regionForDrumLength(t.patternRegion, 64, [0, 42])).toEqual([0, 64]);
   });
 });
 

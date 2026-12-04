@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Four-bar drum label matches its timeline block
+- [x] Repaired loop-shortened legacy blocks on reopen/editor open; a newly chosen four-bar pattern gets its own block even with no prior block or a shorter active loop. Cut/recorded/chained/custom parts keep their boundaries. Signed-in unsaved browser check: loop end 42 steps, block 0–64, right edge exactly at bar 5, later step edit preserved it; no runtime errors. 17 focused length tests passed.
+
 ## Dec 4 — Show chord tones in the generator display
 - [x] Bright cyan chord/arp output now overlays the dimmed editable source line. Signed-in unsaved browser check verified three-note major stacks, four-note minor-7 stacks, inversion movement, Clear/Back to generated, Arp and Single notes with no runtime errors; 12 focused tests passed.
 

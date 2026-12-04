@@ -147,10 +147,45 @@ export function unrollDrumBeat(track: Track, totalSteps: number): Partial<Track>
 export function regionForDrumLength(
   region: [number, number] | undefined,
   steps: number,
+  loop?: [number, number],
 ): [number, number] | undefined {
+  // A pattern longer than the active loop needs its own block, even when it had no block before.
+  const own = drumLoopLengthPatch({ kind: "drum", steps, patternRegion: region }, loop);
+  if (own) return own.patternRegion;
   if (!region) return undefined;
   const lo = Math.max(0, Math.round(region[0]));
   return steps > lo ? [lo, steps] : undefined;
+}
+
+/**
+ * Repair the legacy state where a pattern says (for example) 4 bars but its block still ends at a
+ * shorter active loop. Cut, recorded and chained parts keep their deliberate boundaries.
+ */
+export function drumLoopLengthPatch(
+  track: Pick<Track, "kind" | "steps" | "patternRegion" | "cuts" | "printedAudio" | "drumChain">,
+  loop: [number, number] | undefined,
+): Pick<Track, "patternRegion"> | null {
+  if (
+    !loop ||
+    track.kind !== "drum" ||
+    track.printedAudio ||
+    track.drumChain?.on ||
+    track.cuts?.length
+  )
+    return null;
+  const total = Math.max(1, track.steps || 16);
+  const loopEnd = Math.round(loop[1]);
+  if (total <= loopEnd) return null;
+  const region = track.patternRegion;
+  if (region && Math.round(region[1]) > loopEnd) return null;
+  // Only an absent block or one exactly tied to this loop is legacy damage. A different block
+  // can be deliberate; regionForDrumLength still extends it when the user explicitly picks a size.
+  if (
+    region &&
+    (Math.round(region[0]) !== Math.round(loop[0]) || Math.round(region[1]) !== loopEnd)
+  )
+    return null;
+  return { patternRegion: [Math.max(0, Math.round(region?.[0] ?? 0)), total] };
 }
 
 /**
@@ -160,10 +195,12 @@ export function regionForDrumLength(
  * loop end and erase the hits after it.
  */
 export function regionForDrumEdit(
-  track: Pick<Track, "steps" | "patternRegion">,
+  track: Pick<Track, "kind" | "steps" | "patternRegion" | "cuts" | "printedAudio" | "drumChain">,
   loop: [number, number] | undefined,
 ): [number, number] | undefined {
   if (!loop) return undefined;
+  const repaired = drumLoopLengthPatch(track, loop);
+  if (repaired) return repaired.patternRegion;
   const total = Math.max(1, track.steps || 16);
   return total > Math.round(loop[1]) ? track.patternRegion : loop;
 }

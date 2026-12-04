@@ -1,4 +1,4 @@
-import { regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
+import { drumLoopLengthPatch, regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
 import {
   createContext,
@@ -3469,7 +3469,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       session.vcaFaderLink === true,
     );
     vcaLinkMemoryRef.current.clear();
-    setTracks(legacy.tracks);
+    const loop = session.transport.loop ? loopRegion(session.transport) : undefined;
+    // Older loop-bound drum patterns can say 4 bars while their saved block ends earlier.
+    const repairedTracks = legacy.tracks.map((track) => ({
+      ...track,
+      ...drumLoopLengthPatch(track, loop),
+    }));
+    setTracks(repairedTracks);
     setCustomBuses(structuredClone(session.customBuses ?? []));
     setTransportState({
       ...session.transport,
@@ -4407,8 +4413,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               ? {
                   ...t,
                   steps,
-                  // The block the beat lives in ends where the new length ends.
-                  patternRegion: regionForDrumLength(t.patternRegion, steps),
+                  // The block ends at the chosen length, even when that is past the active loop.
+                  patternRegion: regionForDrumLength(
+                    t.patternRegion,
+                    steps,
+                    transportRef.current.loop ? loopRegion(transportRef.current) : undefined,
+                  ),
                   pads: (t.pads ?? []).map((p) => ({
                     ...p,
                     steps: Array.from({ length: steps }, (_, i) => p.steps[i] ?? 0),

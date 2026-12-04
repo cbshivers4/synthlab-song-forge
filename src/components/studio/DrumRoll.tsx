@@ -49,6 +49,7 @@ import { stepsPerBar } from "@/lib/synclab/timebase";
 import {
   clearAllHits,
   drumLengthOptions,
+  drumLoopLengthPatch,
   dropHitsOutsideBlock,
   regionForDrumEdit,
   trimSilentDrumOverhang,
@@ -87,8 +88,17 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   useEffect(() => {
     if (overhang) updateTrack(track.id, overhang);
   }, [overhang?.steps, track.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Repair older loop-shortened blocks before the outside-hit check can shorten the pattern again.
+  const activeLoop = transport.loop ? loopRegion(transport) : undefined;
+  const repaired = overhang ? null : drumLoopLengthPatch(track, activeLoop);
+  const repairedKey = repaired ? `${track.id}:${repaired.patternRegion?.join("-")}` : "";
+  useEffect(() => {
+    if (repaired) updateTrack(track.id, repaired);
+  }, [repairedKey, track.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Hits past the end of a cut/looped block never play; the roll ends where the block ends.
-  const outside = overhang ? null : dropHitsOutsideBlock(track);
+  const outside = overhang
+    ? null
+    : dropHitsOutsideBlock(repaired ? { ...track, ...repaired } : track);
   const outsideKey = outside
     ? `${outside.steps}:${track.patternRegion?.join("-")}:${track.pads?.reduce((n, p) => n + p.steps.filter((v) => v > 0).length, 0)}`
     : "";

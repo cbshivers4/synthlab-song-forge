@@ -32,6 +32,7 @@ import { visibleClipPeaks } from "@/lib/synclab/clip-peaks";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { DrumHitWave, EMPTY_PEAKS, NOTE_NAMES } from "./shared";
 import { partFamily } from "@/lib/synclab/track-move";
+import { drumLoopLengthPatch } from "@/lib/synclab/drum-roll-length";
 
 /** Track id of the timeline lane under a canvas point (hit-tests lane bounds, not the floating block). */
 function laneTrackAt(x: number, y: number): string | undefined {
@@ -829,9 +830,11 @@ function DrumClip({ track }: { track: Track }) {
   const shown = pads.slice(0, 8);
   const steps = track.pads?.[0]?.steps.length ?? 16;
   const cuts = track.cuts ?? [];
-  const bounds =
-    track.patternRegion ??
-    (transport.loop ? loopRegion(transport) : ([0, total] as [number, number]));
+  const loop = transport.loop ? loopRegion(transport) : undefined;
+  // Older saves could say 4 bars while their block still ended at a shorter loop. Draw the real
+  // pattern length immediately; the store repairs the same state when the song/editor opens.
+  const repairedRegion = drumLoopLengthPatch(track, loop)?.patternRegion;
+  const bounds = repairedRegion ?? track.patternRegion ?? loop ?? ([0, total] as [number, number]);
   /** Drag one beat part like a synth take; it snaps to the grid and clicks onto neighbouring parts' edges. */
   const beginPartDrag = (e: React.PointerEvent, a: number, b: number) => {
     e.stopPropagation();
