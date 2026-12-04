@@ -7,7 +7,13 @@ import {
   generatorSound,
   generatorPreviewSound,
   generatorTrackName,
+  GENERATOR_CHORDS,
+  defaultGeneratorHarmony,
+  generatorHarmonyNotes,
+  generatorHarmonyPatch,
+  type GeneratorHarmony,
 } from "@/lib/synclab/melody-generator";
+import { ARP_RHYTHMS } from "@/lib/synclab/arp-pattern";
 import { bassPlaybackSound } from "@/lib/synclab/bass-playback-sound";
 import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
 import { PreviewButtons } from "./PreviewButtons";
@@ -45,6 +51,7 @@ import { BlgDiamond, BlgLanePanel, BlgNoteDisplay, BlgStepper } from "./Bassline
 const SLOTS = 8;
 
 interface Session {
+  harmony?: GeneratorHarmony;
   previewPatch?: SynthPatch;
   mode?: "melody" | "bass";
   slots: BlgPattern[];
@@ -136,7 +143,7 @@ export function BassGenerator() {
   // Same roots, same line: sending the line to the preview track changes the song, which reads the
   // roots again; without this an unchanged line would be rebuilt and sent again and again.
   const rootsKey = rootsPerBar.join(",");
-  const notes = useMemo(
+  const baseNotes = useMemo(
     () =>
       blgNotes(pat, {
         bars: s.bars,
@@ -146,6 +153,21 @@ export function BassGenerator() {
       }),
     [pat, s.bars, barSteps, s.octave, rootsKey],
   );
+  const harmony = useMemo(() => s.harmony ?? defaultGeneratorHarmony(), [s.harmony]);
+  const notes = useMemo(
+    () =>
+      generatorHarmonyNotes(
+        baseNotes,
+        harmony,
+        rootsKey.split(",").map(Number),
+        barSteps,
+        s.octave,
+        s.bars * barSteps,
+      ),
+    [baseNotes, harmony, rootsKey, barSteps, s.octave, s.bars],
+  );
+  const setHarmony = (patch: Partial<GeneratorHarmony>) =>
+    set({ harmony: { ...harmony, ...patch } });
   // Sound follows every change at once; only the drawn waveform (a full re-render) waits for a knob to settle.
   const [settled, setSettled] = useState(notes);
   useEffect(() => {
@@ -173,7 +195,10 @@ export function BassGenerator() {
       ),
     [synth, s.sound, destination, melody, s.previewPatch],
   );
-  const drawPatch = sound.patch;
+  const drawPatch = useMemo(
+    () => generatorHarmonyPatch(sound.patch, harmony.output),
+    [sound.patch, harmony.output],
+  );
   const name = s.names[s.slot] ?? `Pattern ${s.slot + 1}`;
   const label = name.toUpperCase();
   const trackName = generatorTrackName(synth, label, melody);
@@ -260,7 +285,9 @@ export function BassGenerator() {
       pv.stop();
       updateTrack(dest.id, {
         ...fit(notes),
-        ...(s.previewPatch ? { patch: drawPatch, instrument: sound.instrument } : {}),
+        ...(s.previewPatch || harmony.output !== "notes"
+          ? { patch: drawPatch, instrument: sound.instrument }
+          : {}),
       });
       toast.success(`Pattern sent to ${dest.name}`, {
         description: `Fills ${fillBars} bar${fillBars > 1 ? "s" : ""}, played by that track's own sound.`,
@@ -431,6 +458,133 @@ export function BassGenerator() {
             {mode === "melody" ? "Melodies" : "Bass patterns"}
           </Button>
         ))}
+      </div>
+      <div className="blg-lcd-row">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="radiogroup"
+          aria-label="Note output"
+        >
+          {(["notes", "chords", "arp"] as const).map((output) => (
+            <Button
+              key={output}
+              role="radio"
+              aria-checked={harmony.output === output}
+              variant={harmony.output === output ? "default" : "secondary"}
+              onClick={() => setHarmony({ output })}
+            >
+              {output === "notes" ? "Single notes" : output === "chords" ? "Chords" : "Arp"}
+            </Button>
+          ))}
+        </div>
+        {harmony.output !== "notes" && (
+          <>
+            <label className="blg-lcd">
+              <span className="blg-label">CHORD TYPE</span>
+              <select
+                className="blg-select"
+                aria-label="Chord type"
+                value={harmony.chord}
+                onChange={(e) => setHarmony({ chord: e.target.value })}
+              >
+                {GENERATOR_CHORDS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="blg-lcd">
+              <span className="blg-label">INVERSION</span>
+              <select
+                className="blg-select"
+                aria-label="Chord inversion"
+                value={harmony.inversion}
+                onChange={(e) => setHarmony({ inversion: Number(e.target.value) })}
+              >
+                {[0, 1, 2].map((i) => (
+                  <option key={i} value={i}>
+                    {i === 0 ? "Root position" : `${i}${i === 1 ? "st" : "nd"} inversion`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        {harmony.output === "arp" && (
+          <>
+            <label className="blg-lcd">
+              <span className="blg-label">ARP RATE</span>
+              <select
+                className="blg-select"
+                aria-label="Arp rate"
+                value={harmony.arp.rate}
+                onChange={(e) =>
+                  setHarmony({ arp: { ...harmony.arp, rate: Number(e.target.value) } })
+                }
+              >
+                {BLG_RATES.map((r) => (
+                  <option key={r.id} value={r.len}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="blg-lcd">
+              <span className="blg-label">DIRECTION</span>
+              <select
+                className="blg-select"
+                aria-label="Arp direction"
+                value={harmony.arp.direction}
+                onChange={(e) =>
+                  setHarmony({
+                    arp: {
+                      ...harmony.arp,
+                      direction: e.target.value as SynthPatch["arp"]["direction"],
+                    },
+                  })
+                }
+              >
+                {["up", "down", "updown", "alternate", "random"].map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="blg-lcd">
+              <span className="blg-label">RHYTHM</span>
+              <select
+                className="blg-select"
+                aria-label="Arp rhythm"
+                value={harmony.arp.rhythm ?? ""}
+                onChange={(e) => setHarmony({ arp: { ...harmony.arp, rhythm: e.target.value } })}
+              >
+                {ARP_RHYTHMS.map((r) => (
+                  <option key={r.id} value={r.steps}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <BlgStepper
+              label="ARP OCTAVES"
+              value={harmony.arp.octaves}
+              min={1}
+              max={3}
+              onChange={(octaves) => setHarmony({ arp: { ...harmony.arp, octaves } })}
+            />
+            <BlgStepper
+              label="ARP GATE"
+              value={Math.round(harmony.arp.gate * 100)}
+              min={10}
+              max={100}
+              step={5}
+              format={(v) => `${v}%`}
+              onChange={(gate) => setHarmony({ arp: { ...harmony.arp, gate: gate / 100 } })}
+            />
+          </>
+        )}
       </div>
       <div className="blg-lcd-row">
         <label className="blg-lcd">
@@ -616,7 +770,9 @@ export function BassGenerator() {
 
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="blg-label">NOTE DISPLAY</span>
+          <span className="blg-label">
+            {harmony.output === "notes" ? "NOTE DISPLAY" : "SOURCE NOTES"}
+          </span>
           <span className="text-xs text-muted-foreground">
             Tap or drag to draw notes, tap a note to remove it. Green = on-beat, blue = off-beat.
           </span>

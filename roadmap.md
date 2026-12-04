@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Melody chords and arp
+- [x] Added Single notes/Chords/Arp, eight chord types, inversions, arp rate/direction/rhythm/octaves/gate. 19 focused tests pass. Signed-in unsaved chords sounded as simultaneous scheduled tones; changing to arp kept Run active, created no channel until Add, and printed 48 editable notes with synth arp off. No runtime errors; listening and physical phones untested.
+
 ## Dec 4 — Preview synth presets before adding a melody
 - [x] Shared SYNTH PRESETS browser/arrows keep the generator mounted and looping; chosen patches remain local until Add/Send. 12 focused tests pass. Signed-in unsaved Run changed piano → lead → next preset with ongoing scheduled notes, zero channels before Add, and the chosen sound on the added channel; no runtime errors. Physical phones/listening untested.
 

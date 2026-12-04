@@ -1,10 +1,61 @@
 import { describe, expect, it } from "vitest";
 import { blgNotes, BLG_PRESETS, presetPattern } from "./bassline-player";
-import { MELODY_PRESETS, generatorSound, generatorPreviewSound } from "./melody-generator";
+import {
+  MELODY_PRESETS,
+  generatorSound,
+  generatorPreviewSound,
+  generatorChordPitches,
+  generatorHarmonyNotes,
+  generatorHarmonyPatch,
+  defaultGeneratorHarmony,
+} from "./melody-generator";
 import { applyPreset } from "./presets";
 import { bassPlaybackSound } from "./bass-playback-sound";
 
 describe("Melody Generator", () => {
+  const seed = [{ id: "root", pitch: 60, step: 0, length: 4, velocity: 0.9 }];
+  it("writes major and minor chords as simultaneous editable notes", () => {
+    const harmony = { ...defaultGeneratorHarmony(), output: "chords" as const, chord: "major" };
+    const notes = generatorHarmonyNotes(seed, harmony, [0], 16, 4, 16);
+    expect(notes.map((n) => n.pitch)).toEqual([60, 64, 67]);
+    expect(notes.map((n) => n.step)).toEqual([0, 0, 0]);
+    expect(generatorChordPitches(60, "minor", 1)).toEqual([63, 67, 72]);
+    expect(generatorChordPitches(60, "min7", 0)).toEqual([60, 63, 67, 70]);
+  });
+  it("arpeggiates chord tones at the selected rate and follows bar roots", () => {
+    const harmony = { ...defaultGeneratorHarmony(), output: "arp" as const, chord: "major" };
+    const notes = generatorHarmonyNotes(seed, harmony, [0, 5], 16, 4, 32);
+    expect(notes.slice(0, 4).map((n) => n.pitch)).toEqual([60, 64, 67, 60]);
+    expect(notes.slice(0, 4).map((n) => n.step)).toEqual([0, 2, 4, 6]);
+    expect(notes.every((n) => n.length === 1.5)).toBe(true);
+    expect(notes.filter((n) => n.step >= 16).every((n) => [65, 69, 72].includes(n.pitch))).toBe(
+      true,
+    );
+    expect(notes.every((n) => n.step + n.length <= 32)).toBe(true);
+  });
+  it("shares arp directions and rhythms, preserving rests and clear notes", () => {
+    const base = defaultGeneratorHarmony();
+    const harmony = {
+      ...base,
+      output: "arp" as const,
+      chord: "major",
+      arp: { ...base.arp, direction: "down" as const, rhythm: "X.x." },
+    };
+    const notes = generatorHarmonyNotes(seed, harmony, [0], 16, 4, 16);
+    expect(notes.slice(0, 2).map((n) => [n.step, n.pitch])).toEqual([
+      [0, 67],
+      [4, 64],
+    ]);
+    expect(generatorHarmonyNotes([], harmony, [0], 16, 4, 16)).toEqual([]);
+  });
+  it("prints chord/arp playback without a second synth arp and keeps original presets intact", () => {
+    const patch = applyPreset("Poly Synth Stage Piano");
+    const result = generatorHarmonyPatch(patch, "arp");
+    expect(result.arp.on).toBe(false);
+    expect(result.voiceMode).toBe("poly");
+    expect(generatorHarmonyPatch(patch, "notes")).toBe(patch);
+    expect(result).not.toBe(patch);
+  });
   it("auditions another synth preset without changing the destination sound", () => {
     const original = generatorSound("poly", "Poly Synth Stage Piano", true);
     const snapshot = structuredClone(original);
