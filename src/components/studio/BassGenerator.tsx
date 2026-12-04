@@ -47,7 +47,7 @@ interface Session {
   names: (string | null)[];
   octave: number;
   sound: string;
-  /** Which synth plays the line; older sessions had Spec 4 only. */
+  /** Which synth plays the line; older sessions had Sync 4 only. */
   synth?: BassSynthId;
   bars: number;
   follow: boolean;
@@ -118,15 +118,19 @@ export function BassGenerator() {
   }, [useSong, detected, pat.root, s.minorKey, s.prog, s.bars]);
 
   const line = useMemo(() => currentLine(pat), [pat]);
-  const builtNotes = useMemo(
-    () => blgNotes(pat, { bars: s.bars, barSteps, octave: s.octave, rootsPerBar }),
-    [pat, s.bars, barSteps, s.octave, rootsPerBar],
+  // Same roots, same line: sending the line to the preview track changes the song, which reads the
+  // roots again; without this an unchanged line would be rebuilt and sent again and again.
+  const rootsKey = rootsPerBar.join(",");
+  const notes = useMemo(
+    () =>
+      blgNotes(pat, {
+        bars: s.bars,
+        barSteps,
+        octave: s.octave,
+        rootsPerBar: rootsKey.split(",").map(Number),
+      }),
+    [pat, s.bars, barSteps, s.octave, rootsKey],
   );
-  // Same line, same object: sending it to the preview track changes the song, which rebuilds the
-  // line; without this an unchanged line would be sent again and again.
-  const notesKey = JSON.stringify(builtNotes);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- notesKey is the content of builtNotes
-  const notes = useMemo(() => builtNotes, [notesKey]);
   // Sound follows every change at once; only the drawn waveform (a full re-render) waits for a knob to settle.
   const [settled, setSettled] = useState(notes);
   useEffect(() => {
@@ -248,7 +252,7 @@ export function BassGenerator() {
       slots[cur.slot] = presetPattern(p);
       const names = cur.names.slice();
       names[cur.slot] = p.label;
-      // A patch brings its Spec 4 sound; another chosen synth keeps its own sound.
+      // A patch brings its Sync 4 sound; another chosen synth keeps its own sound.
       const keep = (cur.synth ?? "spec4") !== "spec4";
       return { ...cur, slots, names, sound: keep ? cur.sound : p.sound, octave: p.octave };
     });
@@ -660,7 +664,7 @@ export function BassGenerator() {
         </div>
         {synth !== "spec4" && (
           <p className="text-xs text-muted-foreground">
-            This synth plays the bassline with its own sound, unchanged. Spec 4 uses the cleaned-up
+            This synth plays the bassline with its own sound, unchanged. Sync 4 uses the cleaned-up
             bass voice.
           </p>
         )}

@@ -205,7 +205,7 @@ export function SynthEditor({ track }: { track: Track }) {
 
 /** The four synth models. Each opens its channel, or adds one (with notes) when the song has none yet. */
 const SYNTH_MODELS = [
-  { style: "spec4", label: "Spec 4", name: "INSTRUMENT", preset: "Cybotron Lead" },
+  { style: "spec4", label: "Sync 4", name: "SYNC 4 SYNTH", preset: "Cybotron Lead" },
   { style: "acid", label: "Acid Bass", name: "ACID BASS", preset: "TD-3 Acid Saw" },
   { style: "poly", label: "Poly Synth", name: "POLY SYNTH", preset: "Poly Synth Brass" },
   {
@@ -300,7 +300,7 @@ export function AddSynthTrack() {
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
-        Pick a synth to add it to the song. The Touch Synth is also a tab inside Spec 4, Acid Bass
+        Pick a synth to add it to the song. The Touch Synth is also a tab inside Sync 4, Acid Bass
         and Poly Synth.
       </p>
       <SynthModelPicker synthTracks={synthTracks} touch />

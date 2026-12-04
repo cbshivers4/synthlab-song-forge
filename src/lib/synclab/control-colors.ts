@@ -26,7 +26,7 @@ export const CONTROL_PARTS: { part: ControlPart; label: string; fallback: string
 export const CONTROL_DEVICES = [
   { id: "mixer", label: "Mixer", scope: ".mx-console" },
   { id: "drums", label: "Drum machine", scope: ".drum-hardware" },
-  { id: "synth-spec4", label: "Spec 4", scope: '.synth-hardware[data-synth-style="spec4"]' },
+  { id: "synth-spec4", label: "Sync 4", scope: '.synth-hardware[data-synth-style="spec4"]' },
   { id: "synth-acid", label: "Acid Bass", scope: '.synth-hardware[data-synth-style="acid"]' },
   { id: "synth-poly", label: "Poly Synth", scope: '.synth-hardware[data-synth-style="poly"]' },
   {

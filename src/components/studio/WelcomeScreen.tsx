@@ -29,7 +29,7 @@ const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
     icon: <Music2 className="size-4" />,
     title: "Six Synthesizers",
-    body: "Spec 4, Acid Bass (TD-3 style), Poly Synth, Touch Synth, a patchable Modular Tech rack and the new Granular Synth.",
+    body: "Sync 4, Acid Bass (TD-3 style), Poly Synth, Touch Synth, a patchable Modular Tech rack and the new Granular Synth.",
   },
   {
     icon: <Disc3 className="size-4" />,

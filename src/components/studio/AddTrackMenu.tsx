@@ -31,7 +31,7 @@ export const TRACK_CHOICES: readonly {
     label: "Instrument — software synth",
     short: "Synth",
     icon: Music2,
-    add: (add) => add("instrument", "INSTRUMENT", "Cybotron Lead"),
+    add: (add) => add("instrument", "SYNC 4 SYNTH", "Cybotron Lead"),
   },
   {
     label: "Acid bass — TD-3 style, with notes",

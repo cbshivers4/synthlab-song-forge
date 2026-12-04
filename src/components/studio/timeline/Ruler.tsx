@@ -95,8 +95,12 @@ function BarNumbering({
  * Keeps the arrangement scrolling sideways while a ruler drag (loop markers, loop band, export
  * flags) is held near its left or right edge, re-running the drag so the marker follows.
  */
+/** The ruler sits above the scrolling tracks (it only mirrors their position), so find their scroller. */
+const rulerScroller = (grid: HTMLElement | null) =>
+  grid?.closest("section")?.querySelector<HTMLElement>("#timeline-scroll") ?? null;
+
 function rulerEdgeScroll(grid: HTMLElement | null, apply: (x: number, y: number) => void) {
-  const scroller = grid?.closest<HTMLElement>("#timeline-scroll") ?? null;
+  const scroller = rulerScroller(grid);
   const ZONE = 40;
   let last: { x: number; y: number } | null = null;
   let raf = 0;
@@ -145,16 +149,18 @@ export function Ruler({ compact = false }: { compact?: boolean }) {
   const exLo = exportOn ? Math.min(transport.exportStart!, transport.exportEnd! - 1) : 0;
   const exHi = exportOn ? Math.max(transport.exportEnd!, exLo + 1) : total;
 
-  // Mouse wheel over the bar numbers moves the song sideways, so a loop end that is off screen is easy to reach.
+  // Mouse wheel or a sideways trackpad swipe over the bar numbers moves the song sideways, so a loop
+  // end that is off screen is easy to reach. (The ruler is outside the scrolling tracks, so the
+  // browser would not scroll them by itself.)
   useEffect(() => {
     const el = gridRef.current;
-    const scroller = el?.closest<HTMLElement>("#timeline-scroll");
+    const scroller = rulerScroller(el);
     if (!el || !scroller) return;
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      if (e.ctrlKey || e.metaKey) return;
       if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
       e.preventDefault();
-      scroller.scrollLeft += e.deltaY;
+      scroller.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {

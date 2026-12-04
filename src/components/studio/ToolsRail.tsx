@@ -83,10 +83,10 @@ const TOOLS: Tool[] = [
   },
   {
     id: "synth",
-    label: "Spec 4 Synth",
+    label: "Sync 4 Synth",
     icon: <Music2 className="size-4" />,
     panel: "synth",
-    drag: { kind: "instrument", name: "Spec 4 Synth", preset: "Cybotron Lead" },
+    drag: { kind: "instrument", name: "Sync 4 Synth", preset: "Cybotron Lead" },
   },
   {
     id: "touch",

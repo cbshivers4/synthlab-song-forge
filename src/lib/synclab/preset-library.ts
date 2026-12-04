@@ -1,5 +1,5 @@
 /**
- * Extra factory voices for Spec 4, Poly Synth and Acid Bass, sorted into the
+ * Extra factory voices for Sync 4, Poly Synth and Acid Bass, sorted into the
  * standard instrument categories. Each entry is a full description of the
  * patch (unused oscillators are switched off and effects start dry), so every
  * preset sounds the same whatever was loaded before it.
@@ -128,7 +128,7 @@ export const ACID_CLEAN_CATEGORY = "Acid Bass · Clean";
 type Entry = [name: string, voice: VoiceCfg];
 type Bank = Partial<Record<StandardCategory, Entry[]>>;
 
-// ---------------- Spec 4 ----------------
+// ---------------- Sync 4 ----------------
 export const SPEC4_LIBRARY: Bank = {
   Sequence: [
     [

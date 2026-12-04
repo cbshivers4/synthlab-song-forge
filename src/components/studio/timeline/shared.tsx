@@ -69,7 +69,7 @@ export function useCutFree() {
 }
 /** The synths a note track can load; the style test matches SynthEditor's panel styling. */
 export const SYNTH_CHOICES = [
-  { style: "spec4", label: "Spec 4 Synth", preset: "Cybotron Lead" },
+  { style: "spec4", label: "Sync 4 Synth", preset: "Cybotron Lead" },
   { style: "acid", label: "Acid Bass (TD-3)", preset: "TD-3 Acid Saw" },
   { style: "poly", label: "Poly Synth", preset: "Poly Synth Brass" },
   { style: "modular", label: "Modular Tech Synth", preset: "Modular Tech Empty Rack" },

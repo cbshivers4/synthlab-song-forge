@@ -299,7 +299,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "panel:appearance": () => setPanel("appearance"),
     "panel:settings": () => setPanel("settings"),
     "track:audio": () => addTrack("audio", "AUDIO"),
-    "track:synth": () => addTrack("instrument", "INSTRUMENT", "Cybotron Lead"),
+    "track:synth": () => addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead"),
     "track:midi": () => addTrack("midi", "MIDI", "Deep Keys"),
     "track:drum": () => addTrack("drum", "DRUM MACHINE"),
     "track:sampler": () => addTrack("sampler", "SAMPLER", "Metro Pluck"),
@@ -508,7 +508,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
           <MenubarTrigger className={trig}>Track</MenubarTrigger>
           <MenubarContent>
             <MenubarItem onClick={() => addTrack("audio", "AUDIO")}>Add Audio Track</MenubarItem>
-            <MenubarItem onClick={() => addTrack("instrument", "INSTRUMENT", "Cybotron Lead")}>
+            <MenubarItem onClick={() => addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead")}>
               Add Instrument
             </MenubarItem>
             <MenubarItem onClick={() => addTrack("midi", "MIDI", "Deep Keys")}>

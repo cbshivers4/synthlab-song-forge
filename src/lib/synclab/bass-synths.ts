@@ -8,7 +8,7 @@ import type { SynthPatch } from "./types";
  * editor opens the matching synth (it recognises ACID / POLY in the name, or the patch's own rack).
  */
 export const BASS_SYNTHS = [
-  { id: "spec4", label: "Spec 4", prefix: "BASS" },
+  { id: "spec4", label: "Sync 4", prefix: "BASS" },
   { id: "acid", label: "Acid Bass", prefix: "ACID BASS" },
   { id: "poly", label: "Poly Synth", prefix: "POLY BASS" },
   { id: "modular", label: "Modular Tech", prefix: "MODULAR BASS" },
@@ -47,7 +47,7 @@ export function bassSynthOfSound(sound: string): BassSynthId {
 }
 
 /**
- * The patch a generated bassline plays. Spec 4 keeps the cleaned-up bass voice; every other synth
+ * The patch a generated bassline plays. Sync 4 keeps the cleaned-up bass voice; every other synth
  * plays its own sound untouched, because cleaning would flatten what makes it that synth
  * (acid resonance, a modular rack, grains).
  */

@@ -1,5 +1,11 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 3 — Drum roll scroll bar, instant Bass Generator, Sync 4 Synth name, loop scrolling
+- [x] Computer drum roll: sideways scroll bar pinned above the bars (4-bar roll scrolled to its end in the test browser).
+- [x] Bass Generator: Run and Preview follow knob, slider, patch and synth changes at once (notes kept starting through each change; no restart).
+- [x] Main synth labelled Sync 4 Synth; new channels named SYNC 4 SYNTH.
+- [x] Timeline: wheel/trackpad over the bar numbers scrolls the song; holding a loop marker at the edge keeps scrolling (loop end dragged from bar 5 to bar 8+ off screen).
+
 ## Nov 29 — Phone mixer effects button, any-synth Bass Generator, sideways menus, full screen, METRO
 - [x] "⋯" effects button above the name on every phone mixer strip (channels, bus, VCA, aux, master); layout check clean at four sizes.
 - [x] Bass Generator PLAYED BY: Spec 4, Acid Bass, Poly Synth, Modular Tech, Granular; Granular bass added to the timeline in the test phone.

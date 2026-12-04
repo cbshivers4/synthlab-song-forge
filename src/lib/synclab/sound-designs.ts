@@ -13,7 +13,7 @@ type Dir = SynthPatch["arp"]["direction"];
 export type ArpDesign = [number, Dir, number, number, number, string, string];
 
 export const ARP_DESIGNS: Record<string, ArpDesign> = {
-  // Spec 4
+  // Sync 4
   "Night Arp": [1, "updown", 2, 0.5, 0, "skip", "chord"],
   "Motor City Sequence": [1, "up", 1, 0.45, 0, "straight", "electro"],
   "Belle Isle Pulse": [0.5, "updown", 1, 0.7, 0, "pulse-hold", "sus"],
@@ -116,7 +116,7 @@ export const PIANO_DESIGNS: Record<string, PianoDesign & { poly?: boolean; fresh
   "Poly Synth Stage Piano": { model: "bright", chorus: 0.1, reverb: 0.2, poly: true },
   "Poly Synth Analog EP": { model: "tine", chorus: 0.25, reverb: 0.25, poly: true },
   "Poly Keys Electric Glow": { model: "tine", pan: [4, 0.3], chorus: 0.3, reverb: 0.3, poly: true },
-  // new Spec 4 pianos
+  // new Sync 4 pianos
   "Concert Grand": { model: "grand", release: 0.4, reverb: 0.28, fresh: true },
   "Ballad Grand Hall": { model: "grand", release: 0.6, reverb: 0.5, fresh: true },
   "Dark Studio Grand": { model: "grand", cutoff: 3500, reverb: 0.18, fresh: true },

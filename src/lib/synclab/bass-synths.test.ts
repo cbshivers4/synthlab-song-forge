@@ -12,7 +12,7 @@ describe("Bass Generator synth choice", () => {
     for (const s of BASS_SYNTHS) expect(bassSoundsFor(s.id).length).toBeGreaterThan(0);
   });
 
-  it("plays the chosen synth's own sound, and only cleans the Spec 4 bass", () => {
+  it("plays the chosen synth's own sound, and only cleans the Sync 4 bass", () => {
     const modular = bassPatchFor("modular", bassSoundsFor("modular")[0]!);
     expect(modular.modular).toBeTruthy();
     expect(modular.clean).toBeFalsy();

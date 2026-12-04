@@ -3517,7 +3517,7 @@ SYNTH_PRESETS.push(
   }),
 );
 
-// Standard-category libraries (Spec 4, Poly Synth, clean Acid Bass); appended so existing patches keep their sounds.
+// Standard-category libraries (Sync 4, Poly Synth, clean Acid Bass); appended so existing patches keep their sounds.
 SYNTH_PRESETS.push(...SPEC4_DEFS, ...POLY_DEFS, ...ACID_CLEAN_DEFS);
 // Older Poly Synth presets are listed in the standard categories too (their sounds are unchanged).
 for (const def of SYNTH_PRESETS) {
