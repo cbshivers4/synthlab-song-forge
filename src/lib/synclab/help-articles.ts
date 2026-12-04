@@ -377,20 +377,20 @@ export const KNOWLEDGE_BASE: Article[] = [
   {
     id: "bass-generator",
     category: "Synths & keys",
-    title: "Bass Generator",
-    tags: "bass generator bassline player on-beat off-beat diamond variator minorness note range shuffle shift patterns patch send to",
+    title: "Melody Generator",
+    tags: "melody generator melodies piano leads plucks bass generator bassline player on-beat off-beat diamond variator minorness note range shuffle shift patterns patch send to",
     body: [
-      "The Bassline Generator mixes two built-in phrase banks: ON-BEAT lines (green, notes on the 8th-note grid) and OFF-BEAT lines (blue, the 16ths in between). Drag the dot in the diamond, or the two PATTERN sliders, from sparse root notes up to busy melodic lines. Each lane has bank A or B, VELOCITY (all the way down turns it off), LENGTH, and a VARIATOR that swaps in other phrases during the cycle by AMOUNT.",
-      "Across the top: PATCH (34 genre starting points), ROOT, OCTAVE, STEPS (16–64), RATE, SHUFFLE and SHIFT. NOTE RANGE stretches or shrinks the jumps away from the root, and MINORNESS 1–4 turns 7ths, then 3rds, 6ths and 2nds minor. There are 8 PATTERN slots, and Copy to pattern makes a variation in the next one.",
+      "The Melody Generator mixes two built-in phrase banks: ON-BEAT lines (green, notes on the 8th-note grid) and OFF-BEAT lines (blue, the 16ths in between). Drag the dot in the diamond, or the two PATTERN sliders, from sparse root notes up to busy melodic lines. Each lane has bank A or B, VELOCITY (all the way down turns it off), LENGTH, and a VARIATOR that swaps in other phrases during the cycle by AMOUNT.",
+      "Choose Melodies for six melodic recipes (keys, lead, plucks, slow and sequences), or Bass patterns for the original bass recipes. Melody recipes start in octave 4; OCTAVE goes up to 6. Choose your sound in the synth, not in the recipe menu. Across the top: PATCH (pattern recipes), ROOT, OCTAVE, STEPS (16–64), RATE, SHUFFLE and SHIFT. NOTE RANGE stretches or shrinks the jumps away from the root, and MINORNESS 1–4 turns 7ths, then 3rds, 6ths and 2nds minor. There are 8 PATTERN slots, and Copy to pattern makes a variation in the next one.",
       "The line only fills as many bars as your song already has — the FILLS N BARS readout shows how many. The pattern length (STEPS) is separate and simply repeats inside that.",
       "The NOTE DISPLAY shows the exact line. Tap or drag to draw notes, tap a note to remove it, drag the velocity bars, and use TIE → to slide into the next note. Back to generated returns to the generator's line.",
     ],
     can: [
       "Follow the chords in your song, or play over a progression you pick.",
-      "Run the bass on its own or preview it with your song; both keep looping until you press Stop. Preview with song temporarily enables your song's loop and restores the previous loop setting when you finish. The step light shows where it is. Changes swap in on time.",
+      "Run the pattern on its own or preview it with your song; both keep looping until you press Stop. Preview with song temporarily enables your song's loop and restores the previous loop setting when you finish. The step light shows where it is. Changes swap in on time.",
       "Add the line to the timeline or send its notes to an existing synth track. You can then edit it in the piano roll.",
       "Knobs, sliders, patches and the synth choice are heard straight away while Run or Preview is playing — nothing stops and restarts.",
-      "Choose an existing synth channel under PLAYED BY to use its current preset, including Touch Synth. Open synth sends the notes to that channel and opens its own preset browser. Bass presets stay in the Bass Generator; full synth preset libraries stay in the synths.",
+      "Choose an existing synth channel under PLAYED BY to use its current preset, including Touch Synth. Open synth sends notes to that channel (or creates a new melody/bass channel) and opens the synth, where its own preset browser stays available. Bass presets stay in the Melody Generator; full synth preset libraries stay in the synths.",
       "Randomize everything, or only one lane with its dice button.",
     ],
     cant: [
@@ -1253,9 +1253,9 @@ export const KNOWLEDGE_BASE: Article[] = [
     title: "Knob, slider and front-panel colours on your devices",
     tags: "knob ring body slider fader front panel face colour color device custom appearance",
     body: [
-      "Open Appearance & themes → Knob, slider & device colours. Under All devices, pick a colour for the knob ring, the knob body, sliders & faders and the front panel. Every device with knobs or sliders uses them: drum machine, synths, samplers, effects, mixer, Live Drummer, Live Keys, DJ Decks, Bass Generator, mastering and more.",
+      "Open Appearance & themes → Knob, slider & device colours. Under All devices, pick a colour for the knob ring, the knob body, sliders & faders and the front panel. Every device with knobs or sliders uses them: drum machine, synths, samplers, effects, mixer, Live Drummer, Live Keys, DJ Decks, Melody Generator, mastering and more.",
       "Under One device, choose a device and give it its own colours. Its colours win over the All devices ones; parts you leave alone follow All devices.",
-      "On the drum machine, synths, samplers, Bass Generator, mastering, Tape & CD Recorder, Hum to Beat and Live Looper, the Knobs & panel button in the colour bar opens that device's own colours right there.",
+      "On the drum machine, synths, samplers, Melody Generator, mastering, Tape & CD Recorder, Hum to Beat and Live Looper, the Knobs & panel button in the colour bar opens that device's own colours right there.",
       "Press × next to a colour to go back to the built-in look for that part, or Reset to clear them all.",
     ],
     can: [

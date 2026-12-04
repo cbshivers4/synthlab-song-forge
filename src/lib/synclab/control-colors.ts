@@ -43,7 +43,7 @@ export const CONTROL_DEVICES = [
   { id: "sampler", label: "Sampler", scope: ".sampler-device" },
   { id: "pads", label: "Sample pads", scope: '[data-studio-panel="pads"]' },
   { id: "video", label: "Video Sampler", scope: '[data-skin-panel="video"]' },
-  { id: "bass", label: "Bass Generator", scope: '[data-skin-panel="bass"]' },
+  { id: "bass", label: "Melody Generator", scope: '[data-skin-panel="bass"]' },
   { id: "live-drummer", label: "Live Drummer", scope: ".drummer-device:not(.keys-device)" },
   { id: "live-keys", label: "Live Keys", scope: ".keys-device" },
   { id: "dj", label: "DJ Decks", scope: ".dj-device" },

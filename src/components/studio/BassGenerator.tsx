@@ -1,6 +1,12 @@
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  MELODY_PRESETS,
+  melodySoundFor,
+  generatorSound,
+  generatorTrackName,
+} from "@/lib/synclab/melody-generator";
 import { bassPlaybackSound } from "@/lib/synclab/bass-playback-sound";
 import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
 import { PreviewButtons } from "./PreviewButtons";
@@ -15,16 +21,9 @@ import { useLoopPreview } from "@/lib/synclab/use-loop-preview";
 import { activeSongClock } from "@/lib/synclab/song-clock";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import { Copy, Dices, Play, RotateCcw, Square, Trash2, SlidersHorizontal } from "lucide-react";
-import {
-  BASS_SYNTHS,
-  bassPatchFor,
-  bassSoundsFor,
-  bassTrackName,
-  type BassSynthId,
-} from "@/lib/synclab/bass-synths";
+import { BASS_SYNTHS, bassSoundsFor, type BassSynthId } from "@/lib/synclab/bass-synths";
 import { NOTE_NAMES, PROGRESSIONS, rootsFromKey, rootsFromTracks } from "@/lib/synclab/bass-gen";
 import {
-  BLG_GENRES,
   BLG_PRESETS,
   BLG_RATES,
   blgNotes,
@@ -43,6 +42,7 @@ import { BlgDiamond, BlgLanePanel, BlgNoteDisplay, BlgStepper } from "./Bassline
 const SLOTS = 8;
 
 interface Session {
+  mode?: "melody" | "bass";
   slots: BlgPattern[];
   slot: number;
   names: (string | null)[];
@@ -59,8 +59,11 @@ interface Session {
 // Kept for this visit to the studio so switching panels doesn't lose your patterns (not saved in the project).
 let session: Session | null = null;
 const freshSession = (): Session => {
-  const first = BLG_PRESETS.find((p) => p.id === "detroit-strings")!;
+  const first = MELODY_PRESETS[0];
+  if (!first) throw new Error("Missing melody recipe");
   return {
+    mode: "melody",
+    synth: "poly",
     slots: Array.from({ length: SLOTS }, (_, i) =>
       i === 0 ? presetPattern(first) : defaultBlgPattern(first.pattern.root),
     ),
@@ -71,7 +74,7 @@ const freshSession = (): Session => {
     bars: 4,
     follow: false,
     minorKey: true,
-    prog: "1-1-1-1",
+    prog: "1-5-6-4",
   };
 };
 
@@ -140,6 +143,9 @@ export function BassGenerator() {
     return () => clearTimeout(t);
   }, [notes]);
 
+  const melody = s.mode === "melody";
+  const presets = melody ? MELODY_PRESETS : BLG_PRESETS;
+  const genres = [...new Set(presets.map((p) => p.genre))];
   const synth: BassSynthId = s.synth ?? "spec4";
   const target = s.target ?? "new";
   const synthTracks = tracks.filter(
@@ -148,12 +154,16 @@ export function BassGenerator() {
   const destination = synthTracks.find((t) => t.id === target);
   const sounds = bassSoundsFor("spec4");
   const sound = useMemo(
-    () => bassPlaybackSound(synth, s.sound, destination),
-    [synth, s.sound, destination],
+    () =>
+      destination
+        ? bassPlaybackSound(synth, s.sound, destination)
+        : generatorSound(synth, s.sound, melody),
+    [synth, s.sound, destination, melody],
   );
   const drawPatch = sound.patch;
   const name = s.names[s.slot] ?? `Pattern ${s.slot + 1}`;
   const label = name.toUpperCase();
+  const trackName = generatorTrackName(synth, label, melody);
   const total = s.bars * barSteps;
   const loopBars = (clampSteps(pat.steps) * rateLen(pat.rate)) / barSteps;
 
@@ -211,7 +221,7 @@ export function BassGenerator() {
     barSteps,
     updatePreview,
   ]);
-  const preview = () => pv.start((n) => build(n(bassTrackName(synth, label))));
+  const preview = () => pv.start((n) => build(n(trackName)));
 
   const phone = useIsLandscapePhone();
   const solo = useLoopPreview();
@@ -221,7 +231,7 @@ export function BassGenerator() {
       soloPlay({ notes, patch: drawPatch, steps: total }, transport.bpm);
     } catch {
       toast.error("Preview unavailable", {
-        description: "This browser couldn't play the bassline preview.",
+        description: "This browser couldn't play the pattern preview.",
       });
     }
   };
@@ -236,39 +246,42 @@ export function BassGenerator() {
     if (dest) {
       pv.stop();
       updateTrack(dest.id, fit(notes));
-      toast.success(`Bassline sent to ${dest.name}`, {
+      toast.success(`Pattern sent to ${dest.name}`, {
         description: `Fills ${fillBars} bar${fillBars > 1 ? "s" : ""}, played by that track's own sound.`,
       });
       return;
     }
-    if (pv.keep(bassTrackName(synth, label))) {
-      toast.success("Bassline added");
+    if (pv.keep(trackName)) {
+      toast.success("Pattern added");
       return;
     }
-    const id = addTrack("instrument", bassTrackName(synth, label), s.sound, { keepPanel: true });
-    updateTrack(id, { ...fit(notes), patch: bassPatchFor(synth, s.sound) });
-    toast.success("Bassline added", {
+    build(trackName);
+    toast.success("Pattern added", {
       description: `Fills ${fillBars} bar${fillBars > 1 ? "s" : ""} to match your song — edit the notes in the piano roll.`,
     });
   };
 
-  const presetIdx = BLG_PRESETS.findIndex((p) => p.label === s.names[s.slot]);
+  const presetIdx = presets.findIndex((p) => p.label === s.names[s.slot]);
   const openSynth = () => {
-    if (!destination) return;
-    create();
-    select(destination.id);
+    solo.stop();
+    pv.stop();
+    const id = destination?.id ?? build(trackName);
+    if (destination) updateTrack(id, fit(notes));
+    set({ target: id });
+    select(id);
     setPanel("synth");
   };
 
   const loadPreset = (i: number) => {
-    const p = BLG_PRESETS[(i + BLG_PRESETS.length) % BLG_PRESETS.length]!;
+    const p = presets[(i + presets.length) % presets.length];
+    if (!p) return;
     setS((cur) => {
       const slots = cur.slots.slice();
       slots[cur.slot] = presetPattern(p);
       const names = cur.names.slice();
       names[cur.slot] = p.label;
       // A patch brings its Sync 4 sound; another chosen synth keeps its own sound.
-      const keep = (cur.synth ?? "spec4") !== "spec4";
+      const keep = cur.mode === "melody" || (cur.synth ?? "spec4") !== "spec4";
       return { ...cur, slots, names, sound: keep ? cur.sound : p.sound, octave: p.octave };
     });
     toast.success(p.label, {
@@ -347,12 +360,9 @@ export function BassGenerator() {
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="bassgen-brand">
-            SYNCLAB <b>Bassline Generator</b>
+            SYNCLAB <b>Melody Generator</b>
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Mix built-in on-beat and off-beat bass phrases, vary them, then edit any note. Music
-            theory only — no AI credits used.
-          </p>
+          <p className="text-xs text-muted-foreground">Melodies · basslines · synth sequences</p>
         </div>
         <div className="blg-patterns" role="radiogroup" aria-label="Pattern slot">
           <span className="blg-label">PATTERN</span>
@@ -372,6 +382,37 @@ export function BassGenerator() {
         </div>
       </header>
 
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pattern type">
+        {(["melody", "bass"] as const).map((mode) => (
+          <Button
+            key={mode}
+            variant={(s.mode ?? "bass") === mode ? "default" : "secondary"}
+            role="radio"
+            aria-checked={(s.mode ?? "bass") === mode}
+            onClick={() => {
+              const first = (mode === "melody" ? MELODY_PRESETS : BLG_PRESETS)[0];
+              if (!first) return;
+              setS((cur) => {
+                const slots = cur.slots.slice();
+                slots[cur.slot] = presetPattern(first);
+                const names = cur.names.slice();
+                names[cur.slot] = first.label;
+                return {
+                  ...cur,
+                  mode,
+                  slots,
+                  names,
+                  octave: first.octave,
+                  synth: mode === "melody" ? "poly" : "spec4",
+                  sound: first.sound,
+                };
+              });
+            }}
+          >
+            {mode === "melody" ? "Melodies" : "Bass patterns"}
+          </Button>
+        ))}
+      </div>
       <div className="blg-lcd-row">
         <label className="blg-lcd">
           <span className="blg-label">PATCH</span>
@@ -385,19 +426,21 @@ export function BassGenerator() {
               ◀
             </button>
             <select
-              aria-label="Bassline patch"
-              value={presetIdx < 0 ? "" : BLG_PRESETS[presetIdx]!.id}
-              onChange={(e) => loadPreset(BLG_PRESETS.findIndex((p) => p.id === e.target.value))}
+              aria-label="Pattern recipe"
+              value={presetIdx < 0 ? "" : (presets[presetIdx]?.id ?? "")}
+              onChange={(e) => loadPreset(presets.findIndex((p) => p.id === e.target.value))}
               className="blg-select min-w-44"
             >
               {presetIdx < 0 && <option value="">{name}</option>}
-              {BLG_GENRES.map((g) => (
+              {genres.map((g) => (
                 <optgroup key={g} label={g}>
-                  {BLG_PRESETS.filter((p) => p.genre === g).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
+                  {presets
+                    .filter((p) => p.genre === g)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
                 </optgroup>
               ))}
             </select>
@@ -438,7 +481,10 @@ export function BassGenerator() {
             <option value={0}>0 · very low</option>
             <option value={1}>1 · low</option>
             <option value={2}>2 · mid</option>
-            <option value={3}>3 · high</option>
+            <option value={3}>3 · lower melody</option>
+            <option value={4}>4 · melody</option>
+            <option value={5}>5 · high melody</option>
+            <option value={6}>6 · very high</option>
           </select>
         </label>
         <BlgStepper
@@ -657,28 +703,26 @@ export function BassGenerator() {
         <label className="flex flex-wrap items-center gap-2 text-sm">
           <span className="blg-label">PLAYED BY</span>
           <select
-            aria-label="Synth channel that plays the bassline"
+            aria-label="Synth channel that plays the pattern"
             value={destination ? target : "new"}
             onChange={(e) => set({ target: e.target.value })}
             className="min-h-11 rounded-md border border-border bg-surface-2 px-3 text-sm"
           >
-            <option value="new">New bass track</option>
+            <option value="new">New {melody ? "melody" : "bass"} track</option>
             {synthTracks.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name} · {t.patch?.name ?? t.instrument}
               </option>
             ))}
           </select>
-          {destination && (
-            <Button variant="secondary" className="min-h-11" onClick={openSynth}>
-              <SlidersHorizontal className="size-4" /> Open synth
-            </Button>
-          )}
+          <Button variant="secondary" className="min-h-11" onClick={openSynth}>
+            <SlidersHorizontal className="size-4" /> Open synth
+          </Button>
         </label>
         <div
           className="flex flex-wrap gap-2"
           role="radiogroup"
-          aria-label="Synth that plays the bassline"
+          aria-label="Synth that plays the pattern"
         >
           {BASS_SYNTHS.map((m) => (
             <button
@@ -687,7 +731,11 @@ export function BassGenerator() {
               role="radio"
               aria-checked={!destination && synth === m.id}
               onClick={() => {
-                set({ synth: m.id, sound: bassSoundsFor(m.id)[0] ?? s.sound, target: "new" });
+                set({
+                  synth: m.id,
+                  sound: melody ? melodySoundFor(m.id) : (bassSoundsFor(m.id)[0] ?? s.sound),
+                  target: "new",
+                });
               }}
               className={chip(!destination && synth === m.id)}
             >
@@ -708,7 +756,7 @@ export function BassGenerator() {
               role="radio"
               aria-checked={s.sound === snd}
               onClick={() => {
-                set({ sound: snd, synth: "spec4", target: "new" });
+                set({ sound: snd, synth: "spec4", target: "new", mode: "bass", octave: 1 });
               }}
               className={`min-h-11 rounded-md border px-2 text-left text-sm ${s.sound === snd ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
             >
@@ -721,19 +769,21 @@ export function BassGenerator() {
       <PatternWaveform
         pattern={{ notes: settled, instrument: sound.instrument, patch: drawPatch, steps: total }}
         bpm={transport.bpm}
-        label="Bassline waveform"
+        label="Pattern waveform"
         closeUp
         color="var(--display-cyan)"
       />
       <label className="flex flex-wrap items-center gap-2 text-sm">
         <span className="blg-label">SEND TO</span>
         <select
-          aria-label="Send bassline to"
+          aria-label="Send pattern to"
           value={target}
           onChange={(e) => set({ target: e.target.value })}
           className="min-h-11 rounded-md border border-border bg-surface-2 px-3 text-sm"
         >
-          <option value="new">New bass track ({s.sound})</option>
+          <option value="new">
+            New {melody ? "melody" : "bass"} track ({s.sound})
+          </option>
           {synthTracks.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name} — replaces its notes
@@ -755,14 +805,14 @@ export function BassGenerator() {
             variant="secondary"
             className="min-h-12"
             onClick={playSolo}
-            title="Plays only the bassline, looped — it doesn't start your song, and stays in time with it if the song is already playing"
+            title="Plays only this pattern, looped — it doesn't start your song, and stays in time with it if the song is already playing"
           >
-            <Play className="size-4" /> Run (bass only)
+            <Play className="size-4" /> Run pattern
           </Button>
         )}
         {phone ? (
           <Button size="lg" className="min-h-12" onClick={create}>
-            {target === "new" ? "Add bassline to timeline" : "Send notes to track"}
+            {target === "new" ? "Add pattern to timeline" : "Send notes to track"}
           </Button>
         ) : (
           <PreviewButtons
@@ -772,7 +822,7 @@ export function BassGenerator() {
               preview();
             }}
             onAdd={create}
-            addLabel={target === "new" ? "Add bassline to timeline" : "Send notes to track"}
+            addLabel={target === "new" ? "Add pattern to timeline" : "Send notes to track"}
           />
         )}
       </div>

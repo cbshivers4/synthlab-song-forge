@@ -60,7 +60,7 @@ export const WALLPANEL_PANELS: { key: SkinKey; label: string }[] = [
   { key: "reel", label: "Reel-to-Reel Recorder" },
   { key: "video", label: "Video Sampler" },
   { key: "hum", label: "Hum to Beat" },
-  { key: "bass", label: "Bass Generator" },
+  { key: "bass", label: "Melody Generator" },
   { key: "mastering", label: "Mastering" },
   { key: "reference", label: "Reference Analyzer" },
   { key: "sample", label: "Sampler" },

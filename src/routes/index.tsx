@@ -400,7 +400,7 @@ function Panels({
     voice: { title: "CONVERT VOICE", icon: <AudioWaveform className="size-4" /> },
     "audio-converter": { title: "AUDIO CONVERTER", icon: <AudioLines className="size-4" /> },
     genstem: { title: "GENERATE STEM", icon: <Sparkles className="size-4" /> },
-    bassgen: { title: "BASS GENERATOR", icon: <AudioLines className="size-4" /> },
+    bassgen: { title: "MELODY GENERATOR", icon: <AudioLines className="size-4" /> },
     drummer: { title: "LIVE DRUMMER", icon: <Disc3 className="size-4" /> },
     livekeys: { title: "LIVE KEYS", icon: <Piano className="size-4" /> },
     dj: { title: "DJ DECKS", icon: <Disc3 className="size-4" /> },
@@ -604,7 +604,7 @@ function Panels({
                   </ToolErrorBoundary>
                 )}
                 {panel === "bassgen" && (
-                  <ToolErrorBoundary name="Bass Generator">
+                  <ToolErrorBoundary name="Melody Generator">
                     <BassGenerator />
                   </ToolErrorBoundary>
                 )}
@@ -764,7 +764,7 @@ function Panels({
                 </ToolErrorBoundary>
               )}
               {panel === "bassgen" && (
-                <ToolErrorBoundary name="Bass Generator">
+                <ToolErrorBoundary name="Melody Generator">
                   <BassGenerator />
                 </ToolErrorBoundary>
               )}

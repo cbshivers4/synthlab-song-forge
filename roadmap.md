@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 4 — Melody Generator
+- [x] Melody Generator: six distinct melodic recipes, octave 0–6, original bass patterns, synth-owned presets and new melody channels. 30 focused tests pass; signed-in unsaved piano melody Run, live recipe switch, timeline output and synth editing verified without runtime errors. Listening and physical phones remain untested.
+
 ## Dec 4 — Bass Generator uses synth presets
 - [x] Play existing synth channels with their current preset; keep bass presets separate and open preset editing in the synth. 12 focused tests pass. Signed-in unsaved Poly Synth bass → Stage Piano preset → Bass Generator Run/song Preview/Send notes verified with actual scheduled piano voices, screenshots and no runtime errors; no saved projects changed.
 

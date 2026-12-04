@@ -178,7 +178,12 @@ const TOOLS: Tool[] = [
   },
   { id: "voice", label: "Convert Voice", icon: <Waves className="size-4" />, panel: "voice" },
   { id: "genstem", label: "Generate Stem", icon: <Music2 className="size-4" />, panel: "genstem" },
-  { id: "bassgen", label: "Bass Generator", icon: <Music2 className="size-4" />, panel: "bassgen" },
+  {
+    id: "bassgen",
+    label: "Melody Generator",
+    icon: <Music2 className="size-4" />,
+    panel: "bassgen",
+  },
   { id: "drummer", label: "Live Drummer", icon: <Drum className="size-4" />, panel: "drummer" },
   { id: "livekeys", label: "Live Keys", icon: <Piano className="size-4" />, panel: "livekeys" },
   { id: "dj", label: "DJ Decks", icon: <Disc3 className="size-4" />, panel: "dj" },
