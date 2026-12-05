@@ -294,7 +294,8 @@ export function DeviceSlots({ t, narrow }: { t: Track; narrow: boolean }) {
             if ((e.target as HTMLElement | null)?.closest?.("[role=dialog]")) e.preventDefault();
           }}
           align="start"
-          className="max-h-[70vh] w-[360px] overflow-y-auto p-3"
+          collisionPadding={12}
+          className="max-h-[var(--radix-popover-content-available-height)] w-[min(360px,calc(100vw-24px))] overflow-y-auto overscroll-contain p-3"
           onClick={(e) => e.stopPropagation()}
         >
           <InsertRack

@@ -740,7 +740,14 @@ function Panels({
                           variant="ghost"
                           className="h-6 gap-1 px-2 font-mono text-[9px] uppercase tracking-wider"
                           title="Show the effects and scope for the selected instrument instead of the mixer"
-                          onClick={() => setPanel(null)}
+                          onClick={() => {
+                            try {
+                              window.localStorage.setItem("synclab.devicebar.collapsed", "0");
+                            } catch {
+                              /* The device chain defaults to expanded when storage is unavailable. */
+                            }
+                            setPanel(null);
+                          }}
                         >
                           <Piano className="size-3" /> Effects &amp; scope
                         </Button>

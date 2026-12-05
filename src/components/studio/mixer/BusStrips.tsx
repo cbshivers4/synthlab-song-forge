@@ -497,7 +497,8 @@ export function FxMenu({
           if ((e.target as HTMLElement | null)?.closest?.("[role=dialog]")) e.preventDefault();
         }}
         align="start"
-        className="w-80 p-3"
+        collisionPadding={12}
+        className="max-h-[var(--radix-popover-content-available-height)] w-[min(320px,calc(100vw-24px))] overflow-y-auto overscroll-contain p-3"
       >
         <InsertRack
           title={`${target.split(":")[1]?.toUpperCase()} effects`}
