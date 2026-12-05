@@ -28,8 +28,8 @@ export const TRACK_CHOICES: readonly {
     add: (add) => add("audio", "AUDIO"),
   },
   {
-    label: "Instrument — software synth",
-    short: "Synth",
+    label: "Sync 4 Synth — software synth",
+    short: "Sync 4 Synth",
     icon: Music2,
     add: (add) => add("instrument", "SYNC 4 SYNTH", "Cybotron Lead"),
   },

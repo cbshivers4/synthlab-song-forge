@@ -509,7 +509,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
           <MenubarContent>
             <MenubarItem onClick={() => addTrack("audio", "AUDIO")}>Add Audio Track</MenubarItem>
             <MenubarItem onClick={() => addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead")}>
-              Add Instrument
+              Add Sync 4 Synth
             </MenubarItem>
             <MenubarItem onClick={() => addTrack("midi", "MIDI", "Deep Keys")}>
               Add MIDI Track
