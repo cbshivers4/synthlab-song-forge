@@ -228,7 +228,9 @@ export function PhoneMixerMenu({
         </section>
 
         <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-          Out {outDb.toFixed(0)} dB · {tracks.length} channels
+          Out{" "}
+          <span className="inline-block w-[4ch] text-right tabular-nums">{outDb.toFixed(0)}</span>{" "}
+          dB · {tracks.length} channels
         </p>
       </DialogContent>
     </Dialog>

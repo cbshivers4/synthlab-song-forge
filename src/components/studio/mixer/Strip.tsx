@@ -403,7 +403,7 @@ export function Strip({
         </span>
         <span
           className={cn(
-            "font-mono text-[9px]",
+            "inline-block min-w-[5ch] text-center font-mono text-[9px] tabular-nums",
             peakHoldDb(t.id) > -0.2 ? "text-red-400" : "text-foreground/70",
           )}
           title="Peak hold (dBFS) — highest level since reset; click CLIP to reset"

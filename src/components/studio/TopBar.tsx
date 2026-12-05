@@ -1043,7 +1043,7 @@ function PositionDisplay({ bpm, playing }: { bpm: number; playing: boolean }) {
       title="Click to switch musical / absolute time"
     >
       <span className="label-xs">{abs ? "H:MM:SS.MS" : "BAR | BEAT | TICK"}</span>
-      <div className="whitespace-nowrap text-base leading-none tabular-nums text-primary">
+      <div className="min-w-[13ch] whitespace-nowrap text-base leading-none tabular-nums text-primary">
         {abs
           ? `${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}.${String(ms).padStart(3, "0")}`
           : `${Math.floor(whole / stepsPerBar()) + 1} | ${Math.floor((whole % stepsPerBar()) / STEPS_PER_BEAT) + 1} | ${String(tick).padStart(3, "0")}`}

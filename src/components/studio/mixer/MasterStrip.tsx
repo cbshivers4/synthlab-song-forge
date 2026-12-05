@@ -412,7 +412,7 @@ export function MasterStrip({ level: peak }: { level: number }) {
         </span>
         <span
           className={cn(
-            "font-mono text-[9px]",
+            "inline-block min-w-[5ch] text-center font-mono text-[9px] tabular-nums",
             peakHoldDb("master") > -0.2 ? "text-red-400" : "text-foreground/70",
           )}
           title="Master peak hold (dBFS) — highest level since reset; click CLIP to reset"

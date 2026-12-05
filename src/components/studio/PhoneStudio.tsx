@@ -393,7 +393,7 @@ function PhoneRecordingPosition({
         <span className="size-2 rounded-full bg-destructive" />
         REC
       </span>
-      <span className="shrink-0 font-mono text-lg font-bold tabular-nums">
+      <span className="min-w-[13ch] shrink-0 font-mono text-lg font-bold tabular-nums">
         BAR {recordingAt.bar} <span className="text-primary">BEAT {recordingAt.beat}</span>
       </span>
       {trackName && (

@@ -154,3 +154,4 @@ The first synth is called "Sync 4" in every label and new channels are named SYN
 
 Optional studio tools load through LazyStudioTool (React.lazy plus an isolated Suspense/error boundary); live audio owners, transports and player bridges remain eagerly mounted, so opening a tool cannot restart music. Meter and scope painting subscribes to meter-clock.ts rather than owning interval timers; hidden tabs pause drawings only.
 Effect editor windows (InsertRack EffectWindow) are dialogs dragged by their header through useMovableWindow: the drag writes left/top straight to the element and commits once on release (no React work per move, so playback is never starved); positions are session-only per effect, double-click recentres.
+Live numbers that change during playback (levels, peak holds, bar/beat counters) sit in a fixed-width, tabular-nums box whenever other items share their row, so a changing digit count never shifts the controls beside them.

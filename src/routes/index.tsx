@@ -981,7 +981,11 @@ function StatusBar() {
       <span>{transport.bpm} BPM</span>
       <span>{transport.beatsPerBar ?? 4}/4</span>
       <span>{tracks.length} CH</span>
-      <span>
+      {/* Wide enough for the last bar, so the items after it never shift while playing. */}
+      <span
+        className="inline-block tabular-nums"
+        style={{ minWidth: `${(9 + 2 * String(transport.bars ?? 4).length) * 0.7}em` }}
+      >
         BAR {barBeat(liveStep).bar}.{barBeat(liveStep).beat} / {transport.bars ?? 4}
       </span>
       <span className="hidden sm:inline">{saved ? `SAVED ${saved}` : "NOT SAVED YET"}</span>

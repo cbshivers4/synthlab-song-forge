@@ -396,7 +396,9 @@ export function ControlStrip({
         )}
       >
         <span>{toDb(state.volume).toFixed(1)}</span>
-        <span>{fracToDb(level).toFixed(0)}</span>
+        <span className="inline-block w-[3ch] text-right tabular-nums">
+          {fracToDb(level).toFixed(0)}
+        </span>
         <ClipLed id={`${aux ? "aux" : "vca"}:${name}`} compact />
       </div>
       <div className={cn(ROW.buttons, "px-2 pt-1")}>
