@@ -28,6 +28,7 @@ import {
   Download,
   Trash2,
   RefreshCcw,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +59,7 @@ import { getDjMidi } from "@/lib/synclab/dj-midi";
 import { getPlaylists } from "@/lib/synclab/dj-playlist-store";
 import { PhonesPanel, PhonesSheet, togglePhonesCue } from "./DjPhones";
 import { useFrame } from "./dj-frame";
+import { DjFxPanel, DjFxSheet, DjSamplePads } from "./DjExtras";
 
 /** Re-render on any deck/mixer change. */
 function useDjVersion() {
@@ -107,6 +109,7 @@ function DjDesk() {
   const [listOpen, setListOpen] = useState(false);
   const [phonesOpen, setPhonesOpen] = useState(false);
   const [hwOpen, setHwOpen] = useState(false);
+  const [fxOpen, setFxOpen] = useState(false);
   const deskRef = useRef<HTMLElement>(null);
   // DJ controller hardware: LOAD buttons load the row the Browse knob (or a click) selected; button lights follow the decks
   useEffect(() => {
@@ -161,9 +164,16 @@ function DjDesk() {
           onPlaylist={() => setListOpen(true)}
           onPhones={() => setPhonesOpen(true)}
           onHardware={() => setHwOpen(true)}
+          onFx={() => setFxOpen(true)}
         />
         <DeckPanel id="B" />
       </div>
+      {!phone && (
+        <div className="dj-extras">
+          <DjFxPanel />
+          <DjSamplePads />
+        </div>
+      )}
       {!phone && <RecordPanel />}
       {!phone && <DjController />}
       {!phone && <DjPlaylist />}
@@ -175,6 +185,11 @@ function DjDesk() {
       {phone && phonesOpen && (
         <PhoneSheet anchor={deskRef}>
           <PhonesSheet onClose={() => setPhonesOpen(false)} />
+        </PhoneSheet>
+      )}
+      {phone && fxOpen && (
+        <PhoneSheet anchor={deskRef}>
+          <DjFxSheet onClose={() => setFxOpen(false)} />
         </PhoneSheet>
       )}
       {phone && hwOpen && (
@@ -889,11 +904,13 @@ function MixerPanel({
   onPlaylist,
   onPhones,
   onHardware,
+  onFx,
 }: {
   active: boolean;
   onPlaylist: () => void;
   onPhones: () => void;
   onHardware: () => void;
+  onFx: () => void;
 }) {
   const dj = getDj();
   const meters = useRef<Record<string, HTMLElement | null>>({});
@@ -1226,6 +1243,15 @@ function MixerPanel({
             aria-label="DJ controller hardware"
           >
             <Cable className="size-4" />
+          </Button>
+          <Button
+            variant="secondary"
+            className="dj-btn dj-pl-open"
+            onClick={onFx}
+            aria-label="Effects and club samples"
+            data-on={dj.fx.on ? "1" : "0"}
+          >
+            <Sparkles className="size-4" />
           </Button>
         </div>
       </div>

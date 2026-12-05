@@ -66,6 +66,8 @@ import {
 } from "@/components/ui/select";
 import { decodeAudioFile } from "@/lib/synclab/aiff-decode";
 import { NoteRepeatBar } from "./NoteRepeatBar";
+import { SoundLibraryPicker } from "./SoundLibraryPicker";
+import { librarySoundFile, type LibrarySound } from "@/lib/synclab/sample-library";
 import {
   DEFAULT_NOTE_REPEAT,
   DEFAULT_PAD_SOUND,
@@ -651,6 +653,24 @@ export function Sampler() {
     await loadSample(id, file);
   };
 
+  /** Loads a built-in library sound; pitched sounds keep their own root key and loops repeat. */
+  const takeLibrary = async (sound: LibrarySound) => {
+    let id = track?.id;
+    if (!id) {
+      id = addTrack("sampler", sound.name.toUpperCase().slice(0, 16));
+      select(id);
+    }
+    if (!(await loadSample(id, await librarySoundFile(sound.id)))) return;
+    updateSampler(id, { rootNote: sound.root ?? 60, loop: !!sound.loop });
+    toast.success(`${sound.name} loaded`, {
+      description: sound.loop
+        ? "A loop at 120 BPM: hold a key and it repeats."
+        : sound.root
+          ? "Play it up and down the keys."
+          : "Press a key or the pad to play it.",
+    });
+  };
+
   /* Koala-style sampling: record the mic, computer sound or SYNCLAB's own mix straight into the sampler. */
   const { source: chosenSource } = useSampleSource();
   const [recOn, setRecOn] = useState(false);
@@ -1139,6 +1159,19 @@ export function Sampler() {
             e.target.value = "";
           }}
         />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <SoundLibraryPicker
+          label="Sound library"
+          className="min-h-11 sm:min-h-9"
+          ariaLabel="Sound library: load a built-in sound into the sampler"
+          onPick={takeLibrary}
+        />
+        <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">
+          Drums, bass, keys, synths, pads, music loops, voices, FX and club sounds, sorted by
+          category.
+        </span>
       </div>
 
       <div className="space-y-2" aria-label="Record a sample">

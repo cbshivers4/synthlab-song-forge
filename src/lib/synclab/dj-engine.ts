@@ -19,6 +19,8 @@ import {
   type PhonesMode,
 } from "./dj";
 import { ScratchVoice } from "./dj-scratch";
+import { DjFxUnit, defaultDjFx, type DjFxState } from "./dj-fx";
+import { SAMPLE_LIBRARY, renderLibrarySound, soundById } from "./sample-library";
 import { frameAt, loadsUsed, pushFrame, type DeckFrame, type MixFrame } from "./dj-moves";
 import { isAppleMobile } from "./mic";
 import { decodeAudioFile } from "./aiff-decode";
@@ -714,12 +716,37 @@ function overviewOf(peak: Float32Array, cols: number) {
   return out;
 }
 
+/** One pad of the DJ sample player: a library sound, ready to fire once its audio is rendered. */
+export interface DjSamplePad {
+  soundId: string;
+  name: string;
+  ready: boolean;
+}
+export const DJ_SAMPLE_PADS = 12;
+const DEFAULT_PAD_SOUNDS = SAMPLE_LIBRARY.filter((s) => s.category === "Club")
+  .slice(0, DJ_SAMPLE_PADS)
+  .map((s) => s.id);
+
 class DjMixer {
   readonly ctx: AudioContext;
   readonly A: Deck;
   readonly B: Deck;
   private bus: GainNode;
   private out: GainNode;
+  // effects: one unit in each deck's path and one on the master; only the chosen target is live
+  private fxUnits: { A: DjFxUnit; B: DjFxUnit; M: DjFxUnit };
+  fx: DjFxState = defaultDjFx();
+  // sample pads: club sounds fired over the mix, through the master (so they are recorded too)
+  private padBus: GainNode;
+  private padBuffers: (AudioBuffer | null)[] = [];
+  private padVoices = new Set<AudioBufferSourceNode>();
+  private padsStarted = false;
+  pads: DjSamplePad[] = DEFAULT_PAD_SOUNDS.map((id) => ({
+    soundId: id,
+    name: soundById(id)?.name ?? id,
+    ready: false,
+  }));
+  padLevel = 0.8;
   readonly masterMeter: StereoMeter;
   private mix: MixState = {
     crossfader: 0,
@@ -765,7 +792,18 @@ class DjMixer {
     this.out = this.ctx.createGain();
     this.out.gain.value = this.mix.master;
     this.masterMeter = new StereoMeter(this.ctx);
-    this.bus.connect(this.out);
+    this.fxUnits = {
+      A: new DjFxUnit(this.ctx),
+      B: new DjFxUnit(this.ctx),
+      M: new DjFxUnit(this.ctx),
+    };
+    this.fxUnits.A.output.connect(this.bus);
+    this.fxUnits.B.output.connect(this.bus);
+    this.bus.connect(this.fxUnits.M.input);
+    this.fxUnits.M.output.connect(this.out);
+    this.padBus = this.ctx.createGain();
+    this.padBus.gain.value = this.padLevel ** 2;
+    this.padBus.connect(this.bus);
     this.out.connect(this.ctx.destination);
     this.out.connect(this.masterMeter.input);
     const c = this.ctx;
@@ -789,8 +827,8 @@ class DjMixer {
     this.splitR.connect(this.splitMerge, 0, 1);
     this.applyPhonesLevels();
     const changed = () => this.emit();
-    this.A = new Deck(this.ctx, "A", this.bus, this.cueBus, changed);
-    this.B = new Deck(this.ctx, "B", this.bus, this.cueBus, changed);
+    this.A = new Deck(this.ctx, "A", this.fxUnits.A.input, this.cueBus, changed);
+    this.B = new Deck(this.ctx, "B", this.fxUnits.B.input, this.cueBus, changed);
     this.applyCrossfader();
   }
 
@@ -866,6 +904,85 @@ class DjMixer {
 
   deck(id: DeckId) {
     return id === "A" ? this.A : this.B;
+  }
+
+  /** Tempo the effects follow: the treated deck, or for the master the deck you hear most. */
+  private fxBpm(): number {
+    const { A, B } = this;
+    if (this.fx.target === "A") return A.effectiveBpm;
+    if (this.fx.target === "B") return B.effectiveBpm;
+    const aLeads =
+      A.state.playing && (!B.state.playing || this.mix.crossfader <= 0 || !B.effectiveBpm);
+    return (aLeads ? A.effectiveBpm : B.effectiveBpm) || A.effectiveBpm || B.effectiveBpm;
+  }
+  private applyFx() {
+    const bpm = this.fxBpm();
+    for (const key of ["A", "B", "M"] as const)
+      this.fxUnits[key].apply(this.fx, this.fx.target === key, bpm);
+  }
+  setFx(patch: Partial<DjFxState>) {
+    this.fx = { ...this.fx, ...patch };
+    this.emit();
+  }
+
+  /** Renders the pads' sounds the first time the sample player is shown. */
+  startPads() {
+    if (this.padsStarted) return;
+    this.padsStarted = true;
+    this.pads.forEach((p, i) => void this.loadPad(i, p.soundId));
+  }
+  private async loadPad(i: number, soundId: string) {
+    try {
+      const blob = await renderLibrarySound(soundId);
+      const buffer = await this.ctx.decodeAudioData(await blob.arrayBuffer());
+      if (this.pads[i]?.soundId !== soundId) return; // replaced while rendering
+      this.padBuffers[i] = buffer;
+      this.pads = this.pads.map((p, k) => (k === i ? { ...p, ready: true } : p));
+    } catch {
+      this.pads = this.pads.map((p, k) => (k === i ? { ...p, ready: false } : p));
+    }
+    this.emit();
+  }
+  /** Puts another library sound on a pad. */
+  setPad(i: number, soundId: string) {
+    const sound = soundById(soundId);
+    if (!sound || i < 0 || i >= this.pads.length) return;
+    this.padBuffers[i] = null;
+    this.pads = this.pads.map((p, k) =>
+      k === i ? { soundId, name: sound.name, ready: false } : p,
+    );
+    this.emit();
+    void this.loadPad(i, soundId);
+  }
+  /** Fires a pad over the mix. Returns false while its sound is still being prepared. */
+  firePad(i: number): boolean {
+    const buffer = this.padBuffers[i];
+    if (!buffer) return false;
+    void this.ctx.resume?.();
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(this.padBus);
+    this.padVoices.add(src);
+    src.onended = () => {
+      this.padVoices.delete(src);
+      src.disconnect();
+    };
+    src.start();
+    return true;
+  }
+  stopPads() {
+    for (const v of this.padVoices) {
+      try {
+        v.stop();
+      } catch {
+        /* already ended */
+      }
+    }
+  }
+  setPadLevel(v: number) {
+    this.padLevel = Math.max(0, Math.min(1, v));
+    this.padBus.gain.setTargetAtTime(this.padLevel ** 2, this.ctx.currentTime, 0.01);
+    this.emit();
   }
   other(id: DeckId) {
     return id === "A" ? this.B : this.A;
@@ -1122,6 +1239,7 @@ class DjMixer {
   }
   private emit() {
     this.version++;
+    this.applyFx();
     if (this.mix.recording) this.snapshot();
     this.listeners.forEach((l) => l());
   }

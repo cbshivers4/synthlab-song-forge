@@ -53,6 +53,8 @@ import { WaveformView } from "@/components/studio/WaveformView";
 import { LiveWave } from "@/components/studio/LiveWave";
 import { getPadBank, setPadBank, subscribePadBank, type SavedPad } from "@/lib/synclab/pad-session";
 import { renderStarterSamples } from "@/lib/synclab/starter-samples";
+import { renderLibrarySound } from "@/lib/synclab/sample-library";
+import { SoundLibraryPicker } from "./SoundLibraryPicker";
 import { MidiLearnButton } from "./MidiLearn";
 import { Knob } from "./Knob";
 import { MidiPadLearnBar, useMidiPads } from "./MidiPadLearn";
@@ -1008,6 +1010,20 @@ export function PadSampler() {
           >
             <Sparkles className="size-3.5" /> Starter samples
           </Button>
+          <SoundLibraryPicker
+            ariaLabel="Sound library: load a sound onto the selected pad"
+            onPick={async (sound) => {
+              ensureTrack();
+              const loaded = await getEngine().loadSampleFile(
+                await renderLibrarySound(sound.id),
+                sound.name,
+              );
+              setPadBank({ ...getPadBank(), [sel]: makePad(loaded) });
+              toast.success(`${sound.name} is on the selected pad`, {
+                description: "Pick another pad, then choose the next sound.",
+              });
+            }}
+          />
           <SavePadsDialog pads={pads} selected={sel} />
         </div>
       </div>

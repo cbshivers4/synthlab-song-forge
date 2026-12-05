@@ -527,10 +527,11 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "sampler",
     category: "Samplers & video",
     title: "Sampler: loading, trimming and time stretch",
-    tags: "sampler sample trim stretch pitch loop adsr reverse normalize zoom",
+    tags: "sampler sample trim stretch pitch loop adsr reverse normalize zoom sound library presets categories voices loops drums bass keys",
     body: [
       "Drop an audio file on the Sampler or record into it. Drag the start and end handles to trim; zoom in on the waveform for detail.",
       "Time stretch changes length without changing pitch; pitch changes tone without changing length.",
+      "Sound library: press Sound library to browse built-in sounds by category: Drums, Percussion, Bass, Keys, Synth, Pads & Strings, Music Loops, Voices, FX and Club. Tap ▶ to hear a sound and tap its name to load it. Pitched sounds play up and down the keys from their own root note; Music Loops are whole bars at 120 BPM and repeat while you hold a key. Every sound is made inside the app, not recorded: the Voices are a synthetic singer (Ah, Oh, Hey, Yeah, a choir, a robot), not recorded people.",
     ],
     can: [
       "Reverse, normalize, loop and shape the sound with ADSR and filter.",
@@ -566,6 +567,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "chop slice transient pads bars divisions mpc pad sampler",
     body: [
       "Chop by transient, beat, bar or equal parts, or place slices by hand. Pick 4, 8, 16 or 32 slices; each lands on its own pad.",
+      "Sound library: select a pad, press the Sound library button next to Starter samples and pick a sound from any category; it lands on the selected pad.",
     ],
     can: [
       "Rearrange, reverse, pitch, stretch and fade each pad.",
@@ -819,13 +821,15 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "dj-decks",
     category: "Performance & DJ",
     title: "DJ Decks",
-    tags: "dj decks turntables serato mixer crossfader sync cue loop scratch playlist record mix headphones",
+    tags: "dj decks turntables serato mixer crossfader sync cue loop scratch playlist record mix headphones effects fx echo reverb flanger phaser gate crush samples air horn siren club pads",
     body: [
       "Load music on Deck A and Deck B, beat-match with SYNC, mix with gain, EQ, filter, faders and the crossfader, and press Record mix to record your set.",
       "When you stop recording, Add to tape / CD copies your mix into the Tape & CD Recorder: Reel-to-reel (a new reel long enough for it, threaded on the machine), New cassette (a cassette long enough for it, side A then side B, put in the deck), or CD (the next track on the CD in the tray, or a fresh blank CD). The recorder opens so you can play it, save it or burn the CD.",
       "Scratch or spin the record, move the tone arm, or press ◀◀ to go back to the start. Hot cues and loops sit under each deck.",
       "Playlists: Add music, New, Save, Rename and Delete. On a computer the track list under the waveforms shows name, artist, length and BPM; press A or B to load.",
       "Headphone CUE lets you hear a deck before the crowd does.",
+      "Club samples: twelve pads under the decks (Air Horn, Siren, Dub Siren, Rewind, Crowd Cheer, Snare Roll Build, Scratch, Big Boom, risers and more). Tap a pad to drop it over the mix; the small library button on a pad swaps in any other sound from the Sound library. LEVEL sets how loud the pads are and Stop silences them. They play through the master, so they are part of your recorded mix. These sounds are made in the app; the crowd and shout are synthetic, not recordings.",
+      "Effects: pick Echo, Reverb, Flanger, Phaser, Gate or Crush, choose DECK A, MASTER or DECK B, set BEATS (how long the echo, sweep or chop lasts, following that deck's tempo), turn AMOUNT and press ON. One effect runs at a time and it is recorded with the mix. On a phone, the sparkle button under the mixer opens effects and samples.",
     ],
     can: [
       "Record the mix as WAV or MP3.",
