@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef } from "react";
 import { canvasPoint } from "@/lib/synclab/canvas-point";
+import { controlWheelAllowed, usePacedValue, watchWheel } from "@/lib/synclab/smooth-control";
 import { MidiLearnButton } from "./MidiLearn";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +53,7 @@ export function knobStep(value: number, min: number, max: number, step: number) 
  */
 export function Knob({
   label,
-  value,
+  value: studioValue,
   min = 0,
   max = 1,
   step = 0.01,
@@ -73,12 +74,31 @@ export function Knob({
   commitRef.current = onCommit;
   const wheelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dial = useRef<HTMLDivElement>(null);
-  const latest = useRef({ value, min, max, step, onChange });
-  latest.current = { value, min, max, step, onChange };
+  const handler = useRef(onChange);
+  handler.current = onChange;
+  // The dial follows the hand at once; the studio gets values as fast as it can take them, so a
+  // held knob never starves playback, the playhead or the meters.
+  const {
+    shown: value,
+    change,
+    settle,
+  } = usePacedValue(
+    studioValue,
+    useCallback((v: number) => handler.current(v), []),
+  );
+  const latest = useRef({ value, min, max, step });
+  latest.current = { value, min, max, step };
+  /** Ends a gesture: the last value goes out first, then the commit (undo step, MIDI learn…). */
+  const finish = useCallback(() => {
+    settle();
+    commitRef.current?.();
+  }, [settle]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
-      (e.target as Element).setPointerCapture(e.pointerId);
+      // Capture on the dial itself: a child shape can be redrawn away mid-drag, which dropped the
+      // capture and left the knob following the pointer after release.
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
       start.current = { y: canvasPoint(e.clientX, e.clientY).y, v: value };
     },
     [value],
@@ -87,37 +107,51 @@ export function Knob({
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
       if (!start.current) return;
+      // A release the knob never saw (button already up) ends the drag instead of moving the knob.
+      if (e.pointerType === "mouse" && e.buttons === 0) {
+        start.current = null;
+        finish();
+        return;
+      }
       const y = canvasPoint(e.clientX, e.clientY).y;
       const delta = (start.current.y - y) / (e.shiftKey ? 640 : 160);
       const next = knobStep(start.current.v + delta * (max - min), min, max, step);
       // Moves that land on the same step change nothing; skipping them avoids redrawing the studio.
       if (next === latest.current.value) return;
       latest.current = { ...latest.current, value: next };
-      onChange(next);
+      change(next);
     },
-    [max, min, onChange, step],
+    [change, finish, max, min, step],
   );
 
   // Wheel needs a non-passive listener so turning the knob doesn't also scroll the page.
   useEffect(() => {
     const el = dial.current;
     if (!el) return;
+    watchWheel();
     const onWheel = (e: WheelEvent) => {
+      // Scrolling a panel past a knob must not turn it: the wheel only acts on a resting pointer.
+      if (!controlWheelAllowed()) return;
       e.preventDefault();
-      const { value: v, min: lo, max: hi, step: st, onChange: change } = latest.current;
+      const { value: v, min: lo, max: hi, step: st } = latest.current;
       const ticks = Math.max(1, Math.round((hi - lo) / st / 100));
-      change(
-        knobStep(v + (e.deltaY < 0 ? 1 : -1) * st * ticks * (e.shiftKey ? 0.25 : 1), lo, hi, st),
+      const next = knobStep(
+        v + (e.deltaY < 0 ? 1 : -1) * st * ticks * (e.shiftKey ? 0.25 : 1),
+        lo,
+        hi,
+        st,
       );
+      latest.current = { ...latest.current, value: next };
+      change(next);
       if (wheelTimer.current) clearTimeout(wheelTimer.current);
-      wheelTimer.current = setTimeout(() => commitRef.current?.(), 350);
+      wheelTimer.current = setTimeout(finish, 350);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       el.removeEventListener("wheel", onWheel);
       if (wheelTimer.current) clearTimeout(wheelTimer.current);
     };
-  }, []);
+  }, [change, finish]);
 
   const pct = Math.min(1, Math.max(0, (value - min) / (max - min || 1)));
   const angle = -135 + pct * 270;
@@ -131,12 +165,13 @@ export function Knob({
     ? format(value)
     : `${max - min > 40 ? Math.round(value) : Number(value.toFixed(2))}${unit}`;
   const reset = () => {
-    if (defaultValue !== undefined) onChange(defaultValue);
+    if (defaultValue !== undefined) change(defaultValue);
   };
 
   const dialEl = (
     <div
       ref={dial}
+      data-wheel-control=""
       role="slider"
       aria-label={ariaLabel ?? label}
       aria-valuenow={value}
@@ -152,25 +187,32 @@ export function Knob({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={() => {
-        if (start.current) commitRef.current?.();
+        if (start.current) finish();
         start.current = null;
       }}
-      onPointerCancel={() => (start.current = null)}
+      onPointerCancel={() => {
+        if (start.current) finish();
+        start.current = null;
+      }}
+      onLostPointerCapture={() => {
+        if (start.current) finish();
+        start.current = null;
+      }}
       onDoubleClick={() => {
         reset();
-        commitRef.current?.();
+        finish();
       }}
       onKeyUp={(e) => {
-        if (/^(Arrow|Page|Home)/.test(e.key)) commitRef.current?.();
+        if (/^(Arrow|Page|Home)/.test(e.key)) finish();
       }}
       onKeyDown={(e) => {
         const big = step * Math.max(1, Math.round((max - min) / step / 10));
         if (e.key === "ArrowUp" || e.key === "ArrowRight")
-          onChange(knobStep(value + step, min, max, step));
+          change(knobStep(value + step, min, max, step));
         else if (e.key === "ArrowDown" || e.key === "ArrowLeft")
-          onChange(knobStep(value - step, min, max, step));
-        else if (e.key === "PageUp") onChange(knobStep(value + big, min, max, step));
-        else if (e.key === "PageDown") onChange(knobStep(value - big, min, max, step));
+          change(knobStep(value - step, min, max, step));
+        else if (e.key === "PageUp") change(knobStep(value + big, min, max, step));
+        else if (e.key === "PageDown") change(knobStep(value - big, min, max, step));
         else if (e.key === "Home" && defaultValue !== undefined) reset();
         else return;
         e.preventDefault();

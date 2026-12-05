@@ -4,6 +4,10 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 import { cn } from "@/lib/utils";
 import { sidewaysCanvas } from "@/lib/synclab/canvas-point";
 import { sidewaysSliderValue } from "@/lib/synclab/sideways-slider";
+import { usePacedValue } from "@/lib/synclab/smooth-control";
+
+const sameValues = (a: number[] | undefined, b: number[] | undefined) =>
+  a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]));
 
 type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>;
 
@@ -81,7 +85,30 @@ function useSidewaysDrag(props: SliderProps) {
 }
 
 const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, SliderProps>(
-  ({ className, ...props }, ref) => {
+  ({ className, ...given }, ref) => {
+    // The thumb follows the hand at once; the studio gets values as fast as it can take them, so
+    // a held fader never starves playback, the playhead or the meters.
+    const handlers = React.useRef(given);
+    handlers.current = given;
+    const { shown, change, settle } = usePacedValue<number[] | undefined>(
+      given.value,
+      React.useCallback((v: number[] | undefined) => {
+        if (v) handlers.current.onValueChange?.(v);
+      }, []),
+      sameValues,
+    );
+    const controlled = given.value !== undefined;
+    const props: SliderProps = controlled
+      ? {
+          ...given,
+          ...(shown ? { value: shown } : {}),
+          onValueChange: change,
+          onValueCommit: (v) => {
+            settle();
+            handlers.current.onValueCommit?.(v);
+          },
+        }
+      : given;
     const sideways = useSidewaysDrag(props);
     return (
       <SliderPrimitive.Root

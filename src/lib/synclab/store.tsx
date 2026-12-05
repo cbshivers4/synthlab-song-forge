@@ -95,6 +95,7 @@ import { manualSwitchPatch, switchEdge, switchStateAt, writeSwitchStep } from ".
 import { scheduleStep as scheduleSongStep, triggerNote } from "./schedule-step";
 import { shownPassIndex, splitLoopPasses } from "./loop-takes";
 import { getPlayStep, setPlayStep } from "./playhead";
+import { scheduleAhead, trackStall } from "./smooth-control";
 import { cutTrackMaterial, removeTakeAndMaterial } from "./workflow";
 import {
   isLiveParam,
@@ -2005,7 +2006,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     // Seconds of audio scheduled in advance. Generous on purpose: a busy page (dragging a knob,
     // adding a track, generating a part) can block the main thread for a few hundred ms, and
     // everything already handed to the audio clock keeps playing on time through that.
-    const LOOKAHEAD = SCHEDULE_AHEAD;
+    // It stretches further while the page is actually stalling (scheduleAhead) and shrinks back
+    // once it recovers, so edits are still heard promptly on a responsive page.
+    let stallMs = 0;
+    let lastPump = performance.now();
     const TICK = 20; // ms between scheduler passes
     let step = seekStepRef.current ?? transportRef.current.step ?? 0;
     seekStepRef.current = null;
@@ -2196,6 +2200,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     const pump = () => {
       if (cancelled || heldAtLoopEnd) return;
       const now = ctx.currentTime;
+      const wall = performance.now();
+      stallMs = trackStall(stallMs, wall - lastPump - TICK);
+      lastPump = wall;
+      const LOOKAHEAD = scheduleAhead(SCHEDULE_AHEAD, stallMs);
       // After a stall longer than the look-ahead, steps that are already too late are skipped
       // along the song grid (never rescheduled from the heard step, which would play the steps
       // already queued a second time). They still reach the playhead so punch/automation run.

@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import {
+  FREE_MS,
+  MAX_AHEAD,
+  MAX_REST_MS,
+  WHEEL_SETTLE_MS,
+  restAfter,
+  scheduleAhead,
+  trackStall,
+  wheelMayTurn,
+} from "./smooth-control";
+
+describe("held controls leave the page time to keep the song running", () => {
+  it("sends every frame while updates are cheap", () => {
+    expect(restAfter(8)).toBe(0);
+    expect(restAfter(FREE_MS)).toBe(0);
+  });
+  it("rests as long as an expensive update took, up to a cap", () => {
+    expect(restAfter(120)).toBe(120);
+    expect(restAfter(2000)).toBe(MAX_REST_MS);
+  });
+});
+
+describe("playback queues further ahead when the page stalls", () => {
+  it("keeps the normal look-ahead while nothing stalls", () => {
+    expect(scheduleAhead(0.3, 0)).toBe(0.3);
+  });
+  it("covers a stall longer than the normal look-ahead", () => {
+    expect(scheduleAhead(0.3, 400)).toBeGreaterThan(0.3 + 0.4);
+  });
+  it("never queues more than the cap", () => {
+    expect(scheduleAhead(0.3, 60_000)).toBe(MAX_AHEAD);
+  });
+  it("remembers a stall, then lets it fade", () => {
+    let stall = trackStall(0, 400);
+    expect(stall).toBe(400);
+    for (let i = 0; i < 200; i++) stall = trackStall(stall, 0);
+    expect(stall).toBeLessThan(10);
+  });
+});
+
+describe("scrolling past a knob does not turn it", () => {
+  it("ignores the wheel right after something else scrolled", () => {
+    expect(wheelMayTurn(1000, 900)).toBe(false);
+  });
+  it("turns once scrolling has stopped", () => {
+    expect(wheelMayTurn(1000 + WHEEL_SETTLE_MS + 1, 1000)).toBe(true);
+  });
+});

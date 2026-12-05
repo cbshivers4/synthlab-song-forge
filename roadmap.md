@@ -1,5 +1,10 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 5 — Smooth playback while turning controls
+- [x] Knobs and sliders follow the hand instantly and pace their studio updates; the scheduler queues further ahead during measured stalls. Signed-in unsaved browser check while playing: drum, synth and mixer drags kept every kick exactly 0.476 s apart with no late hits, values stuck after release, untouched controls did not move in 6 s watches, and scrolling past a knob left it alone. 1,125+ tests pass.
+- [ ] Controls moving by themselves: not reproduced here. Hardened three likely causes (scroll wheel over knobs, a missed mouse release, a knob snapping back while the screen catches up). Effect knobs share the same knob but were not driven in the browser; a connected hardware controller sending movements is unchecked.
+- [ ] Each control move still redraws much of the studio (about 0.1–0.3 s per move in this slow development preview); cutting that needs the wider state split noted on Dec 5.
+
 ## Dec 5 — Performance and stability review
 - [x] Read the pasted review and verify its findings against current code.
 - [x] 1. Audio-graph retention: complete old channel/peak-tap disconnection, bus/effect registry cleanup, node-owned Vocoder/scope disposal and persistent pitch-source retirement. Eight signed-in unsaved play/stop cycles retained four current channels and released every instrumented old node; actual output peak 0.392 each cycle.
