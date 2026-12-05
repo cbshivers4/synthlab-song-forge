@@ -581,8 +581,13 @@ export function Mixer({
                 {narrow ? <Maximize2 className="size-3" /> : <Minimize2 className="size-3" />}
                 {narrow ? "Wide" : "Narrow"}
               </button>
-              <span className="flex h-6 items-center gap-1 rounded-sm bg-surface px-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                <Palette className="size-3" /> Out {fracToDb(levels.master).toFixed(0)} dB
+              {/* Fixed-width number: the live level must never resize this row while playing. */}
+              <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm bg-surface px-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                <Palette className="size-3 shrink-0" /> Out
+                <span className="inline-block w-[4ch] text-right tabular-nums">
+                  {fracToDb(levels.master).toFixed(0)}
+                </span>
+                dB
               </span>
               {dockControls}
             </div>
