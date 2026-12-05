@@ -706,7 +706,9 @@ export function playModularVoice(
         p.setValueAtTime(0, t0);
         p.linearRampToValueAtTime(1, t0 + a);
         p.setTargetAtTime(su, t0 + a, d / 3);
-        const rel = t0 + Math.max(duration, a);
+        // Release after the attack has landed: cancelling at the attack's own end time removed the
+        // ramp, so a note shorter than a slow attack stayed silent.
+        const rel = t0 + Math.max(duration, a + 0.001);
         p.cancelScheduledValues(rel);
         p.setTargetAtTime(0, rel, r / 3);
         const amount = ctx.createGain();

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { wakePatch } from "@/lib/synclab/synth-wake";
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
 import { Cable, ChevronLeft, MoreHorizontal, Piano, Plus, Save, Star, Trash2 } from "lucide-react";
@@ -347,7 +348,8 @@ function SynthTrackEditor({
   const drop = useImageDrop("synth");
   const patch = track.patch as SynthPatch;
   if (!patch) return null;
-  const set = (p: Partial<SynthPatch>) => updatePatch(track.id, p);
+  // A knob of a switched-off section switches it on, so every move is heard (synth-wake.ts).
+  const set = (p: Partial<SynthPatch>) => updatePatch(track.id, wakePatch(patch, p));
   const f2 = patch.filter2 ?? {
     on: false,
     type: "highpass" as BiquadFilterType,

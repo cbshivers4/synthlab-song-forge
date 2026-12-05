@@ -2,6 +2,7 @@ import type { PluginInstance, PluginKind, PluginParam } from "./types";
 import { PARAMS_BY_KIND, deviceParams, withDefaultParams } from "./plugins";
 import { isTapeEcho } from "./device-params";
 import { CREATIVE_KINDS, CREATIVE_RECIPES } from "./creative-fx";
+import { EFFECT_PRESET_TUNING } from "./effect-preset-tuning";
 
 export interface EffectPreset {
   id: string;
@@ -690,6 +691,7 @@ export function effectPresets(plugin: Pick<PluginInstance, "kind" | "name">): Ef
     deviceParams(plugin.kind, plugin.name).map((p) => [p.id, p.value]),
   );
   const tapeEcho = isTapeEcho(plugin);
+  const tuning = EFFECT_PRESET_TUNING[tapeEcho ? "tape" : plugin.kind];
   const recipes = tapeEcho
     ? [...TAPE_RECIPES, ...MORE_TAPE_RECIPES]
     : [...RECIPES[plugin.kind], ...MORE_RECIPES[plugin.kind]];
@@ -698,7 +700,8 @@ export function effectPresets(plugin: Pick<PluginInstance, "kind" | "name">): Ef
     .map(([name, values], index) => ({
       id: `${plugin.kind}:${name}:${index}`,
       name,
-      values: { ...defaults, ...values },
+      // Measured overrides keep presets of one effect clearly apart (effect-preset-tuning.ts).
+      values: { ...defaults, ...values, ...tuning?.[name] },
     }));
 }
 

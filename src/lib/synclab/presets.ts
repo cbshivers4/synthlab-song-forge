@@ -1,4 +1,5 @@
 import { kitExtraPads, kitPadName } from "./vintage-drums";
+import { applyCharacters, presetCharacters } from "./preset-character";
 import { WORLD_PADS } from "./world-drums";
 import { GRANULAR_PRESETS, defaultGranular } from "./granular";
 import { MODULAR_PRESETS } from "./modular";
@@ -3606,6 +3607,8 @@ export const applyPreset = (name: string): SynthPatch => {
   const base = defaultPatch(name);
   const def = SYNTH_PRESETS.find((p) => p.name === name);
   if (def) def.mutate(base);
+  // Measured voicing differences, so no two factory presets render alike (preset-character.ts).
+  applyCharacters(base, presetCharacters(name));
   return base;
 };
 

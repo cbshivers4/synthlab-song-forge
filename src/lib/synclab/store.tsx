@@ -1,4 +1,5 @@
 import { createContext, useContext, useContextSelector, type Context } from "use-context-selector";
+import { wakePad } from "./pad-wake";
 import { selectedFields, stableActions } from "./studio-subscriptions";
 import { drumLoopLengthPatch, regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
@@ -4505,7 +4506,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                         ),
                       }
                     : {}),
-                  pads: t.pads.map((p) => (p.id === padId ? { ...p, ...patch } : p)),
+                  // A knob of a switched-off part switches it on, so every move is heard (pad-wake.ts).
+                  pads: t.pads.map((p) => (p.id === padId ? { ...p, ...wakePad(p, patch) } : p)),
                 })
               : t,
           ),

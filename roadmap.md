@@ -1,5 +1,12 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 5 — Distinct presets and audible knobs
+- [x] Synth presets: all 633 rendered and compared; 185 that measured alike got their own character (preset-character-table.ts). Closest pair before 0.03, after 1.5 on the same scale where doubling the filter cutoff is 1.8 (init templates excluded). Measured, not listened to.
+- [x] Two Modular Tech drones were silent on notes shorter than their slow attack; fixed.
+- [x] Effect presets: 64 effects rendered on one test phrase; about 150 presets retuned (effect-preset-tuning.ts). Meters, Tuner, Chord Compass and Vocal Tune left as written.
+- [x] Knobs: Sync 4 editor and Drum Machine pad controls driven in the browser and re-rendered. Drum Hold, Release, Punch, Start/End, Width and filter knobs were silent on built-in sounds and now change the sound; off oscillators/LFOs/filter 2 switch on when their knobs move.
+- [ ] Not driven knob by knob: Modular Tech, Touch Synth, Sampler, Pad Sampler, Video Sampler and the Acid Bass sequencer. Bit Crusher presets stay subtle above 8 bits; gate, expander and de-esser presets differ mainly on material that crosses their thresholds.
+
 ## Dec 5 — Vocoder, Detroit melodies, own chords, more drum kits, analytics time
 - [x] Vocoder: Noise gate knob (default −48 dB) and hum filter; 8 clean robot presets on the panel, 4 in the preset menu. Browser check through the real engine: quiet input gave 0.0147 with the gate off and 0.0000 with it on; voice-level input passed at 0.90. Not checked with a real microphone.
 - [x] Melody Generator: 21 original Detroit Electro / Detroit Techno / Ghetto Tech phrases that load as editable notes. Listed and loaded in the browser; not listened to.

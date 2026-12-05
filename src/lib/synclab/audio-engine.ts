@@ -4,6 +4,7 @@ import {
   voiceInputGain,
   voiceSaturationCurve,
 } from "./voice-saturation";
+import { builtInDecay, builtInTail } from "./pad-wake";
 import { meterWindowSize } from "./meter-window";
 import { nativeInsertMode } from "./native-insert";
 import { lfoHz } from "./synth-timing";
@@ -4818,6 +4819,14 @@ export class SyncLabEngine {
     makeup.connect(p);
     p.connect(ch.input);
 
+    // PUNCH lifts the first milliseconds of the hit (and adds its click below), on samples too.
+    const punchAmt = clamp(pad.snap ?? 0, 0, 1);
+    const punch = (level: AudioParam) => {
+      if (punchAmt <= 0.001) return;
+      level.setValueAtTime(vol * (1 + punchAmt * 1.6), t);
+      level.exponentialRampToValueAtTime(vol, t + 0.035);
+    };
+
     // user sample on this pad: play the real audio through the same shaping chain
     const retainDrum = (source: AudioBufferSourceNode, length: number) => {
       const key = JSON.stringify([trackId, pad.id]);
@@ -4880,6 +4889,7 @@ export class SyncLabEngine {
       src.playbackRate.value = tune;
       const g = ctx.createGain();
       g.gain.value = vol;
+      punch(g.gain);
       src.connect(g);
       g.connect(out);
       const s0 = clamp(pad.start ?? 0, 0, 1) * sampleBuf.duration;
@@ -4950,10 +4960,12 @@ export class SyncLabEngine {
     };
 
     const kit = pad.kit ?? "909";
-    const cacheKey = `${ctx.sampleRate}:${kit}:${pad.kind}:${pad.voice ?? ""}:${pad.decay.toFixed(4)}`;
+    // Hold and a long Release ring the built-in voice longer (pad-wake.ts builtInDecay).
+    const voiceDecay = builtInDecay(pad);
+    const cacheKey = `${ctx.sampleRate}:${kit}:${pad.kind}:${pad.voice ?? ""}:${voiceDecay.toFixed(4)}`;
     let vintage = this.vintageDrumBuffers.get(cacheKey);
     if (!vintage) {
-      const pcm = renderVintageDrum(kit, pad.kind, pad.decay, ctx.sampleRate, pad.voice);
+      const pcm = renderVintageDrum(kit, pad.kind, voiceDecay, ctx.sampleRate, pad.voice);
       if (pcm) {
         vintage = ctx.createBuffer(1, pcm.length, ctx.sampleRate);
         vintage.getChannelData(0).set(pcm);
@@ -4967,17 +4979,21 @@ export class SyncLabEngine {
       source.playbackRate.value = tune;
       const gain = ctx.createGain();
       gain.gain.value = vol;
+      punch(gain.gain);
       source.connect(gain);
       gain.connect(out);
-      // Keep the original voice tail; attack/release still shape its actual audio.
-      const end = vintage.duration / tune;
+      // START/END trim the built-in voice like a sample; a short Release cuts its tail.
+      const s0 = clamp(pad.start ?? 0, 0, 0.98) * vintage.duration;
+      const s1 = Math.max(s0 + 0.005, clamp(pad.end ?? 1, 0, 1) * vintage.duration);
+      const end = ((s1 - s0) / tune) * builtInTail(pad.release);
+      const fade = Math.min(rel, end / 3);
       env.gain.cancelScheduledValues(t);
       env.gain.setValueAtTime(0.0001, t);
       env.gain.linearRampToValueAtTime(1, t + Math.min(atk, end / 2));
-      env.gain.setValueAtTime(1, t + Math.max(atk, end - Math.min(rel, end / 3)));
+      env.gain.setValueAtTime(1, t + Math.max(atk, end - fade));
       env.gain.exponentialRampToValueAtTime(0.0001, t + end);
       retainDrum(source, end);
-      source.start(t);
+      source.start(t, s0, s1 - s0);
     } else {
       const K = DRUM_KIT_VOICES[pad.kit ?? "909"] ?? DRUM_KIT_VOICES["909"];
 
@@ -5023,7 +5039,8 @@ export class SyncLabEngine {
 
     // extra transient click
     const snap = clamp(pad.snap ?? 0, 0, 1);
-    if (snap > 0.001) noiseBurst(0.004 + snap * 0.016, 2600 + snap * 5000, "highpass", 0.9, snap);
+    if (snap > 0.001)
+      noiseBurst(0.006 + snap * 0.03, 2600 + snap * 5000, "highpass", 0.9, snap * 1.8);
 
     // extra noise layer, spread in stereo by WIDTH
     const noise = clamp(pad.noise ?? 0, 0, 1);
