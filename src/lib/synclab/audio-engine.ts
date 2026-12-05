@@ -9,7 +9,7 @@ import { nativeInsertMode } from "./native-insert";
 import { lfoHz } from "./synth-timing";
 import { centerOneSided } from "./one-sided-audio";
 import { buildCreativeFx, isCreativeKind } from "./creative-fx";
-import { disposeFx } from "./fx-dsp";
+import { disposeFx, onDispose } from "./fx-dsp";
 import { deviceDefault } from "./device-params";
 import { phasedHarmonics } from "./oscillator-phase";
 import { envelopePoints } from "./live-envelope";
@@ -128,6 +128,10 @@ export class SyncLabEngine {
   /** Post-EQ analysers for the Pro-EQ display, keyed by plugin instance id. */
   private eqAnalysers = new Map<string, AnalyserNode>();
   private pluginScopes = new Map<string, AnalyserNode>();
+  private scopeBufs = new WeakMap<
+    AnalyserNode,
+    { wave?: Float32Array; spectrum?: Float32Array }
+  >();
   private channels = new Map<string, ChannelStrip>();
   private analyser: AnalyserNode | null = null;
   private masterL: AnalyserNode | null = null;
@@ -505,21 +509,23 @@ export class SyncLabEngine {
   /** Removes a producer-made effect bus (its channels are routed elsewhere first). */
   removeBus(id: string) {
     if (!id.startsWith("cb-")) return;
+    const targetId = `bus:${id}`;
     const g = this.buses.get(id);
     const meter = this.busMeters.get(id);
-    const scope = this.pluginScopes.get(`bus:${id}`);
-    const fx = this.fxInserts.get(`bus:${id}`);
-    for (const node of [g, scope, meter, fx?.input, ...(fx?.nodes ?? [])])
+    const fx = this.fxInserts.get(targetId);
+    for (const node of fx?.nodes ?? []) disposeFx(node);
+    for (const node of [g, meter, fx?.input, ...(fx?.nodes ?? [])])
       try {
         node?.disconnect();
       } catch {
         /* already detached */
       }
+    this.releasePeakTap(meter);
+    this.releaseScope(`bus:${id}`);
+    this.clearTargetReferences(targetId);
     this.buses.delete(id);
     this.busMeters.delete(id);
-    this.pluginScopes.delete(`bus:${id}`);
-    this.fxInserts.delete(`bus:${id}`);
-    this.insertLists.delete(`bus:${id}`);
+    this.fxInserts.delete(targetId);
     delete this.busStates[id];
   }
 
@@ -622,6 +628,59 @@ export class SyncLabEngine {
     return this.peakOf(this.vcaMeters.get(id));
   }
 
+  /** Break both sides of a meter's silent pull; a WeakMap alone cannot release a connected audio graph. */
+  private releasePeakTap(node: AnalyserNode | null | undefined) {
+    if (!node) return;
+    const tap = this.peakTaps.get(node);
+    if (!tap) return;
+    try {
+      node.disconnect(tap);
+    } catch {
+      /* already detached */
+    }
+    try {
+      tap.disconnect();
+    } catch {
+      /* already detached */
+    }
+    this.peakTaps.delete(node);
+  }
+
+  private releaseScope(id: string) {
+    const scope = this.pluginScopes.get(id);
+    if (!scope) return;
+    if (this.detail?.source === scope) this.releaseDetailScope();
+    try {
+      scope.disconnect();
+    } catch {
+      /* already detached */
+    }
+    this.pluginScopes.delete(id);
+  }
+
+  private releasePluginDisplays(id: string) {
+    this.releaseScope(id);
+    this.eqAnalysers.delete(id);
+  }
+
+  /** A bypassed/deleted insert must not leave its analyser reachable after its chain retires. */
+  private clearRetiredPluginDisplays(previous: PluginInstance[], active: PluginInstance[]) {
+    const kept = new Set(active.map((pl) => pl.id));
+    for (const pl of previous) if (!kept.has(pl.id)) this.releasePluginDisplays(pl.id);
+  }
+
+  /** Drop strong references to AudioParams, live closures and displays owned by one removed target. */
+  private clearTargetReferences(targetId: string, plugins?: PluginInstance[]) {
+    const owned = plugins ?? this.insertLists.get(targetId) ?? [];
+    for (const key of [...this.liveParams.keys()])
+      if (key.startsWith(`${targetId}:`)) this.liveParams.delete(key);
+    for (const key of [...this.automatedPluginParams.keys()])
+      if (key.startsWith(`${targetId}:`)) this.automatedPluginParams.delete(key);
+    this.insertParamMap.delete(targetId);
+    this.insertLists.delete(targetId);
+    for (const pl of owned) this.releasePluginDisplays(pl.id);
+  }
+
   /** Real post-master audio for one channel (0 = left, 1 = right); buffers are reused, so copy if you keep them. */
   getMasterChannel(ch: 0 | 1, kind: "wave" | "spectrum"): Float32Array | null {
     const an = ch === 0 ? this.masterL : this.masterR;
@@ -646,12 +705,27 @@ export class SyncLabEngine {
     return this.ctx?.sampleRate ?? 48000;
   }
 
+  private scopeBuffer(an: AnalyserNode, kind: "wave" | "spectrum") {
+    let buffers = this.scopeBufs.get(an);
+    if (!buffers) {
+      buffers = {};
+      this.scopeBufs.set(an, buffers);
+    }
+    const length = kind === "wave" ? an.fftSize : an.frequencyBinCount;
+    let data = buffers[kind];
+    if (!data || data.length !== length) {
+      data = new Float32Array(length);
+      buffers[kind] = data;
+    }
+    return data;
+  }
+
   /** Post-EQ magnitude spectrum in dB for a Pro-EQ instance, or null when it is not running. */
   getEqSpectrum(pluginId: string): Float32Array | null {
     const an = this.eqAnalysers.get(pluginId);
     if (!an) return null;
-    const data = new Float32Array(an.frequencyBinCount);
-    an.getFloatFrequencyData(data);
+    const data = this.scopeBuffer(an, "spectrum");
+    an.getFloatFrequencyData(data as Float32Array<ArrayBuffer>);
     return data;
   }
 
@@ -707,8 +781,8 @@ export class SyncLabEngine {
   getScopeWave(scopeId: string): Float32Array | null {
     const an = this.pluginScopes.get(scopeId);
     if (!an) return null;
-    const data = new Float32Array(an.fftSize);
-    an.getFloatTimeDomainData(data);
+    const data = this.scopeBuffer(an, "wave");
+    an.getFloatTimeDomainData(data as Float32Array<ArrayBuffer>);
     return data;
   }
 
@@ -716,8 +790,8 @@ export class SyncLabEngine {
   getScopeSpectrum(scopeId: string): Float32Array | null {
     const an = this.pluginScopes.get(scopeId);
     if (!an) return null;
-    const data = new Float32Array(an.frequencyBinCount);
-    an.getFloatFrequencyData(data);
+    const data = this.scopeBuffer(an, "spectrum");
+    an.getFloatFrequencyData(data as Float32Array<ArrayBuffer>);
     return data;
   }
 
@@ -839,6 +913,7 @@ export class SyncLabEngine {
     const ch = this.channel(trackId);
     // Store edits are immutable; note/name changes retain the rack reference.
     if (this.insertInputs.get(ch) === plugins) return;
+    const previous = this.insertLists.get(trackId) ?? [];
     this.insertInputs.set(ch, plugins);
     this.insertLists.set(trackId, plugins);
     const active = plugins.filter((pl) => !pl.bypass);
@@ -862,6 +937,7 @@ export class SyncLabEngine {
     nextOut.gain.setValueAtTime(0, ctx.currentTime);
     ch.gain.connect(nextOut);
     this.linkInsertChain(nextOut, nodes, active, ch.meter);
+    this.clearRetiredPluginDisplays(previous, active);
     ch.insertOut = nextOut;
     nextOut.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.015);
     oldOut.gain.setValueAtTime(oldOut.gain.value, ctx.currentTime);
@@ -901,6 +977,7 @@ export class SyncLabEngine {
             ? (this.sendOut.get("delay") ?? null)
             : (this.sendOut.get("chorus") ?? null);
     if (!source) return;
+    const previous = this.insertLists.get(targetId) ?? [];
     this.insertLists.set(targetId, plugins);
 
     const active = plugins.filter((pl) => !pl.bypass);
@@ -937,6 +1014,7 @@ export class SyncLabEngine {
         ? (this.auxReturns.get(name) ?? master)
         : (this.busMeters.get(name) ?? master),
     );
+    this.clearRetiredPluginDisplays(previous, active);
     this.fxInserts.set(targetId, { key, nodes, input });
     input.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.02);
     if (prev) {
@@ -1923,7 +2001,10 @@ export class SyncLabEngine {
               unsubscribe = subscribeKeys(apply);
             }
           }
-          vocoderCleanups.set(pl.id, () => {
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
             unsubscribe?.();
             stoppers.forEach((s) => {
               try {
@@ -1932,9 +2013,17 @@ export class SyncLabEngine {
                 /* already stopped */
               }
             });
-            if (vocoderCleanups.get(pl.id) === cleanupRef) vocoderCleanups.delete(pl.id);
-          });
-          const cleanupRef = vocoderCleanups.get(pl.id);
+            for (const node of keep)
+              try {
+                node.disconnect();
+              } catch {
+                /* already detached */
+              }
+            if (vocoderCleanups.get(pl.id) === cleanup) vocoderCleanups.delete(pl.id);
+          };
+          vocoderCleanups.set(pl.id, cleanup);
+          // Removing the effect (not only rebuilding it) must stop its carriers and keyboard subscription.
+          onDispose(out, cleanup);
 
           // filter bank
           const lo = 120;
@@ -2484,51 +2573,69 @@ export class SyncLabEngine {
 
   removeChannel(id: string) {
     const ch = this.channels.get(id);
-    if (ch) {
-      this.channels.delete(id);
-      this.trackVcas.delete(id);
-      this.trackAudible.delete(id);
-      this.pluginScopes.delete(`ch:${id}`);
-      const now = this.ctx?.currentTime ?? 0;
-      try {
-        ch.gain.gain.cancelScheduledValues(now);
-        ch.gain.gain.setTargetAtTime(0, now, 0.006);
-        window.setTimeout(() => {
-          try {
-            ch.pan.disconnect();
-          } catch {
-            /* already disconnected */
-          }
-          for (const send of [ch.synthReverbScale, ch.synthChorusScale]) {
-            try {
-              send.disconnect();
-            } catch {
-              /* already disconnected */
-            }
-          }
-          for (const node of ch.insertNodes) {
-            disposeFx(node);
-            try {
-              node.disconnect();
-            } catch {
-              /* already disconnected */
-            }
-          }
-        }, 35);
-      } catch {
+    const pitch = this.pitchMods.get(id);
+    if (pitch) {
+      for (const source of [pitch.bend, pitch.lfo])
         try {
-          ch.pan.disconnect();
+          source.stop();
+        } catch {
+          /* already stopped */
+        }
+      for (const node of [pitch.bend, pitch.lfo, pitch.depth, pitch.sum])
+        try {
+          node.disconnect();
+        } catch {
+          /* already detached */
+        }
+      this.pitchMods.delete(id);
+    }
+    this.granularLive.delete(id);
+    this.granularActivity.delete(id);
+    this.lastMidi.delete(id);
+    if (!ch) return;
+
+    const plugins = this.insertLists.get(id) ?? [];
+    this.channels.delete(id);
+    this.trackVcas.delete(id);
+    this.trackAudible.delete(id);
+    this.releasePeakTap(ch.meter);
+    this.releaseScope(`ch:${id}`);
+    this.clearTargetReferences(id, plugins);
+    const now = this.ctx?.currentTime ?? 0;
+    const disconnect = () => {
+      for (const node of [
+        ch.input,
+        ch.trim,
+        ch.gain,
+        ch.insertOut,
+        ch.meter,
+        ch.pan,
+        ch.sendReverb,
+        ch.sendDelay,
+        ch.sendChorus,
+        ch.synthReverbScale,
+        ch.synthChorusScale,
+      ])
+        try {
+          node.disconnect();
         } catch {
           /* already disconnected */
         }
-        for (const send of [ch.synthReverbScale, ch.synthChorusScale]) {
-          try {
-            send.disconnect();
-          } catch {
-            /* already disconnected */
-          }
+      for (const node of ch.insertNodes) {
+        disposeFx(node);
+        try {
+          node.disconnect();
+        } catch {
+          /* already disconnected */
         }
       }
+    };
+    try {
+      ch.gain.gain.cancelScheduledValues(now);
+      ch.gain.gain.setTargetAtTime(0, now, 0.006);
+      window.setTimeout(disconnect, 35);
+    } catch {
+      disconnect();
     }
   }
 
@@ -3669,7 +3776,7 @@ export class SyncLabEngine {
   /** Per-track pitch modulation bus (cents) feeding every synth oscillator's detune: pitch bend + mod-wheel vibrato. */
   private pitchMods = new Map<
     string,
-    { bend: ConstantSourceNode; depth: GainNode; sum: GainNode }
+    { bend: ConstantSourceNode; lfo: OscillatorNode; depth: GainNode; sum: GainNode }
   >();
   private pitchMod(trackId: string) {
     let pm = this.pitchMods.get(trackId);
@@ -3687,7 +3794,7 @@ export class SyncLabEngine {
     depth.connect(sum);
     bend.start();
     lfo.start();
-    pm = { bend, depth, sum };
+    pm = { bend, lfo, depth, sum };
     this.pitchMods.set(trackId, pm);
     return pm;
   }

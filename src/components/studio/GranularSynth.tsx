@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Knob } from "./Knob";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import {
   GRANULAR_KNOBS,
   GRANULAR_SOURCES,
@@ -147,9 +148,7 @@ export function GranularSynth({ track }: { track: Track }) {
       }
       x.globalAlpha = 1;
     };
-    draw();
-    const id = window.setInterval(draw, 50);
-    return () => window.clearInterval(id);
+    return subscribeMeterClock(draw);
   }, [peaks, track.id]);
 
   const groups: { id: "grain" | "cloud" | "tone"; title: string }[] = [

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { cachedStyle, elementSize } from "@/lib/display-cache";
 import { modularScopeId, readModularScope } from "@/lib/synclab/modular-scopes";
 import { waveformDisplayGain } from "@/lib/synclab/signal-display";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { ExpandScopeButton } from "./ExpandScopeButton";
 
 export function ModularScope({
@@ -54,9 +55,7 @@ export function ModularScope({
       }
       ctx.stroke();
     };
-    draw();
-    const timer = window.setInterval(draw, 50);
-    return () => window.clearInterval(timer);
+    return subscribeMeterClock(draw);
   }, [trackId, moduleId]);
   return (
     <div className="modular-scope-window relative">

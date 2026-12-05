@@ -15,6 +15,8 @@ import { TrackIcon, TrackStylePicker } from "@/components/studio/TrackStyle";
 import type { AuxId, BusId, Track, VcaId } from "@/lib/synclab/types";
 import { cn } from "@/lib/utils";
 import { clearClip, reportLevel, useClipped } from "@/lib/synclab/clip-monitor";
+import { sameMixerLevels, type MixerLevels } from "@/lib/synclab/mixer-levels";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import {
   TRIM_MAX_DB,
   TRIM_MIN_DB,
@@ -84,13 +86,7 @@ export function FaderScale() {
 export function useMeters(tracks: Track[], extraBusIds: string[] = []) {
   const extraRef = useRef(extraBusIds);
   extraRef.current = extraBusIds;
-  const [levels, setLevels] = useState<{
-    tracks: Record<string, number>;
-    buses: Record<string, number>;
-    vcas: Record<string, number>;
-    aux: Record<string, number>;
-    master: number;
-  }>({
+  const [levels, setLevels] = useState<MixerLevels>({
     tracks: {},
     buses: {},
     vcas: {},
@@ -102,7 +98,6 @@ export function useMeters(tracks: Track[], extraBusIds: string[] = []) {
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
   useEffect(() => {
-    let timer = 0;
     const loop = () => {
       const engine = getEngine();
       const tracks: Record<string, number> = {};
@@ -124,11 +119,10 @@ export function useMeters(tracks: Track[], extraBusIds: string[] = []) {
         buses[id] = read(`bus:${id}`, engine.getBusLevel(id));
       for (const id of VCA_IDS) vcas[id] = read(`vca:${id}`, engine.getVcaLevel(id));
       for (const id of AUX_IDS) aux[id] = read(`aux:${id}`, engine.getAuxLevel(id));
-      setLevels({ tracks, buses, vcas, aux, master: read("master", engine.getLevel()) });
+      const next = { tracks, buses, vcas, aux, master: read("master", engine.getLevel()) };
+      setLevels((current) => (sameMixerLevels(current, next) ? current : next));
     };
-    loop();
-    timer = window.setInterval(loop, 50);
-    return () => window.clearInterval(timer);
+    return subscribeMeterClock(loop);
   }, [idsKey]);
   return levels;
 }
@@ -141,13 +135,14 @@ export function Meter({ id, level, tall }: { id: string; level: number; tall?: b
   const hold = useRef(0);
   const [held, setHeld] = useState(0);
   if (level > hold.current) hold.current = level;
-  useEffect(() => {
-    const id = setInterval(() => {
-      hold.current = Math.max(0, hold.current - 0.03);
-      setHeld(hold.current);
-    }, 120);
-    return () => clearInterval(id);
-  }, []);
+  useEffect(
+    () =>
+      subscribeMeterClock(() => {
+        hold.current = Math.max(0, hold.current - 0.0125);
+        setHeld(hold.current);
+      }),
+    [],
+  );
   const holdSeg = Math.round(Math.max(held, hold.current) * segs) - 1;
   const DB_TICKS = [6, 0, -6, -12, -24, -36, -48];
   return (

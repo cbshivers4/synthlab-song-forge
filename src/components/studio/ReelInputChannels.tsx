@@ -2,6 +2,7 @@ import { VuFace, vuTransform } from "./VuFace";
 import { useEffect, useRef, useState } from "react";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 
 const KEY = "synclab.reelInputs.v1";
 const COUNT = 16;
@@ -37,19 +38,20 @@ export function ReelInputChannels() {
     }
   };
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const engine = getEngine();
-      root.current?.querySelectorAll<SVGGElement>("[data-reel-needle]").forEach((g, i) => {
-        const id = ids.current[i];
-        const level = id ? engine.getTrackLevel(id) : 0;
-        const db = level > 0 ? 20 * Math.log10(level) : -60;
-        g.setAttribute("transform", vuTransform(db <= -60 ? -60 : db + 3));
-        g.dataset["zone"] = db >= -1 ? "red" : db >= -6 ? "orange" : "green";
-      });
-    }, 50);
-    return () => window.clearInterval(timer);
-  }, []);
+  useEffect(
+    () =>
+      subscribeMeterClock(() => {
+        const engine = getEngine();
+        root.current?.querySelectorAll<SVGGElement>("[data-reel-needle]").forEach((g, i) => {
+          const id = ids.current[i];
+          const level = id ? engine.getTrackLevel(id) : 0;
+          const db = level > 0 ? 20 * Math.log10(level) : -60;
+          g.setAttribute("transform", vuTransform(db <= -60 ? -60 : db + 3));
+          g.dataset["zone"] = db >= -1 ? "red" : db >= -6 ? "orange" : "green";
+        });
+      }),
+    [],
+  );
 
   return (
     <div ref={root} className="mt-4 border-t border-border pt-3" aria-label="Tape input channels">

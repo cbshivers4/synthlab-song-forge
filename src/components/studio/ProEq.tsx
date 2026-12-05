@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Power, RotateCcw } from "lucide-react";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import type { PluginInstance } from "@/lib/synclab/types";
 
 export const EQ_BAND_TYPES = [
@@ -183,9 +184,7 @@ export function ProEq({ trackId, plugin }: { trackId: string; plugin: PluginInst
         }
       }
     };
-    draw();
-    const timer = setInterval(draw, 50);
-    return () => clearInterval(timer);
+    return subscribeMeterClock(draw);
   }, [plugin.id]);
 
   const move = (e: ReactPointerEvent) => {

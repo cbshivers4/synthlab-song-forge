@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { Button } from "@/components/ui/button";
 import { waveformDisplayGain } from "@/lib/synclab/signal-display";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import type { PluginKind } from "@/lib/synclab/types";
 import { ExpandScopeButton } from "./ExpandScopeButton";
 
@@ -110,11 +111,10 @@ export function Scope({
         }
       }
     };
-    draw();
-    const timer = window.setInterval(draw, 50);
+    const unsubscribe = subscribeMeterClock(draw);
     const canvas = ref.current;
     return () => {
-      window.clearInterval(timer);
+      unsubscribe();
       releaseElementSize(canvas);
     };
   }, [scopeId]);

@@ -6,6 +6,7 @@ import { useStudio, type PanelId } from "@/lib/synclab/store";
 import type { Track } from "@/lib/synclab/types";
 import { STAND_TIERS, isStandSynth, synthStands } from "@/lib/synclab/studio-stands";
 import { getEngine } from "@/lib/synclab/audio-engine";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { Scope } from "./Scope";
 import { StudioBack } from "./StudioBack";
 import { StudioGearShelf } from "./StudioGear";
@@ -229,9 +230,7 @@ function StudioSpeakerDrive({ root }: { root: React.RefObject<HTMLDivElement | n
         node.style.transform = `scale(${tweeter})`;
       });
     };
-    draw();
-    const timer = window.setInterval(draw, 50);
-    return () => window.clearInterval(timer);
+    return subscribeMeterClock(draw);
   }, [root]);
   return null;
 }
@@ -256,9 +255,7 @@ function StudioMeters() {
         node.dataset["peak"] = level >= 0.999 ? "clip" : level > 0.7 ? "hot" : "normal";
       });
     };
-    draw();
-    const timer = window.setInterval(draw, 50);
-    return () => window.clearInterval(timer);
+    return subscribeMeterClock(draw);
   }, []);
   return (
     <div ref={root} className="studio-console-channels">

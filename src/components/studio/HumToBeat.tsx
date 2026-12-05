@@ -113,12 +113,12 @@ export function HumToBeat() {
       stopAll();
       setRecording(false);
       setBusy(true);
+      let ctx: AudioContext | null = null;
       try {
-        const ctx = new AudioContext();
+        ctx = new AudioContext();
         const buf = await ctx.decodeAudioData(
           await new Blob(chunks, { type: rec.mimeType }).arrayBuffer(),
         );
-        void ctx.close();
         const data = new Float32Array(buf.length);
         for (let c = 0; c < buf.numberOfChannels; c++) {
           const ch = buf.getChannelData(c);
@@ -148,6 +148,7 @@ export function HumToBeat() {
       } catch {
         toast.error("Couldn't read that recording");
       } finally {
+        if (ctx) await ctx.close().catch(() => undefined);
         setBusy(false);
       }
     };

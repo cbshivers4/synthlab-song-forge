@@ -1,5 +1,15 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 5 — Performance and stability review
+- [x] Read the pasted review and map its findings to the current code.
+- [ ] 1. Fix verified audio-graph retention: channel/bus effect references, meter taps, persistent pitch modulation and Vocoder oscillators; add focused regression coverage.
+- [ ] 2. Stop silent/unchanged mixer meter readings from re-rendering every strip at 20 fps.
+- [ ] 3. Close Reference Analyzer/Hum to Beat contexts in finally and make browser export settle on recorder errors/failures.
+- [ ] 4. Pause shared meter drawing in hidden tabs and reuse scope/EQ buffers.
+- [ ] 5. Lazy-load studio editors and measure the resulting bundle.
+- [ ] 6. Reduce whole-studio context re-renders without changing the existing store actions or audio behavior.
+- [ ] Audit the review's smaller risks: raw-audio spread math, store dependencies and the payment switch fall-through.
+
 ## Dec 4 — Immediate Melody Generator preset previews
 - [x] Run swaps sustained/queued voices at the current loop position; all generator recipe, chord, synth and preset selection paths share that update. Waveform sound/notes are deferred together so offline drawing cannot precede the live change. 25 focused tests pass; signed-in unsaved chords switched three synth presets in 97–117 ms including browser click overhead, Run stayed active, no channels were added, Stop cancelled scheduling, and no runtime errors occurred. Physical-device latency and listening remain unverified.
 

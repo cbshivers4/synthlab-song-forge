@@ -3,6 +3,7 @@ import { cssVarOf } from "@/lib/display-cache";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Knob } from "../Knob";
 import { getEngine } from "@/lib/synclab/audio-engine";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { useStudio } from "@/lib/synclab/store";
 import { BUILT_IN_PLUGINS, instantiate } from "@/lib/synclab/plugins";
 import type { PluginInstance, Track } from "@/lib/synclab/types";
@@ -159,9 +160,7 @@ export function EqCurve({
         }
       }
     };
-    draw();
-    const timer = window.setInterval(draw, 50);
-    return () => window.clearInterval(timer);
+    return subscribeMeterClock(draw);
   }, [scopeId]);
   const onPointerDown = (band: number) => (e: React.PointerEvent) => {
     e.stopPropagation();

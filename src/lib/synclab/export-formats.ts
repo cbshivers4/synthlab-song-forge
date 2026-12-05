@@ -296,23 +296,61 @@ export function browserMime(kind: "ogg" | "opus" | "m4a"): string | null {
 /** Encodes by replaying the finished mix into the browser's own encoder (runs in real time). */
 export async function encodeWithBrowser(cap: Capture, mime: string, kbps: number): Promise<Blob> {
   const ctx = new AudioContext({ sampleRate: cap.sampleRate });
-  const buf = ctx.createBuffer(2, cap.left.length, cap.sampleRate);
-  buf.copyToChannel(cap.left as Float32Array<ArrayBuffer>, 0);
-  buf.copyToChannel(cap.right as Float32Array<ArrayBuffer>, 1);
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  const dest = ctx.createMediaStreamDestination();
-  src.connect(dest);
-  const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: kbps * 1000 });
-  const chunks: Blob[] = [];
-  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  const done = new Promise<void>((res) => (rec.onstop = () => res()));
-  rec.start();
-  src.onended = () => setTimeout(() => rec.stop(), 150);
-  src.start();
-  await done;
-  await ctx.close();
-  return new Blob(chunks, { type: mime.split(";")[0] ?? mime });
+  let src: AudioBufferSourceNode | null = null;
+  let dest: MediaStreamAudioDestinationNode | null = null;
+  let rec: MediaRecorder | null = null;
+  let stopTimer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    const buf = ctx.createBuffer(2, cap.left.length, cap.sampleRate);
+    buf.copyToChannel(cap.left as Float32Array<ArrayBuffer>, 0);
+    buf.copyToChannel(cap.right as Float32Array<ArrayBuffer>, 1);
+    src = ctx.createBufferSource();
+    src.buffer = buf;
+    dest = ctx.createMediaStreamDestination();
+    src.connect(dest);
+    rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: kbps * 1000 });
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const done = new Promise<void>((resolve, reject) => {
+      rec!.onstop = () => resolve();
+      rec!.onerror = (event) => {
+        const error = (event as Event & { error?: DOMException }).error;
+        reject(error ?? new Error("The browser's audio encoder failed"));
+      };
+    });
+    rec.start();
+    src.onended = () => {
+      stopTimer = setTimeout(() => {
+        if (rec?.state !== "inactive") rec?.stop();
+      }, 150);
+    };
+    src.start();
+    await done;
+    if (!chunks.some((chunk) => chunk.size > 0)) throw new Error("The browser returned no audio");
+    return new Blob(chunks, { type: mime.split(";")[0] ?? mime });
+  } finally {
+    if (stopTimer) clearTimeout(stopTimer);
+    if (src) src.onended = null;
+    if (rec && rec.state !== "inactive")
+      try {
+        rec.stop();
+      } catch {
+        /* already stopped */
+      }
+    if (rec) {
+      rec.ondataavailable = null;
+      rec.onstop = null;
+      rec.onerror = null;
+    }
+    try {
+      src?.disconnect();
+      dest?.disconnect();
+      for (const track of dest?.stream.getTracks() ?? []) track.stop();
+    } catch {
+      /* already detached */
+    }
+    await ctx.close().catch(() => undefined);
+  }
 }
 
 /* ---------------- Sample rate + loudness ---------------- */

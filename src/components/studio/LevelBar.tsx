@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef } from "react";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { clearClip, reportLevel, useClipped } from "@/lib/synclab/clip-monitor";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { cn } from "@/lib/utils";
 
 function toDb(v: number) {
@@ -21,7 +22,7 @@ function dbToFrac(db: number) {
 
 /**
  * Horizontal input/output meter with a clip LED, driven straight from the audio
- * engine analyser via rAF (writes to the DOM, so it never re-renders the track row).
+ * engine analyser on the shared 20 fps clock (writes to the DOM, so it never re-renders the track row).
  */
 export function LevelBar({
   id,
@@ -40,7 +41,6 @@ export function LevelBar({
   const clipped = useClipped(id);
 
   useEffect(() => {
-    let raf = 0;
     let smooth = 0;
     const loop = () => {
       const engine = getEngine();
@@ -55,10 +55,8 @@ export function LevelBar({
       const node = fill.current;
       if (node) node.style.background = levelColor(smooth);
       if (node) node.style.width = `${dbToFrac(toDb(Math.max(smooth, 0.0005))) * 100}%`;
-      raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return subscribeMeterClock(loop);
   }, [id, source]);
 
   return (

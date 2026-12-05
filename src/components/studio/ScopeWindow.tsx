@@ -20,6 +20,7 @@ import { canvasPoint, canvasRect, sidewaysCanvas } from "@/lib/synclab/canvas-po
 import { readModularScope } from "@/lib/synclab/modular-scopes";
 import { peakOf } from "@/lib/synclab/level-colors";
 import { waveformDisplayGain } from "@/lib/synclab/signal-display";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import {
   SPECTRUM_DB_MARKS,
   SPECTRUM_FREQ_MARKS,
@@ -257,9 +258,7 @@ export function ScopeWindow() {
         statusRef.current.hidden = !status;
       }
     };
-    draw();
-    const timer = window.setInterval(draw, 50);
-    return () => window.clearInterval(timer);
+    return subscribeMeterClock(draw);
   }, [win.open, win.view, win.source.id, win.source.kind, bypassed]);
 
   if (!win.open || typeof document === "undefined") return null;

@@ -58,11 +58,11 @@ export function ReferenceAnalyzer() {
     }
     setBusy(true);
     retainMediaInBackground(file, file.name);
+    let context: AudioContext | null = null;
     try {
-      const context = new AudioContext();
+      context = new AudioContext();
       const buffer = await decodeAudioFile(context, await file.arrayBuffer());
       const analysis = analyzeReferenceBuffer(buffer);
-      await context.close();
       clear();
       const url = URL.createObjectURL(file);
       urlRef.current = url;
@@ -75,6 +75,7 @@ export function ReferenceAnalyzer() {
         description: "Try WAV, MP3, AIFF, M4A, OGG, or a browser-supported FLAC file.",
       });
     } finally {
+      if (context) await context.close().catch(() => undefined);
       setBusy(false);
     }
   };

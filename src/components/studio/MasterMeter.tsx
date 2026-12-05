@@ -13,11 +13,11 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { waveformDisplayGain } from "@/lib/synclab/signal-display";
 import { ExpandScopeButton } from "./ExpandScopeButton";
 import { MASTER_SOURCE } from "@/lib/synclab/scope-window";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 
 type ScopeMode = "osc" | "spectrum";
 type ScopeChan = "stereo" | "left" | "right";
 
-const FPS_MS = 50; // 20 fps, matches the other meters
 const HOLD_MS = 1500;
 const CLIP = 0.999;
 /** a latched clip warning lets go once the channel holds below this (≈ −1 dBFS) ... */
@@ -210,8 +210,7 @@ export function MasterMeter() {
         c.globalAlpha = 1;
       }
     };
-    const id = window.setInterval(tick, FPS_MS);
-    return () => window.clearInterval(id);
+    return subscribeMeterClock(tick);
   }, []);
 
   const resetClip = () => {

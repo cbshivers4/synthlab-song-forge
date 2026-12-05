@@ -14,21 +14,7 @@ import { EffectPresetMenu } from "./EffectPresetMenu";
 import { effectBrand, effectCategory, effectForm } from "@/lib/synclab/effect-catalog";
 import { BypassButton } from "./HardwareBypass";
 import { studioChoice } from "@/lib/synclab/studio-fx";
-
-const meterListeners = new Set<() => void>();
-let meterTimer: ReturnType<typeof setInterval> | undefined;
-function subscribeMeter(draw: () => void) {
-  meterListeners.add(draw);
-  meterTimer ??= setInterval(() => meterListeners.forEach((listener) => listener()), 50);
-  draw();
-  return () => {
-    meterListeners.delete(draw);
-    if (!meterListeners.size) {
-      clearInterval(meterTimer);
-      meterTimer = undefined;
-    }
-  };
-}
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 
 /** One post-insert signal, not a simulated stereo or input meter. */
 function RackMeter({ plugin }: { plugin: PluginInstance }) {
@@ -39,7 +25,7 @@ function RackMeter({ plugin }: { plugin: PluginInstance }) {
   useEffect(() => {
     heldClip.current = false;
     let smooth = 0;
-    return subscribeMeter(() => {
+    return subscribeMeterClock(() => {
       const data = plugin.bypass ? null : getEngine().getScopeWave(plugin.id);
       const peak = peakOf(data);
       smooth = Math.max(peak, smooth * 0.82);
