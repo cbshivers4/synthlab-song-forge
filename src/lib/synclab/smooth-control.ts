@@ -62,9 +62,9 @@ export function braceForStall() {
   }
 }
 
-/** Surfaces whose buttons open windows, swap effects or redraw the desk in one go. */
+/** Surfaces whose buttons open windows, swap effects or redraw the desk in one go (.fx-face = a rack effect). */
 const HEAVY_SURFACES =
-  '[role="dialog"],[role="menu"],[role="listbox"],[data-radix-popper-content-wrapper],.mx-console';
+  '[role="dialog"],[role="menu"],[role="listbox"],[data-radix-popper-content-wrapper],.mx-console,.fx-face';
 const HEAVY_CONTROLS =
   'button,[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="option"],[role="tab"]';
 
