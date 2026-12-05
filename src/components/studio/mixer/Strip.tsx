@@ -69,7 +69,8 @@ function ChannelMenu({ t }: { t: Track }) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="mx-channel-menu track-tinted-menu w-56 space-y-2 p-3"
+        collisionPadding={16}
+        className="mx-channel-menu track-tinted-menu max-h-[var(--radix-popover-content-available-height)] w-56 space-y-2 overflow-y-auto overscroll-contain p-3"
         style={trackMenuStyle(t.color)}
         onClick={(e) => e.stopPropagation()}
       >
