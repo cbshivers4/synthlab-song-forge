@@ -4,7 +4,7 @@ import { applyPreset } from "./presets";
 import type { GeneratedPattern } from "./generated-pattern";
 import { loopNotesInWindow } from "./loop-window";
 import { activeSongClock } from "./song-clock";
-import { scheduleAhead, trackStall } from "./smooth-control";
+import { onBrace, scheduleAhead, trackStall } from "./smooth-control";
 
 /** How far ahead notes are handed to the audio engine; edits are heard within this time. */
 const AHEAD = 0.1;
@@ -23,6 +23,7 @@ export function useLoopPreview() {
   /** Loop position (absolute steps) scheduled so far, and the audio time it falls on. */
   const cursor = useRef({ pos: 0, time: 0 });
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const offBrace = useRef<(() => void) | null>(null);
   /** Longest recent page stall (ms): notes are queued further ahead while the page is busy. */
   const stall = useRef({ ms: 0, last: 0 });
   const [playing, setPlaying] = useState(false);
@@ -69,6 +70,8 @@ export function useLoopPreview() {
   const halt = () => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
+    offBrace.current?.();
+    offBrace.current = null;
     live.current = null;
   };
 
@@ -126,6 +129,8 @@ export function useLoopPreview() {
         time: when,
       };
       timer.current = setInterval(tick, TICK_MS);
+      offBrace.current?.();
+      offBrace.current = onBrace(tick);
       setPlaying(true);
       tick();
     },

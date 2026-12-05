@@ -28,9 +28,37 @@ export function scheduleAhead(base: number, stallMs: number): number {
   return Math.min(Math.max(base, MAX_AHEAD), Math.max(base, base + (stallMs / 1000) * 1.25));
 }
 
+/** Stall (ms) every scheduler assumes when the app announces a heavy redraw (braceForStall). */
+export const BRACE_MS = 800;
+let braced = 0;
+const bracePumps = new Set<() => void>();
+
 /** Longest recent stall, fading by half roughly every 0.7 s of 20 ms scheduler passes. */
 export function trackStall(previousMs: number, lateMs: number): number {
-  return Math.max(lateMs > 0 ? lateMs : 0, previousMs * 0.98);
+  return Math.max(lateMs > 0 ? lateMs : 0, braced, previousMs * 0.98);
+}
+
+/** A running scheduler registers its pass here so it can queue ahead before a known stall. */
+export function onBrace(pump: () => void): () => void {
+  bracePumps.add(pump);
+  return () => {
+    bracePumps.delete(pump);
+  };
+}
+
+/**
+ * Call right before something known to keep the page busy (opening a screen, adding a channel):
+ * every running scheduler queues its full look-ahead now, so the sound carries on through the
+ * redraw instead of waiting to find out the page stalled.
+ */
+export function braceForStall() {
+  if (bracePumps.size === 0) return;
+  braced = BRACE_MS;
+  try {
+    for (const pump of [...bracePumps]) pump();
+  } finally {
+    braced = 0;
+  }
 }
 
 /** Whether a wheel event may turn a control: not while (or just after) something else scrolled. */

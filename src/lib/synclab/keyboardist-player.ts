@@ -1,5 +1,5 @@
 import { getEngine } from "./audio-engine";
-import { scheduleAhead, trackStall } from "./smooth-control";
+import { onBrace, scheduleAhead, trackStall } from "./smooth-control";
 import { activeSongClock } from "./song-clock";
 import { bandGrid, registerBandMember } from "./live-band";
 import {
@@ -51,6 +51,7 @@ class KeysPlayer {
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Longest recent page stall (ms): free-run queues further ahead while the page is busy. */
   private stallMs = 0;
+  private offBrace: (() => void) | null = null;
   private lastTick = 0;
   private running = false;
   private following = false;
@@ -112,11 +113,15 @@ class KeysPlayer {
     this.lastTick = 0;
     this.tick();
     this.timer = setInterval(() => this.tick(), 25);
+    this.offBrace?.();
+    this.offBrace = onBrace(() => this.tick());
     this.emit();
   }
 
   stop() {
     if (this.timer) clearInterval(this.timer);
+    this.offBrace?.();
+    this.offBrace = null;
     this.timer = null;
     const wasRunning = this.running;
     this.running = false;

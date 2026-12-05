@@ -4,6 +4,9 @@ import {
   MAX_AHEAD,
   MAX_REST_MS,
   WHEEL_SETTLE_MS,
+  BRACE_MS,
+  braceForStall,
+  onBrace,
   restAfter,
   scheduleAhead,
   trackStall,
@@ -45,5 +48,21 @@ describe("scrolling past a knob does not turn it", () => {
   });
   it("turns once scrolling has stopped", () => {
     expect(wheelMayTurn(1000 + WHEEL_SETTLE_MS + 1, 1000)).toBe(true);
+  });
+});
+
+describe("playback queues ahead before a screen opens", () => {
+  it("runs every playing scheduler with a full look-ahead, then returns to normal", () => {
+    const seen: number[] = [];
+    const off = onBrace(() => seen.push(scheduleAhead(0.3, trackStall(0, 0))));
+    braceForStall();
+    expect(seen).toEqual([MAX_AHEAD]);
+    expect(trackStall(0, 0)).toBe(0);
+    off();
+    braceForStall();
+    expect(seen).toHaveLength(1);
+  });
+  it("assumes a stall longer than opening the mixer takes", () => {
+    expect(BRACE_MS).toBeGreaterThanOrEqual(800);
   });
 });

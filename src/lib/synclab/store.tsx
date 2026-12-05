@@ -95,7 +95,7 @@ import { manualSwitchPatch, switchEdge, switchStateAt, writeSwitchStep } from ".
 import { scheduleStep as scheduleSongStep, triggerNote } from "./schedule-step";
 import { shownPassIndex, splitLoopPasses } from "./loop-takes";
 import { getPlayStep, setPlayStep } from "./playhead";
-import { scheduleAhead, trackStall } from "./smooth-control";
+import { braceForStall, onBrace, scheduleAhead, trackStall } from "./smooth-control";
 import { cutTrackMaterial, removeTakeAndMaterial } from "./workflow";
 import {
   isLiveParam,
@@ -2261,8 +2261,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     pump();
     let raf = requestAnimationFrame(frame);
     const interval = window.setInterval(pump, TICK);
+    const offBrace = onBrace(pump);
     return () => {
       cancelled = true;
+      offBrace();
       cancelAnimationFrame(raf);
       window.clearInterval(interval);
       engine.silenceChannels(tracksRef.current.map((track) => track.id));
@@ -3904,8 +3906,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setTracks((ts) =>
           ts.map((t) => (t.id === trackId ? { ...t, folderId: folderId ?? undefined } : t)),
         ),
-      setPanel,
+      setPanel: (p) => {
+        // Opening a screen redraws a lot: queue the song ahead first so it never slips.
+        braceForStall();
+        setPanel(p);
+      },
       select: (id) => {
+        braceForStall();
         // Picking one channel (clicking a block, lane or name) replaces any earlier box selection,
         // so Copy/Cut act on what was just clicked instead of the old boxed bars.
         boxSpansRef.current.clear();
@@ -3985,6 +3992,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         razorAtImpl(id, transportRef.current.step ?? 0);
       },
       addTrack: (kind, name, preset, opts) => {
+        braceForStall();
         const id = uid();
         setTracks((ts) => {
           // A track the user adds is armed right away (others disarm so one take goes to one place).
