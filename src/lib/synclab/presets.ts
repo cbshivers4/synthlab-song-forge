@@ -9,6 +9,7 @@ import {
   POLY_EXISTING_CATEGORY,
   SPEC4_DEFS,
 } from "./preset-library";
+import { VINTAGE_ACID_DEFS, VINTAGE_POLY_DEFS, VINTAGE_SPEC4_DEFS } from "./vintage-presets";
 import { ARP_DESIGNS, PIANO_DESIGNS, applyArpDesign, applyPiano } from "./sound-designs";
 import type { DrumKitId, DrumPad, OscillatorParams, SynthPatch, TrackKind } from "./types";
 
@@ -3520,6 +3521,8 @@ SYNTH_PRESETS.push(
 
 // Standard-category libraries (Sync 4, Poly Synth, clean Acid Bass); appended so existing patches keep their sounds.
 SYNTH_PRESETS.push(...SPEC4_DEFS, ...POLY_DEFS, ...ACID_CLEAN_DEFS);
+// Sounds in the style of classic hardware synths, in the same standard categories.
+SYNTH_PRESETS.push(...VINTAGE_SPEC4_DEFS, ...VINTAGE_POLY_DEFS, ...VINTAGE_ACID_DEFS);
 // Older Poly Synth presets are listed in the standard categories too (their sounds are unchanged).
 for (const def of SYNTH_PRESETS) {
   const cat = POLY_EXISTING_CATEGORY[def.name];

@@ -62,6 +62,12 @@ export const ARP_DESIGNS: Record<string, ArpDesign> = {
   "Poly Synth Offbeat Chords Seq": [1, "chord", 1, 0.4, 0.2, "offbeat", "chord"],
   "Poly Synth Analog Step Seq": [1, "up", 2, 0.5, 0, "long-short", "berlin"],
   "Poly Synth Dub Chord Seq": [1, "chord", 2, 0.35, 0, "push", "dub"],
+  // Classic-hardware-style sounds (vintage-presets.ts)
+  "Moog Style Pluck Sequence": [1, "up", 1, 0.4, 0, "tresillo", "berlin"],
+  "Arturia Style Brute Acid Sequence": [1, "updown", 2, 0.5, 0, "dembow", "acid"],
+  "Poly Moog Style Filter Arp": [1, "up", 2, 0.45, 0, "half-time", "root-fifth-oct"],
+  "Poly Arturia Style Shifting Arp": [0.75, "updown", 2, 0.5, 0, "sparse", "call-answer"],
+  "Poly Juno Style Bright Arp": [1, "up", 2, 0.5, 0, "tresillo", "two-octaves"],
 };
 
 export function applyArpDesign(p: SynthPatch, d: ArpDesign) {

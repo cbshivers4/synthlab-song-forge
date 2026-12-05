@@ -1802,6 +1802,194 @@ const add = (name: string, spec: Spec) =>
     ],
   }),
 );
+
+// 9 · Racks patched the way classic hardware synths are laid out (modeled here, not recordings)
+const MIX3: Spec["cables"] = [
+  ["v1", "out", "m", "in1", 0.7, "red"],
+  ["v2", "out", "m", "in2", 0.6, "orange"],
+];
+add("Moog Style Ladder Bass", {
+  mods: [
+    ["v1", "vco", { octave: -1 }],
+    ["v2", "vco", { octave: -1, fine: 8 }],
+    ["sub", "sub", { wave: "square", octave: -2, level: 0.5 }],
+    ["m", "mixer"],
+    ["dr", "drive", { amount: 0.5 }],
+    ["f", "vcf", { cutoff: 350, resonance: 8 }],
+    ["e2", "env", { attack: 0.001, decay: 0.25, sustain: 0.1, release: 0.15 }],
+    ["e1", "env", { attack: 0.002, decay: 0.3, sustain: 0.7, release: 0.12 }],
+    ["a", "vca"],
+    ["o", "output", { level: 0.6 }],
+  ],
+  cables: [
+    ...MIX3,
+    ["sub", "out", "m", "in3", 0.6, "yellow"],
+    ["m", "out", "dr", "in", 1, "white"],
+    ["dr", "out", "f", "in", 1, "white"],
+    ["e2", "out", "f", "cutoff", 0.3, "purple"],
+    ...VOICE,
+  ],
+});
+add("Moog Style Three Oscillator Lead", {
+  mods: [
+    ["v1", "vco"],
+    ["v2", "vco", { fine: 6 }],
+    ["v3", "vco", { wave: "square", octave: -1 }],
+    ["m", "mixer"],
+    ["l", "lfo", { rate: 5.5 }],
+    ["f", "vcf", { cutoff: 1600, resonance: 5 }],
+    ["e1", "env", { attack: 0.005, decay: 0.2, sustain: 0.8, release: 0.25 }],
+    ["a", "vca"],
+    ["d", "delay", { time: 0.33, feedback: 0.3, mix: 0.25 }],
+    ["o", "output"],
+  ],
+  cables: [
+    ...MIX3,
+    ["v3", "out", "m", "in3", 0.35, "yellow"],
+    ["l", "out", "v1", "pitch", 0.01, "blue"],
+    ["l", "out", "v2", "pitch", 0.01, "blue"],
+    ["m", "out", "f", "in", 1, "white"],
+    ...VOICE.filter((c) => c[2] !== "o"),
+    ["a", "out", "d", "in", 1, "green"],
+    ["d", "out", "o", "in", 1, "white"],
+  ],
+});
+add("Korg Style Dual Filter Screamer Lead", {
+  mods: [
+    ["v1", "vco"],
+    ["v2", "vco", { wave: "square", fine: 7 }],
+    ["m", "mixer"],
+    ["hp", "vcf", { type: "highpass", cutoff: 260, resonance: 12 }],
+    ["f", "vcf", { cutoff: 1400, resonance: 18 }],
+    ["dr", "drive", { amount: 0.55 }],
+    ["e1", "env", { attack: 0.004, decay: 0.25, sustain: 0.8, release: 0.2 }],
+    ["a", "vca"],
+    ["o", "output", { level: 0.4 }],
+  ],
+  cables: [
+    ...MIX3,
+    ["m", "out", "hp", "in", 1, "white"],
+    ["hp", "out", "dr", "in", 1, "white"],
+    ["dr", "out", "f", "in", 1, "white"],
+    ["e1", "out", "f", "cutoff", 0.25, "purple"],
+    ...VOICE,
+  ],
+});
+add("Korg Style Patch Panel Bleep FX", {
+  mods: [
+    ["v1", "vco", { wave: "square", octave: 1 }],
+    ["v2", "vco", { wave: "sine", octave: 1, fine: 40 }],
+    ["rm", "ring"],
+    ["sh", "sh", { rate: 9, range: 0.8 }],
+    ["hp", "vcf", { type: "highpass", cutoff: 400, resonance: 6 }],
+    ["f", "vcf", { cutoff: 2600, resonance: 14 }],
+    ["e1", "env", { attack: 0.001, decay: 0.4, sustain: 0.6, release: 0.3 }],
+    ["a", "vca"],
+    ["d", "delay", { time: 0.25, feedback: 0.45, mix: 0.3 }],
+    ["o", "output", { level: 0.6 }],
+  ],
+  cables: [
+    ["v1", "out", "rm", "in", 1, "red"],
+    ["v2", "out", "rm", "mod", 1, "orange"],
+    ["sh", "out", "v1", "pitch", 0.5, "blue"],
+    ["sh", "out", "f", "cutoff", 0.3, "blue"],
+    ["rm", "out", "hp", "in", 1, "white"],
+    ["hp", "out", "f", "in", 1, "white"],
+    ...VOICE.filter((c) => c[2] !== "o"),
+    ["a", "out", "d", "in", 1, "green"],
+    ["d", "out", "o", "in", 1, "white"],
+  ],
+});
+add("ARP Odyssey Style Metallic Lead", {
+  mods: [
+    ["v1", "vco", { wave: "square" }],
+    ["v2", "vco", { octave: 1, fine: 12 }],
+    ["rm", "ring", { mix: 0.6 }],
+    ["m", "mixer"],
+    ["f", "vcf", { cutoff: 2400, resonance: 7 }],
+    ["hp", "vcf", { type: "highpass", cutoff: 140, resonance: 1 }],
+    ["e1", "env", { attack: 0.003, decay: 0.2, sustain: 0.75, release: 0.15 }],
+    ["a", "vca"],
+    ["o", "output"],
+  ],
+  cables: [
+    ["v1", "out", "rm", "in", 1, "red"],
+    ["v2", "out", "rm", "mod", 1, "orange"],
+    ["rm", "out", "m", "in1", 0.7, "purple"],
+    ["v1", "out", "m", "in2", 0.4, "red"],
+    ["m", "out", "f", "in", 1, "white"],
+    ["f", "out", "hp", "in", 1, "white"],
+    ["hp", "out", "a", "in", 1, "white"],
+    ["e1", "out", "a", "cv", 1, "yellow"],
+    ["a", "out", "o", "in", 1, "white"],
+  ],
+});
+add("ARP Odyssey Style Sample Hold Bass", {
+  mods: [
+    ["v1", "vco", { octave: -1 }],
+    ["v2", "vco", { wave: "square", octave: -1, fine: -6 }],
+    ["m", "mixer"],
+    ["sh", "sh", { rate: 8, range: 0.7 }],
+    ["f", "vcf", { cutoff: 500, resonance: 12 }],
+    ["e1", "env", { attack: 0.002, decay: 0.2, sustain: 0.6, release: 0.1 }],
+    ["a", "vca"],
+    ["o", "output"],
+  ],
+  cables: [
+    ...MIX3,
+    ["m", "out", "f", "in", 1, "white"],
+    ["sh", "out", "f", "cutoff", 0.3, "blue"],
+    ...VOICE,
+  ],
+});
+add("Arturia Style Brute Fold Bass", {
+  mods: [
+    ["v1", "vco", { wave: "triangle", octave: -1 }],
+    ["fo", "fold", { folds: 0.7, gain: 2.2 }],
+    ["sub", "sub", { wave: "square", octave: -1, level: 0.5 }],
+    ["m", "mixer"],
+    ["dr", "drive", { amount: 0.7 }],
+    ["f", "vcf", { type: "bandpass", cutoff: 600, resonance: 5 }],
+    ["e2", "env", { attack: 0.001, decay: 0.2, sustain: 0.2, release: 0.1 }],
+    ["e1", "env", { attack: 0.002, decay: 0.25, sustain: 0.7, release: 0.1 }],
+    ["a", "vca"],
+    ["o", "output", { level: 0.9 }],
+  ],
+  cables: [
+    ["v1", "out", "fo", "in", 1, "red"],
+    ["fo", "out", "m", "in1", 0.7, "orange"],
+    ["sub", "out", "m", "in2", 0.6, "yellow"],
+    ["m", "out", "dr", "in", 1, "white"],
+    ["dr", "out", "f", "in", 1, "white"],
+    ["e2", "out", "f", "cutoff", 0.25, "purple"],
+    ...VOICE,
+  ],
+});
+add("Arturia Style Brute Drone Pad", {
+  mods: [
+    ["v1", "vco"],
+    ["v2", "vco", { fine: 11 }],
+    ["v3", "vco", { wave: "triangle", octave: 1, fine: -7 }],
+    ["m", "mixer"],
+    ["l", "lfo", { rate: 0.2, wave: "triangle" }],
+    ["f", "vcf", { cutoff: 1100, resonance: 6 }],
+    ["e1", "env", { attack: 0.3, decay: 0.8, sustain: 0.8, release: 1.6 }],
+    ["a", "vca"],
+    ["ch", "chorus", { rate: 0.5, depth: 0.6, mix: 0.5 }],
+    ["rv", "reverb", { size: 2.4, mix: 0.4 }],
+    ["o", "output"],
+  ],
+  cables: [
+    ...MIX3,
+    ["v3", "out", "m", "in3", 0.4, "yellow"],
+    ["m", "out", "f", "in", 1, "white"],
+    ["l", "out", "f", "cutoff", 0.2, "blue"],
+    ...VOICE.filter((c) => c[2] !== "o"),
+    ["a", "out", "ch", "in", 1, "green"],
+    ["ch", "out", "rv", "in", 1, "green"],
+    ["rv", "out", "o", "in", 1, "white"],
+  ],
+});
 MODULAR_PRESETS.push(...ADVANCED);
 
 export const initModularPatch = (): ModularPatch =>

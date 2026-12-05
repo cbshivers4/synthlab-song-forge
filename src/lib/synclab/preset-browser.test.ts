@@ -56,8 +56,20 @@ describe("synth preset browser categories", () => {
 
   it("splits Acid Bass into Acid Bass and Clean Bass, with Electro and Techno styles", () => {
     const acid = indexFor("acid");
-    expect(acid.types.map((g) => g.label)).toEqual(["Acid Bass", "Clean Bass"]);
-    expect(acid.styles.map((g) => g.label)).toEqual(["Electro", "Techno"]);
+    expect(acid.types.map((g) => g.label)).toEqual([
+      "Acid Bass",
+      "Clean Bass",
+      "Vintage Bass",
+      "Vintage Lead",
+    ]);
+    expect(acid.styles.map((g) => g.label)).toEqual([
+      "ARP Odyssey Style",
+      "Arturia Style",
+      "Electro",
+      "Korg Style",
+      "Moog Style",
+      "Techno",
+    ]);
   });
 
   it("gives every grain preset its own sound type", () => {

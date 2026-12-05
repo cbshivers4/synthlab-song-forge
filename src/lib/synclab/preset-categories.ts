@@ -1,3 +1,4 @@
+import { vintageStyle } from "./vintage-presets";
 import { ACID_CLEAN_CATEGORY, POLY_CATEGORY_PREFIX, STANDARD_CATEGORIES } from "./preset-library";
 
 /** Which synth's preset menu lists a factory category. */
@@ -94,8 +95,16 @@ export function classifyPreset(
 ): { type: string; style?: string } {
   const label = presetCategoryLabel(entry.category);
   if (label === "Granular") return { type: granularTypes[entry.name] ?? "Texture" };
-  if ((STANDARD_CATEGORIES as readonly string[]).includes(label)) return { type: label };
+  // Sounds named after a classic synth ("Moog Style …") are also listed under that style.
+  const vintage = vintageStyle(entry.name);
+  if ((STANDARD_CATEGORIES as readonly string[]).includes(label))
+    return vintage ? { type: label, style: vintage } : { type: label };
   if (TYPE_ALIASES[label]) {
+    if (vintage && label === "Acid Bass")
+      return {
+        type: /\bLead\b/.test(entry.name) ? "Vintage Lead" : "Vintage Bass",
+        style: vintage,
+      };
     const style = /^TD-3 Electro\b/.test(entry.name)
       ? "Electro"
       : /^TD-3 Techno\b/.test(entry.name)
@@ -103,7 +112,10 @@ export function classifyPreset(
         : undefined;
     return style ? { type: TYPE_ALIASES[label], style } : { type: TYPE_ALIASES[label] };
   }
-  if (label === "Modular Tech") return modularClass(entry.name);
+  if (label === "Modular Tech") {
+    const rack = modularClass(entry.name);
+    return vintage ? { type: rack.type, style: vintage } : rack;
+  }
   // Anything else is a genre group (Detroit Techno, Rave, Retro…): keep it as the style, sort by sound.
   return { type: soundTypeFromName(entry.name), style: label };
 }
