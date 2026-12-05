@@ -39,7 +39,10 @@ function mockAudioContext() {
 type RecorderHandler = ((event: Event) => void) | null;
 type DataHandler = ((event: { data: Blob }) => void) | null;
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("browser audio export lifecycle", () => {
   it("returns the encoded audio and closes the context after a normal stop", async () => {
@@ -94,9 +97,9 @@ describe("browser audio export lifecycle", () => {
     }
     vi.stubGlobal("MediaRecorder", Recorder);
 
-    await expect(
-      encodeWithBrowser(capture, "audio/ogg;codecs=opus", 192),
-    ).rejects.toThrow("Encoder failed");
+    await expect(encodeWithBrowser(capture, "audio/ogg;codecs=opus", 192)).rejects.toThrow(
+      "Encoder failed",
+    );
     expect(close).toHaveBeenCalledOnce();
   });
 
@@ -115,9 +118,31 @@ describe("browser audio export lifecycle", () => {
     }
     vi.stubGlobal("MediaRecorder", Recorder);
 
-    await expect(
-      encodeWithBrowser(capture, "audio/ogg;codecs=opus", 192),
-    ).rejects.toThrow("Recorder could not start");
+    await expect(encodeWithBrowser(capture, "audio/ogg;codecs=opus", 192)).rejects.toThrow(
+      "Recorder could not start",
+    );
+    expect(close).toHaveBeenCalledOnce();
+  });
+  it("rejects a silent recorder stall instead of hanging forever", async () => {
+    vi.useFakeTimers();
+    const { close } = mockAudioContext();
+    class Recorder {
+      state = "inactive";
+      ondataavailable: DataHandler = null;
+      onstop: RecorderHandler = null;
+      onerror: RecorderHandler = null;
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+      }
+    }
+    vi.stubGlobal("MediaRecorder", Recorder);
+    const result = encodeWithBrowser(capture, "audio/ogg", 192);
+    const rejection = expect(result).rejects.toThrow("did not finish");
+    await vi.advanceTimersByTimeAsync(15_001);
+    await rejection;
     expect(close).toHaveBeenCalledOnce();
   });
 });

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Knob } from "../Knob";
 import { Button } from "@/components/ui/button";
 import { getEngine } from "@/lib/synclab/audio-engine";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { TrackIcon, TrackStylePicker } from "@/components/studio/TrackStyle";
 import type { AuxId, BusId, Track, VcaId } from "@/lib/synclab/types";
 import { cn } from "@/lib/utils";
@@ -199,7 +199,7 @@ export function Meter({ id, level, tall }: { id: string; level: number; tall?: b
 
 /** Pre-fader GAIN trim at the top of every channel strip — real input gain into the channel. */
 export function ChannelGain({ t, narrow }: { t: Track; narrow?: boolean }) {
-  const { updateTrack } = useStudio();
+  const { updateTrack } = useStudioFields(["updateTrack"]);
   return (
     <div
       className="mx-header-gain flex shrink-0 items-center justify-center"
@@ -421,7 +421,12 @@ function SectionLabel({ children, className }: { children?: ReactNode; className
 
 /** Left-hand label rail, mirrors the strip row heights. */
 export function LabelRail() {
-  const { tracks, selectedId, select, setPanel } = useStudio();
+  const { tracks, selectedId, select, setPanel } = useStudioFields([
+    "tracks",
+    "selectedId",
+    "select",
+    "setPanel",
+  ]);
   return (
     <aside
       className="mx-channel-list sticky left-0 z-10 flex shrink-0 flex-col border-r border-border"

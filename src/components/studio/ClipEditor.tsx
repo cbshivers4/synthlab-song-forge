@@ -27,6 +27,8 @@ import type { AudioClip, Track } from "@/lib/synclab/types";
 import { toast } from "sonner";
 import { beatLines, firstTransient, fitSpeedToBars, snapSteps } from "@/lib/synclab/audio-quantize";
 
+const EMPTY_CLIP_PEAKS = [0, 0];
+
 type LoopSnapMode = "off" | "beat" | "bar" | "zero";
 
 /**
@@ -129,11 +131,14 @@ export function ClipEditor({
     });
   };
 
-  const peaks = clip.peaks.length > 1 ? clip.peaks : [0, 0];
+  const peaks = clip.peaks.length > 1 ? clip.peaks : EMPTY_CLIP_PEAKS;
   const trimPeak = useMemo(() => {
     const a = Math.floor((offset / dur) * peaks.length);
     const b = Math.ceil(((offset + length) / dur) * peaks.length);
-    return Math.max(0.0001, ...peaks.slice(Math.max(0, a), Math.max(a + 1, b)));
+    let peak = 0.0001;
+    for (let i = Math.max(0, a); i < Math.min(peaks.length, Math.max(a + 1, b)); i++)
+      peak = Math.max(peak, peaks[i] ?? 0);
+    return peak;
   }, [peaks, offset, length, dur]);
 
   useEffect(() => {

@@ -300,6 +300,7 @@ export async function encodeWithBrowser(cap: Capture, mime: string, kbps: number
   let dest: MediaStreamAudioDestinationNode | null = null;
   let rec: MediaRecorder | null = null;
   let stopTimer: ReturnType<typeof setTimeout> | null = null;
+  let deadline: ReturnType<typeof setTimeout> | null = null;
   try {
     const buf = ctx.createBuffer(2, cap.left.length, cap.sampleRate);
     buf.copyToChannel(cap.left as Float32Array<ArrayBuffer>, 0);
@@ -308,28 +309,43 @@ export async function encodeWithBrowser(cap: Capture, mime: string, kbps: number
     src.buffer = buf;
     dest = ctx.createMediaStreamDestination();
     src.connect(dest);
-    rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: kbps * 1000 });
+    const recorder = new MediaRecorder(dest.stream, {
+      mimeType: mime,
+      audioBitsPerSecond: kbps * 1000,
+    });
+    rec = recorder;
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const source = src;
     const done = new Promise<void>((resolve, reject) => {
-      rec!.onstop = () => resolve();
-      rec!.onerror = (event) => {
+      recorder.onstop = () => resolve();
+      recorder.onerror = (event) => {
         const error = (event as Event & { error?: DOMException }).error;
         reject(error ?? new Error("The browser's audio encoder failed"));
       };
+      deadline = setTimeout(
+        () => reject(new Error("The browser's audio encoder did not finish")),
+        (cap.left.length / cap.sampleRate) * 1000 + 15_000,
+      );
+      source.onended = () => {
+        stopTimer = setTimeout(() => {
+          try {
+            if (recorder.state !== "inactive") recorder.stop();
+          } catch (error) {
+            reject(error);
+          }
+        }, 150);
+      };
+      // Startup exceptions reject the same awaited promise, so they cannot strand it.
+      recorder.start();
+      source.start();
     });
-    rec.start();
-    src.onended = () => {
-      stopTimer = setTimeout(() => {
-        if (rec?.state !== "inactive") rec?.stop();
-      }, 150);
-    };
-    src.start();
     await done;
     if (!chunks.some((chunk) => chunk.size > 0)) throw new Error("The browser returned no audio");
     return new Blob(chunks, { type: mime.split(";")[0] ?? mime });
   } finally {
     if (stopTimer) clearTimeout(stopTimer);
+    if (deadline) clearTimeout(deadline);
     if (src) src.onended = null;
     if (rec && rec.state !== "inactive")
       try {

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useStudio, type MidiTarget } from "@/lib/synclab/store";
+import { useStudioFields, type MidiTarget } from "@/lib/synclab/store";
 import { Button } from "@/components/ui/button";
 
 /** Display label for a mapping key: CC numbers for knobs/faders, BTN for note buttons. */
@@ -17,7 +17,15 @@ export function MidiLearnButton({ id, param, label }: MidiTarget & { label: stri
     clearMidiMapping,
     midiInputId,
     enableMidi,
-  } = useStudio();
+  } = useStudioFields([
+    "midiMap",
+    "midiLearn",
+    "startMidiLearn",
+    "cancelMidiLearn",
+    "clearMidiMapping",
+    "midiInputId",
+    "enableMidi",
+  ]);
   const target = { id, param };
   const assigned = Object.entries(midiMap).find(([, v]) => v.id === id && v.param === param);
   const learning = midiLearn?.id === id && midiLearn.param === param;
@@ -83,7 +91,15 @@ export function MidiLearnBlock({
     clearMidiMapping,
     midiInputId,
     enableMidi,
-  } = useStudio();
+  } = useStudioFields([
+    "midiMap",
+    "midiLearn",
+    "startMidiLearn",
+    "cancelMidiLearn",
+    "clearMidiMapping",
+    "midiInputId",
+    "enableMidi",
+  ]);
   const list = params ?? (["gain", "volume", "pan", "mute", "solo"] as MidiTarget["param"][]);
   const ccFor = (p: MidiTarget["param"]) => {
     const hit = Object.entries(midiMap).find(([, v]) => v.id === id && v.param === p);
@@ -147,7 +163,15 @@ export function MidiLearnStrip({ id, label }: { id: string; label?: string }) {
     clearMidiMapping,
     midiInputId,
     enableMidi,
-  } = useStudio();
+  } = useStudioFields([
+    "midiMap",
+    "midiLearn",
+    "startMidiLearn",
+    "cancelMidiLearn",
+    "clearMidiMapping",
+    "midiInputId",
+    "enableMidi",
+  ]);
   const params: MidiTarget["param"][] = ["volume", "pan", "mute", "solo"];
   const ccFor = (p: MidiTarget["param"]) => {
     const hit = Object.entries(midiMap).find(([, v]) => v.id === id && v.param === p);

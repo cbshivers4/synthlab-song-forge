@@ -1,15 +1,8 @@
+import { createContext, useContext, useContextSelector, type Context } from "use-context-selector";
+import { selectedFields, stableActions } from "./studio-subscriptions";
 import { drumLoopLengthPatch, regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { editorPanelFor, isPadSamplerTrack } from "./track-editor";
 import { markTakeFailed } from "./take-status";
 import { setSongClock } from "./song-clock";
@@ -587,8 +580,8 @@ interface StudioApi extends StudioState {
 
 // Reuse a single context across hot-reloaded module instances so provider and
 // consumers never end up bound to two different copies of this module.
-const g = globalThis as typeof globalThis & { __synclabCtx?: React.Context<StudioApi | null> };
-const Ctx = (g.__synclabCtx ??= createContext<StudioApi | null>(null));
+const g = globalThis as typeof globalThis & { __synclabSelectedCtx?: Context<StudioApi | null> };
+const Ctx = (g.__synclabSelectedCtx ??= createContext<StudioApi | null>(null));
 
 export function StudioProvider({ children }: { children: ReactNode }) {
   const [tracks, setTracks] = useState<Track[]>(initialTracks);
@@ -777,65 +770,68 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     >(),
   );
   /** Gives a recorded live note the length it was actually held for (bounded by the loop being recorded). */
-  const finishHeldNote = (held: {
-    ids: string[];
-    trackId: string;
-    t0: number;
-    startStep: number;
-    base?: number;
-  }) => {
-    const tp = transportRef.current;
-    const stepDur = stepSeconds(tp.bpm);
-    const elapsed = Math.round(((performance.now() - held.t0) / 1000 / stepDur) * 4) / 4;
-    // A held note may cross bar lines, but never the end of the loop region being recorded.
-    const regionEnd =
-      tp.loop && (tp.loopEnd ?? 0) > (tp.loopStart ?? 0)
-        ? (tp.loopEnd ?? 0)
-        : Number.POSITIVE_INFINITY;
-    // never shorter than the note you heard, so the take keeps its ring-out
-    const steps = Math.max(
-      0.25,
-      Math.min(
-        heardNoteSteps(held.base ?? LIVE_MIDI_NOTE_SECONDS, stepDur, elapsed),
-        regionEnd - held.startStep,
-      ),
-    );
-    setTracks((ts) =>
-      ts.map((t) =>
-        t.id === held.trackId
-          ? {
-              ...t,
-              notes: (t.notes ?? []).map((n) =>
-                held.ids.includes(n.id) ? { ...n, length: steps } : n,
-              ),
-            }
-          : t,
-      ),
-    );
-  };
+  const finishHeldNote = useCallback(
+    (held: { ids: string[]; trackId: string; t0: number; startStep: number; base?: number }) => {
+      const tp = transportRef.current;
+      const stepDur = stepSeconds(tp.bpm);
+      const elapsed = Math.round(((performance.now() - held.t0) / 1000 / stepDur) * 4) / 4;
+      // A held note may cross bar lines, but never the end of the loop region being recorded.
+      const regionEnd =
+        tp.loop && (tp.loopEnd ?? 0) > (tp.loopStart ?? 0)
+          ? (tp.loopEnd ?? 0)
+          : Number.POSITIVE_INFINITY;
+      // never shorter than the note you heard, so the take keeps its ring-out
+      const steps = Math.max(
+        0.25,
+        Math.min(
+          heardNoteSteps(held.base ?? LIVE_MIDI_NOTE_SECONDS, stepDur, elapsed),
+          regionEnd - held.startStep,
+        ),
+      );
+      setTracks((ts) =>
+        ts.map((t) =>
+          t.id === held.trackId
+            ? {
+                ...t,
+                notes: (t.notes ?? []).map((n) =>
+                  held.ids.includes(n.id) ? { ...n, length: steps } : n,
+                ),
+              }
+            : t,
+        ),
+      );
+    },
+    [],
+  );
   /** Ends HOLD-latched recorded notes on a channel (only `pitch` when given). */
-  const finishLatchedNotes = (trackId: string, pitch?: number) => {
-    for (const [key, held] of heldRef.current) {
-      if (
-        !held.latched ||
-        held.trackId !== trackId ||
-        (pitch !== undefined && held.pitch !== pitch)
-      )
-        continue;
-      heldRef.current.delete(key);
-      finishHeldNote(held);
-    }
-  };
+  const finishLatchedNotes = useCallback(
+    (trackId: string, pitch?: number) => {
+      for (const [key, held] of heldRef.current) {
+        if (
+          !held.latched ||
+          held.trackId !== trackId ||
+          (pitch !== undefined && held.pitch !== pitch)
+        )
+          continue;
+        heldRef.current.delete(key);
+        finishHeldNote(held);
+      }
+    },
+    [finishHeldNote],
+  );
   /** Playing a key again while HOLD is on lets go of that key's latched note first, like a retrigger. */
-  const retriggerHeld = (t: Track, pitch: number) => {
-    const engine = getEngine();
-    for (const p of processMidiThroughPlugins(pitch + (t.octave ?? 0) * 12, t.plugins)) {
-      engine.releaseHeld(t.id, p);
-      if (isExternal(t.id)) externalNoteOff(t.id, p);
-    }
-    finishLatchedNotes(t.id, pitch);
-    latchPitch(t.id, pitch);
-  };
+  const retriggerHeld = useCallback(
+    (t: Track, pitch: number) => {
+      const engine = getEngine();
+      for (const p of processMidiThroughPlugins(pitch + (t.octave ?? 0) * 12, t.plugins)) {
+        engine.releaseHeld(t.id, p);
+        if (isExternal(t.id)) externalNoteOff(t.id, p);
+      }
+      finishLatchedNotes(t.id, pitch);
+      latchPitch(t.id, pitch);
+    },
+    [finishLatchedNotes],
+  );
   /** notes played live into the current take → audio-clock time they were heard */
   const recordedNoteIdsRef = useRef(new Map<string, number>());
   /** A synth take records notes only (no live print); the waveform is rendered from the notes when it lands. */
@@ -1908,7 +1904,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       offSurface();
       if (jogTimer != null) window.clearTimeout(jogTimer);
     };
-  }, [midiInputId, midiInputs]);
+  }, [midiInputId, midiInputs, retriggerHeld, setTransportState, finishHeldNote]);
 
   // A synth's HOLD letting go (switched off, or Stop): release its latched voices, arp keys,
   // external hardware notes and key lights, and give recorded notes their held length.
@@ -1927,7 +1923,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
         finishLatchedNotes(trackId);
       }),
-    [],
+    [finishLatchedNotes],
   );
 
   useEffect(() => {
@@ -2994,7 +2990,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           }));
       }
     },
-    [finalizeRecording],
+    [finalizeRecording, setTransportState],
   );
   endRecordingRef.current = endRecording;
 
@@ -3109,7 +3105,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         description: "Playback stopped too. Press Play to hear your take.",
       });
     };
-  }, [finishRecording, finishTrackRecording, updateTrack, endRecording]);
+  }, [finishRecording, finishTrackRecording, updateTrack, endRecording, setTransportState]);
 
   /** Copy what the timeline shows on one channel: the full drum beat / every synth repeat in view. */
   const copyEntry = (src: Track) => {
@@ -3452,60 +3448,63 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     [buses, customBuses, vcas, auxReturns, fxChains, installedPlugins, userPresets],
   );
 
-  const applySession = useCallback((session: CloudSession) => {
-    getEngine().stopSamples();
-    for (const track of tracksRef.current) getEngine().removeChannel(track.id);
-    // VCAs now move their channels' faders; older saves stored a hidden VCA scale instead.
-    const legacy = bakeLegacyVca(
-      structuredClone(session.tracks),
-      structuredClone(
-        session.vcas ?? {
-          A: { volume: 1, muted: false },
-          B: { volume: 1, muted: false },
-          C: { volume: 1, muted: false },
-          D: { volume: 1, muted: false },
-        },
-      ),
-      session.vcaFaderLink === true,
-    );
-    vcaLinkMemoryRef.current.clear();
-    const loop = session.transport.loop ? loopRegion(session.transport) : undefined;
-    // Older loop-bound drum patterns can say 4 bars while their saved block ends earlier.
-    const repairedTracks = legacy.tracks.map((track) => ({
-      ...track,
-      ...drumLoopLengthPatch(track, loop),
-    }));
-    setTracks(repairedTracks);
-    setCustomBuses(structuredClone(session.customBuses ?? []));
-    setTransportState({
-      ...session.transport,
-      playing: false,
-      recording: false,
-      paused: false,
-      step: 0,
-    });
-    setBuses(structuredClone(session.buses));
-    setVcas(legacy.vcas);
-    setAuxReturns(
-      structuredClone(
-        session.auxReturns ?? {
-          reverb: { volume: 1, muted: false },
-          delay: { volume: 1, muted: false },
-          chorus: { volume: 1, muted: false },
-        },
-      ),
-    );
-    setFxChains(structuredClone(session.fxChains));
-    setInstalledPlugins(structuredClone(session.installedPlugins));
-    setUserPresets(structuredClone(session.userPresets));
-    setPadBank(session.padBank ?? {});
-    setSections(structuredClone(session.sections ?? []));
-    setFolders(structuredClone(session.folders ?? []));
-    setProjectNotes(session.projectNotes ?? "");
-    setSelectedId(session.tracks[0]?.id ?? null);
-    setSelectedIds(session.tracks[0] ? [session.tracks[0].id] : []);
-    setPanel(null);
-  }, []);
+  const applySession = useCallback(
+    (session: CloudSession) => {
+      getEngine().stopSamples();
+      for (const track of tracksRef.current) getEngine().removeChannel(track.id);
+      // VCAs now move their channels' faders; older saves stored a hidden VCA scale instead.
+      const legacy = bakeLegacyVca(
+        structuredClone(session.tracks),
+        structuredClone(
+          session.vcas ?? {
+            A: { volume: 1, muted: false },
+            B: { volume: 1, muted: false },
+            C: { volume: 1, muted: false },
+            D: { volume: 1, muted: false },
+          },
+        ),
+        session.vcaFaderLink === true,
+      );
+      vcaLinkMemoryRef.current.clear();
+      const loop = session.transport.loop ? loopRegion(session.transport) : undefined;
+      // Older loop-bound drum patterns can say 4 bars while their saved block ends earlier.
+      const repairedTracks = legacy.tracks.map((track) => ({
+        ...track,
+        ...drumLoopLengthPatch(track, loop),
+      }));
+      setTracks(repairedTracks);
+      setCustomBuses(structuredClone(session.customBuses ?? []));
+      setTransportState({
+        ...session.transport,
+        playing: false,
+        recording: false,
+        paused: false,
+        step: 0,
+      });
+      setBuses(structuredClone(session.buses));
+      setVcas(legacy.vcas);
+      setAuxReturns(
+        structuredClone(
+          session.auxReturns ?? {
+            reverb: { volume: 1, muted: false },
+            delay: { volume: 1, muted: false },
+            chorus: { volume: 1, muted: false },
+          },
+        ),
+      );
+      setFxChains(structuredClone(session.fxChains));
+      setInstalledPlugins(structuredClone(session.installedPlugins));
+      setUserPresets(structuredClone(session.userPresets));
+      setPadBank(session.padBank ?? {});
+      setSections(structuredClone(session.sections ?? []));
+      setFolders(structuredClone(session.folders ?? []));
+      setProjectNotes(session.projectNotes ?? "");
+      setSelectedId(session.tracks[0]?.id ?? null);
+      setSelectedIds(session.tracks[0] ? [session.tracks[0].id] : []);
+      setPanel(null);
+    },
+    [setTransportState],
+  );
 
   /** Song-wide settings everyone in a live shared song shares (collab/sync.ts). */
   const collabSong = useMemo<SharedSong>(
@@ -5316,10 +5315,19 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     historyTick,
     automationHistoryTick,
     savedAt,
+    copyTracksImpl,
+    cutTracksImpl,
+    pasteManyImpl,
+    retriggerHeld,
+    finishHeldNote,
+    setTransportState,
   ]);
 
   apiRef.current = api; // hardware transport buttons call the newest actions
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  const latestApi = useRef(api);
+  const actions = useRef(new Map<keyof StudioApi, (...args: unknown[]) => unknown>());
+  const subscribedApi = useMemo(() => stableActions(api, latestApi, actions.current), [api]);
+  return <Ctx.Provider value={subscribedApi}>{children}</Ctx.Provider>;
 }
 
 export const useStudio = () => {
@@ -5327,3 +5335,13 @@ export const useStudio = () => {
   if (!ctx) throw new Error("useStudio must be used inside StudioProvider");
   return ctx;
 };
+
+/** Subscribe only to the fields this control displays; actions remain stable and always current. */
+export function useStudioFields<K extends keyof StudioApi>(keys: readonly K[]): Pick<StudioApi, K> {
+  const cache = useRef<Pick<StudioApi, K> | null>(null);
+  return useContextSelector(Ctx, (api) => {
+    if (!api) throw new Error("useStudioFields must be used inside StudioProvider");
+    cache.current = selectedFields(api, keys, cache.current);
+    return cache.current;
+  });
+}

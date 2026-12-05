@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import { joinBandPreview, stopBandPreview } from "@/lib/synclab/live-band";
 import {
@@ -94,12 +95,12 @@ function useKeysState(): KeysSnapshot {
     const p = getKeysPlayer();
     const read = () => setSnap(p.snapshot());
     const off = p.subscribe(read);
-    const id = setInterval(() => {
+    const stopMeter = subscribeMeterClock(() => {
       if (p.snapshot().running) read();
-    }, 50);
+    });
     return () => {
       off();
-      clearInterval(id);
+      stopMeter();
     };
   }, []);
   return snap;

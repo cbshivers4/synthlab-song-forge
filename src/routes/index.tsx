@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { lazyStudioTool } from "@/components/studio/LazyStudioTool";
+import type { CSSProperties, ComponentProps } from "react";
 import { usePlayStep } from "@/lib/synclab/playhead";
 import { ToolErrorBoundary } from "@/components/studio/ToolErrorBoundary";
 import { PhoneOrientation } from "@/components/studio/RotateGate";
@@ -38,7 +39,6 @@ import { Button } from "@/components/ui/button";
 import { useStudio, type PanelId } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { TimelineTopBar, TopBar } from "@/components/studio/TopBar";
-import { Mastering } from "@/components/studio/Mastering";
 import { NotesPanel } from "@/components/studio/TrackNotes";
 import { Timeline } from "@/components/studio/Timeline";
 import { Mixer } from "@/components/studio/Mixer";
@@ -54,13 +54,10 @@ import { DrumMachine } from "@/components/studio/DrumMachine";
 import { PianoRoll } from "@/components/studio/PianoRoll";
 import { DrumRoll } from "@/components/studio/DrumRoll";
 import { MidiLearnStrip } from "@/components/studio/MidiLearn";
-import { Settings } from "@/components/studio/Settings";
 import { Keyboard } from "@/components/studio/Keyboard";
 import { Browser } from "@/components/studio/Browser";
 import { Sampler } from "@/components/studio/Sampler";
-import { PadSampler } from "@/components/studio/PadSampler";
 import { SplashScreen } from "@/components/studio/SplashScreen";
-import { PluginRack } from "@/components/studio/PluginRack";
 import { DeviceBar } from "@/components/studio/DeviceBar";
 import { QuickNotes } from "@/components/studio/QuickNotes";
 import { HardwareWindow } from "@/components/studio/HardwareWindow";
@@ -77,7 +74,6 @@ import {
   useWorkspacePrefs,
 } from "@/lib/synclab/workspace-prefs";
 import { ToolsRail } from "@/components/studio/ToolsRail";
-import { Appearance } from "@/components/studio/Appearance";
 import { WelcomeScreen } from "@/components/studio/WelcomeScreen";
 import { StartScreen } from "@/components/studio/StartScreen";
 import { DeviceSetup } from "@/components/studio/DeviceSetup";
@@ -93,27 +89,12 @@ import { DeviceClock } from "@/components/studio/DeviceClock";
 import { DesktopUpdateBanner } from "@/components/studio/DesktopUpdateBanner";
 import { AppUpdateBanner } from "@/components/studio/AppUpdateBanner";
 import { DesktopWebsiteStatus } from "@/components/studio/DesktopWebsiteStatus";
-import { ReferenceAnalyzer } from "@/components/studio/ReferenceAnalyzer";
-import { LiveView } from "@/components/studio/LiveView";
 import { StudioAgentTools } from "@/components/studio/StudioAgentTools";
-import { LiveLooperView } from "@/components/studio/LiveLooperView";
-import { ExternalApps } from "@/components/studio/ExternalApps";
-import { HumToBeat } from "@/components/studio/HumToBeat";
-import { BassGenerator } from "@/components/studio/BassGenerator";
 import { LiveDrummer, DrummerBridge } from "@/components/studio/LiveDrummer";
 import { CollabBridge } from "@/components/studio/collab/CollabBridge";
 import { LiveKeys, KeysBridge } from "@/components/studio/LiveKeys";
-import { DjDecks } from "@/components/studio/DjDecks";
-import { AmpRoom } from "@/components/studio/AmpRoom";
-import { VoiceConverter } from "@/components/studio/VoiceConverter";
-import { AudioConverter } from "@/components/studio/AudioConverter";
-import { CoProducer } from "@/components/studio/CoProducer";
-import { StemGenerator } from "@/components/studio/StemGenerator";
-import { StemSplitter } from "@/components/studio/StemSplitter";
 import { TapeCdRecorder } from "@/components/studio/TapeCdRecorder";
 import { Bot, Film, Guitar } from "lucide-react";
-import { VideoSampler } from "@/components/studio/VideoSampler";
-import { StudioView } from "@/components/studio/StudioView";
 import { AppProvider, useApp, useMaybeApp } from "@/lib/synclab/app-state";
 import { PlanProvider, TestPlanProvider } from "@/lib/synclab/plan";
 import { useIsMobile, useIsLandscapePhone } from "@/hooks/use-mobile";
@@ -121,6 +102,115 @@ import { useMobileAccessibility } from "@/lib/synclab/mobile-accessibility";
 import { toast } from "sonner";
 import synthFace from "@/assets/hw-synth.jpg";
 import drumFace from "@/assets/hw-drum.jpg";
+
+const Mastering = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/Mastering").Mastering> & object
+>("Mastering", () =>
+  import("@/components/studio/Mastering").then((module) => ({ default: module.Mastering })),
+);
+const Settings = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/Settings").Settings> & object
+>("Settings", () =>
+  import("@/components/studio/Settings").then((module) => ({ default: module.Settings })),
+);
+const Appearance = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/Appearance").Appearance> & object
+>("Appearance", () =>
+  import("@/components/studio/Appearance").then((module) => ({ default: module.Appearance })),
+);
+const ReferenceAnalyzer = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/ReferenceAnalyzer").ReferenceAnalyzer> & object
+>("ReferenceAnalyzer", () =>
+  import("@/components/studio/ReferenceAnalyzer").then((module) => ({
+    default: module.ReferenceAnalyzer,
+  })),
+);
+const LiveView = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/LiveView").LiveView> & object
+>("LiveView", () =>
+  import("@/components/studio/LiveView").then((module) => ({ default: module.LiveView })),
+);
+const LiveLooperView = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/LiveLooperView").LiveLooperView> & object
+>("LiveLooperView", () =>
+  import("@/components/studio/LiveLooperView").then((module) => ({
+    default: module.LiveLooperView,
+  })),
+);
+const ExternalApps = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/ExternalApps").ExternalApps> & object
+>("ExternalApps", () =>
+  import("@/components/studio/ExternalApps").then((module) => ({ default: module.ExternalApps })),
+);
+const HumToBeat = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/HumToBeat").HumToBeat> & object
+>("HumToBeat", () =>
+  import("@/components/studio/HumToBeat").then((module) => ({ default: module.HumToBeat })),
+);
+const BassGenerator = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/BassGenerator").BassGenerator> & object
+>("BassGenerator", () =>
+  import("@/components/studio/BassGenerator").then((module) => ({ default: module.BassGenerator })),
+);
+const DjDecks = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/DjDecks").DjDecks> & object
+>("DjDecks", () =>
+  import("@/components/studio/DjDecks").then((module) => ({ default: module.DjDecks })),
+);
+const AmpRoom = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/AmpRoom").AmpRoom> & object
+>("AmpRoom", () =>
+  import("@/components/studio/AmpRoom").then((module) => ({ default: module.AmpRoom })),
+);
+const VoiceConverter = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/VoiceConverter").VoiceConverter> & object
+>("VoiceConverter", () =>
+  import("@/components/studio/VoiceConverter").then((module) => ({
+    default: module.VoiceConverter,
+  })),
+);
+const AudioConverter = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/AudioConverter").AudioConverter> & object
+>("AudioConverter", () =>
+  import("@/components/studio/AudioConverter").then((module) => ({
+    default: module.AudioConverter,
+  })),
+);
+const CoProducer = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/CoProducer").CoProducer> & object
+>("CoProducer", () =>
+  import("@/components/studio/CoProducer").then((module) => ({ default: module.CoProducer })),
+);
+const StemGenerator = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/StemGenerator").StemGenerator> & object
+>("StemGenerator", () =>
+  import("@/components/studio/StemGenerator").then((module) => ({ default: module.StemGenerator })),
+);
+const StemSplitter = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/StemSplitter").StemSplitter> & object
+>("StemSplitter", () =>
+  import("@/components/studio/StemSplitter").then((module) => ({ default: module.StemSplitter })),
+);
+const VideoSampler = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/VideoSampler").VideoSampler> & object
+>("VideoSampler", () =>
+  import("@/components/studio/VideoSampler").then((module) => ({ default: module.VideoSampler })),
+);
+const StudioView = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/StudioView").StudioView> & object
+>("StudioView", () =>
+  import("@/components/studio/StudioView").then((module) => ({ default: module.StudioView })),
+);
+const PadSampler = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/PadSampler").PadSampler> & object
+>("PadSampler", () =>
+  import("@/components/studio/PadSampler").then((module) => ({ default: module.PadSampler })),
+);
+const PluginRack = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/PluginRack").PluginRack> & object
+>("PluginRack", () =>
+  import("@/components/studio/PluginRack").then((module) => ({ default: module.PluginRack })),
+);
 
 type FloatState = { synth: boolean; drums: boolean };
 

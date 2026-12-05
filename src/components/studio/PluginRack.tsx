@@ -312,9 +312,7 @@ export function PluginRack() {
               type="file"
               multiple
               className="hidden"
-              // @ts-expect-error non-standard directory picker attributes
-              webkitdirectory=""
-              directory=""
+              {...{ webkitdirectory: "", directory: "" }}
               onChange={(e) => {
                 scanFolder(e.target.files);
                 e.target.value = "";

@@ -25,9 +25,9 @@ describe("mixer meter state", () => {
 
   it("publishes actual changes and newly added channels", () => {
     expect(sameMixerLevels(levels, { ...levels, master: 0.7 })).toBe(false);
-    expect(
-      sameMixerLevels(levels, { ...levels, tracks: { ...levels.tracks, vocals: 0 } }),
-    ).toBe(false);
+    expect(sameMixerLevels(levels, { ...levels, tracks: { ...levels.tracks, vocals: 0 } })).toBe(
+      false,
+    );
   });
 });
 

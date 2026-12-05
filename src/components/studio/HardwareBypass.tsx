@@ -1,6 +1,6 @@
 import { Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import type { Track } from "@/lib/synclab/types";
 
 export function BypassButton({
@@ -35,7 +35,7 @@ export function BypassButton({
 }
 
 export function HardwareBypass({ track, name }: { track?: Track | null; name?: string }) {
-  const { updateTrack } = useStudio();
+  const { updateTrack } = useStudioFields(["updateTrack"]);
   return (
     <BypassButton
       name={name ?? track?.name ?? "instrument"}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Knob } from "../Knob";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { BUILT_IN_PLUGINS, instantiate } from "@/lib/synclab/plugins";
 import type { PluginInstance, Track } from "@/lib/synclab/types";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,11 @@ import { ROW } from "./shared";
 
 /** A track's Channel EQ bands; the first move creates the real Channel EQ insert. Shared by desk and phone views. */
 export function useTrackEq(t: Track) {
-  const { updateTrack, setPluginParam, installedPlugins } = useStudio();
+  const { updateTrack, setPluginParam, installedPlugins } = useStudioFields([
+    "updateTrack",
+    "setPluginParam",
+    "installedPlugins",
+  ]);
   const pendingEq = useRef<PluginInstance | null>(null);
   const eq = (t.plugins ?? []).find((p) => p.kind === "eq") ?? pendingEq.current;
   useEffect(() => {

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Snowflake, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Knob } from "./Knob";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import {
@@ -58,7 +58,7 @@ function fmt(v: number, unit?: string) {
 }
 
 export function GranularSynth({ track }: { track: Track }) {
-  const { updatePatch, previewNote } = useStudio();
+  const { updatePatch, previewNote } = useStudioFields(["updatePatch", "previewNote"]);
   const g: GranularPatch = { ...defaultGranular(), ...(track.patch?.granular ?? {}) };
   const set = (p: Partial<GranularPatch>) => updatePatch(track.id, { granular: { ...g, ...p } });
   const fileRef = useRef<HTMLInputElement>(null);

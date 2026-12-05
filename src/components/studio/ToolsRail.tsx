@@ -38,7 +38,7 @@ import {
   stopPreview,
 } from "@/lib/synclab/local-files";
 import { ComputerFiles } from "./ComputerFiles";
-import { useStudio, type PanelId } from "@/lib/synclab/store";
+import { useStudioFields, type PanelId } from "@/lib/synclab/store";
 import { useApp } from "@/lib/synclab/app-state";
 import type { TrackKind } from "@/lib/synclab/types";
 import { defsFromFiles } from "@/lib/synclab/plugins";
@@ -302,7 +302,15 @@ function PreviewScope({ playingFile }: { playingFile: string }) {
 
 export function ToolsRail() {
   const { panel, setPanel, installedPlugins, installPlugin, tracks, select, addTrack } =
-    useStudio();
+    useStudioFields([
+      "panel",
+      "setPanel",
+      "installedPlugins",
+      "installPlugin",
+      "tracks",
+      "select",
+      "addTrack",
+    ]);
   const { mode, setMode } = useApp();
   const advanced = mode === "advanced";
   const [open, setOpen] = useState(true);

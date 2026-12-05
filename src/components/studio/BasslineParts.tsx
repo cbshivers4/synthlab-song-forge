@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { useEffect, useRef, useState } from "react";
 import { Dices } from "lucide-react";
 import { Knob } from "./Knob";
@@ -361,10 +362,7 @@ export function BlgNoteDisplay({
         id: note.id,
         x,
         y: (HIGH - Math.max(LOW, Math.min(HIGH, iv))) * ROW_H,
-        width: Math.max(
-          2,
-          Math.min(W - x, (note.length / output.stepsPerCell) * CELL_W - 1),
-        ),
+        width: Math.max(2, Math.min(W - x, (note.length / output.stepsPerCell) * CELL_W - 1)),
         velocity: note.velocity,
       },
     ];
@@ -380,7 +378,7 @@ export function BlgNoteDisplay({
   const posRef = useRef(playPos);
   posRef.current = playPos;
   useEffect(() => {
-    const id = window.setInterval(() => {
+    return subscribeMeterClock(() => {
       const el = head.current;
       if (!el) return;
       const p = posRef.current();
@@ -390,8 +388,7 @@ export function BlgNoteDisplay({
       }
       el.setAttribute("opacity", "1");
       el.setAttribute("x", String(p * CELL_W));
-    }, 50);
-    return () => window.clearInterval(id);
+    });
   }, []);
 
   const cellAt = (svg: SVGSVGElement, e: React.PointerEvent, h: number) => {

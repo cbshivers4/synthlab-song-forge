@@ -155,7 +155,9 @@ describe("audio graph cleanup", () => {
     expect((Reflect.get(engine, "fxInserts") as Map<string, unknown>).has(target)).toBe(false);
     expect((Reflect.get(engine, "insertLists") as Map<string, unknown>).has(target)).toBe(false);
     expect((Reflect.get(engine, "eqAnalysers") as Map<string, unknown>).has(effect.id)).toBe(false);
-    expect((Reflect.get(engine, "pluginScopes") as Map<string, unknown>).has(effect.id)).toBe(false);
+    expect((Reflect.get(engine, "pluginScopes") as Map<string, unknown>).has(effect.id)).toBe(
+      false,
+    );
     expect(
       [...(Reflect.get(engine, "liveParams") as Map<string, unknown>).keys()].some((key) =>
         key.startsWith(`${target}:`),
@@ -177,7 +179,11 @@ describe("audio graph cleanup", () => {
     scopes.set(previous.id, node());
     const eqAnalysers = Reflect.get(engine, "eqAnalysers") as Map<string, AudioNode>;
     eqAnalysers.set(previous.id, node());
-    Reflect.set(engine, "buildInsertNodes", vi.fn(() => []));
+    Reflect.set(
+      engine,
+      "buildInsertNodes",
+      vi.fn(() => []),
+    );
 
     engine.setInserts("track", []);
 

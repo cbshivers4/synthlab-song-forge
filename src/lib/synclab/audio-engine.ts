@@ -128,10 +128,7 @@ export class SyncLabEngine {
   /** Post-EQ analysers for the Pro-EQ display, keyed by plugin instance id. */
   private eqAnalysers = new Map<string, AnalyserNode>();
   private pluginScopes = new Map<string, AnalyserNode>();
-  private scopeBufs = new WeakMap<
-    AnalyserNode,
-    { wave?: Float32Array; spectrum?: Float32Array }
-  >();
+  private scopeBufs = new WeakMap<AnalyserNode, { wave?: Float32Array; spectrum?: Float32Array }>();
   private channels = new Map<string, ChannelStrip>();
   private analyser: AnalyserNode | null = null;
   private masterL: AnalyserNode | null = null;
@@ -646,20 +643,22 @@ export class SyncLabEngine {
     this.peakTaps.delete(node);
   }
 
-  private releaseScope(id: string) {
+  private releaseScope(id: string, disconnect = true) {
     const scope = this.pluginScopes.get(id);
     if (!scope) return;
     if (this.detail?.source === scope) this.releaseDetailScope();
-    try {
-      scope.disconnect();
-    } catch {
-      /* already detached */
-    }
+    if (disconnect)
+      try {
+        scope.disconnect();
+      } catch {
+        /* already detached */
+      }
     this.pluginScopes.delete(id);
   }
 
   private releasePluginDisplays(id: string) {
-    this.releaseScope(id);
+    // The node-owned disposer disconnects this scope after the crossfade; only forget it here.
+    this.releaseScope(id, false);
     this.eqAnalysers.delete(id);
   }
 
@@ -1103,6 +1102,11 @@ export class SyncLabEngine {
           scope.smoothingTimeConstant = 0.7;
           tail.connect(scope);
           this.pluginScopes.set(pl.id, scope);
+          onDispose(tail, () => {
+            if (this.detail?.source === scope) this.releaseDetailScope();
+            if (this.pluginScopes.get(pl.id) === scope) this.pluginScopes.delete(pl.id);
+            scope.disconnect();
+          });
           cursor = scope;
         }
       }
@@ -2595,11 +2599,15 @@ export class SyncLabEngine {
     if (!ch) return;
 
     const plugins = this.insertLists.get(id) ?? [];
+    const scopes = plugins.flatMap((plugin) => {
+      const scope = this.pluginScopes.get(plugin.id);
+      return scope ? [scope] : [];
+    });
     this.channels.delete(id);
     this.trackVcas.delete(id);
     this.trackAudible.delete(id);
     this.releasePeakTap(ch.meter);
-    this.releaseScope(`ch:${id}`);
+    this.releaseScope(`ch:${id}`, false);
     this.clearTargetReferences(id, plugins);
     const now = this.ctx?.currentTime ?? 0;
     const disconnect = () => {
@@ -2615,6 +2623,7 @@ export class SyncLabEngine {
         ch.sendChorus,
         ch.synthReverbScale,
         ch.synthChorusScale,
+        ...scopes,
       ])
         try {
           node.disconnect();

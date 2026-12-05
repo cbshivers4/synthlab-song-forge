@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
@@ -487,8 +488,7 @@ function ThresholdMeter() {
   const looper = getLooper();
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
-    const id = window.setInterval(tick, 50);
-    return () => window.clearInterval(id);
+    return subscribeMeterClock(tick);
   }, []);
   const toPct = (lin: number) =>
     Math.max(0, Math.min(100, ((20 * Math.log10(Math.max(1e-5, lin)) + 60) / 60) * 100));

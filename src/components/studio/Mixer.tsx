@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Maximize2, Minimize2, Palette, Sliders, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { MidiLearnStrip } from "./MidiLearn";
 import { QuickNotes } from "@/components/studio/QuickNotes";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,21 @@ export function Mixer({
     updateTrack,
     addTrack,
     customBuses,
-  } = useStudio();
+  } = useStudioFields([
+    "tracks",
+    "selectedId",
+    "select",
+    "setPanel",
+    "buses",
+    "setBus",
+    "vcas",
+    "setVca",
+    "auxReturns",
+    "setAuxReturn",
+    "updateTrack",
+    "addTrack",
+    "customBuses",
+  ]);
   const levels = useMeters(
     tracks,
     customBuses.map((b) => b.id),

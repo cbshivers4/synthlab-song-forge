@@ -151,3 +151,5 @@ Bass Generator previews enable transport looping only for their lifetime and res
 The timeline Ruler sits outside #timeline-scroll (it mirrors scrollLeft by transform), so the browser never scrolls it: its wheel/trackpad handler and rulerEdgeScroll (loop markers, band, export flags held near an edge) drive the scroller found via rulerScroller.
 Desktop DrumRoll shows a sticky TimelineHScrollbar above the bars because the grid's native scroll bar sits under the last row, usually below the screen.
 The first synth is called "Sync 4" in every label and new channels are named SYNC 4 SYNTH; the internal style id stays `spec4` so saved songs keep working.
+
+Optional studio tools load through LazyStudioTool (React.lazy plus an isolated Suspense/error boundary); live audio owners, transports and player bridges remain eagerly mounted, so opening a tool cannot restart music. Meter and scope painting subscribes to meter-clock.ts rather than owning interval timers; hidden tabs pause drawings only.

@@ -1,6 +1,8 @@
 import { memo, useId, useMemo } from "react";
 import { cn } from "@/lib/utils";
 
+const EMPTY_WAVEFORM = [0, 0];
+
 /**
  * Pro-DAW style waveform: mirrored filled body with a gradient, a brighter RMS
  * core, crisp peak outlines and a centre line. Purely presentational — callers
@@ -31,14 +33,14 @@ export const WaveformView = memo(function WaveformView({
   gain?: number;
 }) {
   const uid = useId().replace(/[:]/g, "");
-  const data = peaks.length > 1 ? peaks : [0, 0];
+  const data = peaks.length > 1 ? peaks : EMPTY_WAVEFORM;
 
   const { body, core, top, bottom } = useMemo(() => {
     const n = data.length;
     // A quiet take still has to be readable: lift the drawing so its loudest
     // point fills the lane. This is display only — nothing about the audio,
     // the clip gain or the export changes.
-    const loudest = Math.max(0.0001, ...data);
+    const loudest = data.reduce((max, value) => Math.max(max, value), 0.0001);
     const view = gain * (autoLift && loudest < 0.85 ? Math.min(8, 0.85 / loudest) : 1);
     const x = (i: number) => ((i / (n - 1)) * 1000).toFixed(2);
     const h = (p: number, k = 1) => Math.max(0.9, Math.min(1, p * view) * 48 * k);

@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { useEffect, useRef, useState } from "react";
 import type { PluginInstance } from "@/lib/synclab/types";
 import { fxAnalysers, fxReadings } from "@/lib/synclab/fx-dsp";
@@ -18,8 +19,7 @@ function useTick(on: boolean) {
   const [, setN] = useState(0);
   useEffect(() => {
     if (!on) return;
-    const t = window.setInterval(() => setN((n) => (n + 1) % 1_000_000), FPS_MS);
-    return () => window.clearInterval(t);
+    return subscribeMeterClock(() => setN((n) => (n + 1) % 1_000_000));
   }, [on]);
 }
 

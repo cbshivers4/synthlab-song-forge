@@ -6,7 +6,7 @@ import { EqGrid } from "./EqGrid";
 import { Knob } from "./Knob";
 import { Button } from "@/components/ui/button";
 import { Power, RotateCcw } from "lucide-react";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import type { PluginInstance } from "@/lib/synclab/types";
@@ -92,7 +92,7 @@ const curveAt = (bands: Band[], f: number) =>
   bands.reduce((sum, b) => (b.on ? sum + bandResponse(b, f) : sum), 0);
 
 export function ProEq({ trackId, plugin }: { trackId: string; plugin: PluginInstance }) {
-  const { setPluginParam } = useStudio();
+  const { setPluginParam } = useStudioFields(["setPluginParam"]);
   const bands = readBands(plugin);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

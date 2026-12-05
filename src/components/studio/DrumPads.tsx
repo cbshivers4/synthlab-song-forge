@@ -6,6 +6,8 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { markLiveHit, neighbourLiveHits } from "@/lib/synclab/live-take";
 import type { DrumPad, Track } from "@/lib/synclab/types";
 
+const EMPTY_PADS: DrumPad[] = [];
+
 /**
  * Tap pads for a drum track. Tap to hear the sound; with TAP REC on and the beat
  * running, each tap is written onto the step that is currently playing.
@@ -14,7 +16,7 @@ export function DrumPads({ track, compact }: { track: Track; compact?: boolean }
   const { updatePad, transport } = useStudio();
   const [tapRec, setTapRec] = useState(false);
   const [hitPad, setHitPad] = useState<string | null>(null);
-  const pads = track.pads ?? [];
+  const pads = track.pads ?? EMPTY_PADS;
 
   const tap = useCallback(
     (pad: DrumPad, velocity: number) => {

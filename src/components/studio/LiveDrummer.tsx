@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import { joinBandPreview, stopBandPreview } from "@/lib/synclab/live-band";
 import {
@@ -92,12 +93,12 @@ function useDrummerState(): DrummerSnapshot {
     const read = () => setSnap(p.snapshot());
     const off = p.subscribe(read);
     // 20 fps while playing for the step light; idle otherwise
-    const id = setInterval(() => {
+    const stopMeter = subscribeMeterClock(() => {
       if (p.snapshot().running) read();
-    }, 50);
+    });
     return () => {
       off();
-      clearInterval(id);
+      stopMeter();
     };
   }, []);
   return snap;

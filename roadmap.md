@@ -1,14 +1,15 @@
 # Roadmap — Source-code audit & DAW repair
 
 ## Dec 5 — Performance and stability review
-- [x] Read the pasted review and map its findings to the current code.
-- [ ] 1. Fix verified audio-graph retention: channel/bus effect references, meter taps, persistent pitch modulation and Vocoder oscillators; add focused regression coverage.
-- [ ] 2. Stop silent/unchanged mixer meter readings from re-rendering every strip at 20 fps.
-- [ ] 3. Close Reference Analyzer/Hum to Beat contexts in finally and make browser export settle on recorder errors/failures.
-- [ ] 4. Pause shared meter drawing in hidden tabs and reuse scope/EQ buffers.
-- [ ] 5. Lazy-load studio editors and measure the resulting bundle.
-- [ ] 6. Reduce whole-studio context re-renders without changing the existing store actions or audio behavior.
-- [ ] Audit the review's smaller risks: raw-audio spread math, store dependencies and the payment switch fall-through.
+- [x] Read the pasted review and verify its findings against current code.
+- [x] 1. Audio-graph retention: complete old channel/peak-tap disconnection, bus/effect registry cleanup, node-owned Vocoder/scope disposal and persistent pitch-source retirement. Eight signed-in unsaved play/stop cycles retained four current channels and released every instrumented old node; actual output peak 0.392 each cycle.
+- [x] 2. Unchanged/silent mixer readings preserve state identity instead of publishing a new object every 50 ms; peak-hold and visual polls share one clock. Active signals still update the existing mixer; a full DOM-only meter conversion is a future optimization, not claimed here.
+- [x] 3. Reference Analyzer/Hum to Beat close temporary contexts in finally. Browser export rejects recorder errors/startup failures/stalls and releases nodes, stream tracks and context. Signed-in browser: invalid reference file made/closed 1 context; real Opus/WebM export returned 6,080 bytes and closed its context.
+- [x] 4. Shared 20 fps visual clock stops on hidden tabs and resumes subscribers; migrated mixer/track/effect/modular/granular/scope/master/room/DJ/live-player displays. Audio scheduling and recording timers remain independent. EQ/scope arrays are reused via analyser-owned WeakMaps.
+- [x] 5. Twenty optional tools lazy-load behind isolated loading/error boundaries; live bridges stay eager. Browser confirmed four on-demand development modules (about 24–208 KB each). Production bundle size cannot be measured here: no production build artifact is exposed by the automatic build harness; no production-size or startup-speed claim.
+- [x] 6. Selective state subscriptions added with stable latest-action dispatch; migrated focused MIDI, transport, mixer, bypass and EQ controls. Existing useStudio API retained for incremental adoption; a wholesale 161-consumer migration is not claimed.
+- [x] Smaller risks: obsolete folder-picker suppression removed; unstable empty-array memo inputs and clip listener churn repaired; note-release callbacks and transport dependencies stabilized; unbounded waveform/envelope peak spreads use loops/reductions. Payment case grouping is intentional and unchanged.
+- [x] Verification: 1,117 tests across 179 files passed; modified files have no lint errors; automatic preview build OK. Signed-in unsaved playback, tool opening, invalid reference and real browser export passed without runtime errors. Saved projects and billing untouched. Physical-device latency, long-session memory/CPU profiling and production bundle measurements remain unverified.
 
 ## Dec 4 — Immediate Melody Generator preset previews
 - [x] Run swaps sustained/queued voices at the current loop position; all generator recipe, chord, synth and preset selection paths share that update. Waveform sound/notes are deferred together so offline drawing cannot precede the live change. 25 focused tests pass; signed-in unsaved chords switched three synth presets in 97–117 ms including browser click overhead, Run stayed active, no channels were added, Stop cancelled scheduling, and no runtime errors occurred. Physical-device latency and listening remain unverified.

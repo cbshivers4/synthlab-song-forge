@@ -1,6 +1,6 @@
 import { VuFace, vuTransform } from "./VuFace";
 import { useEffect, useRef, useState } from "react";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 
@@ -9,7 +9,7 @@ const COUNT = 16;
 
 /** 16 tape input strips. Each takes a timeline track; its needle reads the real track level and MUTE/SOLO change what reaches the song master (and so the tape). */
 export function ReelInputChannels() {
-  const { tracks, updateTrack } = useStudio();
+  const { tracks, updateTrack } = useStudioFields(["tracks", "updateTrack"]);
   const [assign, setAssign] = useState<(string | null)[]>(() => Array(COUNT).fill(null));
   const root = useRef<HTMLDivElement>(null);
   const ids = useRef<(string | null)[]>([]);

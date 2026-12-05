@@ -24,7 +24,7 @@ import { Copy, Disc3, Piano } from "lucide-react";
 import { toast } from "sonner";
 import { useStudio } from "@/lib/synclab/store";
 import { uid } from "@/lib/synclab/presets";
-import type { Track } from "@/lib/synclab/types";
+import type { AudioClip, Track } from "@/lib/synclab/types";
 import { WaveformView } from "@/components/studio/WaveformView";
 import { ClipEditor } from "@/components/studio/ClipEditor";
 import { clipRate, clipSeconds } from "@/lib/synclab/types";
@@ -33,6 +33,8 @@ import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { DrumHitWave, EMPTY_PEAKS, NOTE_NAMES } from "./shared";
 import { partFamily } from "@/lib/synclab/track-move";
 import { drumLoopLengthPatch } from "@/lib/synclab/drum-roll-length";
+
+const EMPTY_CLIPS: AudioClip[] = [];
 
 /** Track id of the timeline lane under a canvas point (hit-tests lane bounds, not the floating block). */
 function laneTrackAt(x: number, y: number): string | undefined {
@@ -124,18 +126,21 @@ export function Waveform({ track }: { track: Track }) {
   const cutting = editTool === "split" || editTool === "razor";
   const deselect = useClickToDeselect();
   const [editingId, setEditingId] = useState<string | null>(null);
-  const clips = track.clips ?? [];
+  const clips = track.clips ?? EMPTY_CLIPS;
   const total = songSteps(transport.bars);
   const stepDur = stepSeconds(transport.bpm);
   const editing = clips.find((c) => c.id === editingId) ?? null;
+  const clipsLive = useRef(clips);
+  clipsLive.current = clips;
   useEffect(() => {
     const edit = (event: Event) => {
       const id: unknown = (event as CustomEvent).detail;
-      if (typeof id === "string" && clips.some((clip) => clip.id === id)) setEditingId(id);
+      if (typeof id === "string" && clipsLive.current.some((clip) => clip.id === id))
+        setEditingId(id);
     };
     window.addEventListener("synclab:edit-clip", edit);
     return () => window.removeEventListener("synclab:edit-clip", edit);
-  }, [clips]);
+  }, []);
   const tracksLive = useRef(tracks);
   tracksLive.current = tracks;
 

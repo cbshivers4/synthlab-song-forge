@@ -172,7 +172,7 @@ export function analyseBeatbox(d: Float32Array, rate: number, bpm: number): Beat
   const stepSec = 60 / bpm / 4;
   const env: number[] = [];
   for (let s = 0; s + win < d.length; s += hop) env.push(rms(d, s, win));
-  const peak = Math.max(1e-6, ...env);
+  const peak = env.reduce((max, value) => Math.max(max, value), 1e-6);
   const hits: BeatHit[] = [];
   let lastHit = -999;
   for (let i = 0; i < env.length; i++) {
@@ -210,7 +210,7 @@ export function analyseBeatbox(d: Float32Array, rate: number, bpm: number): Beat
 /** Shift everything so the first event lands on step 0. */
 export function alignToStart<T extends { step: number }>(events: T[]): T[] {
   if (!events.length) return events;
-  const first = Math.min(...events.map((e) => e.step));
+  const first = events.reduce((first, event) => Math.min(first, event.step), Infinity);
   return events.map((e) => ({ ...e, step: e.step - first }));
 }
 

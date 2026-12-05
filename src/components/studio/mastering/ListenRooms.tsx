@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bluetooth,
@@ -159,7 +160,7 @@ export function ListenRooms({
   const duration = useRef(0);
   const barRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
-  const tick = useRef<number | null>(null);
+  const tick = useRef<(() => void) | null>(null);
   const loopRef = useRef(loop);
   loopRef.current = loop;
 
@@ -215,7 +216,7 @@ export function ListenRooms({
   };
 
   const stop = () => {
-    if (tick.current) window.clearInterval(tick.current);
+    tick.current?.();
     tick.current = null;
     if (srcRef.current) pausedAt.current = position();
     const src = srcRef.current;
@@ -260,7 +261,7 @@ export function ListenRooms({
     srcRef.current = src;
     routeRef.current = route;
     setPlaying(true);
-    tick.current = window.setInterval(paint, 50);
+    tick.current = subscribeMeterClock(paint);
   };
 
   /** Switch room while playing: crossfade to a fresh chain, the music never stops. */

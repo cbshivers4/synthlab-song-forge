@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { cachedStyle, elementSize } from "@/lib/display-cache";
 import { ExpandScopeButton } from "./ExpandScopeButton";
@@ -841,9 +842,7 @@ export function EffectDisplay({
       ctx.lineWidth = 1.3;
       ctx.stroke();
     };
-    draw();
-    const timer = setInterval(draw, 50);
-    return () => clearInterval(timer);
+    return subscribeMeterClock(draw);
   }, [plugin.id, shape, isChannelEq]);
 
   if (!shape) return null;

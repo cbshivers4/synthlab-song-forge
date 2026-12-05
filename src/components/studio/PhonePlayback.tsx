@@ -11,7 +11,7 @@ import {
   Timer,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { usePlayStep } from "@/lib/synclab/playhead";
 import { recordingPosition } from "@/lib/synclab/recording-display";
 import { useEffect } from "react";
@@ -35,7 +35,17 @@ export function PhonePlayback({
   menuOpen: boolean;
 }) {
   const { transport, togglePlay, toggleRecord, stop, setTransport, undo, redo, canUndo, canRedo } =
-    useStudio();
+    useStudioFields([
+      "transport",
+      "togglePlay",
+      "toggleRecord",
+      "stop",
+      "setTransport",
+      "undo",
+      "redo",
+      "canUndo",
+      "canRedo",
+    ]);
   const recording = !!transport.recording;
   // METRO must be heard as soon as it is on: the click is otherwise only played while recording
   // (a Settings choice) or can be turned all the way down, which made the button look broken.

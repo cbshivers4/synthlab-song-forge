@@ -9,7 +9,7 @@ import {
   pieceForRole,
   type KitPiece,
 } from "@/lib/synclab/drum-kit-layout";
-import type { Track } from "@/lib/synclab/types";
+import type { DrumPad, Track } from "@/lib/synclab/types";
 import {
   ACOUSTIC_TAP,
   acousticPieceFor,
@@ -19,6 +19,8 @@ import {
 } from "@/lib/synclab/kit-hits";
 import type { DrumRole } from "@/lib/synclab/drummer";
 import { RealDrumKit } from "./RealDrumKit";
+
+const EMPTY_PADS: DrumPad[] = [];
 
 const ACOUSTIC_LABEL: Record<AcousticPiece, string> = {
   kick: "Kick drum",
@@ -147,7 +149,7 @@ export function DrumKitView({
   const layout = kitLayoutFor(genre.group);
   const svg = useRef<SVGSVGElement>(null);
   const realRef = useRef<HTMLDivElement>(null);
-  const pads = track.pads ?? [];
+  const pads = track.pads ?? EMPTY_PADS;
   // band, rock and jazz styles always show the real drum set; the other styles can switch to it
   const acoustic = layout.style === "band" || layout.style === "rock" || layout.style === "jazz";
   const [setView, setSetView] = useState(false);

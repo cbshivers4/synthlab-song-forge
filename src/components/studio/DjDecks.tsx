@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import {
   useEffect,
   useLayoutEffect,
@@ -387,8 +388,13 @@ function DeckPanel({ id }: { id: DeckId }) {
   const [, tick] = useState(0);
   useEffect(() => {
     if (!s.playing) return;
-    const t = setInterval(() => tick((n) => n + 1), 100);
-    return () => clearInterval(t);
+    let last = 0;
+    return subscribeMeterClock(() => {
+      const now = performance.now();
+      if (now - last < 100) return;
+      last = now;
+      tick((n) => n + 1);
+    });
   }, [s.playing]);
   const unlock = () => {
     void getEngine().init().resume?.();
@@ -909,7 +915,7 @@ function MixerPanel({
       const clip = meters.current[`${k}c`];
       if (clip) clip.dataset["on"] = now - h.clipAt < 1200 ? "1" : "0";
     };
-    const id = setInterval(() => {
+    return subscribeMeterClock(() => {
       const now = performance.now();
       const [al, ar] = dj.A.levels(),
         [bl, br] = dj.B.levels(),
@@ -920,8 +926,7 @@ function MixerPanel({
       set("BR", br, now);
       set("ML", ml, now);
       set("MR", mr, now);
-    }, 50);
-    return () => clearInterval(id);
+    });
   }, [dj]);
   const meter = (k: "A" | "B" | "M", scale = false) => (
     <div
