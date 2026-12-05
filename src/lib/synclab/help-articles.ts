@@ -378,11 +378,13 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "bass-generator",
     category: "Synths & keys",
     title: "Melody Generator",
-    tags: "melody generator melodies piano leads plucks bass generator bassline player on-beat off-beat diamond variator minorness note range shuffle shift patterns patch send to chord presets shapes voicings triads sevenths ninths open shell spread",
+    tags: "melody generator melodies detroit techno electro ghetto tech own chords build my chord custom piano leads plucks bass generator bassline player on-beat off-beat diamond variator minorness note range shuffle shift patterns patch send to chord presets shapes voicings triads sevenths ninths open shell spread",
     body: [
       "The Melody Generator mixes two built-in phrase banks: ON-BEAT lines (green, notes on the 8th-note grid) and OFF-BEAT lines (blue, the 16ths in between). Drag the dot in the diamond, or the two PATTERN sliders, from sparse root notes up to busy melodic lines. Each lane has bank A or B, VELOCITY (all the way down turns it off), LENGTH, and a VARIATOR that swaps in other phrases during the cycle by AMOUNT.",
       "Choose Melodies for six melodic recipes (keys, lead, plucks, slow and sequences), or Bass patterns for the original bass recipes. Melody recipes start in octave 4; OCTAVE goes up to 6. Choose your sound in the synth, not in the recipe menu. Across the top: PATCH (pattern recipes), ROOT, OCTAVE, STEPS (16–64), RATE, SHUFFLE and SHIFT. NOTE RANGE stretches or shrinks the jumps away from the root, and MINORNESS 1–4 turns 7ths, then 3rds, 6ths and 2nds minor. There are 8 PATTERN slots, and Copy to pattern makes a variation in the next one.",
       "The line only fills as many bars as your song already has — the FILLS N BARS readout shows how many. The pattern length (STEPS) is separate and simply repeats inside that.",
+      "Detroit melodies: the PATCH menu has three groups written in the Detroit idioms — Detroit Electro, Detroit Techno and Ghetto Tech (fast, 150–160 BPM). They are original two-bar phrases, not copies of records, and they load as editable notes, so drag any note in the display to make the line yours. Turning a generator control (on-beat/off-beat phrase, variators, range) replaces the written phrase with a generated one.",
+      "Your own chords: with Chords or Arp on, pick 'Build my own chord…' in CHORD PRESET. Tap the keys to switch notes on or off (up to 8 notes over two octaves; the root always stays). Type a name and press Save chord: it appears under My chords in the same menu, on this device. Saving the same name again replaces it; Delete removes it. The menu also has chord shapes grouped by style: Techno & electro, House & garage, Gospel & R&B, Jazz & blues, Rock & metal, Hip-hop & trap, Reggae & Latin.",
       "Choose Single notes, Chords or Arp. CHORD PRESET offers 20 individual chord shapes grouped into Triads, Sevenths, Sixths & ninths, and Sus & fifths. Besides major, minor, seventh and ninth shapes, try Open major/minor, shell sevenths and Spread minor 9 for wider voicings. Choosing a shape selects Chords without changing your key, progression or pattern; switch to Arp to play that same shape one tone at a time. Custom chord returns to the ordinary CHORD TYPE menu. Both modes offer root/first/second inversions. Arp has rate, direction, rhythm, octaves and gate. Changes are heard while Run continues; nothing is kept until Add/Send. In SOURCE + CHORD NOTES or SOURCE + ARP NOTES, bright cyan shows the actual output while the dimmed green/blue source line stays editable. The waveform and piano-roll output contain the same full chords or arp.",
       "The NOTE DISPLAY shows the exact line. Tap or drag to draw notes, tap a note to remove it, drag the velocity bars, and use TIE → to slide into the next note. Back to generated returns to the generator's line.",
     ],
@@ -429,6 +431,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "vocoder robot carrier modulator formant voice convert pitch deeper chipmunk male female",
     body: [
       "Vocoder: choose a carrier (usually a synth) and a modulator (your voice); the synth takes the shape of your voice.",
+      "For a clean robot voice pick one of the Clean presets (Clean Robot, Detroit Robot, Cyber Announcer…): one steady tone with no detune. The Noise gate knob keeps the robot silent until you speak, so room noise and hiss between words are not turned into sound — raise it if you still hear noise, lower it if quiet words get cut off.",
       "Convert Voice: record or import a vocal, pick a preset such as Deeper, Chipmunk, Robot or Male → Female, preview it and add it to a track.",
     ],
     can: [
@@ -445,7 +448,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "drum-machine",
     category: "Drums & beats",
     title: "Drum Machine",
-    tags: "drum machine drum roll pads banks patterns chain kit note repeat swing",
+    tags: "drum machine drum roll pads banks patterns chain kit note repeat swing rock metal punk world tabla taiko djembe samba darbuka gamelan bodhran gong countries",
     body: [
       "Drum roll: tap a step to cycle ghost → normal → accent, drag to paint, right-click to clear. Tap a drum's name for its tools.",
       "Banks A–H and patterns 1–8 hold different beats; Chain plays patterns in the order you add them.",
@@ -453,6 +456,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "On a phone the Drum Machine has one bar: Back, then STEPS, PADS, SOUND and KIT. STEPS shows five drums at a time with the pattern numbers beside the tabs; PADS shows ten large pads in two rows with Tap REC on the bar (the PLAY button at the top starts the beat). Scroll down on PADS for the selected pad's Solo, Mute, MIDI Learn and Delete, banks and Note Repeat.",
       "Phone STEPS, top-left corner: the two arrows move one screen of steps earlier or later, and the button beside them changes the step size: ½ BAR (largest boxes), 1 BAR, or ALL to see the whole beat at once. A beat shorter than your song repeats across it; when you reach its end the right arrow turns into a plus that writes those repeats out, so a 1-bar beat in a 4-bar song becomes 4 bars you can change one by one. It sounds the same until you change a bar, and Undo puts it back.",
       "Sound and Kit: shape each drum and load kits.",
+      "Kits: the Kit menu is grouped into Classic Machines, Live Kits, Genre Kits, Rock Kits and World Drums. Rock Kits: Classic Rock, Arena Rock (gated 80s snare), Metal, Punk Garage, Grunge and Indie Dry. World Drums: India (tabla, dholak, dhol), Japan (taiko), West Africa (djembe, dunduns), Brazil (samba), Middle East (darbuka, riq), China (opera gongs and drums), Indonesia (gamelan) and Ireland (bodhrán); their pads are named after the instrument each one plays. Newer kits also include Detroit Electro, Miami Bass, Synthwave, Drum & Bass, Amapiano (log drum), Reggaeton, Gospel Chops, Funk Tight, Disco and Reggae One Drop. Loading a kit keeps your pattern. All kit sounds are modelled in the app, not recordings of the real instruments.",
       "The drum roll's bars match the block on the timeline. Steps keep the same size however many bars you add; scroll sideways to reach later bars (the drum names stay in place).",
       "Clear all removes every hit in the pattern, even outside the loop markers; a drum's own clear wipes that whole row. Undo brings them back.",
     ],

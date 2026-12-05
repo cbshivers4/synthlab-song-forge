@@ -150,7 +150,16 @@ export interface FounderAccount {
 /** Everything the founder dashboard shows about accounts. Admins only. */
 export const getFounderOverview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((input: unknown) =>
+    z
+      .object({
+        /** the viewer's clock, minutes behind UTC, so "today" is their day, not the server's */
+        tzOffsetMinutes: z.number().int().min(-900).max(900).default(0),
+      })
+      .default({ tzOffsetMinutes: 0 })
+      .parse(input),
+  )
+  .handler(async ({ context, data }) => {
     await requireAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { accountPlan, displayName } = await import("@/lib/founder/insights");
@@ -187,26 +196,12 @@ export const getFounderOverview = createServerFn({ method: "POST" })
         .order("last_seen_at", { ascending: false })
         .limit(20000),
     ]);
-    const { isVisitLive } = await import("@/lib/founder/visits");
-    const secondsBy = new Map<string, number>();
-    const lastVisit = new Map<string, number>();
-    const liveNow = new Set<string>();
-    let secondsToday = 0;
-    let visits7 = 0;
-    let seconds7 = 0;
-    const todayKey = new Date().toDateString();
-    for (const v of visits.data ?? []) {
-      // your own time in the app isn't counted in the totals
-      if (v.user_id === context.userId) continue;
-      secondsBy.set(v.user_id, (secondsBy.get(v.user_id) ?? 0) + v.active_seconds);
-      if (!lastVisit.has(v.user_id)) lastVisit.set(v.user_id, v.active_seconds);
-      if (isVisitLive(v)) liveNow.add(v.user_id);
-      if (new Date(v.started_at).toDateString() === todayKey) secondsToday += v.active_seconds;
-      if (Date.now() - new Date(v.started_at).getTime() < 7 * 86_400_000) {
-        visits7++;
-        seconds7 += v.active_seconds;
-      }
-    }
+    const { summarizeVisits } = await import("@/lib/founder/visits");
+    // your own time in the app isn't counted in the totals
+    const { secondsBy, lastVisit, liveNow, secondsToday, averageVisit7d } = summarizeVisits(
+      visits.data ?? [],
+      { excludeUserId: context.userId, tzOffsetMinutes: data.tzOffsetMinutes },
+    );
     const subsBy = new Map<string, { status: string; current_period_end: string | null }[]>();
     for (const s of subs.data ?? []) subsBy.set(s.user_id, [...(subsBy.get(s.user_id) ?? []), s]);
     const contactBy = new Map((contacts.data ?? []).map((c) => [c.user_id, c]));
@@ -254,7 +249,7 @@ export const getFounderOverview = createServerFn({ method: "POST" })
       loopsConnected: loopsConfigured(),
       time: {
         secondsToday,
-        averageVisit7d: visits7 ? Math.round(seconds7 / visits7) : 0,
+        averageVisit7d,
         inAppNow: liveNow.size,
       },
     };

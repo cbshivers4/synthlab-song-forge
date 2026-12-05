@@ -132,6 +132,174 @@ const PRESETS: { name: string; values: Record<string, number> }[] = [
       mix: 0.9,
     },
   },
+  {
+    name: "Clean Robot",
+    values: {
+      bands: 20,
+      carrier: 1,
+      play: 0,
+      pitch: 110,
+      unison: 1,
+      detune: 0,
+      glide: 20,
+      tone: 9000,
+      width: 1,
+      octave: 0,
+      formant: 0,
+      response: 12,
+      sense: 1.6,
+      sibilance: 0.15,
+      mix: 1,
+      gate: -45,
+    },
+  },
+  {
+    name: "Detroit Robot",
+    values: {
+      bands: 24,
+      carrier: 1,
+      play: 0,
+      pitch: 98,
+      unison: 1,
+      detune: 0,
+      glide: 20,
+      tone: 7000,
+      width: 1,
+      octave: 0,
+      formant: -1,
+      response: 9,
+      sense: 1.8,
+      sibilance: 0.15,
+      mix: 1,
+      gate: -45,
+    },
+  },
+  {
+    name: "Cyber Announcer",
+    values: {
+      bands: 24,
+      carrier: 0,
+      play: 0,
+      pitch: 130.8,
+      unison: 1,
+      detune: 0,
+      glide: 20,
+      tone: 11000,
+      width: 1,
+      octave: 0,
+      formant: 1,
+      response: 8,
+      sense: 1.6,
+      sibilance: 0.15,
+      mix: 1,
+      gate: -45,
+    },
+  },
+  {
+    name: "Low Cyborg",
+    values: {
+      bands: 18,
+      carrier: 1,
+      play: 0,
+      pitch: 55,
+      unison: 1,
+      detune: 0,
+      glide: 20,
+      tone: 4200,
+      width: 1,
+      octave: 0,
+      formant: -4,
+      response: 16,
+      sense: 2,
+      sibilance: 0.15,
+      mix: 1,
+      gate: -45,
+    },
+  },
+  {
+    name: "Crystal Bot",
+    values: {
+      bands: 24,
+      carrier: 0,
+      play: 0,
+      pitch: 220,
+      unison: 1,
+      detune: 0,
+      glide: 20,
+      tone: 14000,
+      width: 0.8,
+      octave: 0,
+      formant: 3,
+      response: 7,
+      sense: 1.6,
+      sibilance: 0.15,
+      mix: 1,
+      gate: -45,
+    },
+  },
+  {
+    name: "Space Computer",
+    values: {
+      bands: 22,
+      carrier: 1,
+      play: 0,
+      pitch: 146.8,
+      unison: 1,
+      detune: 0,
+      glide: 20,
+      tone: 8000,
+      width: 0.7,
+      octave: 0,
+      formant: 0,
+      response: 22,
+      sense: 1.6,
+      sibilance: 0.05,
+      mix: 1,
+      gate: -45,
+    },
+  },
+  {
+    name: "Techno Talker",
+    values: {
+      bands: 16,
+      carrier: 1,
+      play: 0,
+      pitch: 82.4,
+      unison: 1,
+      detune: 0,
+      glide: 20,
+      tone: 6000,
+      width: 1,
+      octave: 0,
+      formant: 0,
+      response: 6,
+      sense: 2.2,
+      sibilance: 0.15,
+      mix: 1,
+      gate: -40,
+    },
+  },
+  {
+    name: "Clean Keys Robot",
+    values: {
+      bands: 24,
+      carrier: 0,
+      play: 1,
+      pitch: 110,
+      unison: 1,
+      detune: 0,
+      glide: 40,
+      tone: 10000,
+      width: 1,
+      octave: 0,
+      formant: 0,
+      response: 10,
+      sense: 1.6,
+      sibilance: 0.15,
+      mix: 1,
+      gate: -45,
+    },
+  },
 ];
 
 function Knob(props: {
@@ -328,6 +496,14 @@ export function VocoderPanel({ trackId, plugin }: { trackId: string; plugin: Plu
           max={1}
           onChange={(v) => set("sibilance", v)}
         />
+        <Knob
+          label="Noise gate"
+          value={get("gate", -48)}
+          min={-80}
+          max={-20}
+          unit="dB"
+          onChange={(v) => set("gate", v)}
+        />
         <Knob label="Mix" value={get("mix", 1)} min={0} max={1} onChange={(v) => set("mix", v)} />
         <Knob
           label="Output"
@@ -340,9 +516,12 @@ export function VocoderPanel({ trackId, plugin }: { trackId: string; plugin: Plu
       </div>
 
       <p className="font-mono text-[9px] leading-relaxed text-muted-foreground">
-        Put this on a voice channel: the voice opens the filter bank and the internal oscillator
-        bank sings the words. In Keyboard notes mode, play chords on your MIDI keyboard, typing keys
-        or the on-screen keys while the voice plays (up to 4 notes).
+        Noise gate keeps the robot silent until you speak: raise it if you hear room noise or hiss
+        between words, lower it if quiet words get cut off (all the way down switches it off). For
+        the cleanest robot, use Unison 1 and Detune 0. Put this on a voice channel: the voice opens
+        the filter bank and the internal oscillator bank sings the words. In Keyboard notes mode,
+        play chords on your MIDI keyboard, typing keys or the on-screen keys while the voice plays
+        (up to 4 notes).
       </p>
     </div>
   );

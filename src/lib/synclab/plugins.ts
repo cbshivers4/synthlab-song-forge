@@ -169,6 +169,7 @@ export const PARAMS_BY_KIND: Record<PluginKind, () => PluginParam[]> = {
     p("tone", "Tone", 9000, 500, 16000, "Hz"),
     p("width", "Band Width", 1, 0.4, 3, ""),
     p("octave", "Octave", 0, -2, 2, ""),
+    p("gate", "Noise Gate", -48, -80, -20, "dB"), // -80 = off
   ],
   gate: () => [
     p("threshold", "Threshold", -45, -80, 0, "dB"),

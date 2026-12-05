@@ -268,12 +268,12 @@ function Overview({
         <Stat
           label="Time in app today"
           value={formatDuration(time.secondsToday)}
-          note="Everyone together"
+          note="Everyone together, your local day"
         />
         <Stat
           label="Average visit"
           value={formatDuration(time.averageVisit7d)}
-          note="Last 7 days"
+          note="Last 7 days, real visits only"
         />
         <Stat label="Said yes to emails" value={accounts.filter((a) => a.optedIn).length} />
         <Stat

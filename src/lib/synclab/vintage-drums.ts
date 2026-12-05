@@ -1,4 +1,5 @@
 import type { DrumKitId, DrumPad } from "./types";
+import { WORLD_PADS, WORLD_VOICES, renderWorldVoice } from "./world-drums";
 
 /** Original procedural voices, inspired by machines; no factory sample ROMs. */
 type Profile = {
@@ -13,6 +14,12 @@ type Profile = {
   rate: number;
   brush?: boolean;
   room?: number;
+  /** Gated room: seconds the room stays wide open before it is cut (80s snare and toms). */
+  gate?: number;
+  /** Extra beater/stick attack on kick, snare and toms. */
+  click?: number;
+  /** Overdrive on the shells. */
+  drive?: number;
 };
 export const VINTAGE_PROFILES: Partial<Record<DrumKitId, Profile>> = {
   "808": {
@@ -152,6 +159,294 @@ export const VINTAGE_PROFILES: Partial<Record<DrumKitId, Profile>> = {
     bits: 12,
     rate: 40000,
   },
+  rock_classic: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 58,
+    sweep: 120,
+    tail: 0.36,
+    snap: 0.7,
+    shell: 170,
+    bright: 0.7,
+    room: 0.05,
+    click: 0.4,
+  },
+  rock_arena: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 50,
+    sweep: 160,
+    tail: 0.5,
+    snap: 1.1,
+    shell: 180,
+    bright: 1,
+    room: 0.3,
+    gate: 0.22,
+    click: 0.7,
+  },
+  rock_metal: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 62,
+    sweep: 200,
+    tail: 0.22,
+    snap: 1.4,
+    shell: 215,
+    bright: 1.25,
+    room: 0.06,
+    click: 1.6,
+    drive: 0.6,
+  },
+  rock_punk: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 68,
+    sweep: 150,
+    tail: 0.28,
+    snap: 1.2,
+    shell: 235,
+    bright: 1.1,
+    room: 0.14,
+    drive: 1.2,
+  },
+  rock_grunge: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 54,
+    sweep: 135,
+    tail: 0.45,
+    snap: 0.9,
+    shell: 160,
+    bright: 0.8,
+    room: 0.18,
+    drive: 0.8,
+    click: 0.3,
+  },
+  rock_indie: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 66,
+    sweep: 105,
+    tail: 0.3,
+    snap: 0.5,
+    shell: 190,
+    bright: 0.62,
+    room: 0.02,
+    click: 0.2,
+  },
+  gospel: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 57,
+    sweep: 130,
+    tail: 0.34,
+    snap: 0.9,
+    shell: 200,
+    bright: 1,
+    room: 0.07,
+    click: 0.6,
+  },
+  funk: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 70,
+    sweep: 100,
+    tail: 0.2,
+    snap: 0.6,
+    shell: 250,
+    bright: 0.95,
+    room: 0.02,
+    click: 0.3,
+  },
+  disco: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 64,
+    sweep: 110,
+    tail: 0.22,
+    snap: 0.8,
+    shell: 210,
+    bright: 0.9,
+    room: 0.03,
+    click: 0.5,
+  },
+  reggae: {
+    bits: 16,
+    rate: 48000,
+    family: "shell",
+    kick: 56,
+    sweep: 90,
+    tail: 0.34,
+    snap: 0.3,
+    shell: 300,
+    bright: 0.75,
+    room: 0.06,
+  },
+  electro: {
+    bits: 16,
+    rate: 48000,
+    family: "analog",
+    kick: 44,
+    sweep: 150,
+    tail: 0.5,
+    snap: 0.45,
+    shell: 210,
+    bright: 1.2,
+  },
+  miami: {
+    bits: 16,
+    rate: 48000,
+    family: "analog",
+    kick: 38,
+    sweep: 120,
+    tail: 1.4,
+    snap: 0.2,
+    shell: 195,
+    bright: 1.35,
+  },
+  synthwave: {
+    bits: 12,
+    rate: 30000,
+    family: "digital",
+    kick: 56,
+    sweep: 150,
+    tail: 0.3,
+    snap: 1,
+    shell: 185,
+    bright: 0.9,
+    room: 0.3,
+    gate: 0.2,
+  },
+  dnb: {
+    bits: 12,
+    rate: 36000,
+    family: "digital",
+    kick: 60,
+    sweep: 190,
+    tail: 0.22,
+    snap: 1.2,
+    shell: 230,
+    bright: 1.15,
+  },
+  amapiano: {
+    bits: 16,
+    rate: 48000,
+    family: "analog",
+    kick: 46,
+    sweep: 95,
+    tail: 0.5,
+    snap: 0.25,
+    shell: 150,
+    bright: 0.85,
+  },
+  reggaeton: {
+    bits: 12,
+    rate: 32000,
+    family: "digital",
+    kick: 54,
+    sweep: 130,
+    tail: 0.3,
+    snap: 0.9,
+    shell: 240,
+    bright: 1.05,
+  },
+  india: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 85,
+    sweep: 135,
+    tail: 0.5,
+    snap: 0.3,
+    shell: 560,
+    bright: 1,
+  },
+  japan: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 52,
+    sweep: 60,
+    tail: 0.9,
+    snap: 0.25,
+    shell: 430,
+    bright: 1,
+  },
+  westafrica: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 66,
+    sweep: 80,
+    tail: 0.4,
+    snap: 0.3,
+    shell: 720,
+    bright: 1,
+  },
+  brazil: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 74,
+    sweep: 82,
+    tail: 0.6,
+    snap: 0.3,
+    shell: 230,
+    bright: 1,
+  },
+  middleeast: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 92,
+    sweep: 110,
+    tail: 0.3,
+    snap: 0.2,
+    shell: 690,
+    bright: 1,
+  },
+  china: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 82,
+    sweep: 105,
+    tail: 0.3,
+    snap: 0.3,
+    shell: 840,
+    bright: 1,
+  },
+  indonesia: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 98,
+    sweep: 118,
+    tail: 0.3,
+    snap: 0.2,
+    shell: 520,
+    bright: 1,
+  },
+  celtic: {
+    bits: 16,
+    rate: 48000,
+    family: "latin",
+    kick: 76,
+    sweep: 91,
+    tail: 0.22,
+    snap: 0.25,
+    shell: 152,
+    bright: 1,
+  },
 };
 
 export const LATIN_NAMES: Record<DrumPad["kind"], string> = {
@@ -211,12 +506,16 @@ export function factoryKitPad(pad: DrumPad, kit: DrumKitId, decay: number): Drum
     sample: undefined,
     sampleUrl: undefined,
     sampleCloudPath: undefined,
-    name: (kit === "727" || kit === "latin"
-      ? LATIN_NAMES
-      : kit === "jazz"
-        ? JAZZ_NAMES
-        : STANDARD_NAMES)[pad.kind],
+    name: kitPadName(kit, pad.kind),
   };
+}
+/** What a standard pad is called in a kit (world kits name the instrument it plays). */
+export function kitPadName(kit: DrumKitId, kind: DrumPad["kind"]): string {
+  const world = WORLD_PADS[kit]?.[kind];
+  if (world) return VOICE_DEFS[world]?.name ?? STANDARD_NAMES[kind];
+  return (
+    kit === "727" || kit === "latin" ? LATIN_NAMES : kit === "jazz" ? JAZZ_NAMES : STANDARD_NAMES
+  )[kind];
 }
 
 /** Extra kit-specific voices: each is its own synthesized sound, not a renamed copy. */
@@ -256,6 +555,9 @@ export const VOICE_DEFS: Record<string, { name: string; kind: DrumPad["kind"] }>
   talking_drum: { name: "TALKING DRUM", kind: "tom" },
   metal_hit: { name: "METAL HIT", kind: "fx" },
   reverse_cym: { name: "REVERSE CYMBAL", kind: "fx" },
+  ...Object.fromEntries(
+    Object.entries(WORLD_VOICES).map(([id, v]) => [id, { name: v.name, kind: v.kind }]),
+  ),
 };
 const MACHINE = ["tom_lo", "tom_mid", "tom_hi", "cowbell", "claves"];
 export const KIT_EXTRA_VOICES: Partial<Record<DrumKitId, string[]>> = {
@@ -326,6 +628,94 @@ export const KIT_EXTRA_VOICES: Partial<Record<DrumKitId, string[]>> = {
   drill: ["sub_boom", "snap", "triangle", "tom_lo", "reverse_cym"],
   jungle: ["tom_lo", "tom_mid", "tom_hi", "ride_bell", "tambourine", "shaker"],
   industrial: ["metal_hit", "tom_lo", "tom_hi", "reverse_cym", "china"],
+  rock_classic: [
+    "floor_tom",
+    "tom_mid",
+    "tom_hi",
+    "china",
+    "splash",
+    "ride_bell",
+    "cowbell",
+    "hat_foot",
+  ],
+  rock_arena: [
+    "floor_tom",
+    "tom_mid",
+    "tom_hi",
+    "china",
+    "splash",
+    "ride_bell",
+    "cowbell",
+    "hat_foot",
+  ],
+  rock_metal: [
+    "floor_tom",
+    "tom_mid",
+    "tom_hi",
+    "china",
+    "splash",
+    "ride_bell",
+    "cowbell",
+    "hat_foot",
+  ],
+  rock_punk: [
+    "floor_tom",
+    "tom_mid",
+    "tom_hi",
+    "china",
+    "splash",
+    "ride_bell",
+    "cowbell",
+    "hat_foot",
+  ],
+  rock_grunge: [
+    "floor_tom",
+    "tom_mid",
+    "tom_hi",
+    "china",
+    "splash",
+    "ride_bell",
+    "cowbell",
+    "hat_foot",
+  ],
+  rock_indie: [
+    "floor_tom",
+    "tom_mid",
+    "tom_hi",
+    "ride_bell",
+    "hat_foot",
+    "cross_stick",
+    "tambourine",
+    "shaker",
+  ],
+  gospel: [
+    "floor_tom",
+    "tom_mid",
+    "tom_hi",
+    "splash",
+    "china",
+    "ride_bell",
+    "cross_stick",
+    "tambourine",
+  ],
+  funk: [
+    "tom_mid",
+    "tom_hi",
+    "cowbell",
+    "tambourine",
+    "conga_hi",
+    "conga_lo",
+    "cross_stick",
+    "hat_foot",
+  ],
+  disco: ["tom_lo", "tom_mid", "tom_hi", "cowbell", "tambourine", "conga_hi", "conga_lo"],
+  reggae: ["cross_stick", "timbale_hi", "cowbell", "shaker", "woodblock", "tambourine"],
+  electro: ["tom_lo", "tom_mid", "tom_hi", "cowbell", "claves", "snap"],
+  miami: ["sub_boom", "cowbell", "tom_lo", "tom_hi", "claves"],
+  synthwave: ["tom_lo", "tom_mid", "tom_hi", "cowbell", "reverse_cym"],
+  dnb: ["tom_lo", "ride_bell", "shaker", "reverse_cym"],
+  amapiano: ["log_drum", "shaker", "conga_hi", "conga_lo", "cowbell", "woodblock"],
+  reggaeton: ["timbale_hi", "cowbell", "conga_hi", "shaker", "snap"],
 };
 export const kitExtraPads = (
   kit: DrumKitId,
@@ -551,7 +941,19 @@ export function renderVintageDrum(
   sampleRate: number,
   voice?: string,
 ): Float32Array | null {
-  if (voice && VOICE_DEFS[voice]) return renderVoice(kit, voice, decay, sampleRate);
+  const picked = voice && VOICE_DEFS[voice] ? voice : WORLD_PADS[kit]?.[kind];
+  if (picked) {
+    const world = WORLD_VOICES[picked];
+    if (world)
+      return renderWorldVoice(
+        world,
+        kit + picked,
+        decay,
+        sampleRate,
+        VINTAGE_PROFILES[kit]?.bright ?? 1,
+      );
+    return renderVoice(kit, picked, decay, sampleRate);
+  }
   const p = VINTAGE_PROFILES[kit];
   if (!p) return null;
   const d = Math.max(0.1, Math.min(2, decay + 0.1));
@@ -660,6 +1062,24 @@ export function renderVintageDrum(
           (kind === "hat" ? 0.06 : kind === "openhat" ? 0.5 : kind === "ride" ? 0.7 : 0.8) * d;
         s = s * 0.35 + (low * 1.5 + hiss * 0.5) * Math.exp(-t / washTail) * 0.8;
       }
+    }
+    if (kind === "kick" || kind === "snare" || kind === "tom") {
+      if (p.click)
+        s +=
+          (hiss * 0.5 + sin(kind === "kick" ? 3200 : 5200, t) * 0.35) *
+          p.click *
+          (kind === "kick" ? 1 : 0.5) *
+          Math.exp(-t / 0.003);
+      if (p.gate) {
+        // gated room: the room opens with the hit and is cut off instead of fading away
+        const open = p.gate * d * (kind === "kick" ? 0.5 : 1);
+        s +=
+          low *
+          (kind === "kick" ? 0.9 : 1.8) *
+          (1 - Math.exp(-t / 0.01)) *
+          (t < open ? 1 - (0.35 * t) / open : 0.65 * Math.exp(-(t - open) / 0.012));
+      }
+      if (p.drive) s = Math.tanh(s * (1 + p.drive)) / Math.tanh(1 + p.drive);
     }
     s *= Math.min(1, (t * sampleRate) / 8); // eliminate discontinuity at onset
     if (i % holdFrames === 0) held = Math.round(Math.tanh(s) * levels) / levels;

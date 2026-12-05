@@ -1,4 +1,5 @@
-import { kitExtraPads } from "./vintage-drums";
+import { kitExtraPads, kitPadName } from "./vintage-drums";
+import { WORLD_PADS } from "./world-drums";
 import { GRANULAR_PRESETS, defaultGranular } from "./granular";
 import { MODULAR_PRESETS } from "./modular";
 import {
@@ -3796,9 +3797,183 @@ export const DRUM_KITS: {
     decay: 0.5,
     category: "Genre Kits",
   },
+  {
+    id: "rock_classic",
+    name: "Classic Rock",
+    desc: "Fat dry 70s shells",
+    decay: 0.6,
+    category: "Rock Kits",
+  },
+  {
+    id: "rock_arena",
+    name: "Arena Rock",
+    desc: "Huge gated 80s snare and toms",
+    decay: 0.7,
+    category: "Rock Kits",
+  },
+  {
+    id: "rock_metal",
+    name: "Metal",
+    desc: "Clicky double-kick, tight cracking snare",
+    decay: 0.45,
+    category: "Rock Kits",
+  },
+  {
+    id: "rock_punk",
+    name: "Punk Garage",
+    desc: "Loud, trashy, overdriven",
+    decay: 0.5,
+    category: "Rock Kits",
+  },
+  {
+    id: "rock_grunge",
+    name: "Grunge",
+    desc: "Heavy roomy 90s kit",
+    decay: 0.65,
+    category: "Rock Kits",
+  },
+  {
+    id: "rock_indie",
+    name: "Indie Dry",
+    desc: "Close, dead, tea-towel drums",
+    decay: 0.4,
+    category: "Rock Kits",
+  },
+  {
+    id: "gospel",
+    name: "Gospel Chops",
+    desc: "Punchy modern church kit",
+    decay: 0.55,
+    category: "Live Kits",
+  },
+  {
+    id: "funk",
+    name: "Funk Tight",
+    desc: "Dry cracking snare, short kick",
+    decay: 0.4,
+    category: "Live Kits",
+  },
+  {
+    id: "disco",
+    name: "Disco",
+    desc: "Four-on-the-floor kick, bright hats",
+    decay: 0.45,
+    category: "Live Kits",
+  },
+  {
+    id: "reggae",
+    name: "Reggae One Drop",
+    desc: "Deep kick, high ringing snare",
+    decay: 0.5,
+    category: "Live Kits",
+  },
+  {
+    id: "electro",
+    name: "Detroit Electro",
+    desc: "Tight 808-style electro kit",
+    decay: 0.5,
+    category: "Genre Kits",
+  },
+  {
+    id: "miami",
+    name: "Miami Bass",
+    desc: "Long sub kick, sharp hats",
+    decay: 1,
+    category: "Genre Kits",
+  },
+  {
+    id: "synthwave",
+    name: "Synthwave",
+    desc: "Gated 80s digital drums",
+    decay: 0.6,
+    category: "Genre Kits",
+  },
+  {
+    id: "dnb",
+    name: "Drum & Bass",
+    desc: "Snappy break-style kit",
+    decay: 0.45,
+    category: "Genre Kits",
+  },
+  {
+    id: "amapiano",
+    name: "Amapiano",
+    desc: "Log drum, shakers and soft kick",
+    decay: 0.6,
+    category: "Genre Kits",
+  },
+  {
+    id: "reggaeton",
+    name: "Reggaeton",
+    desc: "Dembow kick, snare and timbal",
+    decay: 0.5,
+    category: "Genre Kits",
+  },
+  {
+    id: "india",
+    name: "India · Tabla & Dhol",
+    desc: "Tabla, dholak, dhol and bells",
+    decay: 0.5,
+    category: "World Drums",
+  },
+  {
+    id: "japan",
+    name: "Japan · Taiko",
+    desc: "O-daiko, shime, gong and clappers",
+    decay: 0.6,
+    category: "World Drums",
+  },
+  {
+    id: "westafrica",
+    name: "West Africa · Djembe",
+    desc: "Djembe, dunduns, shekere and bells",
+    decay: 0.5,
+    category: "World Drums",
+  },
+  {
+    id: "brazil",
+    name: "Brazil · Samba",
+    desc: "Surdo, caixa, tamborim, agogô, cuíca",
+    decay: 0.5,
+    category: "World Drums",
+  },
+  {
+    id: "middleeast",
+    name: "Middle East · Darbuka",
+    desc: "Doum, tek, riq, bendir and zills",
+    decay: 0.5,
+    category: "World Drums",
+  },
+  {
+    id: "china",
+    name: "China · Gongs & Drums",
+    desc: "Tanggu, bangu, opera gongs, woodfish",
+    decay: 0.55,
+    category: "World Drums",
+  },
+  {
+    id: "indonesia",
+    name: "Indonesia · Gamelan",
+    desc: "Kendang, gongs, saron and bonang",
+    decay: 0.6,
+    category: "World Drums",
+  },
+  {
+    id: "celtic",
+    name: "Ireland · Bodhrán",
+    desc: "Bodhrán, bones, spoons and lambeg",
+    decay: 0.45,
+    category: "World Drums",
+  },
 ];
 
-export const defaultPads = (steps = 16, kit: DrumKitId = "909"): DrumPad[] => [
+/** World kits name their eleven pads after the instruments they play. */
+const worldNamed = (pads: DrumPad[], kit: DrumKitId): DrumPad[] =>
+  WORLD_PADS[kit] ? pads.map((p) => (p.voice ? p : { ...p, name: kitPadName(kit, p.kind) })) : pads;
+
+export const defaultPads = (steps = 16, kit: DrumKitId = "909"): DrumPad[] =>
+  worldNamed(basePads(steps, kit), kit);
+const basePads = (steps: number, kit: DrumKitId): DrumPad[] => [
   padDef("kick", "KICK", steps, kit),
   padDef("snare", "SNARE", steps, kit),
   padDef("clap", "CLAP", steps, kit),

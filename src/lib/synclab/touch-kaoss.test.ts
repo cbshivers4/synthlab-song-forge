@@ -41,7 +41,7 @@ describe("Touch Synth sounds (iKaossilator-style programs)", () => {
       "ARP / GATE",
       "SE / FX",
     ]);
-    expect(ALL_TOUCH_PROGRAMS.length + TOUCH_KIT_PROGRAMS.length).toBe(168);
+    expect(ALL_TOUCH_PROGRAMS.length + TOUCH_KIT_PROGRAMS.length).toBe(192);
     expect(new Set(ALL_TOUCH_PROGRAMS).size).toBe(ALL_TOUCH_PROGRAMS.length);
     for (const name of ALL_TOUCH_PROGRAMS) expect(presetNames.has(name), name).toBe(true);
     expect(TOUCH_KIT_PROGRAMS.map((k) => k.id)).toEqual(DRUM_KITS.map((k) => k.id));

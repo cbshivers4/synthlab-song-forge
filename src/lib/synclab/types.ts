@@ -201,7 +201,31 @@ export type DrumKitId =
   | "boombap"
   | "house"
   | "techno"
-  | "industrial";
+  | "industrial"
+  | "rock_classic"
+  | "rock_arena"
+  | "rock_metal"
+  | "rock_punk"
+  | "rock_grunge"
+  | "rock_indie"
+  | "gospel"
+  | "funk"
+  | "disco"
+  | "reggae"
+  | "electro"
+  | "miami"
+  | "synthwave"
+  | "dnb"
+  | "amapiano"
+  | "reggaeton"
+  | "india"
+  | "japan"
+  | "westafrica"
+  | "brazil"
+  | "middleeast"
+  | "china"
+  | "indonesia"
+  | "celtic";
 
 export interface DrumPad {
   id: string;

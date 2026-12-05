@@ -1,5 +1,13 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 5 — Vocoder, Detroit melodies, own chords, more drum kits, analytics time
+- [x] Vocoder: Noise gate knob (default −48 dB) and hum filter; 8 clean robot presets on the panel, 4 in the preset menu. Browser check through the real engine: quiet input gave 0.0147 with the gate off and 0.0000 with it on; voice-level input passed at 0.90. Not checked with a real microphone.
+- [x] Melody Generator: 21 original Detroit Electro / Detroit Techno / Ghetto Tech phrases that load as editable notes. Listed and loaded in the browser; not listened to.
+- [x] Melody Generator: Build my own chord (keys, name, save, delete, My chords on this device) and 29 chord shapes by style. Built and saved one in the browser.
+- [x] Drum Machine: 24 new kits (6 rock, 8 world, 10 more). India and Arena Rock loaded in the browser with the right pad names; sounds render and are level-matched by test, not judged by ear.
+- [x] Founder analytics time: idle time, duplicate tabs, automated browsers, lost reports, empty page loads and the server-day "today" no longer distort the figures. Covered by tests; needs publishing and real visits to confirm on the dashboard.
+- [ ] Saved chords are on this device only; syncing them to the account is not built.
+
 ## Dec 5 — Smooth playback while turning controls
 - [x] Knobs and sliders follow the hand instantly and pace their studio updates; the scheduler queues further ahead during measured stalls. Signed-in unsaved browser check while playing: drum, synth and mixer drags kept every kick exactly 0.476 s apart with no late hits, values stuck after release, untouched controls did not move in 6 s watches, and scrolling past a knob left it alone. 1,125+ tests pass.
 - [x] Same protection applied to Live Drummer and Live Keys previews and the Melody Generator Run (look-ahead grows with stalls); keyboard octave and Pro EQ band width ignore the wheel while scrolling; mixer EQ, generator and Live Drummer pad drags end on a missed release. Read and tested by the suite only, not driven in the browser.

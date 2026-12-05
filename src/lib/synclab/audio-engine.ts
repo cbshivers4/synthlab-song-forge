@@ -83,6 +83,7 @@ interface ChannelStrip {
 
 type AutomatableAudioParam = { param: AudioParam; min: number; max: number; logarithmic?: boolean };
 
+import { vocoderGateCurve } from "./vocoder-gate";
 const vocoderCleanups = new Map<string, () => void>();
 
 /* holds the current value so live envelope edits don't jump */
@@ -1926,6 +1927,16 @@ export class SyncLabEngine {
           const tone = clamp(val(pl, "tone", 9000), 500, 16000);
           const width = clamp(val(pl, "width", 1), 0.4, 3);
           const octave = Math.round(clamp(val(pl, "octave", 0), -2, 2));
+          const gateDb = clamp(val(pl, "gate", -48), -80, -20);
+
+          // The voice is cleaned before analysis: rumble and mains hum below the lowest band
+          // would otherwise hold the bottom bands open and leave a constant drone.
+          const voiceIn = ctx.createBiquadFilter();
+          voiceIn.type = "highpass";
+          voiceIn.frequency.value = 90;
+          voiceIn.Q.value = 0.7;
+          inNode.connect(voiceIn);
+          keep.push(voiceIn);
 
           // release the previous build of this vocoder (after the insert crossfade)
           const prevCleanup = vocoderCleanups.get(pl.id);
@@ -2064,7 +2075,7 @@ export class SyncLabEngine {
             const vca = ctx.createGain();
             vca.gain.value = 0;
 
-            inNode.connect(modBp);
+            voiceIn.connect(modBp);
             modBp.connect(rect);
             rect.connect(smooth);
             smooth.connect(amount);
@@ -2083,10 +2094,42 @@ export class SyncLabEngine {
             hp.frequency.value = 6500;
             const hpg = ctx.createGain();
             hpg.gain.value = sib * 0.6;
-            inNode.connect(hp);
+            voiceIn.connect(hp);
             hp.connect(hpg);
             hpg.connect(wet);
             keep.push(hp, hpg);
+          }
+
+          // Noise gate: one follower on the whole voice closes the robot output (carrier and
+          // sibilance) whenever nobody is speaking, so room noise and hiss never reach the mix.
+          let wetOut: AudioNode = wet;
+          if (gateDb > -79.5) {
+            const PRE = 16;
+            const gRect = ctx.createWaveShaper();
+            const gCurve = new Float32Array(1025);
+            for (let i = 0; i < 1025; i++) gCurve[i] = Math.abs((i / 1024) * 2 - 1);
+            gRect.curve = gCurve;
+            const gSmooth = ctx.createBiquadFilter();
+            gSmooth.type = "lowpass";
+            gSmooth.frequency.value = 25;
+            const gPre = ctx.createGain();
+            gPre.gain.value = PRE;
+            const gShape = ctx.createWaveShaper();
+            gShape.curve = vocoderGateCurve(gateDb, PRE);
+            const gHold = ctx.createBiquadFilter();
+            gHold.type = "lowpass";
+            gHold.frequency.value = 14;
+            const gateVca = ctx.createGain();
+            gateVca.gain.value = 0;
+            voiceIn.connect(gRect);
+            gRect.connect(gSmooth);
+            gSmooth.connect(gPre);
+            gPre.connect(gShape);
+            gShape.connect(gHold);
+            gHold.connect(gateVca.gain);
+            wet.connect(gateVca);
+            wetOut = gateVca;
+            keep.push(gRect, gSmooth, gPre, gShape, gHold, gateVca);
           }
 
           const dry = ctx.createGain();
@@ -2095,7 +2138,7 @@ export class SyncLabEngine {
           dry.connect(out);
           const outTrim = ctx.createGain();
           outTrim.gain.value = dbToGain(val(pl, "output", 0)) * 1.4;
-          wet.connect(outTrim);
+          wetOut.connect(outTrim);
           outTrim.connect(out);
           keep.push(carrier, wet, dry, outTrim);
           (out as unknown as { _vocoder?: AudioNode[] })._vocoder = keep;

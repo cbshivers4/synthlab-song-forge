@@ -10,6 +10,14 @@ import {
   generatorHarmonyPatch,
   defaultGeneratorHarmony,
   generatorStartPattern,
+  ALL_CHORD_PRESETS,
+  GENRE_CHORD_PRESETS,
+  cleanCustomChord,
+  generatorChordPreset,
+  parseMyChords,
+  phraseLine,
+  toggleCustomChordNote,
+  withMyChord,
 } from "./melody-generator";
 import { applyPreset } from "./presets";
 import { bassPlaybackSound } from "./bass-playback-sound";
@@ -159,5 +167,77 @@ describe("Melody Generator", () => {
   it("retains every original bass pattern separately from melody recipes", () => {
     expect(BLG_PRESETS.some((p) => p.id === "detroit-strings")).toBe(true);
     expect(MELODY_PRESETS.every((m) => !BLG_PRESETS.some((b) => b.id === m.id))).toBe(true);
+  });
+  it("offers Detroit electro, techno and ghetto tech melodies as editable two-bar phrases", () => {
+    for (const style of ["Detroit Electro", "Detroit Techno", "Ghetto Tech"]) {
+      const group = MELODY_PRESETS.filter((p) => p.genre === `Melodies · ${style}`);
+      expect(group.length).toBeGreaterThanOrEqual(6);
+      for (const preset of group) {
+        const pattern = presetPattern(preset);
+        expect(pattern.edits).toHaveLength(32);
+        expect(pattern.edits?.[0] ?? pattern.edits?.find(Boolean)).toBeTruthy();
+        expect(generatorStartPattern(pattern)).toBe(pattern);
+      }
+    }
+    const ghetto = MELODY_PRESETS.filter((p) => p.genre.endsWith("Ghetto Tech"));
+    expect(ghetto.every((p) => p.bpm >= 150)).toBe(true);
+  });
+  it("reads a written phrase: rests, held notes and one cell per step", () => {
+    const line = phraseLine("0 . 7_3 12");
+    expect(line).toHaveLength(6);
+    expect(line[1]).toBeNull();
+    expect(line[2]).toMatchObject({ iv: 7, len: 3 });
+    expect(line[3]).toBeNull();
+    expect(line[5]).toMatchObject({ iv: 12, len: 1 });
+  });
+  it("plays a chord you built yourself on every note, following the root", () => {
+    const base = [{ id: "a", step: 0, pitch: 60, length: 2, velocity: 0.9 }];
+    const harmony = {
+      ...defaultGeneratorHarmony(),
+      output: "chords" as const,
+      custom: [0, 5, 10, 15],
+    };
+    const notes = generatorHarmonyNotes(base, harmony, [0], 16, 4, 16);
+    expect(notes.map((n) => n.pitch)).toEqual([60, 65, 70, 75]);
+    // a chosen preset wins over the builder; without either the chord type menu applies
+    expect(
+      generatorHarmonyNotes(base, { ...harmony, preset: "major" }, [0], 16, 4, 16).map(
+        (n) => n.pitch,
+      ),
+    ).toEqual([60, 64, 67]);
+  });
+  it("keeps the root, sorts and limits the notes of a built chord", () => {
+    expect(cleanCustomChord([7, 3, 3, 40, -2, 1.5, "x"])).toEqual([0, 3, 7]);
+    expect(toggleCustomChordNote([0, 3, 7], 10)).toEqual([0, 3, 7, 10]);
+    expect(toggleCustomChordNote([0, 3, 7], 3)).toEqual([0, 7]);
+    expect(toggleCustomChordNote([0, 3, 7], 0)).toEqual([0, 3, 7]);
+    const full = [0, 1, 2, 3, 4, 5, 6, 7];
+    expect(toggleCustomChordNote(full, 9)).toEqual(full);
+  });
+  it("saves chords by name, replaces a chord saved under the same name and ignores damaged entries", () => {
+    let list = withMyChord([], "Detroit stab", [0, 3, 10], "a");
+    list = withMyChord(list, "Big one", [0, 7, 14, 21], "b");
+    list = withMyChord(list, "detroit stab", [0, 3, 7, 10], "c");
+    expect(list.map((c) => c.name)).toEqual(["detroit stab", "Big one"]);
+    expect(list[0]?.intervals).toEqual([0, 3, 7, 10]);
+    expect(withMyChord(list, "  ", [0, 4], "d")).toBe(list);
+    expect(withMyChord(list, "Only root", [0], "e")).toBe(list);
+    expect(
+      parseMyChords([{ id: "x", name: "ok", intervals: [0, 4, 7] }, { id: 1 }, null, "x"]),
+    ).toEqual([{ id: "x", name: "ok", intervals: [0, 4, 7] }]);
+    expect(parseMyChords("nope")).toEqual([]);
+  });
+  it("adds chord shapes for other styles of music without changing the 20 basic shapes", () => {
+    const groups = new Set(GENRE_CHORD_PRESETS.map((p) => p.group));
+    for (const g of [
+      "Techno & electro",
+      "House & garage",
+      "Gospel & R&B",
+      "Jazz & blues",
+      "Rock & metal",
+    ])
+      expect(groups.has(g)).toBe(true);
+    expect(new Set(ALL_CHORD_PRESETS.map((p) => p.id)).size).toBe(ALL_CHORD_PRESETS.length);
+    expect(generatorChordPreset("techno-stab")?.intervals).toEqual([0, 7, 10, 15]);
   });
 });

@@ -373,6 +373,8 @@ export interface BlgPreset {
   bpm: number;
   octave: number;
   pattern: Omit<BlgPattern, "edits" | "root"> & { root: number };
+  /** A written phrase (one cell per step) instead of a generated one; loads as editable notes. */
+  line?: (BlgCell | null)[];
 }
 const P = (
   id: string,
@@ -808,5 +810,5 @@ export const presetPattern = (p: BlgPreset): BlgPattern => ({
   ...p.pattern,
   on: { ...p.pattern.on },
   off: { ...p.pattern.off },
-  edits: null,
+  edits: p.line ? p.line.map((c) => (c ? { ...c } : null)) : null,
 });

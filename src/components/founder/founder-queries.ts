@@ -7,7 +7,7 @@ export type FounderTab = (typeof FOUNDER_TABS)[number];
 
 export const founderOverviewQuery = queryOptions({
   queryKey: ["founder", "overview"],
-  queryFn: () => getFounderOverview(),
+  queryFn: () => getFounderOverview({ data: { tzOffsetMinutes: new Date().getTimezoneOffset() } }),
   refetchInterval: 60_000,
 });
 

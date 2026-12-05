@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { clampBeat, resumesVisit } from "./visits";
+import { capToElapsed, clampBeat, joinsVisit, resumesVisit } from "./visits";
 import { describeDevice, displayName } from "./insights";
 
 type Admin = SupabaseClient<Database>;
@@ -19,7 +19,7 @@ export async function recordVisitBeat(
   if (opts.visitId) {
     const { data: row } = await admin
       .from("app_visits")
-      .select("id,active_seconds")
+      .select("id,active_seconds,started_at")
       .eq("id", opts.visitId)
       .eq("user_id", me.id)
       .maybeSingle();
@@ -27,7 +27,7 @@ export async function recordVisitBeat(
       await admin
         .from("app_visits")
         .update({
-          active_seconds: row.active_seconds + add,
+          active_seconds: capToElapsed(row.active_seconds + add, row.started_at),
           last_seen_at: now,
           ended_at: opts.ended ? now : null,
         })
@@ -38,15 +38,21 @@ export async function recordVisitBeat(
   if (opts.ended) return { visitId: null };
   const { data: latest } = await admin
     .from("app_visits")
-    .select("id,active_seconds,ended_at,last_seen_at")
+    .select("id,active_seconds,started_at,ended_at,last_seen_at")
     .eq("user_id", me.id)
     .order("last_seen_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (latest && resumesVisit(latest)) {
+  // A reload continues the visit that just ended; a second tab or window joins the open one,
+  // so one sitting is never counted as several visits.
+  if (latest && (resumesVisit(latest) || joinsVisit(latest))) {
     await admin
       .from("app_visits")
-      .update({ active_seconds: latest.active_seconds + add, last_seen_at: now, ended_at: null })
+      .update({
+        active_seconds: capToElapsed(latest.active_seconds + add, latest.started_at),
+        last_seen_at: now,
+        ended_at: null,
+      })
       .eq("id", latest.id);
     return { visitId: latest.id };
   }

@@ -8,7 +8,16 @@ import {
   generatorPreviewSound,
   generatorTrackName,
   GENERATOR_CHORDS,
-  GENERATOR_CHORD_PRESETS,
+  ALL_CHORD_PRESETS,
+  CUSTOM_CHORD_MAX_NOTES,
+  CUSTOM_CHORD_SPAN,
+  cleanCustomChord,
+  intervalName,
+  loadMyChords,
+  saveMyChords,
+  toggleCustomChordNote,
+  withMyChord,
+  type MyChord,
   defaultGeneratorHarmony,
   generatorChordPreset,
   generatorHarmonyNotes,
@@ -173,22 +182,73 @@ export function BassGenerator() {
   const setHarmony = (patch: Partial<GeneratorHarmony>) =>
     set({ harmony: { ...harmony, ...patch } });
   const chordPreset = generatorChordPreset(harmony.preset);
+  const [myChords, setMyChords] = useState<MyChord[]>(() => loadMyChords());
+  const [chordName, setChordName] = useState("");
+  /** Replace the harmony; `custom` (a hand-built chord) is dropped unless given. */
+  const putHarmony = (patch: Partial<GeneratorHarmony>, custom?: number[]) =>
+    setS((cur) => {
+      const next: GeneratorHarmony = { ...(cur.harmony ?? defaultGeneratorHarmony()), ...patch };
+      if (custom) next.custom = custom;
+      else delete next.custom;
+      return { ...cur, harmony: next };
+    });
+  const builtChord = !chordPreset && harmony.custom ? cleanCustomChord(harmony.custom) : null;
+  const savedChord = builtChord
+    ? (myChords.find((c) => c.intervals.join() === builtChord.join()) ?? null)
+    : null;
   const chooseChordPreset = (id: string) => {
-    const preset = generatorChordPreset(id);
-    if (!preset) {
-      setHarmony({ preset: null });
+    if (id === "build") {
+      // start from whatever chord is sounding now, so the builder never opens empty
+      const from = chordPreset?.intervals ??
+        harmony.custom ??
+        GENERATOR_CHORDS.find((c) => c.id === harmony.chord)?.intervals ?? [0, 3, 7];
+      putHarmony({ output: harmony.output === "notes" ? "chords" : harmony.output, preset: null }, [
+        ...cleanCustomChord([...from]),
+      ]);
       return;
     }
-    setS((cur) => ({
-      ...cur,
-      harmony: {
-        ...(cur.harmony ?? defaultGeneratorHarmony()),
-        output: "chords",
-        preset: preset.id,
-        chord: preset.chord,
-        inversion: preset.inversion,
-      },
-    }));
+    if (id.startsWith("my:")) {
+      const mine = myChords.find((c) => `my:${c.id}` === id);
+      if (mine) {
+        putHarmony({ preset: null }, mine.intervals);
+        setChordName(mine.name);
+      }
+      return;
+    }
+    const preset = generatorChordPreset(id);
+    if (!preset) {
+      putHarmony({ preset: null });
+      return;
+    }
+    putHarmony({
+      output: "chords",
+      preset: preset.id,
+      chord: preset.chord,
+      inversion: preset.inversion,
+    });
+  };
+  const saveBuiltChord = () => {
+    if (!builtChord) return;
+    const name = chordName.trim();
+    if (!name) {
+      toast.error("Give your chord a name first");
+      return;
+    }
+    if (builtChord.length < 2) {
+      toast.error("Pick at least one more note for your chord");
+      return;
+    }
+    const next = withMyChord(myChords, name, builtChord, crypto.randomUUID());
+    setMyChords(next);
+    saveMyChords(next);
+    toast.success(`Saved "${name}" to My chords`);
+  };
+  const deleteSavedChord = () => {
+    if (!savedChord) return;
+    const next = myChords.filter((c) => c.id !== savedChord.id);
+    setMyChords(next);
+    saveMyChords(next);
+    toast.success(`Removed "${savedChord.name}" from My chords`);
   };
   const melody = s.mode === "melody";
   const presets = melody ? MELODY_PRESETS : BLG_PRESETS;
@@ -513,23 +573,32 @@ export function BassGenerator() {
               <select
                 className="blg-select"
                 aria-label="Chord preset"
-                value={chordPreset?.id ?? "custom"}
+                value={
+                  chordPreset?.id ??
+                  (builtChord ? (savedChord ? `my:${savedChord.id}` : "build") : "custom")
+                }
                 onChange={(e) => chooseChordPreset(e.target.value)}
               >
-                <option value="custom">Custom chord</option>
-                {[...new Set(GENERATOR_CHORD_PRESETS.map((preset) => preset.group))].map(
-                  (group) => (
-                    <optgroup key={group} label={group}>
-                      {GENERATOR_CHORD_PRESETS.filter((preset) => preset.group === group).map(
-                        (preset) => (
-                          <option key={preset.id} value={preset.id}>
-                            {preset.label}
-                          </option>
-                        ),
-                      )}
-                    </optgroup>
-                  ),
+                <option value="custom">Chord type menu</option>
+                <option value="build">Build my own chord…</option>
+                {myChords.length > 0 && (
+                  <optgroup label="My chords">
+                    {myChords.map((c) => (
+                      <option key={c.id} value={`my:${c.id}`}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 )}
+                {[...new Set(ALL_CHORD_PRESETS.map((preset) => preset.group))].map((group) => (
+                  <optgroup key={group} label={group}>
+                    {ALL_CHORD_PRESETS.filter((preset) => preset.group === group).map((preset) => (
+                      <option key={preset.id} value={preset.id}>
+                        {preset.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label className="blg-lcd">
@@ -543,7 +612,7 @@ export function BassGenerator() {
                     ? "Changing this switches from the preset to a Custom chord."
                     : "Chord quality stacked on every source note"
                 }
-                onChange={(e) => setHarmony({ chord: e.target.value, preset: null })}
+                onChange={(e) => putHarmony({ chord: e.target.value, preset: null })}
               >
                 {GENERATOR_CHORDS.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -568,6 +637,72 @@ export function BassGenerator() {
               </select>
             </label>
           </>
+        )}
+        {harmony.output !== "notes" && builtChord && (
+          <div className="blg-chord-builder" role="group" aria-label="Build my own chord">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="blg-label">
+                MY CHORD · {builtChord.map(intervalName).join(" · ")}
+              </span>
+              <span className="blg-label">
+                {builtChord.length}/{CUSTOM_CHORD_MAX_NOTES} NOTES · ROOT {NOTE_NAMES[pat.root]}
+              </span>
+            </div>
+            <div className="blg-chord-keys">
+              {Array.from({ length: CUSTOM_CHORD_SPAN + 1 }, (_, iv) => {
+                const on = builtChord.includes(iv);
+                const black = [1, 3, 6, 8, 10].includes((pat.root + iv) % 12);
+                return (
+                  <button
+                    key={iv}
+                    type="button"
+                    className="blg-chord-key"
+                    data-black={black ? "" : undefined}
+                    aria-pressed={on}
+                    aria-label={`${NOTE_NAMES[(pat.root + iv) % 12]} (${intervalName(iv)})`}
+                    title={
+                      iv === 0
+                        ? "The root is always part of the chord"
+                        : `${NOTE_NAMES[(pat.root + iv) % 12]} · ${intervalName(iv)}`
+                    }
+                    disabled={iv === 0 || (!on && builtChord.length >= CUSTOM_CHORD_MAX_NOTES)}
+                    onClick={() =>
+                      putHarmony({ preset: null }, toggleCustomChordNote(builtChord, iv))
+                    }
+                  >
+                    {NOTE_NAMES[(pat.root + iv) % 12]}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                className="blg-select min-w-0 flex-1"
+                aria-label="Chord name"
+                placeholder="Name this chord"
+                maxLength={40}
+                value={chordName}
+                onChange={(e) => setChordName(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === "Enter") saveBuiltChord();
+                }}
+              />
+              <Button size="sm" onClick={saveBuiltChord}>
+                Save chord
+              </Button>
+              {savedChord && (
+                <Button size="sm" variant="secondary" onClick={deleteSavedChord}>
+                  Delete "{savedChord.name}"
+                </Button>
+              )}
+            </div>
+            <p className="blg-label !font-normal !tracking-normal normal-case">
+              Tap keys to add or remove notes, up to two octaves above the root. The chord is
+              stacked on every note of the pattern and follows your key. Saved chords stay on this
+              device under My chords.
+            </p>
+          </div>
         )}
         {harmony.output === "arp" && (
           <>
