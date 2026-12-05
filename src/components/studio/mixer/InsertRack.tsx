@@ -54,7 +54,7 @@ export function InsertRack({
   // ProEq/VocoderPanel write through the store by track id; bus/master chains use onParam instead.
   const isTrack = !midiId.includes(":") && midiId !== "master";
   return (
-    <div>
+    <div className="effect-insert-menu">
       <div className="label-xs mb-1">{title}</div>
       <div className="space-y-1">
         {list.length === 0 && (
@@ -100,7 +100,7 @@ export function InsertRack({
       </div>
       {groupByCategory(availableEffects(installedPlugins)).map(([category, defs]) => (
         <div key={category} role="group" aria-label={category}>
-          <p className="mt-1.5 font-mono text-[8px] tracking-widest text-muted-foreground">
+          <p className="mt-3 font-sans text-[11px] font-bold text-foreground">
             {category.toUpperCase()}
           </p>
           <div className="mt-1 grid grid-cols-2 gap-1.5">
@@ -108,7 +108,7 @@ export function InsertRack({
               <button
                 key={d.id}
                 onClick={() => onAdd(d)}
-                className="truncate rounded-md border border-border bg-surface px-2 py-1.5 text-left font-mono text-[10px] uppercase text-muted-foreground hover:text-foreground"
+                className="min-h-9 min-w-0 whitespace-normal break-words rounded-md border border-border bg-surface px-2 py-2 text-left font-sans text-xs font-semibold leading-snug text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 title={`${d.vendor} · ${d.format}`}
               >
                 + {effectBrand(d)}
@@ -117,7 +117,7 @@ export function InsertRack({
           </div>
         </div>
       ))}
-      <p className="mt-1 font-mono text-[8px] leading-tight text-muted-foreground">
+      <p className="mt-3 font-sans text-[11px] leading-snug text-muted-foreground">
         Add 3rd-party plugins in the PLUGINS panel — they appear here.
       </p>
     </div>

@@ -134,6 +134,12 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
   --card-foreground: oklch(0.95 0.01 230);
   --popover: oklch(0.2 0.022 255);
   --popover-foreground: oklch(0.95 0.01 230);
+  --effect-menu-face: oklch(0.91 0.004 255);
+  --effect-menu-key: oklch(0.97 0.002 255);
+  --effect-menu-ink: oklch(0.22 0.008 255);
+  --effect-menu-muted: oklch(0.40 0.008 255);
+  --effect-menu-edge: oklch(0.69 0.008 255);
+  --effect-menu-hover: oklch(0.84 0.055 195);
   --primary: oklch(0.8 0.15 195);
   --primary-foreground: oklch(0.17 0.03 240);
   --playhead: #ffffff;
@@ -5412,6 +5418,24 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 
 /* ---- Custom menu colours (Appearance → Menu & timeline colours). color-prefs.ts sets the <html> attributes/variables.
    Every shared menu surface carries .app-menu, so dropdowns, pop-ups, lists and context menus on every device follow. */
+/* The mixer effect picker uses a light, high-contrast surface, including body portals.
+   Explicit Appearance colours still win; effect editors and the desk keep their own skins. */
+html:not([data-menu-colors="custom"]) :is(.app-menu:has(.effect-insert-menu), .effect-insert-menu) {
+  --popover: var(--effect-menu-face);
+  --popover-foreground: var(--effect-menu-ink);
+  --foreground: var(--effect-menu-ink);
+  --surface: var(--effect-menu-key);
+  --surface-2: var(--effect-menu-key);
+  --muted-foreground: var(--effect-menu-muted);
+  --border: var(--effect-menu-edge);
+  --accent: var(--effect-menu-hover);
+  --accent-foreground: var(--effect-menu-ink);
+  background: var(--effect-menu-face);
+  color: var(--effect-menu-ink);
+  border-color: var(--effect-menu-edge);
+}
+.effect-insert-menu > .label-xs { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--foreground); }
+
 html[data-menu-colors="custom"] .app-menu {
   --popover: var(--menu-custom-bg) !important;
   --popover-foreground: var(--menu-custom-fg) !important;
