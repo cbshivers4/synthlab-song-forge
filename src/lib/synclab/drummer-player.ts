@@ -1,4 +1,5 @@
 import { getEngine } from "./audio-engine";
+import { scheduleAhead, trackStall } from "./smooth-control";
 import { activeSongClock } from "./song-clock";
 import { bandGrid, registerBandMember } from "./live-band";
 import {
@@ -47,6 +48,9 @@ class DrummerPlayer {
   private swing = 0;
   private spb = 16;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** Longest recent page stall (ms): free-run queues further ahead while the page is busy. */
+  private stallMs = 0;
+  private lastTick = 0;
   private running = false;
   private following = false;
   /** "alone": ignore the song until it has stopped once (pausing it takes a moment to land) */
@@ -115,6 +119,8 @@ class DrummerPlayer {
       this.nextStep = grid.step;
       this.nextTime = grid.time;
     }
+    this.stallMs = 0;
+    this.lastTick = 0;
     this.tick();
     this.timer = setInterval(() => this.tick(), 25);
     this.emit();
@@ -292,6 +298,9 @@ class DrummerPlayer {
     const ctx = engine.ctx;
     if (!ctx || !this.running) return;
     const now = ctx.currentTime;
+    const wall = performance.now();
+    this.stallMs = this.lastTick ? trackStall(this.stallMs, wall - this.lastTick - 25) : 0;
+    this.lastTick = wall;
     let song = activeSongClock(now);
     if (song && this.ignoreSong) song = null;
     else if (!song) this.ignoreSong = false;
@@ -331,7 +340,7 @@ class DrummerPlayer {
       this.nextTime += dur;
       this.nextStep++;
     }
-    while (this.nextTime < now + LOOKAHEAD) {
+    while (this.nextTime < now + scheduleAhead(LOOKAHEAD, this.stallMs)) {
       if (this.nextTime > this.lastTime + 1e-4) this.play(this.nextStep, this.nextTime, dur, false);
       this.lastTime = Math.max(this.lastTime, this.nextTime);
       this.nextTime += dur;

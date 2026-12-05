@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { controlWheelAllowed } from "@/lib/synclab/smooth-control";
 import { cachedStyle, elementSize } from "@/lib/display-cache";
 import { ExpandScopeButton } from "./ExpandScopeButton";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
@@ -268,7 +269,10 @@ export function ProEq({ trackId, plugin }: { trackId: string; plugin: PluginInst
                 e.stopPropagation();
                 set(b.n, "on", 0);
               }}
+              data-wheel-control=""
               onWheel={(e) => {
+                // Scrolling a panel past a band point must not change its width.
+                if (!controlWheelAllowed()) return;
                 const next = b.q * (e.deltaY > 0 ? 0.9 : 1.11);
                 set(b.n, "q", Math.max(0.1, Math.min(18, Math.round(next * 100) / 100)));
               }}

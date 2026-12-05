@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { controlWheelAllowed } from "@/lib/synclab/smooth-control";
 import { Keyboard as ComputerKeyboard, Lock, Minus, Music2, Plus, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -704,7 +705,11 @@ export function Keyboard({
       )}
 
       <div
-        onWheel={(e) => slideTo(octave + (e.deltaY > 0 ? -1 : 1))}
+        data-wheel-control=""
+        onWheel={(e) => {
+          // Scrolling a panel past the keys must not shift the octave.
+          if (controlWheelAllowed()) slideTo(octave + (e.deltaY > 0 ? -1 : 1));
+        }}
         className={`keyboard-keybed relative ${compact ? "min-h-0 flex-1" : "h-48"} w-full min-w-0 select-none overflow-hidden rounded-[3px] border border-border bg-background`}
         style={{ touchAction: "none" }}
         data-keyboard-keys

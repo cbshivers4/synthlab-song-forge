@@ -183,6 +183,11 @@ export function EqCurve({
   const onPointerMove = (e: React.PointerEvent) => {
     const d = dragRef.current;
     if (!d || !svgRef.current) return;
+    // A release the EQ never saw ends the drag instead of moving the band.
+    if (e.pointerType === "mouse" && e.buttons === 0) {
+      endDrag();
+      return;
+    }
     const pxPerDb = (canvasRect(svgRef.current).height - PAD * 2 * 2) / 36;
     const fine = e.shiftKey ? 0.2 : 1;
     const next = Math.max(

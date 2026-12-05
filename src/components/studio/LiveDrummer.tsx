@@ -804,6 +804,7 @@ export function IntensityPad({
           move(e);
         }}
         onPointerMove={(e) => {
+          if (e.pointerType === "mouse" && e.buttons === 0) drag.current = false;
           if (drag.current) move(e);
         }}
         onPointerUp={() => {

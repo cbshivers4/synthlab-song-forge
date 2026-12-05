@@ -261,6 +261,7 @@ export function BlgDiamond({
         pick(e);
       }}
       onPointerMove={(e) => {
+        if (e.pointerType === "mouse" && e.buttons === 0) drag.current = false;
         if (drag.current) pick(e);
       }}
       onPointerUp={() => {
@@ -452,6 +453,7 @@ export function BlgNoteDisplay({
             onPointerMove={(e) => {
               const { s, y } = cellAt(e.currentTarget, e, H);
               setHover({ s, iv: ivFromY(y) });
+              if (e.pointerType === "mouse" && e.buttons === 0) draw.current = null;
               if (!draw.current || draw.current.last === s) return;
               draw.current.last = s;
               place(s, ivFromY(y), draw.current.mode);
@@ -547,6 +549,7 @@ export function BlgNoteDisplay({
               setVel(s, y);
             }}
             onPointerMove={(e) => {
+              if (e.pointerType === "mouse" && e.buttons === 0) draw.current = null;
               if (!draw.current) return;
               const { s, y } = cellAt(e.currentTarget, e, 40);
               setVel(s, y);

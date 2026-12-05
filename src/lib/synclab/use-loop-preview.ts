@@ -4,6 +4,7 @@ import { applyPreset } from "./presets";
 import type { GeneratedPattern } from "./generated-pattern";
 import { loopNotesInWindow } from "./loop-window";
 import { activeSongClock } from "./song-clock";
+import { scheduleAhead, trackStall } from "./smooth-control";
 
 /** How far ahead notes are handed to the audio engine; edits are heard within this time. */
 const AHEAD = 0.1;
@@ -22,6 +23,8 @@ export function useLoopPreview() {
   /** Loop position (absolute steps) scheduled so far, and the audio time it falls on. */
   const cursor = useRef({ pos: 0, time: 0 });
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  /** Longest recent page stall (ms): notes are queued further ahead while the page is busy. */
+  const stall = useRef({ ms: 0, last: 0 });
   const [playing, setPlaying] = useState(false);
 
   const tick = useCallback(() => {
@@ -31,6 +34,10 @@ export function useLoopPreview() {
     if (!cur || !ctx) return;
     const { pattern, bpm } = cur;
     const now = ctx.currentTime;
+    const wall = performance.now();
+    const st = stall.current;
+    st.ms = st.last ? trackStall(st.ms, wall - st.last - TICK_MS) : 0;
+    st.last = wall;
     const song = activeSongClock(now);
     const stepSec = song?.dur ?? 60 / Math.max(1, bpm) / 4;
     const c = cursor.current;
@@ -42,7 +49,7 @@ export function useLoopPreview() {
       c.pos = song ? song.step + (now - song.time) / song.dur : c.pos + (now - c.time) / stepSec;
       c.time = now;
     }
-    const to = c.pos + (now + AHEAD - c.time) / stepSec;
+    const to = c.pos + (now + scheduleAhead(AHEAD, st.ms) - c.time) / stepSec;
     if (!(to > c.pos)) return;
     const patch = pattern.patch ?? applyPreset(pattern.instrument ?? "Init Saw");
     for (const { note, at } of loopNotesInWindow(pattern.notes ?? [], pattern.steps, c.pos, to)) {
