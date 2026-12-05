@@ -91,8 +91,10 @@ export interface MediaState {
 }
 
 /** Animation lengths; the state change lands at the visible moment of each move. */
-export const INSERT_MS = 700;
-export const EJECT_MS = 600;
+export const INSERT_MS = 1000;
+export const EJECT_MS = 1000;
+/** The cassette door's swing, matched by the .deck-door transition in tape-cd.css. */
+export const DOOR_MS = 450;
 export const FLIP_MS = 1100;
 export const TRAY_MS = 700;
 export const REEL_LOAD_MS = 900;
@@ -305,6 +307,21 @@ class TapeMedia {
       deck: { cassetteId: null, side: "A", motion: "idle", doorOpen: true },
       cassettes: this.state.cassettes.map((c) => (c.id === id ? releaseAudio(c) : c)),
     });
+  };
+
+  /** Swing the cassette door open: the tape stops and the cassette stays in the door's holder. */
+  openDoor = async () => {
+    if (this.state.deck.motion !== "idle" || this.state.deck.doorOpen) return;
+    await this.settle();
+    const mode = this.rec.getSnapshot().mode;
+    if (this.state.medium === "cassette" && (mode === "playing" || mode === "rewinding"))
+      await this.rec.stop();
+    this.update({ deck: { ...this.state.deck, doorOpen: true } });
+  };
+  /** Push the door shut; with a cassette in the holder the deck is ready to play and record. */
+  closeDoor = () => {
+    if (this.state.deck.motion !== "idle" || !this.state.deck.doorOpen) return;
+    this.update({ deck: { ...this.state.deck, doorOpen: false } });
   };
 
   /** Eject, turn the cassette over and put it back: the other side's audio is loaded mid-flip. */

@@ -115,3 +115,63 @@ export function DeleteFromShelfButton({
     </>
   );
 }
+
+/** Maker chips above a shelf: All, Maxell, Sony, TDK… and the house SYNCLAB media. */
+export function BrandFilter({
+  types,
+  value,
+  onChange,
+  noun,
+}: {
+  types: readonly { brand?: string }[];
+  value: string | null;
+  onChange: (brand: string | null) => void;
+  noun: string;
+}) {
+  return (
+    <div className="mb-3 flex flex-col gap-1">
+      <div className="brand-filter" role="group" aria-label={`Show ${noun} by maker`}>
+        {[null, ...brandsOf(types)].map((b) => (
+          <button
+            key={b ?? "all"}
+            type="button"
+            className="brand-chip"
+            aria-pressed={value === b}
+            onClick={() => onChange(b)}
+          >
+            {b ?? "All"}
+          </button>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Branded {noun} are drawn here in the style of the originals — they are not official
+        artwork, and the sound comes from the machine&apos;s own controls.
+      </p>
+    </div>
+  );
+}
+
+/** Options for a "new …" picker, grouped by maker. */
+export function TypeOptions<T extends { id: string; name: string; brand?: string }>({
+  types,
+  label,
+}: {
+  types: readonly T[];
+  label: (type: T) => string;
+}) {
+  return (
+    <>
+      {brandsOf(types).map((b) => (
+        <optgroup key={b} label={b}>
+          {types
+            .filter((t) => brandOf(t) === b)
+            .map((t) => (
+              <option key={t.id} value={t.id}>
+                {label(t)}
+              </option>
+            ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}

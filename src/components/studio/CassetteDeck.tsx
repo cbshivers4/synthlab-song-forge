@@ -2,6 +2,8 @@ import { useState, useSyncExternalStore } from "react";
 import {
   ArrowUpFromLine,
   Circle,
+  DoorClosed,
+  DoorOpen,
   FlipHorizontal2,
   Pause,
   Play,
@@ -17,6 +19,7 @@ import { getTapeMedia, useTapeMedia } from "@/lib/synclab/tape-media";
 import {
   CASSETTE_TYPES,
   MAX_NAME,
+  brandOf,
   cassetteSideSeconds,
   cassetteType,
   shelfTag,
@@ -28,7 +31,12 @@ import {
 import { Knob } from "./Knob";
 import { TapeExportBar } from "./ReelRecorder";
 import { DeckKey, DeckMeters, TapeSourceControls, tapeClock } from "./TapeControls";
-import { DeleteFromShelfButton, SaveToAccountButton } from "./ShelfControls";
+import {
+  BrandFilter,
+  DeleteFromShelfButton,
+  SaveToAccountButton,
+  TypeOptions,
+} from "./ShelfControls";
 
 const HUB = 13;
 const PACK = 40;
@@ -76,6 +84,7 @@ export function CassetteArt({
       viewBox="0 0 400 250"
       className="cassette-art"
       data-shell={type.shell}
+      data-art={type.art}
       role="img"
       aria-label={`${name}, ${type.name}, side ${side}`}
     >
@@ -96,6 +105,7 @@ export function CassetteArt({
       ))}
       <rect x="26" y="16" width="348" height="150" rx="8" className="cs-label" />
       <rect x="26" y="16" width="348" height="16" rx="6" className="cs-stripe" />
+      <rect x="26" y="30" width="348" height="6" className="cs-stripe2" />
       <text x="44" y="64" className="cs-side">
         {side}
       </text>
@@ -103,9 +113,16 @@ export function CassetteArt({
         {name.length > 26 ? `${name.slice(0, 25)}…` : name}
       </text>
       <line x1="76" y1="68" x2="356" y2="68" className="cs-rule" />
-      {!compact && (
+      {type.brand && (
+        <text x="44" y="159" className="cs-brand">
+          {type.brand.toUpperCase()}
+        </text>
+      )}
+      {(!compact || type.brand) && (
         <text x="356" y="158" className="cs-type" textAnchor="end">
-          {`C${type.minutes} · ${type.formula.toUpperCase()}`}
+          {type.brand
+            ? `${type.model ?? ""} ${type.minutes}`.trim()
+            : `C${type.minutes} · ${type.formula.toUpperCase()}`}
         </text>
       )}
       <rect x="110" y="82" width="180" height="58" rx="8" className="cs-window" />
@@ -141,7 +158,8 @@ export function CassetteDeck() {
   const playing = state.mode === "playing";
   const moving = media.deck.motion !== "idle";
   const locked = state.busy || moving;
-  const loaded = !!cassette && !moving;
+  const doorOpen = media.deck.doorOpen;
+  const loaded = !!cassette && !moving && !doorOpen;
   const progress = capacity ? Math.min(1, state.position / capacity) : 0;
   const status = !cassette
     ? "NO TAPE"
@@ -149,7 +167,9 @@ export function CassetteDeck() {
       ? media.deck.motion.toUpperCase()
       : state.busy
         ? "WAIT"
-        : state.full
+        : doorOpen
+          ? "DOOR OPEN"
+          : state.full
           ? "END OF SIDE"
           : state.mode.toUpperCase();
   return (
@@ -175,22 +195,43 @@ export function CassetteDeck() {
           </div>
         </header>
         <div className="deck-body">
-          <div className="deck-well" data-door-open={media.deck.doorOpen || undefined}>
-            <div className="deck-bay">
-              {cassette ? (
-                <div className="deck-cassette" data-motion={media.deck.motion}>
-                  <CassetteArt
-                    cassette={cassette}
-                    side={media.deck.side}
-                    progress={progress}
-                    seconds={capacity}
-                  />
-                </div>
-              ) : (
-                <p className="deck-empty">Pick a cassette from the shelf below to put it in.</p>
-              )}
+          <div className="deck-well" data-door-open={doorOpen || undefined}>
+            <div className="deck-mech" aria-hidden="true">
+              <span className="deck-spindle" />
+              <span className="deck-spindle" />
+              <span className="deck-heads" />
             </div>
-            <div className="deck-door" aria-hidden="true" />
+            <div className="deck-door">
+              <div className="deck-bay">
+                {cassette ? (
+                  <div className="deck-cassette" data-motion={media.deck.motion}>
+                    <CassetteArt
+                      cassette={cassette}
+                      side={media.deck.side}
+                      progress={progress}
+                      seconds={capacity}
+                    />
+                  </div>
+                ) : (
+                  doorOpen && (
+                    <p className="deck-empty">Pick a cassette from the shelf below to put it in.</p>
+                  )
+                )}
+              </div>
+              <div className="deck-glass" aria-hidden="true" />
+              <div className="deck-door-strip" aria-hidden="true">
+                <span>CX-1</span>
+                <span>STEREO</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="deck-door-hit"
+              disabled={locked || recording}
+              onClick={() => (doorOpen ? m.closeDoor() : void m.openDoor())}
+              aria-label={doorOpen ? "Close the cassette door" : "Open the cassette door"}
+              title={doorOpen ? "Close the cassette door" : "Open the cassette door"}
+            />
           </div>
           <div className="deck-panel">
             <div className="deck-lcd" role="status" aria-live="polite">
@@ -211,16 +252,23 @@ export function CassetteDeck() {
         </div>
         <div className="deck-keys">
           <DeckKey
+            label={doorOpen ? "CLOSE" : "OPEN"}
+            icon={doorOpen ? <DoorClosed /> : <DoorOpen />}
+            disabled={locked || recording}
+            onClick={() => (doorOpen ? m.closeDoor() : void m.openDoor())}
+            title={doorOpen ? "Close the cassette door" : "Open the cassette door"}
+          />
+          <DeckKey
             label="EJECT"
             icon={<ArrowUpFromLine />}
             disabled={!cassette || locked}
             onClick={() => void m.ejectCassette()}
-            title="Eject the cassette"
+            title="Open the door and take the cassette out"
           />
           <DeckKey
             label="FLIP"
             icon={<FlipHorizontal2 />}
-            disabled={!loaded || state.busy}
+            disabled={!cassette || moving || state.busy}
             onClick={() => void m.flipCassette()}
             title={`Turn the cassette over to side ${media.deck.side === "A" ? "B" : "A"}`}
           />
@@ -313,7 +361,9 @@ export function CassetteDeck() {
             </p>
           )}
           <p className="text-[11px] text-muted-foreground">
-            REC records onto the side from the counter, like a real deck: what was under it is
+            OPEN swings the door out with the cassette still in it and CLOSE pushes it shut (you can
+            also press the door itself); the deck only plays and records with the door closed. REC
+            records onto the side from the counter, like a real deck: what was under it is
             replaced and the rest stays. Recording stops by itself at the end of the side — flip the
             cassette to keep going. Press Save cassette to keep it (both sides and its name) in your
             account; it comes back on the shelf on every device you sign in on.
@@ -338,7 +388,8 @@ function CassetteShelf() {
   const media = useTapeMedia();
   const m = getTapeMedia();
   const [picked, setPicked] = useState<string | null>(null);
-  const [newType, setNewType] = useState(CASSETTE_TYPES[2]!.id);
+  const [newType, setNewType] = useState("maxell-ur-90");
+  const [brand, setBrand] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const selected = media.cassettes.find((c) => c.id === (picked ?? media.deck.cassetteId)) ?? null;
   const inDeck = (c: Cassette) => c.id === media.deck.cassetteId;
@@ -359,11 +410,7 @@ function CassetteShelf() {
             onChange={(e) => setNewType(e.target.value)}
             className="h-11 rounded border border-input bg-background px-2 text-foreground"
           >
-            {CASSETTE_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
+            <TypeOptions types={CASSETTE_TYPES} label={(t) => `${t.name} · ${t.formula}`} />
           </select>
         </label>
         <label className="flex min-w-[140px] flex-1 flex-col gap-1 text-xs text-muted-foreground sm:flex-none">
@@ -433,9 +480,11 @@ function CassetteShelf() {
           />
         </div>
       )}
+      <BrandFilter types={CASSETTE_TYPES} value={brand} onChange={setBrand} noun="cassettes" />
       <div className="cassette-grid">
         {media.cassettes.map((c) => {
           const type = cassetteType(c.typeId);
+          if (brand && brandOf(type) !== brand && !inDeck(c)) return null;
           const tag = shelfTag(c);
           return (
             <button

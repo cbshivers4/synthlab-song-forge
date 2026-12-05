@@ -17,6 +17,27 @@ export interface CassetteType {
   minutes: number;
   /** shell colour, matched by data-shell in tape-cd.css */
   shell: string;
+  /** tape maker this cassette is drawn after (house SYNCLAB cassettes have none) */
+  brand?: string;
+  /** model line printed beside the brand, e.g. "UR" */
+  model?: string;
+  /** label artwork, matched by data-art in tape-cd.css */
+  art?: string;
+}
+
+/** Shelf group for types without a maker. */
+export const HOUSE_BRAND = "SYNCLAB";
+export const brandOf = (type: { brand?: string }) => type.brand ?? HOUSE_BRAND;
+/** Makers in shelf order: named brands first, house types last. */
+export function brandsOf(types: readonly { brand?: string }[]): string[] {
+  const named = [...new Set(types.flatMap((t) => (t.brand ? [t.brand] : [])))];
+  return types.some((t) => !t.brand) ? [...named, HOUSE_BRAND] : named;
+}
+/** Seed order: the first house type (the machine's own), then branded types, then the rest. */
+function shelfOrder<T extends { brand?: string }>(types: readonly T[], houseFirst: boolean): T[] {
+  const house = types.filter((t) => !t.brand);
+  const named = types.filter((t) => t.brand);
+  return houseFirst ? [...house.slice(0, 1), ...named, ...house.slice(1)] : [...named, ...house];
 }
 
 export const CASSETTE_TYPES: readonly CassetteType[] = [
@@ -38,6 +59,157 @@ export const CASSETTE_TYPES: readonly CassetteType[] = [
   { id: "ferro-60", name: "Ferro Brown C60", formula: "Normal", minutes: 60, shell: "brown" },
   { id: "ice-46", name: "Clear Ice C46", formula: "Chrome", minutes: 46, shell: "ice" },
   { id: "neon-60", name: "Neon Green C60", formula: "Chrome", minutes: 60, shell: "green" },
+  // Drawn after well-known tape makers' cassettes (original drawings, not official artwork).
+  {
+    id: "maxell-ur-60",
+    name: "Maxell UR 60",
+    formula: "Normal",
+    minutes: 60,
+    shell: "black",
+    brand: "Maxell",
+    model: "UR",
+    art: "maxell-ur",
+  },
+  {
+    id: "maxell-ur-90",
+    name: "Maxell UR 90",
+    formula: "Normal",
+    minutes: 90,
+    shell: "black",
+    brand: "Maxell",
+    model: "UR",
+    art: "maxell-ur",
+  },
+  {
+    id: "maxell-xl2-90",
+    name: "Maxell XL II 90",
+    formula: "Chrome",
+    minutes: 90,
+    shell: "black",
+    brand: "Maxell",
+    model: "XL II",
+    art: "maxell-xl2",
+  },
+  {
+    id: "maxell-mx-60",
+    name: "Maxell MX 60",
+    formula: "Metal",
+    minutes: 60,
+    shell: "graphite",
+    brand: "Maxell",
+    model: "MX",
+    art: "maxell-mx",
+  },
+  {
+    id: "sony-hf-60",
+    name: "Sony HF 60",
+    formula: "Normal",
+    minutes: 60,
+    shell: "smoke",
+    brand: "Sony",
+    model: "HF",
+    art: "sony-hf",
+  },
+  {
+    id: "sony-hf-90",
+    name: "Sony HF 90",
+    formula: "Normal",
+    minutes: 90,
+    shell: "smoke",
+    brand: "Sony",
+    model: "HF",
+    art: "sony-hf",
+  },
+  {
+    id: "sony-ux-90",
+    name: "Sony UX-S 90",
+    formula: "Chrome",
+    minutes: 90,
+    shell: "black",
+    brand: "Sony",
+    model: "UX-S",
+    art: "sony-ux",
+  },
+  {
+    id: "sony-metal-60",
+    name: "Sony Metal-SR 60",
+    formula: "Metal",
+    minutes: 60,
+    shell: "graphite",
+    brand: "Sony",
+    model: "Metal-SR",
+    art: "sony-metal",
+  },
+  {
+    id: "tdk-d-60",
+    name: "TDK D 60",
+    formula: "Normal",
+    minutes: 60,
+    shell: "clear",
+    brand: "TDK",
+    model: "D",
+    art: "tdk-d",
+  },
+  {
+    id: "tdk-d-90",
+    name: "TDK D 90",
+    formula: "Normal",
+    minutes: 90,
+    shell: "clear",
+    brand: "TDK",
+    model: "D",
+    art: "tdk-d",
+  },
+  {
+    id: "tdk-sa-90",
+    name: "TDK SA 90",
+    formula: "Chrome",
+    minutes: 90,
+    shell: "black",
+    brand: "TDK",
+    model: "SA",
+    art: "tdk-sa",
+  },
+  {
+    id: "tdk-ma-60",
+    name: "TDK MA 60",
+    formula: "Metal",
+    minutes: 60,
+    shell: "graphite",
+    brand: "TDK",
+    model: "MA",
+    art: "tdk-ma",
+  },
+  {
+    id: "basf-chrome-90",
+    name: "BASF Chrome Extra II 90",
+    formula: "Chrome",
+    minutes: 90,
+    shell: "white",
+    brand: "BASF",
+    model: "Chrome Extra II",
+    art: "basf-chrome",
+  },
+  {
+    id: "memorex-dbs-90",
+    name: "Memorex dBS 90",
+    formula: "Normal",
+    minutes: 90,
+    shell: "black",
+    brand: "Memorex",
+    model: "dBS",
+    art: "memorex-dbs",
+  },
+  {
+    id: "fuji-dr-60",
+    name: "Fuji DR-I 60",
+    formula: "Normal",
+    minutes: 60,
+    shell: "clear",
+    brand: "Fuji",
+    model: "DR-I",
+    art: "fuji-dr",
+  },
 ];
 
 export interface Cassette {
@@ -67,9 +239,9 @@ export function newCassette(typeId: string, name: string, id: string): Cassette 
   return { id, typeId: type.id, name: editName(name), sides: { A: null, B: null } };
 }
 
-/** The shelf starts with one blank cassette of every type. */
+/** The shelf starts with one blank cassette of every type, branded ones first. */
 export const seedCassettes = (makeId: () => string): Cassette[] =>
-  CASSETTE_TYPES.map((t) => newCassette(t.id, t.name, makeId()));
+  shelfOrder(CASSETTE_TYPES, false).map((t) => newCassette(t.id, t.name, makeId()));
 
 export function renameCassette(list: Cassette[], id: string, name: string): Cassette[] {
   return list.map((c) => (c.id === id ? { ...c, name: editName(name) } : c));
@@ -92,6 +264,8 @@ export interface DiscType {
   minutes: 74 | 80;
   /** disc colour, matched by data-finish in tape-cd.css */
   finish: string;
+  /** disc maker printed on the label side (house discs have none) */
+  brand?: string;
 }
 
 export const DISC_TYPES: readonly DiscType[] = [
@@ -101,6 +275,11 @@ export const DISC_TYPES: readonly DiscType[] = [
   { id: "black-80", name: "CD-R 80 · Black", minutes: 80, finish: "black" },
   { id: "white-80", name: "CD-R 80 · Printable White", minutes: 80, finish: "white" },
   { id: "red-74", name: "CD-R 74 · Detroit Red", minutes: 74, finish: "red" },
+  { id: "maxell-80", name: "CD-R 80 · Maxell", minutes: 80, finish: "gold", brand: "Maxell" },
+  { id: "sony-80", name: "CD-R 80 · Sony", minutes: 80, finish: "white", brand: "Sony" },
+  { id: "tdk-74", name: "CD-R 74 · TDK", minutes: 74, finish: "silver", brand: "TDK" },
+  { id: "verbatim-80", name: "CD-R 80 · Verbatim", minutes: 80, finish: "azure", brand: "Verbatim" },
+  { id: "memorex-80", name: "CD-R 80 · Memorex", minutes: 80, finish: "black", brand: "Memorex" },
 ];
 
 export interface CdTrack {
@@ -126,7 +305,7 @@ export function newDisc(typeId: string, title: string, id: string): Disc {
   return { id, typeId: discType(typeId).id, title: editName(title), artist: "", tracks: [] };
 }
 export const seedDiscs = (makeId: () => string): Disc[] =>
-  DISC_TYPES.map((t) => newDisc(t.id, "My CD", makeId()));
+  shelfOrder(DISC_TYPES, false).map((t) => newDisc(t.id, "My CD", makeId()));
 
 export function addDiscTrack(
   disc: Disc,
@@ -166,10 +345,10 @@ export const renameDiscTrack = (disc: Disc, id: string, title: string): Disc => 
 
 /** Shortest cassette on the shelf list whose two sides together hold `seconds` (else the longest). */
 export function cassetteTypeFor(seconds: number): string {
-  const fits = [...CASSETTE_TYPES]
-    .filter((t) => t.minutes * 60 >= seconds)
-    .sort((a, b) => a.minutes - b.minutes);
-  return (fits[0] ?? [...CASSETTE_TYPES].sort((a, b) => b.minutes - a.minutes)[0]!).id;
+  // Automatic picks stay with the house cassettes; branded ones are chosen by hand.
+  const house = CASSETTE_TYPES.filter((t) => !t.brand);
+  const fits = house.filter((t) => t.minutes * 60 >= seconds).sort((a, b) => a.minutes - b.minutes);
+  return (fits[0] ?? [...house].sort((a, b) => b.minutes - a.minutes)[0]!).id;
 }
 
 /**
@@ -210,6 +389,8 @@ export interface ReelType {
   /** recording time at the printed speed */
   minutes: number;
   speed: "3¾ ips" | "7½ ips" | "15 ips";
+  /** tape maker this reel is drawn after, matched by data-brand in tape-cd.css */
+  brand?: string;
 }
 
 export const REEL_TYPES: readonly ReelType[] = [
@@ -303,6 +484,97 @@ export const REEL_TYPES: readonly ReelType[] = [
     minutes: 15,
     speed: "3¾ ips",
   },
+  // Drawn after well-known tape makers' reels (original drawings, not official artwork).
+  {
+    id: "maxell-ud-10",
+    name: "Maxell UD 35-180 10½″",
+    size: 10,
+    finish: "machine",
+    oxide: "brown",
+    minutes: 90,
+    speed: "7½ ips",
+    brand: "Maxell",
+  },
+  {
+    id: "maxell-xl-7",
+    name: "Maxell XL I 35-90 7″",
+    size: 7,
+    finish: "smoke",
+    oxide: "black",
+    minutes: 45,
+    speed: "7½ ips",
+    brand: "Maxell",
+  },
+  {
+    id: "sony-slh-10",
+    name: "Sony SLH 10½″",
+    size: 10,
+    finish: "silver",
+    oxide: "brown",
+    minutes: 90,
+    speed: "7½ ips",
+    brand: "Sony",
+  },
+  {
+    id: "sony-ulh-7",
+    name: "Sony ULH 7″",
+    size: 7,
+    finish: "black",
+    oxide: "brown",
+    minutes: 45,
+    speed: "7½ ips",
+    brand: "Sony",
+  },
+  {
+    id: "tdk-gx-10",
+    name: "TDK GX 35-180 10½″",
+    size: 10,
+    finish: "gold",
+    oxide: "black",
+    minutes: 90,
+    speed: "7½ ips",
+    brand: "TDK",
+  },
+  {
+    id: "tdk-audua-7",
+    name: "TDK Audua L-1800 7″",
+    size: 7,
+    finish: "smoke",
+    oxide: "brown",
+    minutes: 45,
+    speed: "7½ ips",
+    brand: "TDK",
+  },
+  {
+    id: "ampex-456-10",
+    name: "Ampex 456 Grand Master 10½″",
+    size: 10,
+    finish: "machine",
+    oxide: "brown",
+    minutes: 33,
+    speed: "15 ips",
+    brand: "Ampex",
+  },
+  {
+    id: "scotch-206-7",
+    name: "Scotch 206 7″",
+    size: 7,
+    finish: "blue",
+    oxide: "brown",
+    minutes: 32,
+    speed: "7½ ips",
+    brand: "Scotch",
+  },
+  {
+    id: "basf-lp35-7",
+    name: "BASF LP 35 7″",
+    size: 7,
+    finish: "red",
+    oxide: "brown",
+    minutes: 45,
+    speed: "7½ ips",
+    brand: "BASF",
+  },
 ];
 
 export interface Reel {
@@ -321,13 +593,14 @@ export const reelSizeLabel = (size: ReelSize) => (size === 10 ? "10½″" : `${s
 export function newReel(typeId: string, name: string, id: string): Reel {
   return { id, typeId: reelType(typeId).id, name: editName(name), capture: null };
 }
-/** The reel shelf starts with one blank reel of every type. */
+/** The reel shelf starts with one blank reel of every type: the machine's own first, then the branded ones. */
 export const seedReels = (makeId: () => string): Reel[] =>
-  REEL_TYPES.map((t) => newReel(t.id, t.name, makeId()));
+  shelfOrder(REEL_TYPES, true).map((t) => newReel(t.id, t.name, makeId()));
 
 /** Shortest reel that holds `seconds` (else the longest). */
 export function reelTypeFor(seconds: number): string {
-  const byLength = [...REEL_TYPES].sort((a, b) => a.minutes - b.minutes);
+  // Automatic picks stay with the house reels; branded ones are chosen by hand.
+  const byLength = REEL_TYPES.filter((t) => !t.brand).sort((a, b) => a.minutes - b.minutes);
   return (byLength.find((t) => t.minutes * 60 >= seconds) ?? byLength.at(-1)!).id;
 }
 /** Trim a recording to what the reel holds; cutSeconds says how much didn't fit. */

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  CASSETTE_TYPES,
+  HOUSE_BRAND,
   REEL_TYPES,
+  brandsOf,
+  cassetteType,
+  cassetteTypeFor,
   chunkRanges,
   cassetteSideSeconds,
   discLengths,
@@ -13,6 +18,7 @@ import {
   newDisc,
   newReel,
   reelSeconds,
+  reelType,
   reelTapeSeconds,
   reelTypeFor,
   releaseAudio,
@@ -34,10 +40,28 @@ let n = 0;
 const id = () => `t${n++}`;
 
 describe("reel tapes", () => {
-  it("offers ten reel types in 5, 7 and 10½ inch sizes", () => {
-    expect(REEL_TYPES).toHaveLength(10);
+  it("offers ten house reel types in 5, 7 and 10½ inch sizes", () => {
+    expect(REEL_TYPES.filter((t) => !t.brand)).toHaveLength(10);
     expect(new Set(REEL_TYPES.map((t) => t.size))).toEqual(new Set([5, 7, 10]));
-    expect(seedReels(id)).toHaveLength(10);
+    expect(seedReels(id)).toHaveLength(REEL_TYPES.length);
+  });
+  it("offers Maxell, Sony and TDK reels and cassettes, among other makers", () => {
+    for (const types of [REEL_TYPES, CASSETTE_TYPES]) {
+      expect(brandsOf(types).slice(0, 3)).toEqual(["Maxell", "Sony", "TDK"]);
+      expect(brandsOf(types).at(-1)).toBe(HOUSE_BRAND);
+      expect(new Set(types.map((t) => t.id)).size).toBe(types.length);
+    }
+  });
+  it("starts the reel shelf with the machine's own reel, then the branded ones", () => {
+    const shelf = seedReels(id);
+    expect(shelf[0]?.typeId).toBe("studio-10");
+    expect(shelf[1]?.typeId).toBe("maxell-ud-10");
+  });
+  it("only picks branded tape when you choose it yourself", () => {
+    for (const minutes of [5, 20, 44, 70, 89, 200]) {
+      expect(reelType(reelTypeFor(minutes * 60)).brand).toBeUndefined();
+      expect(cassetteType(cassetteTypeFor(minutes * 60)).brand).toBeUndefined();
+    }
   });
   it("a reel holds its printed minutes", () => {
     expect(reelSeconds("studio-10")).toBe(33 * 60);
