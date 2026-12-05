@@ -96,6 +96,7 @@ import { scheduleStep as scheduleSongStep, triggerNote } from "./schedule-step";
 import { shownPassIndex, splitLoopPasses } from "./loop-takes";
 import { getPlayStep, setPlayStep } from "./playhead";
 import { braceForStall, onBrace, scheduleAhead, trackStall } from "./smooth-control";
+import { undoSelection, undoTransport } from "./undo-in-place";
 import { cutTrackMaterial, removeTakeAndMaterial } from "./workflow";
 import {
   isLiveParam,
@@ -205,6 +206,71 @@ function synthTake(t: Track): boolean {
     !t.keyboardist &&
     !isExternal(t.id)
   );
+}
+
+/**
+ * One-shot edits that redraw much of the studio. Each queues the song ahead first (braceForStall),
+ * so playback carries on through the redraw. Continuous drags (knobs, faders, note drags) are not
+ * listed: they are paced by usePacedValue and must stay heard at once.
+ */
+const BRACED_EDITS = [
+  "toggleStep",
+  "undo",
+  "redo",
+  "restore",
+  "removeTrack",
+  "duplicateTrack",
+  "moveTrack",
+  "moveTrackToIndex",
+  "movePartToTrack",
+  "moveTrackToNew",
+  "moveClipToNew",
+  "cutTrack",
+  "cutTracks",
+  "pasteTrack",
+  "cutClip",
+  "pasteClip",
+  "editAllDrums",
+  "setStepCount",
+  "addPad",
+  "changeInstrument",
+  "removeClip",
+  "clearTrackContent",
+  "swapTake",
+  "addClip",
+  "loadPreset",
+  "generateBeat",
+  "loadSample",
+  "clearSample",
+  "addPlugin",
+  "removePlugin",
+  "movePlugin",
+  "togglePluginBypass",
+  "addFxPlugin",
+  "removeFxPlugin",
+  "toggleFxBypass",
+  "splitClipAt",
+  "razorAt",
+  "splitAtPlayhead",
+  "applyBusTemplate",
+  "addCustomBus",
+  "removeCustomBus",
+  "setBusMembers",
+  "addSection",
+  "removeSection",
+  "duplicateSection",
+] as const satisfies readonly (keyof StudioApi)[];
+
+function braceEdits(api: StudioApi): StudioApi {
+  const out: Record<string, unknown> = { ...api };
+  for (const key of BRACED_EDITS) {
+    const run = api[key] as (...args: unknown[]) => unknown;
+    out[key] = (...args: unknown[]) => {
+      braceForStall();
+      return run(...args);
+    };
+  }
+  return out as unknown as StudioApi;
 }
 
 /** Seconds of song audio queued ahead on the audio clock (see the scheduler). */
@@ -3459,9 +3525,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   );
 
   const applySession = useCallback(
-    (session: CloudSession) => {
-      getEngine().stopSamples();
-      for (const track of tracksRef.current) getEngine().removeChannel(track.id);
+    (session: CloudSession, opts?: { inPlace?: boolean }) => {
+      // Undo/Redo (inPlace) change the song under a running transport: nothing is silenced,
+      // rewound or closed. Opening a song starts clean.
+      const inPlace = opts?.inPlace === true;
+      const keptIds = new Set(session.tracks.map((t) => t.id));
+      if (!inPlace) getEngine().stopSamples();
+      for (const track of tracksRef.current)
+        if (!inPlace || !keptIds.has(track.id)) getEngine().removeChannel(track.id);
       // VCAs now move their channels' faders; older saves stored a hidden VCA scale instead.
       const legacy = bakeLegacyVca(
         structuredClone(session.tracks),
@@ -3484,13 +3555,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }));
       setTracks(repairedTracks);
       setCustomBuses(structuredClone(session.customBuses ?? []));
-      setTransportState({
-        ...session.transport,
-        playing: false,
-        recording: false,
-        paused: false,
-        step: 0,
-      });
+      if (inPlace) setTransportState(undoTransport(session.transport, transportRef.current));
+      else
+        setTransportState({
+          ...session.transport,
+          playing: false,
+          recording: false,
+          paused: false,
+          step: 0,
+        });
       setBuses(structuredClone(session.buses));
       setVcas(legacy.vcas);
       setAuxReturns(
@@ -3509,6 +3582,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setSections(structuredClone(session.sections ?? []));
       setFolders(structuredClone(session.folders ?? []));
       setProjectNotes(session.projectNotes ?? "");
+      if (inPlace) {
+        const ids = session.tracks.map((t) => t.id);
+        const keep = undoSelection(selectedIdRef.current, ids);
+        if (keep !== selectedIdRef.current) {
+          setSelectedId(keep);
+          setSelectedIds(keep ? [keep] : []);
+          setPanel(null);
+        } else setSelectedIds((cur) => cur.filter((id) => keptIds.has(id)));
+        return;
+      }
       setSelectedId(session.tracks[0]?.id ?? null);
       setSelectedIds(session.tracks[0] ? [session.tracks[0].id] : []);
       setPanel(null);
@@ -3693,12 +3776,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
       if (lastSnapRef.current) other.current = [...other.current, lastSnapRef.current].slice(-60);
       applyingRef.current = true;
-      applySession(entry);
+      applySession(entry, { inPlace: true });
       lastSnapRef.current = entry;
       setHistoryTick((t) => t + 1);
       toast(from === "past" ? "Undone" : "Redone");
     };
-    return {
+    const built: StudioApi = {
       tracks,
       transport,
       selectedId,
@@ -5284,6 +5367,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           ),
         })),
     };
+    return braceEdits(built);
   }, [
     tracks,
     transport,

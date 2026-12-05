@@ -4,6 +4,7 @@
  * whether the mixer docks under the timeline (Studio Pro style) and how tall that docked mixer is.
  */
 import { useSyncExternalStore } from "react";
+import { braceForStall } from "./smooth-control";
 
 export interface WorkspacePrefs {
   split: boolean;
@@ -42,6 +43,8 @@ export function workspacePrefs(): WorkspacePrefs {
   return cached;
 }
 export function setWorkspacePrefs(patch: Partial<WorkspacePrefs>) {
+  // Docking the mixer or splitting the view redraws the workspace: queue the song ahead first.
+  braceForStall();
   cached = { ...workspacePrefs(), ...patch };
   try {
     localStorage.setItem(KEY, JSON.stringify(cached));

@@ -25,6 +25,7 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { DRUM_KIND_LABEL, drumRows, noteName } from "@/lib/synclab/drum-notes";
 import type { DrumPad, Track } from "@/lib/synclab/types";
 import { useIsMobile, useIsLandscapePhone } from "@/hooks/use-mobile";
+import { braceForStall } from "@/lib/synclab/smooth-control";
 import { editInstrumentNotes, type DrumHitField } from "@/lib/synclab/drum-bulk";
 import { Knob } from "./Knob";
 import {
@@ -322,6 +323,8 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   };
 
   const cycle = (pad: DrumPad, i: number) => {
+    // Writing a step redraws the grid: queue the song ahead first so the beat never slips.
+    braceForStall();
     i = snappedStep(i);
     updateView({
       padId: pad.id,

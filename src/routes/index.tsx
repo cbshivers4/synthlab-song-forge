@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStudio, type PanelId } from "@/lib/synclab/store";
+import { braceForStall } from "@/lib/synclab/smooth-control";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { TimelineTopBar, TopBar } from "@/components/studio/TopBar";
 import { NotesPanel } from "@/components/studio/TrackNotes";
@@ -550,6 +551,7 @@ function Panels({
                     className="h-11 gap-1.5 px-2 font-mono text-[10px] tracking-widest uppercase sm:h-7"
                     onClick={() => {
                       const key = panel === "synth" ? "synth" : "drums";
+                      braceForStall();
                       setFloat((f) => ({ ...f, [key]: !f[key] }));
                       setPanel(null);
                     }}
@@ -1035,6 +1037,11 @@ function StudioWorkspace() {
   const mixerDock = !isMobile && panel === "mixer" && workspace.mixerDock;
   const [float, setFloat] = useState<FloatState>({ synth: false, drums: false });
   const [beatMode, setBeatMode] = useState(false);
+  // Opening the beat maker redraws the phone screen: queue the song ahead first.
+  const openBeatMode = () => {
+    braceForStall();
+    setBeatMode(true);
+  };
   const [mobileView, setMobileView] = useState<"create" | "edit">("create");
   const landscape = useIsLandscapePhone();
   const [landscapeTools, setLandscapeTools] = useState(false);
@@ -1108,7 +1115,7 @@ function StudioWorkspace() {
             landscape
             toolsOpen={landscapeTools}
             onToggleTools={() => setLandscapeTools((v) => !v)}
-            onBeatMode={() => setBeatMode(true)}
+            onBeatMode={openBeatMode}
             view={mobileView}
             setView={setMobileView}
             moreSignal={moreSignal}
@@ -1137,10 +1144,7 @@ function StudioWorkspace() {
         >
           {isMobile && mobileView === "edit" && !panel && <TopBar />}
           {isMobile && mobileView === "create" && !panel && !beatMode && (
-            <MobileCreate
-              onBeatMode={() => setBeatMode(true)}
-              onMore={() => setMoreSignal((n) => n + 1)}
-            />
+            <MobileCreate onBeatMode={openBeatMode} onMore={() => setMoreSignal((n) => n + 1)} />
           )}
           <h1 className="sr-only">SYNCLAB Studio — browser digital audio workstation</h1>
           {!isMobile && <TimelineTopBar />}
@@ -1169,7 +1173,7 @@ function StudioWorkspace() {
       {!isMobile && <TopBar />}
       {landscape ? null : isMobile ? (
         <MobileNav
-          onBeatMode={() => setBeatMode(true)}
+          onBeatMode={openBeatMode}
           view={mobileView}
           setView={setMobileView}
           moreSignal={moreSignal}
