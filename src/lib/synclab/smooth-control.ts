@@ -40,6 +40,7 @@ export function trackStall(previousMs: number, lateMs: number): number {
 
 /** A running scheduler registers its pass here so it can queue ahead before a known stall. */
 export function onBrace(pump: () => void): () => void {
+  watchHeavyClicks();
   bracePumps.add(pump);
   return () => {
     bracePumps.delete(pump);
@@ -59,6 +60,37 @@ export function braceForStall() {
   } finally {
     braced = 0;
   }
+}
+
+/** Surfaces whose buttons open windows, swap effects or redraw the desk in one go. */
+const HEAVY_SURFACES =
+  '[role="dialog"],[role="menu"],[role="listbox"],[data-radix-popper-content-wrapper],.mx-console';
+const HEAVY_CONTROLS =
+  'button,[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="option"],[role="tab"]';
+
+/**
+ * True when a press on this element should queue the song ahead first: a button, menu item,
+ * option or tab on the mixer or inside a menu/window. Knobs and faders never count; they are
+ * paced instead and must be heard at once.
+ */
+export function shouldBraceClick(target: unknown): boolean {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  if (typeof el?.closest !== "function") return false;
+  if (el.closest('[role="slider"],input[type="range"]')) return false;
+  return !!el.closest(HEAVY_CONTROLS) && !!el.closest(HEAVY_SURFACES);
+}
+
+let clickWatch = false;
+/** Braces before any mixer/menu/window button acts (once; started with the first scheduler). */
+function watchHeavyClicks() {
+  if (typeof window === "undefined" || clickWatch) return;
+  clickWatch = true;
+  const brace = (e: Event) => {
+    if (shouldBraceClick(e.target)) braceForStall();
+  };
+  // Capture on window runs before the app's own handlers; menus act on pointerup, buttons on click.
+  window.addEventListener("pointerup", brace, { capture: true, passive: true });
+  window.addEventListener("click", brace, { capture: true, passive: true });
 }
 
 /** Whether a wheel event may turn a control: not while (or just after) something else scrolled. */

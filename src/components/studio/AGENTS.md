@@ -153,3 +153,4 @@ Desktop DrumRoll shows a sticky TimelineHScrollbar above the bars because the gr
 The first synth is called "Sync 4" in every label and new channels are named SYNC 4 SYNTH; the internal style id stays `spec4` so saved songs keep working.
 
 Optional studio tools load through LazyStudioTool (React.lazy plus an isolated Suspense/error boundary); live audio owners, transports and player bridges remain eagerly mounted, so opening a tool cannot restart music. Meter and scope painting subscribes to meter-clock.ts rather than owning interval timers; hidden tabs pause drawings only.
+Effect editor windows (InsertRack EffectWindow) are dialogs dragged by their header through useMovableWindow: the drag writes left/top straight to the element and commits once on release (no React work per move, so playback is never starved); positions are session-only per effect, double-click recentres.

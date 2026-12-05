@@ -6,6 +6,7 @@ import {
   WHEEL_SETTLE_MS,
   BRACE_MS,
   braceForStall,
+  shouldBraceClick,
   onBrace,
   restAfter,
   scheduleAhead,
@@ -64,5 +65,23 @@ describe("playback queues ahead before a screen opens", () => {
   });
   it("assumes a stall longer than opening the mixer takes", () => {
     expect(BRACE_MS).toBeGreaterThanOrEqual(800);
+  });
+});
+
+describe("shouldBraceClick", () => {
+  const el = (matches: string[]) => ({
+    closest: (selector: string) =>
+      selector.split(",").some((part) => matches.includes(part.trim())) ? {} : null,
+  });
+  it("braces buttons on the mixer and inside menus or windows", () => {
+    expect(shouldBraceClick(el(["button", ".mx-console"]))).toBe(true);
+    expect(shouldBraceClick(el(['[role="menuitem"]', '[role="menu"]']))).toBe(true);
+    expect(shouldBraceClick(el(["button", '[role="dialog"]']))).toBe(true);
+  });
+  it("never braces knobs, faders or buttons elsewhere", () => {
+    expect(shouldBraceClick(el(["button", '[role="slider"]', ".mx-console"]))).toBe(false);
+    expect(shouldBraceClick(el(["button"]))).toBe(false);
+    expect(shouldBraceClick(el([".mx-console"]))).toBe(false);
+    expect(shouldBraceClick(null)).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import {
   groupByCategory,
 } from "@/lib/synclab/effect-catalog";
 import { useState } from "react";
-import { Power, Settings2, Trash2, Waves } from "lucide-react";
+import { GripHorizontal, Power, Settings2, Trash2, Waves } from "lucide-react";
 import { Knob } from "../Knob";
 import { BypassButton } from "../HardwareBypass";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -18,6 +18,7 @@ import { ProEq } from "../ProEq";
 import { VocoderPanel } from "../VocoderPanel";
 import { EffectPresetMenu } from "../EffectPresetMenu";
 import { FxMenu } from "./BusStrips";
+import { useMovableWindow } from "../use-movable-window";
 import { ROW, SEND_KEYS } from "./shared";
 
 export function InsertRack({
@@ -82,44 +83,18 @@ export function InsertRack({
                 <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
               </button>
             </div>
-            <Dialog open={open === p.id} onOpenChange={(o) => setOpen(o ? p.id : null)}>
-              <DialogContent
-                data-fx-family={effectFamily(p)}
-                data-fx-skin={p.kind}
-                data-fx-form={effectForm(p.kind)}
-                data-bypassed={p.bypass}
-                data-fx-variant={p.name.toLowerCase().includes("echo") ? "echo" : undefined}
-                className="fx-editor max-h-[86vh] w-[min(97vw,58rem)] max-w-none overflow-y-auto"
-              >
-                <DialogHeader className="fx-editor-header">
-                  <DialogTitle className="flex flex-wrap items-center gap-2 font-mono uppercase tracking-wider">
-                    <BypassButton
-                      name={p.name}
-                      bypassed={p.bypass}
-                      onToggle={() => onBypass(p.id)}
-                    />
-                    {p.name}{" "}
-                    <span className="text-xs text-muted-foreground">
-                      {title} · {p.format}
-                    </span>
-                  </DialogTitle>
-                </DialogHeader>
-                <EffectPresetMenu plugin={p} onParam={(id, value) => onParam(p.id, id, value)} />
-                {p.kind === "paraeq" && isTrack ? (
-                  <ProEq trackId={midiId} plugin={p} />
-                ) : p.kind === "vocoder" && isTrack ? (
-                  <VocoderPanel trackId={midiId} plugin={p} />
-                ) : (
-                  <EffectWorkbench
-                    plugin={p}
-                    midiId={midiId}
-                    midiPrefix={midiPrefix}
-                    onBypass={() => onBypass(p.id)}
-                    onParam={(id, value) => onParam(p.id, id, value)}
-                  />
-                )}
-              </DialogContent>
-            </Dialog>
+            {open === p.id && (
+              <EffectWindow
+                plugin={p}
+                title={title}
+                midiId={midiId}
+                midiPrefix={midiPrefix}
+                isTrack={isTrack}
+                onClose={() => setOpen(null)}
+                onBypass={() => onBypass(p.id)}
+                onParam={(id, value) => onParam(p.id, id, value)}
+              />
+            )}
           </div>
         ))}
       </div>
@@ -146,6 +121,72 @@ export function InsertRack({
         Add 3rd-party plugins in the PLUGINS panel — they appear here.
       </p>
     </div>
+  );
+}
+
+/** One effect's editor: a window the producer can drag anywhere by its top bar. */
+function EffectWindow({
+  plugin: p,
+  title,
+  midiId,
+  midiPrefix,
+  isTrack,
+  onClose,
+  onBypass,
+  onParam,
+}: {
+  plugin: PluginInstance;
+  title: string;
+  midiId: string;
+  midiPrefix: "plugin" | "fx";
+  isTrack: boolean;
+  onClose: () => void;
+  onBypass: () => void;
+  onParam: (paramId: string, value: number) => void;
+}) {
+  const win = useMovableWindow(`fx:${midiId}:${p.id}`);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        data-fx-family={effectFamily(p)}
+        data-fx-skin={p.kind}
+        data-fx-form={effectForm(p.kind)}
+        data-bypassed={p.bypass}
+        data-fx-variant={p.name.toLowerCase().includes("echo") ? "echo" : undefined}
+        overlayClassName="bg-black/25"
+        style={win.style}
+        className="fx-editor max-h-[86vh] w-[min(97vw,58rem)] max-w-none overflow-y-auto"
+      >
+        <DialogHeader
+          className="fx-editor-header cursor-move touch-none select-none"
+          title="Drag to move · double-click to centre"
+          {...win.handle}
+        >
+          <DialogTitle className="flex flex-wrap items-center gap-2 font-mono uppercase tracking-wider">
+            <GripHorizontal className="size-4 opacity-60" aria-hidden />
+            <BypassButton name={p.name} bypassed={p.bypass} onToggle={onBypass} />
+            {p.name}{" "}
+            <span className="text-xs text-muted-foreground">
+              {title} · {p.format}
+            </span>
+          </DialogTitle>
+        </DialogHeader>
+        <EffectPresetMenu plugin={p} onParam={onParam} />
+        {p.kind === "paraeq" && isTrack ? (
+          <ProEq trackId={midiId} plugin={p} />
+        ) : p.kind === "vocoder" && isTrack ? (
+          <VocoderPanel trackId={midiId} plugin={p} />
+        ) : (
+          <EffectWorkbench
+            plugin={p}
+            midiId={midiId}
+            midiPrefix={midiPrefix}
+            onBypass={onBypass}
+            onParam={onParam}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
