@@ -53,6 +53,7 @@ function Reel({
   finish,
   size,
   oxide,
+  brand,
 }: {
   moving: boolean;
   right?: boolean;
@@ -61,6 +62,7 @@ function Reel({
   finish: string;
   size: number;
   oxide: string;
+  brand?: string | undefined;
 }) {
   const radius = reelTapeRadius(fill);
   const id = right ? "r" : "l";
@@ -71,6 +73,7 @@ function Reel({
       data-finish={finish}
       data-size={size}
       data-oxide={oxide}
+      data-brand={brand?.toLowerCase()}
       aria-label={`${right ? "Take-up" : "Supply"} reel ${moving ? "moving" : "stopped"}`}
     >
       <svg
@@ -469,6 +472,7 @@ export function ReelRecorder() {
                       finish={rtype.finish}
                       size={rtype.size}
                       oxide={rtype.oxide}
+                      brand={rtype.brand}
                     />
                     <Reel
                       moving={active}
@@ -478,6 +482,7 @@ export function ReelRecorder() {
                       finish={rtype.finish}
                       size={rtype.size}
                       oxide={rtype.oxide}
+                      brand={rtype.brand}
                     />
                   </>
                 ) : (

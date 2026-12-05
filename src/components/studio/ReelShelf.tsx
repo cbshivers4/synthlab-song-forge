@@ -5,6 +5,7 @@ import { getTapeMedia, useTapeMedia } from "@/lib/synclab/tape-media";
 import {
   MAX_NAME,
   REEL_TYPES,
+  brandOf,
   reelSeconds,
   reelSizeLabel,
   reelTapeSeconds,
@@ -14,7 +15,12 @@ import {
   type Reel,
 } from "@/lib/synclab/tape-media-model";
 import { tapeClock } from "./TapeControls";
-import { DeleteFromShelfButton, SaveToAccountButton } from "./ShelfControls";
+import {
+  BrandFilter,
+  DeleteFromShelfButton,
+  SaveToAccountButton,
+  TypeOptions,
+} from "./ShelfControls";
 
 const HUB = 34;
 const PACK = 96;
@@ -39,6 +45,7 @@ export function ReelArt({ reel }: { reel: Reel }) {
       data-finish={type.finish}
       data-oxide={type.oxide}
       data-size={type.size}
+      data-brand={type.brand?.toLowerCase()}
       role="img"
       aria-label={`${name}, ${type.name}`}
     >
@@ -51,7 +58,15 @@ export function ReelArt({ reel }: { reel: Reel }) {
       />
       <circle cx="120" cy="120" r="112" className="ra-edge" />
       <circle cx="120" cy="120" r="38" className="ra-hub" />
-      <circle cx="120" cy="120" r="12" className="ra-center" />
+      {type.brand && (
+        <>
+          <circle cx="120" cy="120" r="31" className="ra-label" />
+          <text x="120" y="108" className="ra-brand" textAnchor="middle">
+            {type.brand.toUpperCase()}
+          </text>
+        </>
+      )}
+      <circle cx="120" cy="120" r={type.brand ? 8 : 12} className="ra-center" />
       <text x="120" y="60" className="ra-size" textAnchor="middle">
         {reelSizeLabel(type.size)}
       </text>
@@ -64,7 +79,8 @@ export function ReelShelf() {
   const media = useTapeMedia();
   const m = getTapeMedia();
   const [picked, setPicked] = useState<string | null>(null);
-  const [newType, setNewType] = useState(REEL_TYPES[0]!.id);
+  const [newType, setNewType] = useState("maxell-ud-10");
+  const [brand, setBrand] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const threadedId = media.reelDeck.reelId;
   const selected = media.reels.find((r) => r.id === (picked ?? threadedId)) ?? null;
@@ -87,11 +103,7 @@ export function ReelShelf() {
             onChange={(e) => setNewType(e.target.value)}
             className="h-11 rounded border border-input bg-background px-2 text-foreground"
           >
-            {REEL_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} · {t.minutes} min
-              </option>
-            ))}
+            <TypeOptions types={REEL_TYPES} label={(t) => `${t.name} · ${t.minutes} min`} />
           </select>
         </label>
         <label className="flex min-w-[140px] flex-1 flex-col gap-1 text-xs text-muted-foreground sm:flex-none">
@@ -159,9 +171,11 @@ export function ReelShelf() {
           />
         </div>
       )}
+      <BrandFilter types={REEL_TYPES} value={brand} onChange={setBrand} noun="reels" />
       <div className="cassette-grid">
         {media.reels.map((r) => {
           const type = reelType(r.typeId);
+          if (brand && brandOf(type) !== brand && !onMachine(r)) return null;
           const tag = shelfTag(r);
           return (
             <button

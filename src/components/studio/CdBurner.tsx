@@ -49,7 +49,7 @@ import { songSteps } from "@/lib/synclab/timebase";
 import { Knob } from "./Knob";
 import { DeckKey, DeckMeters, TapeSourceControls, tapeClock } from "./TapeControls";
 import { TapeExportBar } from "./ReelRecorder";
-import { DeleteFromShelfButton, SaveToAccountButton } from "./ShelfControls";
+import { DeleteFromShelfButton, SaveToAccountButton, TypeOptions } from "./ShelfControls";
 
 /** A CD-R drawn as SVG; the darker ring is the part of the disc already written. */
 export function CdArt({
@@ -95,6 +95,11 @@ export function CdArt({
           />
         )}
         <circle cx="60" cy="60" r="58" className="cd-rim" />
+        {type.brand && (
+          <text x="60" y={compact ? 36 : 22} className="cd-brand" textAnchor="middle">
+            {type.brand.toUpperCase()}
+          </text>
+        )}
         {!compact && (
           <>
             <text x="60" y="34" className="cd-title" textAnchor="middle">
@@ -271,35 +276,20 @@ export function CdBurner() {
         data-motion={media.tray.motion}
         data-laser={recording || !!media.burn || undefined}
       >
-        <header className="deck-brand">
-          <div>
-            <strong>SYNCLAB</strong> <span>CDR-1 AUDIO CD RECORDER</span>
-          </div>
-          <div className="deck-lights" aria-label="Disc status">
-            <span data-on={!!disc || undefined}>CD-R</span>
-            <span data-on={!!disc || undefined}>{type ? `${type.minutes} MIN` : "— MIN"}</span>
-            <span className="deck-rec-light" data-on={recording || !!media.burn || undefined}>
-              LASER
-            </span>
-          </div>
-        </header>
-        <div className="deck-body">
-          <div className="cd-drive">
-            <div className="cd-window">
-              <div className="cd-tray">
-                {disc ? (
-                  <CdArt disc={disc} angle={angle} burned={Math.min(1, used / capacity)} />
-                ) : (
-                  <p className="deck-empty">Pick a blank CD from the spindle below.</p>
-                )}
-              </div>
-              <span className="cd-laser" aria-hidden="true" />
+        <div className="cd-unit">
+          <header className="deck-brand">
+            <div>
+              <strong>SYNCLAB</strong> <span>CDR-1 AUDIO CD RECORDER</span>
             </div>
-            <div className="cd-drive-slot" aria-hidden="true">
-              <span />
+            <div className="deck-lights" aria-label="Disc status">
+              <span data-on={!!disc || undefined}>CD-R</span>
+              <span data-on={!!disc || undefined}>{type ? `${type.minutes} MIN` : "— MIN"}</span>
+              <span className="deck-rec-light" data-on={recording || !!media.burn || undefined}>
+                LASER
+              </span>
             </div>
-          </div>
-          <div className="deck-panel">
+          </header>
+          <div className="deck-body cd-readout">
             <div className="deck-lcd" role="status" aria-live="polite">
               <div className="deck-lcd-row">
                 <span>
@@ -323,80 +313,109 @@ export function CdBurner() {
             </div>
             <DeckMeters state={state} />
           </div>
-        </div>
-        <div className="deck-keys">
-          <DeckKey
-            label={media.tray.open ? "CLOSE" : "OPEN"}
-            icon={<ArrowUpFromLine />}
-            disabled={locked || recording}
-            onClick={() => void (media.tray.open ? m.closeTray() : m.openTray())}
-            title={media.tray.open ? "Close the tray" : "Open the tray"}
-          />
-          <DeckKey
-            label="PREV"
-            icon={<SkipBack />}
-            disabled={!ready || locked || recording || !disc?.tracks.length}
-            onClick={() => void m.stepTrack(-1)}
-            title="Previous track"
-          />
-          <DeckKey
-            label={playing ? "PAUSE" : "PLAY"}
-            icon={playing ? <Pause /> : <Play />}
-            title={playing ? "Pause the CD" : "Play the CD"}
-            active={playing}
-            disabled={!ready || locked || recording || !state.hasTape}
-            onClick={() => void recorder.play()}
-          />
-          <DeckKey
-            label="STOP"
-            icon={<Square className="fill-current" />}
-            title="Stop the CD"
-            disabled={!ready || state.busy}
-            onClick={() => void recorder.stop()}
-          />
-          <DeckKey
-            label="NEXT"
-            icon={<SkipForward />}
-            disabled={!ready || locked || recording || !disc?.tracks.length}
-            onClick={() => void m.stepTrack(1)}
-            title="Next track"
-          />
-          <DeckKey
-            label="REC"
-            danger
-            icon={<Circle className="fill-current" />}
-            active={recording}
-            disabled={!ready || locked || recording}
-            onClick={() => {
-              m.readyLiveTake();
-              void recorder.record();
-            }}
-            title="Record a new live track onto the CD"
-          />
-        </div>
-        <div className="deck-controls">
-          <div className="flex flex-wrap justify-center gap-4">
-            <Knob
-              label="Rec level"
-              min={-24}
-              max={24}
-              step={0.5}
-              value={state.inputGain}
-              unit=" dB"
-              onChange={(inputGain) => recorder.configure({ inputGain })}
-              size={48}
+          <div className="deck-keys">
+            <DeckKey
+              label={media.tray.open ? "CLOSE" : "OPEN"}
+              icon={<ArrowUpFromLine />}
+              disabled={locked || recording}
+              onClick={() => void (media.tray.open ? m.closeTray() : m.openTray())}
+              title={media.tray.open ? "Close the tray" : "Open the tray"}
             />
-            <Knob
-              label="Output"
-              min={-48}
-              max={6}
-              step={0.5}
-              value={state.outputGain}
-              unit=" dB"
-              onChange={(outputGain) => recorder.configure({ outputGain })}
-              size={48}
+            <DeckKey
+              label="PREV"
+              icon={<SkipBack />}
+              disabled={!ready || locked || recording || !disc?.tracks.length}
+              onClick={() => void m.stepTrack(-1)}
+              title="Previous track"
+            />
+            <DeckKey
+              label={playing ? "PAUSE" : "PLAY"}
+              icon={playing ? <Pause /> : <Play />}
+              title={playing ? "Pause the CD" : "Play the CD"}
+              active={playing}
+              disabled={!ready || locked || recording || !state.hasTape}
+              onClick={() => void recorder.play()}
+            />
+            <DeckKey
+              label="STOP"
+              icon={<Square className="fill-current" />}
+              title="Stop the CD"
+              disabled={!ready || state.busy}
+              onClick={() => void recorder.stop()}
+            />
+            <DeckKey
+              label="NEXT"
+              icon={<SkipForward />}
+              disabled={!ready || locked || recording || !disc?.tracks.length}
+              onClick={() => void m.stepTrack(1)}
+              title="Next track"
+            />
+            <DeckKey
+              label="REC"
+              danger
+              icon={<Circle className="fill-current" />}
+              active={recording}
+              disabled={!ready || locked || recording}
+              onClick={() => {
+                m.readyLiveTake();
+                void recorder.record();
+              }}
+              title="Record a new live track onto the CD"
             />
           </div>
+          <div className="deck-controls">
+            <div className="flex flex-wrap justify-center gap-4">
+              <Knob
+                label="Rec level"
+                min={-24}
+                max={24}
+                step={0.5}
+                value={state.inputGain}
+                unit=" dB"
+                onChange={(inputGain) => recorder.configure({ inputGain })}
+                size={48}
+              />
+              <Knob
+                label="Output"
+                min={-48}
+                max={6}
+                step={0.5}
+                value={state.outputGain}
+                unit=" dB"
+                onChange={(outputGain) => recorder.configure({ outputGain })}
+                size={48}
+              />
+            </div>
+          </div>
+          <div className="cd-bezel">
+            <button
+              type="button"
+              className="cd-lip"
+              disabled={locked || recording}
+              onClick={() => void (media.tray.open ? m.closeTray() : m.openTray())}
+              aria-label={media.tray.open ? "Push the tray shut" : "Open the disc tray"}
+              title={media.tray.open ? "Push the tray shut" : "Open the disc tray"}
+            >
+              <span>COMPACT DISC RECORDABLE</span>
+            </button>
+            <span className="cd-laser" aria-hidden="true" />
+          </div>
+        </div>
+        <div className="cd-bay" aria-hidden={!media.tray.open && !trayMoving}>
+          <div className="cd-bay-inner">
+            <div className="cd-tray-stage">
+              <div className="cd-tray">
+                {disc && <CdArt disc={disc} angle={angle} burned={Math.min(1, used / capacity)} />}
+              </div>
+            </div>
+            <p className="deck-empty">
+              {disc
+                ? "Press CLOSE to load the disc. Pick another CD below to swap it."
+                : "The tray is empty — pick a blank CD from the spindle below."}
+            </p>
+          </div>
+        </div>
+        <div className="cd-under">
           <TapeSourceControls state={state} locked={locked} />
           {state.error && (
             <p role="alert" className="text-sm text-destructive">
@@ -641,11 +660,7 @@ function DiscSpindle() {
             onChange={(e) => setNewType(e.target.value)}
             className="h-11 rounded border border-input bg-background px-2 text-foreground"
           >
-            {DISC_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
+            <TypeOptions types={DISC_TYPES} label={(t) => t.name} />
           </select>
         </label>
         <label className="flex min-w-[140px] flex-1 flex-col gap-1 text-xs text-muted-foreground sm:flex-none">

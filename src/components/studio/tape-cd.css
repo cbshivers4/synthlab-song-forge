@@ -13,7 +13,11 @@
   --deck-red: oklch(0.63 0.23 25);
   --deck-amber: oklch(0.82 0.16 80);
   --deck-green: oklch(0.78 0.18 145);
-  --deck-glass: oklch(0.1 0.01 250 / 0.55);
+  --deck-glass: oklch(0.1 0.01 250 / 0.4);
+  --deck-metal: linear-gradient(180deg, oklch(0.8 0.005 250), oklch(0.5 0.006 250));
+  --deck-screw:
+    oklch(0.72 0.005 250) 0 1px, oklch(0.5 0.005 250) 1.5px 3px, oklch(0.08 0 0) 3.5px 4.5px,
+    transparent 5px;
   --deck-brush: repeating-linear-gradient(90deg, transparent 0 2px, oklch(1 0 0 / 0.025) 2px 3px);
 }
 .media-tab {
@@ -31,19 +35,45 @@
 }
 
 /* ---------- shared deck face ---------- */
-.cassette-deck,
 .cd-burner {
+  display: flex;
+  flex-direction: column;
+}
+.cassette-deck,
+.cd-unit {
+  position: relative;
   container-type: inline-size;
-  background: var(--deck-brush), linear-gradient(180deg, var(--deck-face-hi), var(--deck-face));
+  margin-bottom: 9px;
+  background:
+    radial-gradient(circle at 9px 9px, var(--deck-screw)),
+    radial-gradient(circle at calc(100% - 9px) 9px, var(--deck-screw)),
+    radial-gradient(circle at 9px calc(100% - 9px), var(--deck-screw)),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), var(--deck-screw)),
+    var(--deck-brush), linear-gradient(180deg, var(--deck-face-hi), var(--deck-face));
   color: var(--deck-ink);
   border: 1px solid var(--deck-edge);
   border-radius: 6px;
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 0.08),
     0 8px 24px oklch(0 0 0 / 0.45);
-  padding: 12px 16px 16px;
+  padding: 14px 20px 16px;
   --foreground: var(--deck-ink);
   --muted-foreground: var(--deck-dim);
+}
+/* rubber feet under the chassis */
+.cassette-deck::after,
+.cd-unit::after {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 100%;
+  height: 8px;
+  background:
+    linear-gradient(var(--deck-edge), var(--deck-edge)) left / 54px 100% no-repeat,
+    linear-gradient(var(--deck-edge), var(--deck-edge)) right / 54px 100% no-repeat;
+  border-radius: 0 0 3px 3px;
+  pointer-events: none;
 }
 .deck-brand {
   display: flex;
@@ -263,65 +293,143 @@
 }
 
 /* ---------- cassette deck ---------- */
+/* The well is the cavity; the door (with the cassette in its holder) swings out of it on a hinge
+   along its bottom edge. The viewer looks slightly down, so an open door shows the mechanism. */
 .deck-well {
   position: relative;
-  aspect-ratio: 400 / 270;
-  border-radius: 6px;
-  background: linear-gradient(180deg, oklch(0.08 0.005 250), oklch(0.14 0.005 250));
+  z-index: 1;
+  aspect-ratio: 400 / 280;
+  border-radius: 8px;
+  background: linear-gradient(180deg, oklch(0.05 0.004 250), oklch(0.13 0.005 250));
   border: 3px solid var(--deck-edge);
-  box-shadow: inset 0 6px 18px oklch(0 0 0 / 0.8);
-  perspective: 900px;
+  box-shadow:
+    inset 0 8px 22px oklch(0 0 0 / 0.9),
+    0 1px 0 oklch(1 0 0 / 0.1);
+  perspective: 2600px;
+  perspective-origin: 50% -160%;
+}
+.deck-mech {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  border-radius: 5px;
+}
+.deck-spindle {
+  position: absolute;
+  top: 34%;
+  left: 31%;
+  width: 11%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, oklch(0.1 0 0) 0 18%, transparent 19%),
+    repeating-conic-gradient(oklch(0.8 0.005 250) 0 30deg, oklch(0.45 0.005 250) 30deg 60deg);
+  box-shadow: 0 2px 6px oklch(0 0 0 / 0.8);
+}
+.deck-spindle + .deck-spindle {
+  left: 58%;
+}
+.deck-heads {
+  position: absolute;
+  left: 34%;
+  right: 34%;
+  bottom: 6%;
+  height: 13%;
+  border-radius: 3px 3px 0 0;
+  background:
+    linear-gradient(90deg, transparent 44%, oklch(0.85 0.01 90) 44% 56%, transparent 56%) center /
+      100% 60% no-repeat,
+    linear-gradient(180deg, oklch(0.42 0.005 250), oklch(0.22 0.005 250));
+}
+.deck-door {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: var(--deck-glass);
+  border: 2px solid oklch(0.46 0.005 250);
+  box-shadow:
+    inset 0 0 0 5px oklch(0.17 0.005 250),
+    inset 0 0 0 6px oklch(0.34 0.005 250);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1),
+    box-shadow 0.45s;
+}
+.deck-well[data-door-open] .deck-door {
+  transform: rotateX(-26deg);
+  box-shadow:
+    inset 0 0 0 5px oklch(0.17 0.005 250),
+    inset 0 0 0 6px oklch(0.34 0.005 250),
+    0 22px 26px oklch(0 0 0 / 0.55);
 }
 .deck-bay {
   position: absolute;
-  inset: 6% 5% 2%;
+  inset: 6% 10% 15%;
   display: grid;
   place-items: center;
 }
 .deck-cassette {
   width: 100%;
-  transform-style: preserve-3d;
 }
-.deck-door {
+.deck-glass {
   position: absolute;
-  inset: 0;
+  inset: 6px;
   border-radius: 3px;
-  background:
-    linear-gradient(
-      160deg,
-      oklch(1 0 0 / 0.14),
-      transparent 35%,
-      transparent 70%,
-      oklch(1 0 0 / 0.06)
-    ),
-    var(--deck-glass);
-  border: 2px solid oklch(0.4 0.005 250);
-  transform-origin: 50% 100%;
-  transition:
-    transform 0.45s ease,
-    opacity 0.45s ease;
+  background: linear-gradient(
+    155deg,
+    oklch(1 0 0 / 0.16),
+    oklch(1 0 0 / 0.03) 28%,
+    transparent 46%,
+    transparent 74%,
+    oklch(1 0 0 / 0.07)
+  );
   pointer-events: none;
 }
-.deck-well[data-door-open] .deck-door {
-  transform: rotateX(-38deg) translateY(4%);
-  opacity: 0.35;
+.deck-door-strip {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  height: 11%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  border-radius: 0 0 3px 3px;
+  background: var(--deck-metal);
+  color: oklch(0.2 0.005 250);
+  font: 700 9px var(--font-mono);
+  letter-spacing: 0.18em;
+}
+.deck-door-hit {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.deck-door-hit:disabled {
+  cursor: default;
+}
+.deck-door-hit:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .deck-cassette[data-motion="inserting"] {
-  animation: cs-insert 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: cs-insert 0.6s 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 .deck-cassette[data-motion="ejecting"] {
-  animation: cs-eject 0.6s ease-in both;
+  animation: cs-eject 0.6s 0.4s ease-in both;
 }
 .deck-cassette[data-motion="flipping"] {
   animation: cs-flip 1.1s ease-in-out both;
 }
+/* The cassette slides along the tilted door's holder. */
 @keyframes cs-insert {
   from {
-    transform: translateY(-115%) rotateX(20deg);
+    transform: translateY(-125%);
     opacity: 0;
   }
-  50% {
+  35% {
     opacity: 1;
   }
   to {
@@ -332,11 +440,11 @@
   0% {
     transform: none;
   }
-  30% {
-    transform: translateY(-12%);
+  70% {
+    opacity: 1;
   }
   to {
-    transform: translateY(-120%) rotateX(20deg);
+    transform: translateY(-125%);
     opacity: 0;
   }
 }
@@ -364,7 +472,12 @@
   .deck-cassette[data-motion] {
     animation-duration: 0.01s;
   }
-  .cd-tray {
+  .deck-cassette[data-motion] {
+    animation-delay: 0s;
+  }
+  .cd-tray,
+  .cd-bay,
+  .deck-door {
     transition-duration: 0.01s !important;
   }
 }
@@ -433,6 +546,91 @@
   --cs-shell: oklch(0.72 0.2 145);
   --cs-stripe: oklch(0.2 0.02 145);
 }
+/* Branded label artwork (drawn after the originals, wordmarks in plain type). */
+.cassette-art[data-art="maxell-ur"] {
+  --cs-shell: oklch(0.2 0.005 250);
+  --cs-label: oklch(0.96 0.005 90);
+  --cs-stripe: oklch(0.55 0.22 27);
+  --cs-stripe2: oklch(0.15 0 0);
+  --cs-ink: oklch(0.18 0.01 250);
+}
+.cassette-art[data-art="maxell-xl2"] {
+  --cs-shell: oklch(0.15 0.004 250);
+  --cs-label: oklch(0.2 0.008 80);
+  --cs-stripe: oklch(0.78 0.13 85);
+  --cs-stripe2: oklch(0.55 0.22 27);
+  --cs-ink: oklch(0.88 0.1 85);
+}
+.cassette-art[data-art="maxell-mx"] {
+  --cs-shell: oklch(0.3 0.004 250);
+  --cs-label: oklch(0.78 0.004 250);
+  --cs-stripe: oklch(0.15 0 0);
+  --cs-stripe2: oklch(0.55 0.22 27);
+  --cs-ink: oklch(0.15 0.005 250);
+}
+.cassette-art[data-art="sony-hf"] {
+  --cs-shell: oklch(0.42 0.01 250 / 0.9);
+  --cs-label: oklch(0.97 0.004 90);
+  --cs-stripe: oklch(0.62 0.22 32);
+  --cs-stripe2: oklch(0.85 0.17 90);
+  --cs-ink: oklch(0.18 0.01 250);
+}
+.cassette-art[data-art="sony-ux"] {
+  --cs-shell: oklch(0.17 0.005 250);
+  --cs-label: oklch(0.86 0.02 240);
+  --cs-stripe: oklch(0.45 0.17 262);
+  --cs-stripe2: oklch(0.75 0.01 250);
+  --cs-ink: oklch(0.18 0.04 260);
+}
+.cassette-art[data-art="sony-metal"] {
+  --cs-shell: oklch(0.25 0.004 250);
+  --cs-label: oklch(0.76 0.11 85);
+  --cs-stripe: oklch(0.16 0 0);
+  --cs-stripe2: oklch(0.9 0.1 90);
+  --cs-ink: oklch(0.16 0.01 60);
+}
+.cassette-art[data-art="tdk-d"] {
+  --cs-shell: oklch(0.86 0.01 230 / 0.5);
+  --cs-label: oklch(0.97 0.003 90);
+  --cs-stripe: oklch(0.14 0 0);
+  --cs-stripe2: oklch(0.58 0.22 27);
+  --cs-ink: oklch(0.15 0 0);
+}
+.cassette-art[data-art="tdk-sa"] {
+  --cs-shell: oklch(0.16 0.004 250);
+  --cs-label: oklch(0.8 0.004 250);
+  --cs-stripe: oklch(0.56 0.22 27);
+  --cs-stripe2: oklch(0.14 0 0);
+  --cs-ink: oklch(0.14 0 0);
+}
+.cassette-art[data-art="tdk-ma"] {
+  --cs-shell: oklch(0.34 0.006 250);
+  --cs-label: oklch(0.18 0.005 250);
+  --cs-stripe: oklch(0.76 0.12 85);
+  --cs-stripe2: oklch(0.5 0.005 250);
+  --cs-ink: oklch(0.86 0.09 85);
+}
+.cassette-art[data-art="basf-chrome"] {
+  --cs-shell: oklch(0.93 0.004 250);
+  --cs-label: oklch(0.97 0.003 250);
+  --cs-stripe: oklch(0.42 0.17 262);
+  --cs-stripe2: oklch(0.72 0.13 235);
+  --cs-ink: oklch(0.25 0.1 262);
+}
+.cassette-art[data-art="memorex-dbs"] {
+  --cs-shell: oklch(0.16 0.004 250);
+  --cs-label: oklch(0.88 0.17 98);
+  --cs-stripe: oklch(0.14 0 0);
+  --cs-stripe2: oklch(0.55 0.22 27);
+  --cs-ink: oklch(0.14 0 0);
+}
+.cassette-art[data-art="fuji-dr"] {
+  --cs-shell: oklch(0.88 0.02 160 / 0.5);
+  --cs-label: oklch(0.97 0.003 90);
+  --cs-stripe: oklch(0.58 0.17 150);
+  --cs-stripe2: oklch(0.55 0.22 27);
+  --cs-ink: oklch(0.25 0.08 150);
+}
 .cs-shell {
   fill: var(--cs-shell);
   stroke: oklch(0 0 0 / 0.5);
@@ -448,6 +646,14 @@
 }
 .cs-stripe {
   fill: var(--cs-stripe);
+}
+.cs-stripe2 {
+  fill: var(--cs-stripe2, transparent);
+}
+.cs-brand {
+  font: 900 italic 17px var(--font-display, var(--font-mono));
+  fill: var(--cs-ink);
+  letter-spacing: 0.06em;
 }
 .cs-side {
   font: 800 34px var(--font-mono);
@@ -552,98 +758,142 @@
 }
 
 /* ---------- CD burner ---------- */
-.cd-drive {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.cd-readout {
+  align-items: stretch;
 }
-.cd-window {
+.cd-unit .deck-controls {
+  padding: 10px 0 12px;
+}
+/* The tray front sits in the bezel at the bottom of the face; the tray slides out below it. */
+.cd-bezel {
   position: relative;
-  aspect-ratio: 1.35;
-  border-radius: 6px;
-  background: radial-gradient(ellipse at 50% 40%, oklch(0.16 0.01 250), oklch(0.07 0.005 250));
-  border: 3px solid var(--deck-edge);
-  box-shadow: inset 0 6px 18px oklch(0 0 0 / 0.8);
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(min(46cqw, 330px) + 56px);
+  max-width: 100%;
+  margin: 0 auto;
+  height: 34px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 4px;
+  background: oklch(0.04 0 0);
+  box-shadow: inset 0 3px 8px oklch(0 0 0 / 0.9);
 }
-.cd-window::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, oklch(1 0 0 / 0.12), transparent 40%);
-  pointer-events: none;
-}
-.cd-tray {
-  position: absolute;
-  inset: 6% 18%;
+.cd-lip {
+  flex: 1;
+  height: 100%;
   display: grid;
   place-items: center;
-  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 3px;
+  background: linear-gradient(180deg, oklch(0.34 0.006 250), oklch(0.2 0.005 250));
+  border: 1px solid oklch(0.45 0.005 250);
+  color: var(--deck-dim);
+  font: 700 9px var(--font-mono);
+  letter-spacing: 0.24em;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
 }
-/* The tray plate only shows while it is out of the drive. */
-.cd-tray::before {
-  content: "";
-  position: absolute;
-  inset: -4% -14% -10%;
-  border-radius: 6px;
-  background: linear-gradient(180deg, oklch(0.24 0.005 250), oklch(0.15 0.005 250));
-  border: 2px solid oklch(0.32 0.005 250);
-  box-shadow: 0 10px 24px oklch(0 0 0 / 0.7);
+.cd-lip:disabled {
+  cursor: default;
+}
+.cd-lip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.cd-burner[data-tray="open"] .cd-lip,
+.cd-burner[data-motion="opening"] .cd-lip {
   opacity: 0;
-  transition: opacity 0.35s;
-  z-index: -1;
+  transform: translateY(60%) scaleY(0.4);
 }
-.cd-tray > * {
-  position: relative;
-}
-.cd-tray {
-  isolation: isolate;
-}
-.cd-burner[data-tray="open"] .cd-tray,
-.cd-burner[data-motion="opening"] .cd-tray {
-  transform: translateY(26%) scale(0.8);
-}
-.cd-burner[data-tray="open"] .cd-tray::before,
-.cd-burner[data-motion="opening"] .cd-tray::before {
+.cd-burner[data-motion="closing"] .cd-lip {
   opacity: 1;
-}
-.cd-burner[data-motion="closing"] .cd-tray::before {
-  opacity: 0;
-}
-.cd-burner[data-motion="closing"] .cd-tray {
   transform: none;
-}
-.cd-burner[data-tray="open"] .cd-window,
-.cd-burner[data-motion="opening"] .cd-window {
-  background: radial-gradient(ellipse at 50% 90%, oklch(0.24 0.01 250), oklch(0.08 0.005 250));
+  transition-delay: 0.45s;
 }
 .cd-laser {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 4px;
-  height: 4px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  translate: 22px -2px;
-  background: transparent;
+  background: oklch(0.25 0.03 25);
 }
 .cd-burner[data-laser] .cd-laser {
   background: var(--deck-red);
   box-shadow: 0 0 10px 3px var(--deck-red);
 }
-.cd-drive-slot {
-  height: 14px;
-  border-radius: 2px;
-  background: var(--deck-edge);
-  display: flex;
-  align-items: center;
-  padding: 0 8px;
+.cd-bay {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -9px;
+  transition: grid-template-rows 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.cd-drive-slot span {
-  display: block;
-  height: 2px;
-  flex: 1;
-  background: oklch(0.35 0.005 250);
+.cd-burner[data-tray="open"] .cd-bay,
+.cd-burner[data-motion="opening"] .cd-bay {
+  grid-template-rows: 1fr;
+}
+.cd-burner[data-motion="closing"] .cd-bay {
+  grid-template-rows: 0fr;
+}
+.cd-bay-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.cd-bay-inner .deck-empty {
+  padding: 4px 16px 12px;
+  color: var(--muted-foreground);
+}
+.cd-tray-stage {
+  --tray: min(46cqw, 330px);
+  height: calc(var(--tray) * 0.88);
+  perspective: 1200px;
+  perspective-origin: 50% -20%;
+}
+.cd-burner {
+  container-type: inline-size;
+}
+.cd-tray {
+  position: relative;
+  width: var(--tray);
+  height: var(--tray);
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 3px 3px 16px 16px;
+  background:
+    radial-gradient(circle, oklch(0.07 0 0) 0 9%, oklch(0.2 0.005 250) 9.5% 12%, transparent 12.5%),
+    radial-gradient(
+      circle,
+      oklch(0.13 0.005 250) 0 66%,
+      oklch(0.3 0.005 250) 66.5% 68%,
+      transparent 68.5%
+    ),
+    linear-gradient(180deg, oklch(0.2 0.005 250), oklch(0.27 0.006 250));
+  border: 2px solid oklch(0.36 0.005 250);
+  border-bottom: 9px solid oklch(0.42 0.006 250);
+  box-shadow: 0 26px 30px oklch(0 0 0 / 0.6);
+  transform-origin: 50% 0;
+  transform: rotateX(54deg) translateY(-104%);
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cd-burner[data-tray="open"] .cd-tray,
+.cd-burner[data-motion="opening"] .cd-tray {
+  transform: rotateX(54deg);
+}
+.cd-burner[data-motion="closing"] .cd-tray {
+  transform: rotateX(54deg) translateY(-104%);
+}
+.cd-tray .cd-art {
+  width: 94%;
+}
+.cd-under {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
 }
 .cd-art {
   display: block;
@@ -702,6 +952,11 @@
   fill: none;
   stroke: oklch(0 0 0 / 0.35);
   stroke-width: 1;
+}
+.cd-brand {
+  font: 900 italic 7px var(--font-display, var(--font-mono));
+  fill: var(--cd-ink);
+  letter-spacing: 0.08em;
 }
 .cd-title {
   font: 700 8px var(--font-display, var(--font-mono));
@@ -1001,4 +1256,68 @@
 /* The tape pack is painted with --tape-media; back-coated (black) tape swaps it. */
 .reel-recorder .tape-reel[data-oxide="black"] {
   --tape-media: oklch(0.19 0.004 250);
+}
+
+/* Branded reels: a maker's label on the hub. */
+[data-brand] {
+  --brand: oklch(0.3 0.01 250);
+  --brand-ink: oklch(0.97 0 0);
+}
+[data-brand="maxell"] {
+  --brand: oklch(0.55 0.22 27);
+}
+[data-brand="sony"] {
+  --brand: oklch(0.36 0.14 262);
+}
+[data-brand="tdk"] {
+  --brand: oklch(0.16 0 0);
+}
+[data-brand="ampex"] {
+  --brand: oklch(0.7 0.17 60);
+  --brand-ink: oklch(0.16 0 0);
+}
+[data-brand="scotch"] {
+  --brand: oklch(0.5 0.14 150);
+}
+[data-brand="basf"] {
+  --brand: oklch(0.86 0.02 250);
+  --brand-ink: oklch(0.3 0.15 262);
+}
+.reel-art .ra-label {
+  fill: var(--brand);
+  stroke: var(--brand-ink);
+  stroke-width: 1;
+}
+.reel-art .ra-brand {
+  font: 900 11px var(--font-display, var(--font-mono));
+  fill: var(--brand-ink);
+  letter-spacing: 0.04em;
+}
+.reel-art[data-brand] .ra-center {
+  fill: oklch(0.1 0 0);
+}
+.reel-recorder .tape-reel[data-brand] .reel-lock.reel-lock {
+  fill: var(--brand);
+  stroke: var(--brand-ink);
+  stroke-width: 2;
+}
+.brand-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.brand-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.brand-chip[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }

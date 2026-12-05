@@ -182,12 +182,12 @@ export const CASSETTE_TYPES: readonly CassetteType[] = [
   },
   {
     id: "basf-chrome-90",
-    name: "BASF Chrome Extra II 90",
+    name: "BASF CR-E II 90",
     formula: "Chrome",
     minutes: 90,
     shell: "white",
     brand: "BASF",
-    model: "Chrome Extra II",
+    model: "CR-E II",
     art: "basf-chrome",
   },
   {
@@ -278,7 +278,13 @@ export const DISC_TYPES: readonly DiscType[] = [
   { id: "maxell-80", name: "CD-R 80 · Maxell", minutes: 80, finish: "gold", brand: "Maxell" },
   { id: "sony-80", name: "CD-R 80 · Sony", minutes: 80, finish: "white", brand: "Sony" },
   { id: "tdk-74", name: "CD-R 74 · TDK", minutes: 74, finish: "silver", brand: "TDK" },
-  { id: "verbatim-80", name: "CD-R 80 · Verbatim", minutes: 80, finish: "azure", brand: "Verbatim" },
+  {
+    id: "verbatim-80",
+    name: "CD-R 80 · Verbatim",
+    minutes: 80,
+    finish: "azure",
+    brand: "Verbatim",
+  },
   { id: "memorex-80", name: "CD-R 80 · Memorex", minutes: 80, finish: "black", brand: "Memorex" },
 ];
 

@@ -170,8 +170,8 @@ export function CassetteDeck() {
         : doorOpen
           ? "DOOR OPEN"
           : state.full
-          ? "END OF SIDE"
-          : state.mode.toUpperCase();
+            ? "END OF SIDE"
+            : state.mode.toUpperCase();
   return (
     <section className="cassette-section flex flex-col gap-3" aria-label="Cassette deck">
       <div
@@ -363,10 +363,10 @@ export function CassetteDeck() {
           <p className="text-[11px] text-muted-foreground">
             OPEN swings the door out with the cassette still in it and CLOSE pushes it shut (you can
             also press the door itself); the deck only plays and records with the door closed. REC
-            records onto the side from the counter, like a real deck: what was under it is
-            replaced and the rest stays. Recording stops by itself at the end of the side — flip the
-            cassette to keep going. Press Save cassette to keep it (both sides and its name) in your
-            account; it comes back on the shelf on every device you sign in on.
+            records onto the side from the counter, like a real deck: what was under it is replaced
+            and the rest stays. Recording stops by itself at the end of the side — flip the cassette
+            to keep going. Press Save cassette to keep it (both sides and its name) in your account;
+            it comes back on the shelf on every device you sign in on.
           </p>
         </div>
       </div>

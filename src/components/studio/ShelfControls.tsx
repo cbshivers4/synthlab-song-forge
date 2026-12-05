@@ -12,7 +12,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { getTapeMedia, useTapeMedia } from "@/lib/synclab/tape-media";
-import { needsSave, type ShelfKind, type StoredInfo } from "@/lib/synclab/tape-media-model";
+import {
+  brandOf,
+  brandsOf,
+  needsSave,
+  type ShelfKind,
+  type StoredInfo,
+} from "@/lib/synclab/tape-media-model";
 
 const NOUN: Record<ShelfKind, string> = { reel: "reel", cassette: "cassette", cd: "CD" };
 
@@ -144,8 +150,8 @@ export function BrandFilter({
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Branded {noun} are drawn here in the style of the originals — they are not official
-        artwork, and the sound comes from the machine&apos;s own controls.
+        Branded {noun} are drawn here in the style of the originals — they are not official artwork,
+        and the sound comes from the machine&apos;s own controls.
       </p>
     </div>
   );
