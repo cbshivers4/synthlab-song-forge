@@ -22,20 +22,28 @@ export function restAfter(costMs: number): number {
 /**
  * Seconds of song to queue ahead, given the longest recent main-thread stall (ms). Grows with the
  * stall so busy moments never reach the audio, and falls back to the base as the page recovers.
+ * During a brace pass it also covers the announced redraw, once: the announced stall is never
+ * remembered, so the look-ahead is back to normal as soon as that queue has played out.
  */
 export function scheduleAhead(base: number, stallMs: number): number {
-  if (!(stallMs > 0)) return base;
-  return Math.min(Math.max(base, MAX_AHEAD), Math.max(base, base + (stallMs / 1000) * 1.25));
+  const stall = Math.max(stallMs > 0 ? stallMs : 0, braced);
+  if (!(stall > 0)) return base;
+  return Math.min(Math.max(base, MAX_AHEAD), Math.max(base, base + (stall / 1000) * 1.25));
 }
 
 /** Stall (ms) every scheduler assumes when the app announces a heavy redraw (braceForStall). */
 export const BRACE_MS = 800;
+/**
+ * Stall (ms) assumed for an edit to what the beat plays (a drum step). Kept short: whatever is
+ * queued ahead can no longer change, so a long queue would make the next step edit heard late.
+ */
+export const EDIT_BRACE_MS = 240;
 let braced = 0;
 const bracePumps = new Set<() => void>();
 
-/** Longest recent stall, fading by half roughly every 0.7 s of 20 ms scheduler passes. */
+/** Longest recent measured stall, fading by half roughly every 0.7 s of 20 ms scheduler passes. */
 export function trackStall(previousMs: number, lateMs: number): number {
-  return Math.max(lateMs > 0 ? lateMs : 0, braced, previousMs * 0.98);
+  return Math.max(lateMs > 0 ? lateMs : 0, previousMs * 0.98);
 }
 
 /** A running scheduler registers its pass here so it can queue ahead before a known stall. */
@@ -48,18 +56,44 @@ export function onBrace(pump: () => void): () => void {
 }
 
 /**
- * Call right before something known to keep the page busy (opening a screen, adding a channel):
- * every running scheduler queues its full look-ahead now, so the sound carries on through the
- * redraw instead of waiting to find out the page stalled.
+ * Call right before something known to keep the page busy that does not change what is heard
+ * (opening a screen, picking a channel): every running scheduler queues its full look-ahead now,
+ * so the sound carries on through the redraw instead of waiting to find out the page stalled.
+ * Edits to the song itself use braceAfterEdit, or the old notes would be queued first.
  */
-export function braceForStall() {
+export function braceForStall(ms: number = BRACE_MS) {
   if (bracePumps.size === 0) return;
-  braced = BRACE_MS;
+  braced = ms;
   try {
     for (const pump of [...bracePumps]) pump();
   } finally {
     braced = 0;
   }
+}
+
+let pendingEdit = 0;
+let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Call around an edit that changes what the song plays. The song is queued ahead only once the
+ * edit has reached the scheduler (editApplied, called by the store as it takes the new tracks,
+ * before the rest of the studio redraws), so the queue holds the edited beat, never the old one.
+ */
+export function braceAfterEdit(ms: number = BRACE_MS) {
+  if (bracePumps.size === 0) return;
+  pendingEdit = Math.max(pendingEdit, ms);
+  // An edit that changes nothing never redraws the store: brace anyway on the next turn.
+  if (!pendingTimer) pendingTimer = setTimeout(editApplied, 0);
+}
+
+/** The store has taken the edited tracks: queue ahead now if an edit asked for it. */
+export function editApplied() {
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = null;
+  if (!(pendingEdit > 0)) return;
+  const ms = pendingEdit;
+  pendingEdit = 0;
+  braceForStall(ms);
 }
 
 /** Surfaces whose buttons open windows, swap effects or redraw the desk in one go (.fx-face = a rack effect). */
@@ -76,7 +110,8 @@ const HEAVY_CONTROLS =
 export function shouldBraceClick(target: unknown): boolean {
   const el = target as { closest?: (selector: string) => unknown } | null;
   if (typeof el?.closest !== "function") return false;
-  if (el.closest('[role="slider"],input[type="range"]')) return false;
+  // Step cells change the beat itself: they brace after the edit lands (braceAfterEdit).
+  if (el.closest('[role="slider"],input[type="range"],[data-song-edit]')) return false;
   return !!el.closest(HEAVY_CONTROLS) && !!el.closest(HEAVY_SURFACES);
 }
 

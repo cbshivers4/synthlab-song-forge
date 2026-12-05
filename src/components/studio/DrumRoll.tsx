@@ -25,7 +25,7 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { DRUM_KIND_LABEL, drumRows, noteName } from "@/lib/synclab/drum-notes";
 import type { DrumPad, Track } from "@/lib/synclab/types";
 import { useIsMobile, useIsLandscapePhone } from "@/hooks/use-mobile";
-import { braceForStall } from "@/lib/synclab/smooth-control";
+import { EDIT_BRACE_MS, braceAfterEdit } from "@/lib/synclab/smooth-control";
 import { editInstrumentNotes, type DrumHitField } from "@/lib/synclab/drum-bulk";
 import { Knob } from "./Knob";
 import {
@@ -323,8 +323,9 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   };
 
   const cycle = (pad: DrumPad, i: number) => {
-    // Writing a step redraws the grid: queue the song ahead first so the beat never slips.
-    braceForStall();
+    // Writing a step redraws the grid: queue the song ahead once the new step is in, so the beat
+    // never slips and the hit just added (or removed) is what gets queued.
+    braceAfterEdit(EDIT_BRACE_MS);
     i = snappedStep(i);
     updateView({
       padId: pad.id,
@@ -966,6 +967,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                                     ? "color-mix(in oklab, var(--drum-pad-dark) 78%, var(--surface-2))"
                                     : "color-mix(in oklab, var(--surface) 80%, transparent)",
                             }}
+                            data-song-edit=""
                             onPointerDown={(e) => {
                               touchStep.current =
                                 e.pointerType === "touch" ? `${pad.id}:${i}` : null;

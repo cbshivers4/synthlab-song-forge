@@ -5,7 +5,10 @@ import {
   MAX_REST_MS,
   WHEEL_SETTLE_MS,
   BRACE_MS,
+  EDIT_BRACE_MS,
+  braceAfterEdit,
   braceForStall,
+  editApplied,
   shouldBraceClick,
   onBrace,
   restAfter,
@@ -83,5 +86,55 @@ describe("shouldBraceClick", () => {
     expect(shouldBraceClick(el(["button"]))).toBe(false);
     expect(shouldBraceClick(el([".mx-console"]))).toBe(false);
     expect(shouldBraceClick(null)).toBe(false);
+  });
+});
+
+describe("an edit to the beat is heard promptly", () => {
+  it("queues ahead only after the edit has landed, never before", () => {
+    const seen: string[] = [];
+    const off = onBrace(() => seen.push("queue"));
+    braceAfterEdit(EDIT_BRACE_MS);
+    seen.push("edit lands");
+    editApplied();
+    editApplied();
+    off();
+    expect(seen).toEqual(["edit lands", "queue"]);
+  });
+  it("queues a step edit far less ahead than opening a screen", () => {
+    const seen: number[] = [];
+    const off = onBrace(() => seen.push(scheduleAhead(0.3, 0)));
+    braceAfterEdit(EDIT_BRACE_MS);
+    editApplied();
+    braceForStall();
+    off();
+    expect(seen[0]).toBeLessThanOrEqual(0.6);
+    expect(seen[1]).toBe(MAX_AHEAD);
+  });
+  it("does not keep the longer look-ahead after the queue was filled", () => {
+    let stall = 0;
+    const off = onBrace(() => {
+      stall = trackStall(stall, 0);
+    });
+    braceForStall();
+    off();
+    expect(stall).toBe(0);
+    expect(scheduleAhead(0.3, stall)).toBe(0.3);
+  });
+  it("still queues when an edit changed nothing on screen", async () => {
+    let runs = 0;
+    const off = onBrace(() => runs++);
+    braceAfterEdit();
+    await new Promise((r) => setTimeout(r, 5));
+    off();
+    expect(runs).toBe(1);
+  });
+  it("leaves step cells to brace after their own edit", () => {
+    const el = {
+      closest: (s: string) =>
+        s.includes("[data-song-edit]") || s.includes("button") || s.includes('[role="dialog"]')
+          ? {}
+          : null,
+    };
+    expect(shouldBraceClick(el)).toBe(false);
   });
 });

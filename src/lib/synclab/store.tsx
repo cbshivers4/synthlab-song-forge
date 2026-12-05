@@ -95,7 +95,15 @@ import { manualSwitchPatch, switchEdge, switchStateAt, writeSwitchStep } from ".
 import { scheduleStep as scheduleSongStep, triggerNote } from "./schedule-step";
 import { shownPassIndex, splitLoopPasses } from "./loop-takes";
 import { getPlayStep, setPlayStep } from "./playhead";
-import { braceForStall, onBrace, scheduleAhead, trackStall } from "./smooth-control";
+import {
+  EDIT_BRACE_MS,
+  braceAfterEdit,
+  braceForStall,
+  editApplied,
+  onBrace,
+  scheduleAhead,
+  trackStall,
+} from "./smooth-control";
 import { undoSelection, undoTransport } from "./undo-in-place";
 import { cutTrackMaterial, removeTakeAndMaterial } from "./workflow";
 import {
@@ -209,9 +217,10 @@ function synthTake(t: Track): boolean {
 }
 
 /**
- * One-shot edits that redraw much of the studio. Each queues the song ahead first (braceForStall),
- * so playback carries on through the redraw. Continuous drags (knobs, faders, note drags) are not
- * listed: they are paced by usePacedValue and must stay heard at once.
+ * One-shot edits that redraw much of the studio. Each queues the song ahead once the edited tracks
+ * have reached the scheduler (braceAfterEdit), so playback carries on through the redraw and the
+ * queue never holds the notes from before the edit. Continuous drags (knobs, faders, note drags)
+ * are not listed: they are paced by usePacedValue and must stay heard at once.
  */
 const BRACED_EDITS = [
   "toggleStep",
@@ -261,13 +270,23 @@ const BRACED_EDITS = [
   "duplicateSection",
 ] as const satisfies readonly (keyof StudioApi)[];
 
+/** Edits to the beat's own steps: a short queue, so the next step edit is heard promptly. */
+const STEP_EDITS: ReadonlySet<string> = new Set<keyof StudioApi>([
+  "toggleStep",
+  "editAllDrums",
+  "setStepCount",
+  "addPad",
+]);
+
 function braceEdits(api: StudioApi): StudioApi {
   const out: Record<string, unknown> = { ...api };
   for (const key of BRACED_EDITS) {
     const run = api[key] as (...args: unknown[]) => unknown;
+    const ms = STEP_EDITS.has(key) ? EDIT_BRACE_MS : undefined;
     out[key] = (...args: unknown[]) => {
-      braceForStall();
-      return run(...args);
+      const result = run(...args);
+      braceAfterEdit(ms);
+      return result;
     };
   }
   return out as unknown as StudioApi;
@@ -704,6 +723,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
+  // The scheduler now reads the edited tracks: queue ahead here, before the studio redraws below.
+  editApplied();
   const transportRef = useRef(transport);
   /** True while a timeline or reel take is recording mute/solo presses. */
   const isTakingSwitches = () => {
