@@ -1348,6 +1348,27 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
+    id: "modular-my-modules",
+    category: "Synths & keys",
+    title: "Modular Tech: make, save and load your own modules",
+    tags: "modular make own module custom module maker build save load my modules pack open up knobs jacks colour",
+    body: [
+      "Build it on the rack first: add devices with ADD DEVICE and cable them together the way you want the module to work inside.",
+      "Press MAKE MODULE, give it a name and a colour, tick the devices that go inside, then tick which knobs, switches and jacks show on the front. You can rename each one.",
+      "The devices become one module on the rack. Its knobs and jacks work exactly like the ones on the devices inside, and the cables inside stay connected behind the panel.",
+      "On the module: the pencil edits its name, colour, knobs and jacks; the disk keeps it in MY MODULES; the open-box button shows the devices inside again so you can rewire them; the bin removes it.",
+      "MY MODULES lists everything you kept. Tap one to add a fresh copy to any rack, in any song. Tap the bin twice to delete it from the list.",
+    ],
+    can: [
+      "Keep your modules in your account, so they are there on every phone and computer you sign in on.",
+      "Add the same module to a rack as many times as you like.",
+    ],
+    cant: [
+      "Invent a brand-new kind of sound circuit — a module you make is built from the rack's existing devices.",
+      "Put one of your modules inside another one.",
+    ],
+  },
+  {
     id: "modular-advanced",
     category: "Synths & keys",
     title: "Modular Tech: sequencer, chaos, follower, macro and comb",

@@ -3037,6 +3037,11 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .modular-workstation .modular-module[data-module-type="follower"] { --module-face: var(--modular-face-follower); --module-accent: var(--modular-accent-follower); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
 .modular-workstation .modular-module[data-module-type="macro"] { --module-face: var(--modular-face-macro); --module-accent: var(--modular-accent-macro); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
 .modular-workstation .modular-module[data-module-type="comb"] { --module-face: var(--modular-face-comb); --module-accent: var(--modular-accent-comb); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+/* Modules the user made: the panel colour comes from the hue they picked. */
+.modular-workstation .modular-module[data-module-type="custom"] { --module-face: oklch(0.36 0.1 var(--module-hue, 190)); --module-accent: oklch(0.86 0.15 var(--module-hue, 190)); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="custom"] .modular-device-actions { flex-wrap: wrap; gap: 4px; }
+.module-hue-swatch { width: 44px; height: 44px; border-radius: 6px; border: 2px solid var(--border); background: linear-gradient(180deg, oklch(0.86 0.15 var(--module-hue)) 0 22%, oklch(0.36 0.1 var(--module-hue)) 22%); }
+.module-hue-swatch.is-on { border-color: var(--foreground); box-shadow: 0 0 0 2px var(--primary); }
 .modular-workstation .modular-module[data-module-type] { background: var(--fx-brush-fine), linear-gradient(180deg, color-mix(in oklab, var(--module-face) 88%, white), var(--module-face) 22%, color-mix(in oklab, var(--module-face) 82%, black)); border-top-color: var(--module-accent); border-top-width: 6px; color: var(--module-ink); --foreground: var(--module-ink); --muted-foreground: var(--module-muted); --hardware-scale: var(--module-ink); --hardware-mark: var(--module-ink); }
 .modular-workstation .modular-module[data-module-type] .modular-module-header { border-bottom-color: var(--module-accent); }
 .modular-workstation .modular-module[data-module-type] .modular-model-plate { background: var(--module-accent); color: var(--module-face); border: 0; font-weight: 700; }

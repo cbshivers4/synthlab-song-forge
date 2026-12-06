@@ -54,10 +54,35 @@ export interface ModCable {
   amount: number;
   color: CableColor;
 }
+/** A knob or switch of an inner device shown on the front of a user-made module. */
+export interface GroupKnob {
+  module: string;
+  param: string;
+  label: string;
+}
+/** A jack of an inner device shown on the front of a user-made module. */
+export interface GroupJack {
+  module: string;
+  port: string;
+  label: string;
+}
+/**
+ * A user-made module: a named, coloured front panel over real rack devices. The devices and
+ * their cables stay in the patch, so the voice builder, export and scopes need no special case.
+ */
+export interface ModGroup {
+  id: string;
+  name: string;
+  hue: number;
+  members: string[];
+  knobs: GroupKnob[];
+  jacks: GroupJack[];
+}
 export interface ModularPatch {
   version: 2;
   modules: ModModule[];
   cables: ModCable[];
+  groups?: ModGroup[];
 }
 
 type InKind = "audio" | "param";
@@ -502,6 +527,9 @@ MODULE_DEFS.output.inputs.push({ id: "level", label: "LEVEL CV", kind: "param", 
 let n = 0;
 const nid = (p: string) => `${p}-${Date.now().toString(36)}-${(n++).toString(36)}`;
 export const cableId = () => nid("cab");
+export const groupId = () => nid("grp");
+/** A fresh id for a copied device, cable ("cab") or made module ("grp"). */
+export const freshId = (kind: string) => nid(kind);
 export const newModule = (type: ModuleType): ModModule => ({
   id: nid(type),
   type,
