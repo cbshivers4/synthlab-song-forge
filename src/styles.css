@@ -5806,6 +5806,7 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
   background: var(--surface); border-right: 2px solid var(--background); overflow-y: auto; scrollbar-width: none;
 }
 .phone-zones .pz-rail::-webkit-scrollbar { display: none; }
+.phone-zones .pz-rail-logo { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; align-self: center; }
 .phone-zones .pz-tab {
   flex: 1 1 0; min-height: 48px; max-height: 72px; width: 100%; flex-direction: column; gap: 4px; padding: 8px; border-radius: 14px;
   border: 0; color: var(--muted-foreground); font-size: 11px; font-weight: 700; letter-spacing: 0; line-height: 1;

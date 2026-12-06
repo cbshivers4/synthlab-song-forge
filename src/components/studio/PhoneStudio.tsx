@@ -42,6 +42,7 @@ import { ComputerFiles } from "./ComputerFiles";
 import { Drum, Guitar } from "lucide-react";
 import { recordingPosition } from "@/lib/synclab/recording-display";
 import { usePlayStep } from "@/lib/synclab/playhead";
+import synclabLogo from "@/assets/synclab-logo-neon.jpg.asset.json";
 
 const sounds: readonly RoomItem[] = [
   { label: "Drum Machine", icon: Disc3, panel: "drums" },
@@ -223,6 +224,7 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
         onMenu={() => setSheet((open) => (open === "menu" ? null : "menu"))}
       />
       <nav aria-label="Studio navigation" className="pz-rail">
+        <img src={synclabLogo.url} alt="SYNCLAB" className="pz-rail-logo" />
         {tabs.map(({ id, label, icon: Icon, run }) => (
           <Button
             key={id}

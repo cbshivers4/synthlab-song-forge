@@ -1147,7 +1147,11 @@ export function BassGenerator() {
                 set({
                   synth: m.id,
                   sound: melody ? melodySoundFor(m.id) : (bassSoundsFor(m.id)[0] ?? s.sound),
-                  target: "new",
+                  previewPatch: generatorSound(
+                    m.id,
+                    melody ? melodySoundFor(m.id) : (bassSoundsFor(m.id)[0] ?? s.sound),
+                    melody,
+                  ).patch,
                 });
               }}
               className={chip(!destination && synth === m.id)}
@@ -1169,7 +1173,11 @@ export function BassGenerator() {
               role="radio"
               aria-checked={s.sound === snd}
               onClick={() => {
-                set({ sound: snd, synth: "spec4", target: "new", mode: "bass", octave: 1 });
+                set({
+                  sound: snd,
+                  synth: "spec4",
+                  previewPatch: generatorSound("spec4", snd, false).patch,
+                });
               }}
               className={`min-h-11 rounded-md border px-2 text-left text-sm ${s.sound === snd ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
             >

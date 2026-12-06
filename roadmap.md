@@ -1,5 +1,12 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 6 — Recorded drums, melody voice changes and phone logo
+- [x] Whole kit/pad/sample replacements share the retained-note sound handover; direct drum-kit and pad-sound actions in timeline menus.
+- [x] Melody synth and bass-sound choices preserve the added destination track, leaving its notes untouched until Apply voice to track.
+- [x] Restore phone SYNCLAB rail logo and timeline watermark without altering desktop layout.
+- [x] Signed-in unsaved-song check: SYNCPADS taps retained their hit positions after TR-909 → TR-808; Melody Generator Stage Piano → Chamber Strings retained exact notes, track ID and track count. Phone logo loaded and watermark visible; four phone layout checks passed. 58 focused tests pass. Recorded waveform handover covered by scheduler regression; browser capture did not land a printed waveform. Physical phones and listening untested.
+- [x] Owner confirmed keeping current wrapping phone track headers; no header-layout changes.
+
 ## Dec 6 — Change voices after recording or adding a melody
 - [x] Direct Change voice / preset action in synth timeline track menus; sound updates through updateTrack restore retained-note playback instead of the old print.
 - [x] Melody Generator remembers newly added channels and offers Apply voice to track without rewriting notes or adding another channel.
@@ -8,7 +15,7 @@
 ## Dec 6 — MPC-style Pad Sampler, Sampler removed
 - [x] Pad Sampler rebuilt as one MPC-style hardware unit: screen with Trim/Tune/Filter pages, 3 knobs, fader, LED meter, 4×4 pads numbered from the bottom-left, mode / pad-play / record / transport buttons and SHIFT functions. Browser check on a computer-size window: starter kit loaded, meter lit on a hit, knob page, mute / unmute all, loop, pad stepping, erase + undo, pattern play / stop, tap tempo (111 BPM), 16 Levels, bank switch and all four pages opened; 0 overlapping buttons. Phone size (844×390 and upright): unit opens from Sounds, pads 110 px square, no overlaps. Sound not listened to; microphone recording, MIDI pads and a real phone not tried.
 - [x] Sampler and Sample Chopper removed from the tools list, menus, Add Track, search and phone tiles; their screens are deleted. Imported or dropped audio files now land as clips on audio tracks.
-- [ ] Owner chose "Remove completely" for old songs. Not applied yet: songs' Sampler channels still play (they open the mixer). Silencing them would also silence audio imported the old way and two starter templates — waiting on the owner's answer.
+- [x] Owner confirmed Keep them playing: legacy Sampler channels and older imported audio remain audible; the removed editor stays gone.
 - [ ] Not built from a real MPC: song mode, resampling, per-pad effects, time-correct menu, velocity from mouse/touch.
 - [x] Help Center, memory and AGENTS updated; 1,202 tests pass.
 

@@ -746,16 +746,16 @@ export function Timeline({
               : `max(${zoom * 100}%, ${transport.bars * (phone ? 96 * zoom : 32) + headerWidth}px)`,
           }}
         >
-          {/* SYNCLAB watermark, low and centred in the empty workspace (not on the phone timeline) */}
-          <div
-            className="pointer-events-none sticky top-[68%] z-0 h-0"
-            aria-hidden="true"
-            hidden={compactPhone}
-          >
+          {/* SYNCLAB watermark stays behind the workspace on computer and phone. */}
+          <div className="pointer-events-none sticky top-[68%] z-0 h-0" aria-hidden="true">
             {logoPrefs.logoMode === "custom" ? (
               <div
                 data-timeline-logo="custom"
-                className="absolute left-1/2 top-0 aspect-square w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
+                className={
+                  compactPhone
+                    ? "absolute right-4 top-0 aspect-square w-32 -translate-y-1/2 select-none"
+                    : "absolute left-1/2 top-0 aspect-square w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
+                }
                 style={
                   {
                     background: logoPrefs.logoColor,
@@ -776,7 +776,11 @@ export function Timeline({
                 src={synclabLogo}
                 alt=""
                 data-timeline-logo="original"
-                className="absolute left-1/2 top-0 w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
+                className={
+                  compactPhone
+                    ? "absolute right-4 top-0 w-32 -translate-y-1/2 select-none"
+                    : "absolute left-1/2 top-0 w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
+                }
                 style={{ opacity: logoPrefs.logoStrength }}
               />
             )}

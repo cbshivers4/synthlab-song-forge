@@ -996,14 +996,21 @@ export function TrackRow({
                 style={trackMenuStyle(track.color)}
               >
                 <DropdownMenuLabel>{track.name}</DropdownMenuLabel>
-                {editorPanel === "synth" && track.patch && (
+                {((editorPanel === "synth" && track.patch) ||
+                  editorPanel === "drums" ||
+                  editorPanel === "pads") && (
                   <DropdownMenuItem
                     onClick={(e) => {
                       e.stopPropagation();
                       openTrackEditor();
                     }}
                   >
-                    <Sliders className="size-4" /> Change voice / preset
+                    <Sliders className="size-4" />{" "}
+                    {editorPanel === "drums"
+                      ? "Change drum sound / kit"
+                      : editorPanel === "pads"
+                        ? "Change sample / sound"
+                        : "Change voice / preset"}
                   </DropdownMenuItem>
                 )}
                 {compact && (

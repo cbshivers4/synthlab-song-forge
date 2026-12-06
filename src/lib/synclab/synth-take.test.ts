@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
 import { cutTrackMaterial, deleteSelectedPart, removeTakeAndMaterial } from "./workflow";
 import { defaultPatch } from "./presets";
-import { editableTakeSound } from "./editable-take";
+import { changesTrackSound, editableTakeSound } from "./editable-take";
 import type { Track, Transport } from "./types";
 
 // 120 BPM: one step = 0.125 s. 8 bars = 128 steps.
@@ -59,6 +59,54 @@ const fakeEngine = () => ({
 });
 
 describe("changing the voice of a timeline synth take", () => {
+  it("whole-kit replacement plays retained SYNCPADS hits with the new sound, not the old recording", () => {
+    const pads = [
+      {
+        id: "kick",
+        name: "KICK",
+        kind: "kick",
+        volume: 0.8,
+        pan: 0,
+        pitch: 0,
+        decay: 0.5,
+        muted: false,
+        solo: false,
+        kit: "808",
+        steps: [1, 0, 0, 0],
+      },
+    ] as NonNullable<Track["pads"]>;
+    const original = synth({
+      kind: "drum",
+      steps: 4,
+      pads,
+      printedAudio: true,
+      clips: [
+        { id: "take", name: "Drum take", url: "blob:old-kit", duration: 4, start: 0, peaks: [] },
+      ],
+    });
+    const newPads = pads.map((pad) => ({ ...pad, pitch: 12 }));
+    const replacement = { pads: newPads };
+    expect(changesTrackSound(replacement)).toBe(true);
+    const changed = editableTakeSound({ ...original, ...replacement });
+    expect(changed.pads?.[0]?.steps).toBe(pads[0]?.steps);
+    expect(changed.clips).toBe(original.clips);
+    const engine = fakeEngine();
+    scheduleStep(engine as never, [changed], tp, 0, 0, OFFLINE_LIVE);
+    expect(engine.playClip).not.toHaveBeenCalled();
+    expect(engine.playDrum).toHaveBeenCalledExactlyOnceWith(
+      "s",
+      expect.objectContaining({ pitch: 12 }),
+      1,
+      0,
+    );
+  });
+
+  it("recognizes synth and sample replacement but not a mixer or name edit", () => {
+    expect(changesTrackSound({ patch: defaultPatch() })).toBe(true);
+    expect(changesTrackSound({ sampler: {} as NonNullable<Track["sampler"]> })).toBe(true);
+    expect(changesTrackSound({ volume: 0.2, name: "Changed name" })).toBe(false);
+  });
+
   it("plays retained recorded notes through the new preset without playing the old print", () => {
     const original = synth({
       printedAudio: true,

@@ -1,6 +1,6 @@
 import { createContext, useContext, useContextSelector, type Context } from "use-context-selector";
 import { wakePad } from "./pad-wake";
-import { editableTakeSound } from "./editable-take";
+import { changesTrackSound, editableTakeSound } from "./editable-take";
 import { selectedFields, stableActions } from "./studio-subscriptions";
 import { drumLoopLengthPatch, regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
@@ -2394,7 +2394,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         ts.map((t) => {
           if (t.id !== id) return t;
           const next = { ...t, ...patch };
-          return patch.patch || patch.instrument ? liveSound(next) : next;
+          return changesTrackSound(patch) ? liveSound(next) : next;
         }),
       );
     },

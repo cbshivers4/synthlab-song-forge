@@ -37,6 +37,22 @@ export type Article = {
 };
 
 export const KNOWLEDGE_BASE: Article[] = [
+  {
+    id: "change-recorded-sound",
+    category: "Recording",
+    title: "Change a sound after recording",
+    tags: "voice preset kit syncpads drum roll melody generator recorded take sound",
+    body: [
+      "Open the timeline track's ⋮ menu. For synths choose Change voice / preset; for drums choose Change drum sound / kit. Choose a new preset or kit in that track's instrument.",
+      "Notes drawn in the drum roll and hits recorded from SYNCPADS keep their positions. Changing a kit or pad sound plays those hits through the new sound instead of the older recorded waveform.",
+      "In Melody Generator, PLAYED BY selects your added melody track. Choose a synth and a synth preset, then press Apply voice to track. This changes only the sound; Add / Send also changes the pattern.",
+      "The original recorded waveform stays available as an alternative. Sound changes use retained notes or drum hits, so you do not have to record the part again.",
+    ],
+    can: ["Change synth voices, drum kits and pad sounds without moving retained notes or hits."],
+    cant: [
+      "Turn an audio-only recording or imported song into editable instrument notes by changing a preset.",
+    ],
+  },
   // ───────────── Getting started ─────────────
   {
     id: "live-together",
