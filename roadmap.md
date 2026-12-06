@@ -1,5 +1,9 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 6 — Tempo changes without stopping
+- [x] Pad sequencer uses one persistent clock with current BPM/callbacks, so tempo and channel edits cannot restart or double queued hits; Melody Run updates engine tempo without retiring voices.
+- [x] 37 focused regressions pass. Signed-in unsaved song: generator Run, timeline Play and Overdub recording continued through BPM edits; phone 360×601 tempo sheet preserved Run; loaded pad sequence changed 126→190 BPM with continuous hit times and explicit Stop ended scheduling. No saved projects changed. Physical devices and listening untested; existing loop/punch recording boundaries unchanged.
+
 ## Dec 6 — Recorded drums, melody voice changes and phone logo
 - [x] Whole kit/pad/sample replacements share the retained-note sound handover; direct drum-kit and pad-sound actions in timeline menus.
 - [x] Melody synth and bass-sound choices preserve the added destination track, leaving its notes untouched until Apply voice to track.

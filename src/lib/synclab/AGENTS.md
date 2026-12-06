@@ -1,5 +1,7 @@
 # Shared audio logic
 
+Pad Sampler's usePadSequencer owns one timer per Play/Stop lifetime and reads BPM/trigger callbacks through a live ref; tempo and channel renders must not restart its queue, preventing duplicated hits. Generator Run also sets engine tempo for synced voices without retiring held notes.
+
 Effect menu catalogs use availableEffects to merge current factory definitions with installed custom definitions without modifying saved sessions or active insert parameters; old projects must not hide newer hardware.
 
 Audio Converter decodes local files in a disposable context and reuses shared PCM/MP3 encoders; device-only formats use a silent isolated recorder with cancellation/cleanup and honest capability checks, never the studio transport or project mutations.

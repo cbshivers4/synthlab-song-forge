@@ -41,6 +41,7 @@ export function useLoopPreview() {
     st.last = wall;
     const song = activeSongClock(now);
     const stepSec = song?.dur ?? 60 / Math.max(1, bpm) / 4;
+    engine.tempo = 60 / stepSec / 4;
     const c = cursor.current;
     // Keep an unwrapped audio clock. The song step wraps at its loop boundary,
     // but our position keeps counting; remapping it every tick would postpone
@@ -86,8 +87,10 @@ export function useLoopPreview() {
     (pattern: GeneratedPattern, bpm: number) => {
       const ctx = getEngine().init();
       const previous = live.current;
-      live.current = { pattern, bpm };
       if (timer.current) {
+        // Tempo changes keep the queued boundary and absolute step intact: never
+        // restart the loop, replay its first note, or retire held voices.
+        live.current = { pattern, bpm };
         if (
           previous &&
           (previous.pattern.notes !== pattern.notes || previous.pattern.patch !== pattern.patch)
@@ -120,6 +123,7 @@ export function useLoopPreview() {
         }
         return;
       }
+      live.current = { pattern, bpm };
       const first = pattern.notes?.length ? Math.min(...pattern.notes.map((n) => n.step)) : 0;
       const when = ctx.currentTime + 0.03;
       const song = activeSongClock(ctx.currentTime);

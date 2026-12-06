@@ -402,16 +402,14 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Synths: use Save preset in the synth (on a phone it is under the ⋯ button). Your presets appear in that synth's preset list and are saved with the song.",
       "Drum Machine: Save preset keeps every pad's sound settings under a name on this device; patterns aren't included.",
       "Melody Generator: Save patch keeps your pattern, chord/arp settings and sound under PATCH › My patches, in your account. Saved while signed out or offline, it stays on that device and joins your account the next time you are signed in.",
-      "Pad Sampler and samples: select a pad that has a sound and press Save to library. Name it and pick a category folder — Drums, Bass, Vocals, Keys & Synths, Guitars, Loops, FX, Recordings, Music or Video — or type your own folder. A folder is suggested from the name (\"kick\" goes to Drums, \"vox\" to Vocals). Choose My account to have it on every device you sign in on, or This device only.",
+      'Pad Sampler and samples: select a pad that has a sound and press Save to library. Name it and pick a category folder — Drums, Bass, Vocals, Keys & Synths, Guitars, Loops, FX, Recordings, Music or Video — or type your own folder. A folder is suggested from the name ("kick" goes to Drums, "vox" to Vocals). Choose My account to have it on every device you sign in on, or This device only.',
       "MP3 and MP4 files you import are filed into those category folders in your account library automatically, by name; whole songs go to Music. Find everything under Files → My Library → Samples, grouped by folder.",
     ],
     can: [
       "Name and keep your own effect presets, melody patches, synth presets and drum sound presets.",
       "File samples into category folders, or folders you name yourself.",
     ],
-    cant: [
-      "Drum sound presets and My chords stay on the device they were saved on.",
-    ],
+    cant: ["Drum sound presets and My chords stay on the device they were saved on."],
   },
   {
     id: "bass-generator",
@@ -435,6 +433,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Run the pattern on its own or preview it with your song; both keep looping until you press Stop. Preview with song temporarily enables your song's loop and restores the previous loop setting when you finish. The step light shows where it is. Changes swap in on time.",
       "Add the line to the timeline or send its notes to an existing synth track. You can then edit it in the piano roll.",
       "Knobs, sliders, patches and the synth choice are heard straight away while Run or Preview is playing — nothing stops and restarts.",
+      "Change BPM while the song, a recording, Run pattern or a pad sequence is playing: the clock keeps running at the new tempo without restarting the pattern. Stop still ends playback; recording loop/punch boundaries keep their existing behavior.",
       "Press Run pattern, then open the SYNTH PRESETS window or use its arrows. The synth's own categorized browser stays open while you try sounds, and the generator keeps looping. Preset changes replace even a sustained preview chord at the current loop position rather than waiting for its next note. The waveform picture updates separately. Your sound choice is preview-only: no channel or notes are added until Add pattern to timeline or Send notes to track. Choose PLAYED BY to start with an existing channel's sound; that channel is unchanged until you send the notes. Bass presets stay separate.",
       "Randomize everything, or only one lane with its dice button.",
     ],

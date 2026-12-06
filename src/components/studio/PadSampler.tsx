@@ -41,6 +41,7 @@ import { SampleSourcePicker } from "./SampleSourcePicker";
 import { Slider } from "@/components/ui/slider";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
+import { usePadSequencer } from "@/lib/synclab/use-pad-sequencer";
 import { toast } from "sonner";
 import {
   SkinControls,
@@ -719,47 +720,28 @@ export function PadSampler() {
   };
 
   /* pad step sequencer */
-  useEffect(() => {
-    if (!seqOn) return;
-    const engine = getEngine();
-    const ctx = engine.init();
-    const stepDuration = 60 / Math.max(40, transport.bpm) / 4;
-    let nextTime = ctx.currentTime + 0.05;
-    let nextStep = (stepRef.current + 1) % STEPS;
-    let cancelled = false;
-    const pump = () => {
-      if (cancelled) return;
-      const now = ctx.currentTime;
-      if (nextTime < now - 0.2) nextTime = now + 0.04;
-      while (nextTime < now + 0.12) {
-        const scheduledStep = nextStep;
-        // MPC swing pushes every second 16th later; the grid itself stays straight.
-        const at =
-          nextTime +
-          swungStepTime(scheduledStep % 2, stepDuration, swingRef.current) -
-          (scheduledStep % 2) * stepDuration;
-        for (const [key, pad] of Object.entries(padsRef.current)) {
-          const velocity = pad.steps[scheduledStep] ?? 0;
-          if (velocity > 0) trigger(Number(key), velocity, at);
-        }
-        const delay = Math.max(0, (at - now) * 1000);
-        window.setTimeout(() => {
-          if (!cancelled) {
-            stepRef.current = scheduledStep;
-            setStep(scheduledStep);
-          }
-        }, delay);
-        nextStep = (nextStep + 1) % STEPS;
-        nextTime += stepDuration;
+  usePadSequencer(
+    seqOn,
+    transport.bpm,
+    STEPS,
+    stepRef.current,
+    (scheduledStep, nextTime, stepDuration) => {
+      // MPC swing pushes every second 16th later; the grid itself stays straight.
+      const at =
+        nextTime +
+        swungStepTime(scheduledStep % 2, stepDuration, swingRef.current) -
+        (scheduledStep % 2) * stepDuration;
+      for (const [key, pad] of Object.entries(padsRef.current)) {
+        const velocity = pad.steps[scheduledStep] ?? 0;
+        if (velocity > 0) trigger(Number(key), velocity, at);
       }
-    };
-    pump();
-    const timer = window.setInterval(pump, 25);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [seqOn, transport.bpm, trigger]);
+      return at;
+    },
+    (scheduledStep) => {
+      stepRef.current = scheduledStep;
+      setStep(scheduledStep);
+    },
+  );
 
   /* computer keyboard pads */
   useEffect(() => {
