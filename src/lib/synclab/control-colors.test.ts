@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  controlColorCss,
-  effectiveColors,
-  sanitizeControlColors,
-} from "./control-colors";
+import { controlColorCss, effectiveColors, sanitizeControlColors } from "./control-colors";
 
 describe("knob, slider and front-panel colours", () => {
   it("keeps only valid colours on known parts and devices", () => {

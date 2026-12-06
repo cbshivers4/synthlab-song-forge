@@ -400,42 +400,6 @@ export function VideoSampler() {
       setSaving(false);
     }
   };
-  /** Hands the video's audio and chops to a Sampler track so every sampler control (trim, ADSR, filter, banks, choke, keyboard, stretch) applies. */
-  const openInSampler = async () => {
-    if (!buffer) return;
-    const cap = slice(0, buffer.duration);
-    if (!cap) return;
-    const name = kitName().toUpperCase().slice(0, 16) || "VIDEO";
-    const id = addTrack("sampler", name, undefined, { keepPanel: true });
-    await loadSample(id, new File([encodeWav(cap)], `${name}.wav`, { type: "audio/wav" }));
-    // Each chop's tune, fine, level, pan, reverse and mute go along as Sampler chop edits.
-    const chopEdits = Object.fromEntries(
-      chopSounds.flatMap((c, i) =>
-        c
-          ? [
-              [
-                i,
-                {
-                  pitch: c.pitch,
-                  fine: c.fine,
-                  gain: c.gain,
-                  pan: c.pan,
-                  reverse: c.reverse,
-                  mute: c.mute,
-                },
-              ],
-            ]
-          : [],
-      ),
-    );
-    updateSampler(id, {
-      slices: chops.map((c) => c / buffer.duration),
-      sampleBpm: stretchOn ? targetBpm : sourceBpm,
-      chopSounds: chopEdits,
-    });
-    select(id);
-    setPanel("sampler");
-  };
   const evenChops = (n: number) => {
     if (buffer) {
       seek(0);
@@ -1196,15 +1160,6 @@ export function VideoSampler() {
         >
           <Save />
           {saving ? "Saving…" : "Save video & chops"}
-        </Button>
-        <Button
-          variant="secondary"
-          className="h-11"
-          disabled={!buffer}
-          onClick={() => void openInSampler()}
-          title="Opens the audio and chops in the full Sampler: trim, envelope, filter, chop banks, choke, keyboard and stretch"
-        >
-          Open in Sampler
         </Button>
       </div>
       {buffer && (

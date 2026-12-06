@@ -14,7 +14,9 @@ export const GATE_RECORD_BASE_SECONDS = 0.05;
 export const KEY_RELEASE_VERSION = 1;
 
 /** True when letting go of the key stops the sound (Gate mode, or a looping sound). */
-export function stopsOnRelease(s: { oneShot?: boolean | undefined; loop?: boolean | undefined } | null | undefined) {
+export function stopsOnRelease(
+  s: { oneShot?: boolean | undefined; loop?: boolean | undefined } | null | undefined,
+) {
   return !!s && (s.oneShot === false || !!s.loop);
 }
 

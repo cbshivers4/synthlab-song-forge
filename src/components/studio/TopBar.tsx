@@ -112,7 +112,8 @@ function BpmInput({ bpm, onChange }: { bpm: number; onChange: (bpm: number) => v
 import { IdeaRecorder } from "@/components/studio/IdeaRecorder";
 import { PhonePages } from "./PhonePages";
 import { useEffect, useRef, useState } from "react";
-import { importAudioToSampler, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
+import { importAudioToTimeline, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
+import { clipFromFile } from "@/lib/synclab/local-files";
 import { SkipBack } from "lucide-react";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 const synclabLogo = synclabLogoAsset.url;
@@ -130,8 +131,7 @@ export function TopBar() {
     addTrack,
     setPanel,
     panel,
-    loadSample,
-    removeTrack,
+    addClip,
   } = useStudio();
   const importInput = useRef<HTMLInputElement>(null);
 
@@ -754,9 +754,13 @@ export function TopBar() {
                   const file = e.target.files?.[0];
                   e.target.value = "";
                   if (file)
-                    void importAudioToSampler(
-                      { addTrack, setPanel, loadSample, removeTrack },
+                    void importAudioToTimeline(
+                      { makeClip: (f) => clipFromFile(f, 0), addTrack, addClip },
                       file,
+                    ).then((ok) =>
+                      ok
+                        ? toast.success(`${file.name} is on the timeline`)
+                        : toast.error("Could not read that audio file"),
                     );
                 }}
               />

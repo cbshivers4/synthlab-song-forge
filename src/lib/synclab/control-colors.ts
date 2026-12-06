@@ -94,7 +94,7 @@ export function sanitizeControlColors(raw: unknown): ControlColorPrefs {
 
 /** Faces that get the front-panel colour as their background (the scope root or inside it). */
 const FACES =
-  ".fx-face, .drummer-device, .dj-device, .amproom, .bassgen-device, .kaoss-face, .cassette-deck, .cd-burner, .tape-deck, .mx-console, .hardware-device:not(.studio-wallpaper)";
+  ".fx-face, .drummer-device, .dj-device, .amproom, .bassgen-device, .kaoss-face, .cassette-deck, .cd-burner, .tape-deck, .mx-console, .mpc-unit, .hardware-device:not(.studio-wallpaper)";
 
 const mix = (c: string, other: string, pct: number) =>
   `color-mix(in oklab, ${c} ${100 - pct}%, ${other} ${pct}%)`;

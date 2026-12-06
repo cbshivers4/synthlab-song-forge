@@ -105,7 +105,7 @@ export function PhoneMenuDrawer({
         { label: "Add drum machine", run: menu("track:drum"), find: "new track" },
         { label: "Add Sync 4 Synth", run: menu("track:synth"), find: "new track synth" },
         { label: "Add audio track", run: menu("track:audio"), find: "new microphone vocal" },
-        { label: "Add sampler", run: menu("track:sampler"), find: "new track" },
+        { label: "Add Pad Sampler", run: menu("track:sampler"), find: "new track sampler" },
         { label: "Add MIDI track", run: menu("track:midi"), find: "new" },
         { label: "Duplicate track", run: menu("edit:duplicate"), find: "copy" },
         { label: "Rename track", run: needTrack(openTrackSettings), find: "name" },

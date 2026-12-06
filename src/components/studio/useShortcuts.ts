@@ -1,3 +1,4 @@
+import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { getPlayStep } from "@/lib/synclab/playhead";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -256,7 +257,7 @@ export function useShortcuts() {
             selected?.kind === "drum"
               ? "drums"
               : selected?.kind === "sampler"
-                ? "sampler"
+                ? (editorPanelFor(selected) ?? "mixer")
                 : "synth",
           );
           break;

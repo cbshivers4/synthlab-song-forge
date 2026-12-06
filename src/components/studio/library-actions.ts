@@ -16,7 +16,6 @@ export const LIBRARY_PANELS: { id: Exclude<PanelId, null>; label: string }[] = [
   { id: "drums", label: "Drum Machine" },
   { id: "piano", label: "Piano Roll" },
   { id: "keys", label: "Keyboard" },
-  { id: "sampler", label: "Sampler" },
   { id: "pads", label: "Pad Sampler" },
   { id: "plugins", label: "FX Rack" },
   { id: "browser", label: "Browser" },
@@ -41,7 +40,6 @@ export const LIBRARY_PANELS: { id: Exclude<PanelId, null>; label: string }[] = [
 const NEW_TRACKS: { kind: TrackKind; title: string; tags: string }[] = [
   { kind: "instrument", title: "New synth track", tags: "instrument synthesizer keys" },
   { kind: "drum", title: "New drum machine track", tags: "beat kit drums" },
-  { kind: "sampler", title: "New sampler track", tags: "sample chop" },
   { kind: "audio", title: "New audio / microphone track", tags: "mic vocal guitar record" },
   { kind: "midi", title: "New external MIDI track", tags: "hardware controller" },
 ];

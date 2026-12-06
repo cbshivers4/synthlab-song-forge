@@ -64,10 +64,10 @@ export const TRACK_CHOICES: readonly {
     add: (add) => add("drum", "DRUM MACHINE"),
   },
   {
-    label: "Sampler",
-    short: "Sampler",
+    label: "Pad Sampler — 16 pads, chop and sequence",
+    short: "Pad Sampler",
     icon: AudioLines,
-    add: (add) => add("sampler", "SAMPLER", "Metro Pluck"),
+    add: (add) => add("sampler", "PAD SAMPLER"),
   },
   {
     label: "MIDI channel",

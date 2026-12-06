@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { arpHitOffset, arpStepSeconds, FREE_ARP_STEP_SECONDS, lfoHz } from "./synth-timing";
-import { importAudioToSampler } from "./import-audio";
+import { importAudioToTimeline } from "./import-audio";
 import { consumeTakeFailure, markTakeFailed } from "./take-status";
 
 describe("synth LFO SYNC", () => {
@@ -31,24 +31,32 @@ describe("arpeggiator TEMPO SYNC and SWING", () => {
 });
 
 describe("audio import", () => {
-  it("a file that cannot be read leaves no empty sampler channel", async () => {
-    const removeTrack = vi.fn();
-    const ok = await importAudioToSampler(
-      { addTrack: () => "t1", setPanel: () => {}, loadSample: async () => false, removeTrack },
+  it("a file that cannot be read adds no channel", async () => {
+    const addTrack = vi.fn(() => "t1");
+    const ok = await importAudioToTimeline(
+      {
+        makeClip: async () => {
+          throw new Error("unreadable");
+        },
+        addTrack,
+        addClip: () => {},
+      },
       new File([""], "bad.mp3"),
     );
     expect(ok).toBe(false);
-    expect(removeTrack).toHaveBeenCalledWith("t1");
+    expect(addTrack).not.toHaveBeenCalled();
   });
-  it("a readable file keeps its channel", async () => {
-    const removeTrack = vi.fn();
+  it("a readable file lands as a clip on a new audio channel", async () => {
+    const addClip = vi.fn();
+    const addTrack = vi.fn(() => "t1");
     expect(
-      await importAudioToSampler(
-        { addTrack: () => "t1", setPanel: () => {}, loadSample: async () => true, removeTrack },
+      await importAudioToTimeline(
+        { makeClip: async () => ({ name: "OK" }), addTrack, addClip },
         new File([""], "ok.wav"),
       ),
     ).toBe(true);
-    expect(removeTrack).not.toHaveBeenCalled();
+    expect(addTrack).toHaveBeenCalledWith("audio", "OK");
+    expect(addClip).toHaveBeenCalledWith("t1", { name: "OK" });
   });
 });
 

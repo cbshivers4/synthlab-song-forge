@@ -37,8 +37,7 @@ export function MobileCreate({
   const tiles: Tile[] = [
     { label: "Drum Machine", hint: "Pads & patterns", icon: <Disc3 />, panel: "drums", big: true },
     { label: "Synth", hint: "Sound design", icon: <Waves />, panel: "synth" },
-    { label: "Pads", hint: "Sample pads", icon: <Grid2x2 />, panel: "pads" },
-    { label: "Sampler", hint: "Trim & chop", icon: <Scissors />, panel: "sampler" },
+    { label: "Pad Sampler", hint: "Pads, chop & sequence", icon: <Grid2x2 />, panel: "pads" },
     { label: "Looper", hint: "Live loops", icon: <Disc3 />, panel: "looper" },
     { label: "Live View", hint: "Clip launch", icon: <Radio />, panel: "live" },
     { label: "Import", hint: "Audio & MIDI files", icon: <FolderOpen />, panel: "browser" },

@@ -107,7 +107,6 @@ interface PlanState {
 
 const PlanContext = createContext<PlanState | null>(null);
 
-
 function hasProReceipt(): boolean {
   try {
     const at = Number(localStorage.getItem(PRO_KEY));
@@ -149,7 +148,6 @@ function writeCachedSubscription(uid: string, sub: SubscriptionRow | null) {
 }
 
 export { subscriptionIsActive };
-
 
 export function PlanProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
@@ -357,9 +355,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         return;
       }
       setDialog("none");
-      toast.success(r.created ? `Free Access started — ${FREE_ACCESS_DAYS} days` : "Free Access is on", {
-        description: `Save, export and master until ${formatPlanDate(ends)}. No card, nothing to cancel.`,
-      });
+      toast.success(
+        r.created ? `Free Access started — ${FREE_ACCESS_DAYS} days` : "Free Access is on",
+        {
+          description: `Save, export and master until ${formatPlanDate(ends)}. No card, nothing to cancel.`,
+        },
+      );
     } catch (e) {
       toast.error("Free Access could not start", {
         description: e instanceof Error ? e.message : "Please try again in a moment.",
@@ -544,7 +545,9 @@ export function PlanProvider({ children }: { children: ReactNode }) {
               Choose how to start
             </DialogTitle>
             <DialogDescription>
-              {blocked && !isPro ? `${blocked.label} needs Free Access, the Premium trial or a plan. ` : ""}
+              {blocked && !isPro
+                ? `${blocked.label} needs Free Access, the Premium trial or a plan. `
+                : ""}
               Two ways to try SYNCLAB for {TRIAL_DAYS} days. You can upgrade any time.
             </DialogDescription>
           </DialogHeader>
@@ -555,8 +558,8 @@ export function PlanProvider({ children }: { children: ReactNode }) {
             onStartPremium={(p) => void startPremium(p)}
           />
           <p className="text-center text-xs text-muted-foreground">
-            Not now? Close this — you can still make music in the free version, and start later
-            from Settings → Account.
+            Not now? Close this — you can still make music in the free version, and start later from
+            Settings → Account.
           </p>
         </DialogContent>
       </Dialog>
@@ -704,7 +707,10 @@ export function PlanStatusPanel() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="font-display text-lg">{name}</div>
         {trialEndsAt !== null && (tier === "trial" || tier === "free_access") && (
-          <div className="font-mono text-xs uppercase tracking-widest text-primary" data-trial-countdown>
+          <div
+            className="font-mono text-xs uppercase tracking-widest text-primary"
+            data-trial-countdown
+          >
             {trialStatusLabel(trialEndsAt, now)}
           </div>
         )}
@@ -714,7 +720,10 @@ export function PlanStatusPanel() {
         {tier === "founder" && <p>Everything is unlocked. Nothing to pay.</p>}
         {tier === "free_access" && trialEndsAt !== null && (
           <>
-            <p>Free Access ends {formatPlanDate(trialEndsAt)}. No card on file — nothing will be charged.</p>
+            <p>
+              Free Access ends {formatPlanDate(trialEndsAt)}. No card on file — nothing will be
+              charged.
+            </p>
             <p>Saving, export and mastering are on. AI tools need Premium.</p>
           </>
         )}
@@ -744,7 +753,10 @@ export function PlanStatusPanel() {
       </div>
 
       {pastDue && (
-        <div className="flex gap-2 rounded-sm border border-destructive/60 bg-destructive/10 p-2 text-sm" role="alert">
+        <div
+          className="flex gap-2 rounded-sm border border-destructive/60 bg-destructive/10 p-2 text-sm"
+          role="alert"
+        >
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
           <span>
             Your last payment didn't go through. Update your card to keep Premium — our payment
@@ -760,12 +772,21 @@ export function PlanStatusPanel() {
           </Button>
         )}
         {(tier === "free" || tier === "free_access") && (
-          <Button size="sm" variant={tier === "free" && !freeAccess && !subscription ? "secondary" : "default"} onClick={() => openUpgrade()}>
+          <Button
+            size="sm"
+            variant={tier === "free" && !freeAccess && !subscription ? "secondary" : "default"}
+            onClick={() => openUpgrade()}
+          >
             <Crown className="size-4" /> Upgrade to Premium
           </Button>
         )}
         {tier === "free" && !freeAccess && subscription && (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void startFreeAccess()}>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void startFreeAccess()}
+          >
             Start Free Access (no card)
           </Button>
         )}
@@ -781,12 +802,21 @@ export function PlanStatusPanel() {
           </Button>
         )}
         {subscription && (subRunning || pastDue) && (
-          <Button size="sm" variant={pastDue ? "default" : "secondary"} onClick={() => void manageBilling()}>
+          <Button
+            size="sm"
+            variant={pastDue ? "default" : "secondary"}
+            onClick={() => void manageBilling()}
+          >
             {pastDue ? "Update payment method" : "Manage payment method"}
           </Button>
         )}
         {subRunning && !cancelling && (
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmCancel(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => setConfirmCancel(true)}
+          >
             {tier === "trial" ? "Cancel trial" : "Cancel subscription"}
           </Button>
         )}
@@ -800,7 +830,9 @@ export function PlanStatusPanel() {
       <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{tier === "trial" ? "Cancel your trial?" : "Cancel your subscription?"}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {tier === "trial" ? "Cancel your trial?" : "Cancel your subscription?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {tier === "trial"
                 ? `You won't be charged. Premium stays on until ${periodEnd ? formatPlanDate(periodEnd) : "the trial ends"}, then the account goes back to the free version. Your songs stay in your account.`
@@ -830,8 +862,7 @@ export function usePlan(): PlanState {
 
 /** Small badge for headers/menus: shows trial days left or the plan. */
 export function PlanBadge() {
-  const { tier, trialDaysLeft, openUpgrade, openStartChoice, subscription, freeAccess } =
-    usePlan();
+  const { tier, trialDaysLeft, openUpgrade, openStartChoice, subscription, freeAccess } = usePlan();
   const needsChoice = needsStartChoice(tier, subscription, freeAccess);
   if (tier === "founder")
     return (

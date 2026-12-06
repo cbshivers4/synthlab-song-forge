@@ -74,7 +74,6 @@ export function MobileNav({
     },
     { label: "Drum Machine", icon: <Disc3 />, panel: "drums" },
     { label: "Synth", icon: <Piano />, panel: "synth" },
-    { label: "Sampler", icon: <Scissors />, panel: "sampler" },
     { label: "Pad Sampler", icon: <Grid2x2 />, panel: "pads" },
     { label: "Live View", icon: <Radio />, panel: "live" },
     { label: "Live Looper", icon: <Disc3 />, panel: "looper" },

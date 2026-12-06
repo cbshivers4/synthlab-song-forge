@@ -8,13 +8,17 @@ export const isPadSamplerTrack = (t: Pick<Track, "kind" | "name" | "padSampler">
 export const isVideoSamplerTrack = (t: Pick<Track, "kind" | "name">) =>
   t.kind === "sampler" && /\bvideo sampler\b/i.test(t.name);
 
-/** Which editor a channel opens: drums → drum machine, pad-sampler channel → pad sampler, sampler → sampler, synths → synth. */
+/** A channel left over from the removed one-shot Sampler: it has no editor of its own any more. */
+export const isRetiredSamplerTrack = (t: Pick<Track, "kind" | "name" | "padSampler">) =>
+  t.kind === "sampler" && !isPadSamplerTrack(t) && !isVideoSamplerTrack(t);
+
+/** Which editor a channel opens: drums → drum machine, pad-sampler channel → pad sampler, synths → synth; a retired Sampler channel opens the mixer. */
 export function editorPanelFor(
   t: Pick<Track, "kind" | "name" | "padSampler">,
-): "drums" | "pads" | "sampler" | "video-sampler" | "synth" | null {
+): "drums" | "pads" | "mixer" | "video-sampler" | "synth" | null {
   if (t.kind === "drum") return "drums";
   if (t.kind === "sampler")
-    return isPadSamplerTrack(t) ? "pads" : isVideoSamplerTrack(t) ? "video-sampler" : "sampler";
+    return isPadSamplerTrack(t) ? "pads" : isVideoSamplerTrack(t) ? "video-sampler" : "mixer";
   if (t.kind === "instrument" || t.kind === "midi") return "synth";
   return null;
 }

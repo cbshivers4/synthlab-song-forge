@@ -310,3 +310,9 @@ export function normalizePadSound<T extends Partial<PadSound>>(value: T): T & Pa
   }
   return v;
 }
+
+/**
+ * Pad Sampler pads are numbered like the hardware: 1 bottom-left, 16 top-right. A screen slot
+ * (0 = top-left) and its pad index mirror each other vertically, so one function converts both ways.
+ */
+export const slotPad = (n: number) => (3 - Math.floor(n / 4)) * 4 + (n % 4);

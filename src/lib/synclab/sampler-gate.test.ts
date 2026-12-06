@@ -26,7 +26,12 @@ describe("sampler key release", () => {
   });
 
   it("chop keys release their own chop (or their choke group)", () => {
-    const s = { rootNote: 60, slices: [0, 0.25, 0.5, 0.75], chopChoke: undefined, multiPitch: undefined };
+    const s = {
+      rootNote: 60,
+      slices: [0, 0.25, 0.5, 0.75],
+      chopChoke: undefined,
+      multiPitch: undefined,
+    };
     expect(liveSampleVoiceKeys(s, 62)).toEqual(["chop-2"]);
     expect(liveSampleVoiceKeys({ ...s, chopChoke: 3 }, 62)).toEqual(["chop-choke-3"]);
   });

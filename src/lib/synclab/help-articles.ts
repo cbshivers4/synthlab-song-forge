@@ -526,31 +526,12 @@ export const KNOWLEDGE_BASE: Article[] = [
 
   // ───────────── Samplers & video ─────────────
   {
-    id: "sampler",
-    category: "Samplers & video",
-    title: "Sampler: loading, trimming and time stretch",
-    tags: "sampler sample trim stretch pitch loop adsr reverse normalize zoom sound library presets categories voices loops drums bass keys",
-    body: [
-      "Drop an audio file on the Sampler or record into it. Drag the start and end handles to trim; zoom in on the waveform for detail.",
-      "Time stretch changes length without changing pitch; pitch changes tone without changing length.",
-      "Sound library: press Sound library to browse built-in sounds by category: Drums, Percussion, Bass, Keys, Synth, Pads & Strings, Music Loops, Voices, FX and Club. Tap ▶ to hear a sound and tap its name to load it. Pitched sounds play up and down the keys from their own root note; Music Loops are whole bars at 120 BPM and repeat while you hold a key. Every sound is made inside the app, not recorded: the Voices are a synthetic singer (Ah, Oh, Hey, Yeah, a choir, a robot), not recorded people.",
-    ],
-    can: [
-      "Reverse, normalize, loop and shape the sound with ADSR and filter.",
-      "Chop the sample into slices you can play from keys or pads.",
-    ],
-    cant: [
-      "Trimming never changes the original file.",
-      "Extreme stretch settings will sound processed.",
-    ],
-  },
-  {
     id: "sample-sources",
     category: "Samplers & video",
     title: "Recording into the samplers (mic, computer audio, SYNCLAB)",
     tags: "system audio computer audio record sampler koala screen share loopback synclab mix",
     body: [
-      "In Sampler or Pad Sampler, pick the source: Microphone, Computer audio, or SYNCLAB mix (what SYNCLAB is playing). Then record.",
+      "In the Pad Sampler (SAMPLE button), pick the source: Microphone, Computer audio, or SYNCLAB mix (what SYNCLAB is playing). Then record.",
       "Computer audio asks you to share a tab or screen — tick “Share audio”.",
     ],
     can: [
@@ -565,17 +546,28 @@ export const KNOWLEDGE_BASE: Article[] = [
   {
     id: "chopper",
     category: "Samplers & video",
-    title: "Pad Sampler and chopping",
-    tags: "chop slice transient pads bars divisions mpc pad sampler",
+    title: "Pad Sampler: the hardware unit, sampling and chopping",
+    tags: "chop slice transient pads bars divisions mpc pad sampler shift note repeat 16 levels full level tap tempo bank mute loop reverse sequence trim tune filter sound library",
     body: [
+      "The Pad Sampler is one hardware-style unit: a screen, three knobs (K1–K3), 16 pads in four rows numbered from the bottom-left like an MPC, and buttons on both sides. Four banks (A–D) give 64 pads. The typing keys 1234 / QWER / ASDF / ZXCV match the four rows from top to bottom.",
+      "Load a sound: hold an empty pad to record into it, drop an audio file on a pad, or press SAMPLE for Starter samples, the Sound library, the record source (microphone, computer sound, SYNCLAB's own mix) and Save pads.",
+      "Screen and knobs: tap Trim, Tune or Filter on the screen (or press KNOB PAGE). K1–K3 then set Start / End / Level, Tune / Fine / Pan, or Cutoff / Resonance / Envelope for the selected pad. The fader sets the pad's level and MAIN VOLUME sets the whole unit.",
+      "Mode buttons: SAMPLE (record and load), SEQ (16-step pattern), PAD FX (envelope, filter, mute groups and playback), CHOP (chop, trim and time stretch the pad, then send chops to other pads). The same pages are also tabs under the unit.",
+      "Pad play buttons: MUTE, LOOP and 16 LEVELS (the selected sound across all pads at different pitches) act on the selected pad. NOTE REPEAT repeats a held pad in time. TAP TEMPO sets the song tempo from your taps. − and + step through the pads; PAD BANK steps through banks.",
+      "SHIFT: press SHIFT, then a button, for the function printed under it — COPY, TRIPLET, NOTE ON (Gate / One-shot), UNMUTE ALL, REVERSE, CHORDS, SAVE, METRO, UNDO, REDO and HOLD MODE. SHIFT then pad 1 is Full Level, pad 2 shows the keyboard, pad 3 loads the starter kit and pad 4 normalizes the selected pad.",
+      "Record a pattern: press PLAY, press SEQ RECORD and tap pads; STOP ends the pattern and silences every pad. Recording on the main transport puts your pad hits on the Pad Sampler's timeline channel.",
       "Chop by transient, beat, bar or equal parts, or place slices by hand. Pick 4, 8, 16 or 32 slices; each lands on its own pad.",
-      "Sound library: select a pad, press the Sound library button next to Starter samples and pick a sound from any category; it lands on the selected pad.",
     ],
     can: [
       "Rearrange, reverse, pitch, stretch and fade each pad.",
-      "Use gate and choke so pads cut each other off.",
+      "Use gate and mute groups so pads cut each other off.",
+      "Undo and redo pad edits with SHIFT and − / +.",
     ],
-    cant: ["On phone, Pad Sampler opens from the SAMPLERS switch next to Sampler."],
+    cant: [
+      "It is an MPC-style layout, not a copy of any one Akai model: there is no song mode, resampling, per-pad effects rack, time-correct menu or project browser on the unit. Arrange and add effects on the timeline and mixer.",
+      "Pads do not sense how hard you click or tap; a MIDI pad controller sends real velocity (Full Level overrides it).",
+      "The separate Sampler and Sample Chopper were removed; the Pad Sampler does their job.",
+    ],
   },
   {
     id: "video-sampler",
@@ -614,7 +606,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     cant: [
       "Note Repeat starts from the moment you press the pad; it doesn't wait for the song's beat grid.",
       "Video picture plays forward even when a chop's sound is reversed, and envelopes shape only the sound.",
-      "Video Sampler hits aren't recorded onto the timeline; use Add to timeline or Open in Sampler for that.",
+      "Video Sampler hits aren't recorded onto the timeline; use Add to timeline for that.",
       "There are no velocity layers (several samples on one pad) yet.",
     ],
   },
@@ -624,14 +616,13 @@ export const KNOWLEDGE_BASE: Article[] = [
     title: "Multi pitch: one sound on every pad, as notes or chords",
     tags: "multi pitch 16 levels chromatic chord pads sampler video tune scale key mpc",
     body: [
-      "In the Sampler, Pad Sampler or Video Sampler, press SPREAD or CHORD next to MULTI PITCH. Pick the sound under SOUND: a pad, a chop, or the whole sample.",
+      "In the Pad Sampler (16 LEVELS button, or the Pads page) or Video Sampler, press SPREAD or CHORD next to MULTI PITCH. Pick the sound under SOUND: a pad, a chop, or the whole sample.",
       "SPREAD: all 16 pads play that one sound, each a step higher. CHORD: each pad plays a chord built on that sound. ORIGINAL PITCH ON picks the pad that plays it untouched; pads before it go lower.",
       "SCALE keeps the pads in key (Major, Minor, pentatonic or every note). In CHORD mode, “In key” makes scale chords such as C, Dm, Em, F, G, Am; you can also pick major, minor, 7th, sus, power or octave chords.",
       "Press OFF to get your normal pads back — nothing on them is changed.",
     ],
     can: [
       "Play the pads with the mouse, a finger, the computer keys or learned MIDI pads; the on-screen keyboard plays the sound as notes or chords too.",
-      "In the Sampler, multi pitch is saved with the channel, so the keyboard, piano roll, recorded notes and exports all play it the same way.",
     ],
     cant: [
       "Higher pads play faster and shorter, lower pads slower and longer, the way a hardware sampler repitches.",
@@ -1043,7 +1034,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "The arrow at the bottom of the rail switches between labels and icons. Both keep every destination available; scroll the rail to reach the rest. Files opens separately without squeezing the editor.",
       "To make a beat, open Sounds → Drum Machine, choose Play pads for finger drumming or Drum roll for step editing. Drum steps stay finger-sized at every pattern length; scroll the grid sideways for later steps and vertically for other drums. The settings and selected-note controls scroll independently beside the grid.",
       "Wide teal scroll bars on the right of Edit, the transport and the live panels let you scroll without touching controls.",
-      "In Sounds, synths are under Synth (including Touch and Granular) and Sampler/Pad Sampler under the SAMPLERS switch.",
+      "In Sounds, synths are under Synth (including Touch and Granular) and the Pad Sampler has its own tile.",
     ],
     can: [
       "Use the same projects, instruments and mixer as the computer.",

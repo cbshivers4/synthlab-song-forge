@@ -17,7 +17,9 @@ import { getKeysPlayer } from "@/lib/synclab/keyboardist-player";
 function bandPartner(part: "drummer" | "keys", tracks: Track[]): Track | null {
   if (part === "drummer") {
     const id = getKeysPlayer().trackId;
-    return tracks.find((t) => t.keyboardist && t.id === id) ?? tracks.find((t) => t.keyboardist) ?? null;
+    return (
+      tracks.find((t) => t.keyboardist && t.id === id) ?? tracks.find((t) => t.keyboardist) ?? null
+    );
   }
   const id = getDrummer().trackId;
   return tracks.find((t) => t.drummer && t.id === id) ?? tracks.find((t) => t.drummer) ?? null;

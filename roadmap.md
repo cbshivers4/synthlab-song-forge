@@ -1,5 +1,12 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 6 — MPC-style Pad Sampler, Sampler removed
+- [x] Pad Sampler rebuilt as one MPC-style hardware unit: screen with Trim/Tune/Filter pages, 3 knobs, fader, LED meter, 4×4 pads numbered from the bottom-left, mode / pad-play / record / transport buttons and SHIFT functions. Browser check on a computer-size window: starter kit loaded, meter lit on a hit, knob page, mute / unmute all, loop, pad stepping, erase + undo, pattern play / stop, tap tempo (111 BPM), 16 Levels, bank switch and all four pages opened; 0 overlapping buttons. Phone size (844×390 and upright): unit opens from Sounds, pads 110 px square, no overlaps. Sound not listened to; microphone recording, MIDI pads and a real phone not tried.
+- [x] Sampler and Sample Chopper removed from the tools list, menus, Add Track, search and phone tiles; their screens are deleted. Imported or dropped audio files now land as clips on audio tracks.
+- [ ] Owner chose "Remove completely" for old songs. Not applied yet: songs' Sampler channels still play (they open the mixer). Silencing them would also silence audio imported the old way and two starter templates — waiting on the owner's answer.
+- [ ] Not built from a real MPC: song mode, resampling, per-pad effects, time-correct menu, velocity from mouse/touch.
+- [x] Help Center, memory and AGENTS updated; 1,202 tests pass.
+
 ## Dec 5 — Distinct presets and audible knobs
 - [x] Synth presets: all 633 rendered and compared; 185 that measured alike got their own character (preset-character-table.ts). Closest pair before 0.03, after 1.5 on the same scale where doubling the filter cutoff is 1.8 (init templates excluded). Measured, not listened to.
 - [x] Two Modular Tech drones were silent on notes shorter than their slow attack; fixed.

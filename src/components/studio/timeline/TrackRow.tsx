@@ -501,9 +501,12 @@ export function TrackRow({
         })();
         return;
       }
+      // Pad / Video Sampler channels keep their own sounds: the file opens the Pad Sampler to load onto a pad.
       select(track.id);
-      setPanel("sampler");
-      void loadSample(track.id, file);
+      setPanel(editorPanelFor(track) ?? "pads");
+      toast("Drop the file on a pad", {
+        description: "Sample channels take sounds on their pads, not on the timeline lane.",
+      });
       return;
     }
     const payload = readDrag(e);

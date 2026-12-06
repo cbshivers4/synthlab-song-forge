@@ -1,3 +1,5 @@
+import { importAudioToTimeline } from "@/lib/synclab/import-audio";
+import { clipFromFile } from "@/lib/synclab/local-files";
 import { TimelineVScrollbar } from "./timeline/VScrollbar";
 import { TimelineHScrollbar } from "./timeline/HScrollbar";
 import { HEADER_WIDTH, clampHeaderWidth } from "./timeline/header-width";
@@ -862,15 +864,16 @@ export function Timeline({
                     /\.(mp3|wav|wave|aif|aiff|m4a|aac|ogg|flac|webm)$/i.test(file.name))
                 ) {
                   e.preventDefault();
-                  const id = addTrack(
-                    "sampler",
-                    file.name
-                      .replace(/\.[^.]+$/, "")
-                      .toUpperCase()
-                      .slice(0, 16),
+                  void importAudioToTimeline(
+                    { makeClip: (f) => clipFromFile(f, 0), addTrack, addClip },
+                    file,
+                  ).then((ok) =>
+                    ok
+                      ? toast.success(`${file.name} is on the timeline`, {
+                          description: "On a new audio track at the start of the song.",
+                        })
+                      : toast.error("Could not read that audio file"),
                   );
-                  setPanel("sampler");
-                  void loadSample(id, file);
                   return;
                 }
                 const payload = readDrag(e);

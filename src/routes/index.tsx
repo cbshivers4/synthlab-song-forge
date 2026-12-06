@@ -1,3 +1,4 @@
+import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { lazyStudioTool } from "@/components/studio/LazyStudioTool";
 import type { CSSProperties, ComponentProps } from "react";
 import { usePlayStep } from "@/lib/synclab/playhead";
@@ -57,7 +58,6 @@ import { DrumRoll } from "@/components/studio/DrumRoll";
 import { MidiLearnStrip } from "@/components/studio/MidiLearn";
 import { Keyboard } from "@/components/studio/Keyboard";
 import { Browser } from "@/components/studio/Browser";
-import { Sampler } from "@/components/studio/Sampler";
 import { SplashScreen } from "@/components/studio/SplashScreen";
 import { DeviceBar } from "@/components/studio/DeviceBar";
 import { QuickNotes } from "@/components/studio/QuickNotes";
@@ -252,7 +252,7 @@ export const Route = createFileRoute("/")({
             "Audio and MIDI recording",
             "Three-oscillator synthesizer",
             "Step-sequenced drum machine",
-            "Sampler",
+            "Pad Sampler",
             "Piano roll editor",
             "Mixing console with buses and sends",
             "Built-in effects and mastering",
@@ -285,18 +285,15 @@ function DetachedPanels() {
       ),
     },
     synth: {
-      title: selected?.kind === "sampler" ? "SAMPLER" : "SYNTH",
+      title: "SYNTH",
       icon: <Music2 className="size-4" />,
-      body:
-        selected?.kind === "sampler" ? (
-          <Sampler />
-        ) : synthTrack ? (
-          <SynthEditor track={synthTrack} />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Add an instrument track to open the synthesizer.
-          </p>
-        ),
+      body: synthTrack ? (
+        <SynthEditor track={synthTrack} />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Add an instrument track to open the synthesizer.
+        </p>
+      ),
     },
     live: { title: "LIVE VIEW", icon: <Radio className="size-4" />, body: <LiveView /> },
     looper: { title: "LIVE LOOPER", icon: <Disc3 className="size-4" />, body: <LiveLooperView /> },
@@ -662,8 +659,7 @@ function Panels({
                 {panel === "audio-converter" && <AudioConverter />}
                 {panel === "plugins" && <PluginRack />}
                 {panel === "appearance" && <Appearance />}
-                {panel === "sampler" && <Sampler />}
-                {panel === "pads" && <PadSampler />}
+                {(panel === "pads" || panel === "sampler") && <PadSampler />}
                 {panel === "mastering" && <Mastering />}
                 {panel === "notes" && <NotesPanel />}
                 {panel === "reference" && <ReferenceAnalyzer />}
@@ -829,8 +825,7 @@ function Panels({
               {panel === "audio-converter" && <AudioConverter />}
               {panel === "plugins" && <PluginRack />}
               {panel === "appearance" && <Appearance />}
-              {panel === "sampler" && <Sampler />}
-              {panel === "pads" && <PadSampler />}
+              {(panel === "pads" || panel === "sampler") && <PadSampler />}
               {panel === "mastering" && <Mastering />}
               {panel === "notes" && <NotesPanel />}
               {panel === "reference" && <ReferenceAnalyzer />}
@@ -902,7 +897,7 @@ function Panels({
                     selected.kind === "drum"
                       ? "drums"
                       : selected.kind === "sampler"
-                        ? "sampler"
+                        ? (editorPanelFor(selected) ?? "mixer")
                         : "synth",
                   )
                 }

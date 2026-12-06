@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/menubar";
 import { useStudio } from "@/lib/synclab/store";
 import { consumeTakeFailure, TakeNotKeptError } from "@/lib/synclab/take-status";
-import { importAudioToSampler, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
+import { importAudioToTimeline, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
+import { clipFromFile } from "@/lib/synclab/local-files";
 import { DeviceClock } from "./DeviceClock";
 import { ShareSongButton } from "./collab/ShareSong";
 import { requestBluetoothSettings } from "./Settings";
@@ -45,6 +46,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
   const {
     setPanel,
     addTrack,
+    addClip,
     selected,
     duplicateTrack,
     removeTrack,
@@ -145,8 +147,16 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
   };
 
   const importAudio = (file: File) => {
-    // The sampler reports "Sample loaded" or the read error once decoding has really finished.
-    void importAudioToSampler({ addTrack, setPanel, loadSample, removeTrack }, file);
+    void importAudioToTimeline(
+      { makeClip: (f) => clipFromFile(f, 0), addTrack, addClip },
+      file,
+    ).then((ok) =>
+      ok
+        ? toast.success(`${file.name} is on the timeline`, {
+            description: "On a new audio track at the start of the song.",
+          })
+        : toast.error("Could not read that audio file"),
+    );
   };
   const { setStage, mode, toggleMode, project, setProject } = useApp();
   const { requirePro } = usePlan();
@@ -294,7 +304,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "panel:keys": () => setPanel("keys"),
     "panel:synth": () => setPanel("synth"),
     "panel:drums": () => setPanel("drums"),
-    "panel:sampler": () => setPanel("sampler"),
+    "panel:sampler": () => setPanel("pads"),
     "panel:plugins": () => setPanel("plugins"),
     "panel:appearance": () => setPanel("appearance"),
     "panel:settings": () => setPanel("settings"),
@@ -302,7 +312,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "track:synth": () => addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead"),
     "track:midi": () => addTrack("midi", "MIDI", "Deep Keys"),
     "track:drum": () => addTrack("drum", "DRUM MACHINE"),
-    "track:sampler": () => addTrack("sampler", "SAMPLER", "Metro Pluck"),
+    "track:sampler": () => addTrack("sampler", "PAD SAMPLER"),
     "track:ai-vocal": () => addTrack("ai-vocal", "AI VOCAL"),
     "panel:stems": () => setPanel("stems"),
     "panel:voice": () => setPanel("voice"),
@@ -517,8 +527,8 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             <MenubarItem onClick={() => addTrack("drum", "DRUM MACHINE")}>
               Add Drum Machine
             </MenubarItem>
-            <MenubarItem onClick={() => addTrack("sampler", "SAMPLER", "Metro Pluck")}>
-              Add Sampler
+            <MenubarItem onClick={() => addTrack("sampler", "PAD SAMPLER")}>
+              Add Pad Sampler
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
@@ -664,7 +674,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
           <MenubarContent>
             <MenubarItem onClick={() => setPanel("synth")}>Synthesizer</MenubarItem>
             <MenubarItem onClick={() => setPanel("drums")}>Drum Machine</MenubarItem>
-            <MenubarItem onClick={() => setPanel("sampler")}>Sampler</MenubarItem>
+            <MenubarItem onClick={() => setPanel("pads")}>Pad Sampler</MenubarItem>
             <MenubarItem onClick={() => setPanel("browser")}>Browser</MenubarItem>
             <MenubarItem onClick={() => setPanel("audio-converter")}>Audio Converter</MenubarItem>
             <MenubarSeparator />

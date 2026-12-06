@@ -28,7 +28,7 @@ import { BypassButton, HardwareBypass } from "./HardwareBypass";
 function instrumentModule(track: Track): {
   label: string;
   icon: React.ReactNode;
-  panel: "synth" | "drums" | "sampler" | "pads" | "video-sampler" | "piano";
+  panel: "synth" | "drums" | "mixer" | "pads" | "video-sampler" | "piano";
   tone: string;
 } {
   if (track.kind === "drum")
@@ -54,9 +54,9 @@ function instrumentModule(track: Track): {
     };
   if (track.kind === "sampler")
     return {
-      label: "Sampler",
+      label: "Sample channel",
       icon: <AudioLines className="size-3.5" />,
-      panel: "sampler",
+      panel: "mixer",
       tone: "sampler",
     };
   if (track.kind === "audio" || track.kind === "ai-vocal")
