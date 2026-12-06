@@ -393,6 +393,27 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
+    id: "save-and-name",
+    category: "Getting started",
+    title: "Save and name your own sounds",
+    tags: "save name my presets my patches own preset effect preset save patch synth preset drum preset kit sample folder category library keep tweak edit",
+    body: [
+      "Effects: every effect has a save button (disk icon) next to its PRESET window. Set the knobs how you like, press it, type a name and press Save. Your preset appears at the top of that effect's preset menu under My presets, for every channel, bus and the master. Open the save box while one of yours is loaded to delete it. Saved to your account, so it is on every phone and computer you sign in on.",
+      "Synths: use Save preset in the synth (on a phone it is under the ⋯ button). Your presets appear in that synth's preset list and are saved with the song.",
+      "Drum Machine: Save preset keeps every pad's sound settings under a name on this device; patterns aren't included.",
+      "Melody Generator: Save patch keeps your pattern, chord/arp settings and sound under PATCH › My patches, in your account. Saved while signed out or offline, it stays on that device and joins your account the next time you are signed in.",
+      "Pad Sampler and samples: select a pad that has a sound and press Save to library. Name it and pick a category folder — Drums, Bass, Vocals, Keys & Synths, Guitars, Loops, FX, Recordings, Music or Video — or type your own folder. A folder is suggested from the name (\"kick\" goes to Drums, \"vox\" to Vocals). Choose My account to have it on every device you sign in on, or This device only.",
+      "MP3 and MP4 files you import are filed into those category folders in your account library automatically, by name; whole songs go to Music. Find everything under Files → My Library → Samples, grouped by folder.",
+    ],
+    can: [
+      "Name and keep your own effect presets, melody patches, synth presets and drum sound presets.",
+      "File samples into category folders, or folders you name yourself.",
+    ],
+    cant: [
+      "Drum sound presets and My chords stay on the device they were saved on.",
+    ],
+  },
+  {
     id: "bass-generator",
     category: "Synths & keys",
     title: "Melody Generator",
@@ -405,6 +426,9 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Your own chords: with Chords or Arp on, pick 'Build my own chord…' in CHORD PRESET. Tap the keys to switch notes on or off (up to 8 notes over two octaves; the root always stays). Type a name and press Save chord: it appears under My chords in the same menu, on this device. Saving the same name again replaces it; Delete removes it. The menu also has chord shapes grouped by style: Techno & electro, House & garage, Gospel & R&B, Jazz & blues, Rock & metal, Hip-hop & trap, Reggae & Latin.",
       "Choose Single notes, Chords or Arp. CHORD PRESET offers 20 individual chord shapes grouped into Triads, Sevenths, Sixths & ninths, and Sus & fifths. Besides major, minor, seventh and ninth shapes, try Open major/minor, shell sevenths and Spread minor 9 for wider voicings. Choosing a shape selects Chords without changing your key, progression or pattern; switch to Arp to play that same shape one tone at a time. Custom chord returns to the ordinary CHORD TYPE menu. Both modes offer root/first/second inversions. Arp has rate, direction, rhythm, octaves and gate. Changes are heard while Run continues; nothing is kept until Add/Send. In SOURCE + CHORD NOTES or SOURCE + ARP NOTES, bright cyan shows the actual output while the dimmed green/blue source line stays editable. The waveform and piano-roll output contain the same full chords or arp.",
       "The NOTE DISPLAY shows the exact line. Tap or drag to draw notes, tap a note to remove it, drag the velocity bars, and use TIE → to slide into the next note. Back to generated returns to the generator's line.",
+      "Run pattern and Add pattern to timeline are at the top of the generator as well as at the bottom, so you never have to scroll to hear or keep a pattern.",
+      "Save your own patch: press Save patch (MY PATCH, next to PATCH), type a name and press Save. It keeps the pattern and your note edits, root, octave, steps, rate, shuffle, chord/arp settings, progression and the chosen sound. Saved patches appear at the top of the PATCH menu under My patches and are saved to your account, so they follow you to every device you sign in on. Saving the same name again replaces it; open Save patch while one is loaded to delete it.",
+      "More styles: besides the Detroit groups, PATCH has original two-bar melodies for House, Hip-Hop & Trap, R&B & Soul, Funk, Synthwave, Trance, Latin & Afro, Lo-Fi & Jazz and Rock & Pop. They load as editable notes.",
     ],
     can: [
       "Follow the chords in your song, or play over a progression you pick.",

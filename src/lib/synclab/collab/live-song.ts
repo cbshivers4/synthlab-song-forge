@@ -154,7 +154,7 @@ export class LiveSong {
         user_id: this.me.userId,
         client_id: this.clientId,
         kind,
-        payload: payload as Json,
+        payload: payload as NonNullable<Json>,
       });
       if (error) {
         if (error.code === "42501" || /row-level security/i.test(error.message))

@@ -126,7 +126,7 @@ export async function saveToLibrary(input: {
     kind: input.kind,
     folder,
     name,
-    data: (input.data ?? {}) as Json,
+    data: (input.data ?? {}) as NonNullable<Json>,
     audio_path: audioPath,
   });
   if (error) {

@@ -1,3 +1,5 @@
+import { SAMPLE_FOLDERS, sampleFolderFor } from "@/lib/synclab/sample-folders";
+import { SampleFolderChips } from "./SaveSampleDialog";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -151,18 +153,20 @@ export function LibraryPanel() {
         data = selected.notes;
         fallbackName = `${selected.name} notes`;
       }
+      const into =
+        folder || (kind === "sample" ? sampleFolderFor(name || fallbackName) : "Unsorted");
       await saveToLibrary({
         kind,
-        folder: folder || "Unsorted",
+        folder: into,
         name: name || fallbackName,
         data,
         audio,
         location,
       });
-      setOpen((o) => ({ ...o, [folder || "Unsorted"]: true }));
+      setOpen((o) => ({ ...o, [into]: true }));
       setName("");
       toast.success(`Saved to ${location === "cloud" ? "the cloud" : "this computer"}`, {
-        description: `${KIND_LABEL[kind]} › ${folder || "Unsorted"}`,
+        description: `${KIND_LABEL[kind]} › ${into}`,
       });
     } catch (e) {
       toast.error("Could not save", { description: e instanceof Error ? e.message : undefined });
@@ -279,10 +283,20 @@ export function LibraryPanel() {
                 e.target.value = "";
                 setBusy(true);
                 try {
-                  for (const file of files) await retainMedia(file, file.name, folder || "Uploads");
+                  for (const file of files)
+                    await retainMedia(
+                      file,
+                      file.name,
+                      folder || sampleFolderFor(file.name, "Music"),
+                    );
                   setLocation("cloud");
                   setKind("sample");
-                  setOpen((o) => ({ ...o, [folder || "Uploads"]: true }));
+                  setOpen((o) => ({
+                    ...o,
+                    ...Object.fromEntries(
+                      files.map((f) => [folder || sampleFolderFor(f.name, "Music"), true]),
+                    ),
+                  }));
                   refresh();
                 } catch (err) {
                   toast.error("Could not save file", {
@@ -348,6 +362,7 @@ export function LibraryPanel() {
             ))}
           </select>
         )}
+        {kind === "sample" && <SampleFolderChips compact value={folder} onChange={setFolder} />}
         <input
           list="library-folders"
           value={folder}
@@ -356,7 +371,7 @@ export function LibraryPanel() {
           className="w-full rounded-sm border border-border bg-background px-1.5 py-1 font-mono text-[10px]"
         />
         <datalist id="library-folders">
-          {allFolders.map((f) => (
+          {[...new Set([...allFolders, ...(kind === "sample" ? SAMPLE_FOLDERS : [])])].map((f) => (
             <option key={f} value={f} />
           ))}
         </datalist>

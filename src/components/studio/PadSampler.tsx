@@ -81,6 +81,7 @@ import {
   type NoteRepeatSettings,
 } from "@/lib/synclab/mpc-pad";
 import { SavePadsDialog } from "./SavePadsDialog";
+import { SaveSampleDialog } from "./SaveSampleDialog";
 import { PadSampleTools } from "./PadSampleTools";
 import { cropPadPeaks } from "@/lib/synclab/pad-chops";
 
@@ -1195,7 +1196,8 @@ export function PadSampler() {
         aria-label="Add samples to Pad Sampler"
       >
         <span className="mr-auto font-mono text-sm font-semibold text-foreground">
-          Pad {BANKS[Math.floor(sel / PADS_PER_BANK)]}{(sel % PADS_PER_BANK) + 1}
+          Pad {BANKS[Math.floor(sel / PADS_PER_BANK)]}
+          {(sel % PADS_PER_BANK) + 1}
         </span>
         <Button
           className="min-h-12 gap-2 px-4"
@@ -1219,6 +1221,7 @@ export function PadSampler() {
           {micOn ? <Square className="size-4 shrink-0" /> : <Mic className="size-4 shrink-0" />}
           {micOn ? "Stop & keep recording" : "Record microphone"}
         </Button>
+        <SaveSampleDialog sample={selPad?.url ? selPad : null} />
         <Button
           variant="outline"
           className="pz-pad-clear hidden min-h-12 gap-2 px-4 text-destructive"

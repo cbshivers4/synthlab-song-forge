@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { blgNotes, BLG_PRESETS, currentLine, presetPattern } from "./bassline-player";
 import {
   MELODY_PRESETS,
+  GENRE_PHRASES,
   GENERATOR_CHORD_PRESETS,
   generatorSound,
   generatorPreviewSound,
@@ -181,6 +182,17 @@ describe("Melody Generator", () => {
     }
     const ghetto = MELODY_PRESETS.filter((p) => p.genre.endsWith("Ghetto Tech"));
     expect(ghetto.every((p) => p.bpm >= 150)).toBe(true);
+  });
+  it("adds two-bar melodies in nine more styles, each its own phrase starting on beat one", () => {
+    expect(GENRE_PHRASES.length).toBeGreaterThanOrEqual(27);
+    expect(new Set(GENRE_PHRASES.map((p) => p[2])).size).toBe(9);
+    for (const [id, , , , , , text] of GENRE_PHRASES) {
+      const line = phraseLine(text);
+      expect(line, id).toHaveLength(32);
+      expect(line[0], id).toBeTruthy();
+      expect(MELODY_PRESETS.some((p) => p.id === `genre-melody-${id}`)).toBe(true);
+    }
+    expect(new Set(GENRE_PHRASES.map((p) => p[6])).size).toBe(GENRE_PHRASES.length);
   });
   it("reads a written phrase: rests, held notes and one cell per step", () => {
     const line = phraseLine("0 . 7_3 12");

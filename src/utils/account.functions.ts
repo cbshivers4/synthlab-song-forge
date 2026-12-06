@@ -5,6 +5,7 @@ const USER_TABLES = [
   "stem_split_jobs",
   "cloud_projects",
   "library_items",
+  "my_presets",
   "login_events",
   "marketing_contacts",
   "app_visits",

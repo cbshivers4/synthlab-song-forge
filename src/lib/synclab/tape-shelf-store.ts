@@ -157,7 +157,7 @@ export async function saveToShelf(
       type_id: meta.typeId,
       name: meta.name,
       artist: meta.artist ?? "",
-      parts: parts as unknown as Json,
+      parts: parts as unknown as NonNullable<Json>,
       saved_at: new Date(meta.savedAt).toISOString(),
     });
     if (error) throw new Error("Couldn't save it to your account. Try again.");

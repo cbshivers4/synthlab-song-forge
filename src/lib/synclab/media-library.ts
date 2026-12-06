@@ -2,12 +2,17 @@ import { TEST_MODE } from "./test-mode";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listLibrary, saveToLibrary } from "./library";
+import { sampleFolderFor } from "./sample-folders";
 
 export const isSharedMedia = (name: string) => /\.(mp3|mp4)$/i.test(name);
 const pending = new Map<string, Promise<void>>();
 
 /** Content-addressed retention avoids duplicates when an existing library file is reused. */
-export async function retainMedia(blob: Blob, filename: string, folder = "Uploads"): Promise<void> {
+export async function retainMedia(
+  blob: Blob,
+  filename: string,
+  folder: string = sampleFolderFor(filename, "Music"),
+): Promise<void> {
   if (!isSharedMedia(filename)) return;
   const hash = Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())),
@@ -50,7 +55,7 @@ export function retainMediaInBackground(blob: Blob, filename: string, folder?: s
     // not something to nag guests about on every import/export.
     const { data } = await supabase.auth.getSession();
     if (!data.session) return;
-    await retainMedia(blob, filename, folder);
+    await retainMedia(blob, filename, folder ?? sampleFolderFor(filename, "Music"));
   })().catch((e) =>
     toast.error("File not saved to your account library", {
       description:

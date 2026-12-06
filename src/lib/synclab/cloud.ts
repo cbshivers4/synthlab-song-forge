@@ -372,7 +372,7 @@ export async function saveCloudProject(
     time_signature: project.timeSig,
     template: project.template,
     opened_at: new Date(project.openedAt).toISOString(),
-    session: prepared as unknown as Json,
+    session: prepared as unknown as NonNullable<Json>,
   };
   // A song someone shared with you is saved in place for everyone; it stays theirs.
   const owner = project.id

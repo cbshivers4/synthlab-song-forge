@@ -59,6 +59,23 @@ import {
   type BlgRate,
 } from "@/lib/synclab/bassline-player";
 import { BlgDiamond, BlgLanePanel, BlgNoteDisplay, BlgStepper } from "./BasslineParts";
+import { savedWhere, useMyPresets, withMyPreset, writeMyPresets } from "@/lib/synclab/my-presets";
+import { SaveNamedButton } from "./SaveNamedButton";
+
+/** A patch you saved: the pattern with everything that shapes how it plays. */
+interface MyGeneratorPatch {
+  pattern: BlgPattern;
+  mode: "melody" | "bass";
+  octave: number;
+  sound: string;
+  synth: BassSynthId;
+  bars: number;
+  minorKey: boolean;
+  prog: string;
+  harmony?: GeneratorHarmony;
+  previewPatch?: SynthPatch;
+}
+const MY_PATCHES = "melody-generator";
 
 const SLOTS = 8;
 
@@ -397,6 +414,61 @@ export function BassGenerator() {
   };
 
   const presetIdx = presets.findIndex((p) => p.label === s.names[s.slot]);
+  const myPatches = useMyPresets<MyGeneratorPatch>(MY_PATCHES);
+  const myPatch = presetIdx < 0 ? myPatches.find((p) => p.name === s.names[s.slot]) : undefined;
+  const saveMyPatch = (patchName: string) => {
+    const data: MyGeneratorPatch = {
+      pattern: structuredClone(pat),
+      mode: s.mode ?? "bass",
+      octave: s.octave,
+      sound: s.sound,
+      synth,
+      bars: s.bars,
+      minorKey: s.minorKey,
+      prog: s.prog,
+      ...(s.harmony ? { harmony: structuredClone(s.harmony) } : {}),
+      // Granular sounds point at audio loaded for this visit only, so they aren't stored.
+      ...(s.previewPatch && !s.previewPatch.granular
+        ? { previewPatch: structuredClone(s.previewPatch) }
+        : {}),
+    };
+    rename(patchName.trim().slice(0, 40));
+    void writeMyPresets(
+      MY_PATCHES,
+      withMyPreset(myPatches, patchName, data, crypto.randomUUID()),
+    ).then((where) =>
+      (where === "visit" ? toast.error : toast.success)(`"${patchName}" · PATCH › My patches`, {
+        description: savedWhere(where),
+      }),
+    );
+  };
+  const loadMyPatch = (id: string) => {
+    const saved = myPatches.find((p) => `my:${p.id}` === id);
+    if (!saved) return;
+    const d = saved.data;
+    setS((cur) => {
+      const slots = cur.slots.slice();
+      slots[cur.slot] = structuredClone(d.pattern);
+      const names = cur.names.slice();
+      names[cur.slot] = saved.name;
+      const { previewPatch: _p, harmony: _h, ...rest } = cur;
+      return {
+        ...rest,
+        slots,
+        names,
+        mode: d.mode,
+        octave: d.octave,
+        sound: d.sound,
+        synth: d.synth,
+        bars: d.bars,
+        minorKey: d.minorKey,
+        prog: d.prog,
+        ...(d.harmony ? { harmony: structuredClone(d.harmony) } : {}),
+        ...(d.previewPatch ? { previewPatch: structuredClone(d.previewPatch) } : {}),
+      };
+    });
+    toast.success(saved.name, { description: "Your saved patch" });
+  };
   const presetStyle = drawPatch.granular
     ? "granular"
     : drawPatch.modular
@@ -486,6 +558,41 @@ export function BassGenerator() {
     return at == null ? null : Math.floor(at / rl) % L;
   };
 
+  const actions = (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Run or add pattern">
+      {solo.playing ? (
+        <Button size="lg" variant="destructive" className="min-h-12" onClick={solo.stop}>
+          <Square className="size-4 fill-current" /> Stop run
+        </Button>
+      ) : (
+        <Button
+          size="lg"
+          variant="secondary"
+          className="min-h-12"
+          onClick={playSolo}
+          title="Plays only this pattern, looped — it doesn't start your song, and stays in time with it if the song is already playing"
+        >
+          <Play className="size-4" /> Run pattern
+        </Button>
+      )}
+      {phone ? (
+        <Button size="lg" className="min-h-12" onClick={create}>
+          {target === "new" ? "Add pattern to timeline" : "Send notes to track"}
+        </Button>
+      ) : (
+        <PreviewButtons
+          pv={pv}
+          onPreview={() => {
+            solo.stop();
+            preview();
+          }}
+          onAdd={create}
+          addLabel={target === "new" ? "Add pattern to timeline" : "Send notes to track"}
+        />
+      )}
+    </div>
+  );
+
   return (
     <section
       className={`bassgen-device blg space-y-3 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
@@ -501,6 +608,7 @@ export function BassGenerator() {
           </h2>
           <p className="text-xs text-muted-foreground">Melodies · basslines · synth sequences</p>
         </div>
+        {actions}
         <div className="blg-patterns" role="radiogroup" aria-label="Pattern slot">
           <span className="blg-label">PATTERN</span>
           {Array.from({ length: SLOTS }, (_, i) => (
@@ -796,11 +904,26 @@ export function BassGenerator() {
             </button>
             <select
               aria-label="Pattern recipe"
-              value={presetIdx < 0 ? "" : (presets[presetIdx]?.id ?? "")}
-              onChange={(e) => loadPreset(presets.findIndex((p) => p.id === e.target.value))}
+              value={
+                presetIdx < 0 ? (myPatch ? `my:${myPatch.id}` : "") : (presets[presetIdx]?.id ?? "")
+              }
+              onChange={(e) =>
+                e.target.value.startsWith("my:")
+                  ? loadMyPatch(e.target.value)
+                  : loadPreset(presets.findIndex((p) => p.id === e.target.value))
+              }
               className="blg-select min-w-44"
             >
-              {presetIdx < 0 && <option value="">{name}</option>}
+              {presetIdx < 0 && !myPatch && <option value="">{name}</option>}
+              {myPatches.length > 0 && (
+                <optgroup label="My patches">
+                  {myPatches.map((p) => (
+                    <option key={p.id} value={`my:${p.id}`}>
+                      {p.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               {genres.map((g) => (
                 <optgroup key={g} label={g}>
                   {presets
@@ -823,6 +946,33 @@ export function BassGenerator() {
             </button>
           </span>
         </label>
+        <div className="blg-lcd">
+          <span className="blg-label">MY PATCH</span>
+          <SaveNamedButton
+            label="Save patch"
+            what="patch"
+            defaultName={
+              myPatch?.name ?? (presetIdx < 0 && s.names[s.slot] !== "Random" ? name : "")
+            }
+            onSave={saveMyPatch}
+          >
+            {myPatch && (
+              <Button
+                variant="secondary"
+                className="min-h-11 w-full"
+                onClick={() => {
+                  void writeMyPresets(
+                    MY_PATCHES,
+                    myPatches.filter((p) => p.id !== myPatch.id),
+                  );
+                  toast.success(`Deleted "${myPatch.name}"`);
+                }}
+              >
+                Delete "{myPatch.name}"
+              </Button>
+            )}
+          </SaveNamedButton>
+        </div>
         <label className="blg-lcd">
           <span className="blg-label">ROOT</span>
           <select
@@ -1215,38 +1365,7 @@ export function BassGenerator() {
           {notes.length} notes over {s.bars} bar{s.bars > 1 ? "s" : ""}
         </span>
       </label>
-      <div className="flex flex-wrap gap-2">
-        {solo.playing ? (
-          <Button size="lg" variant="destructive" className="min-h-12" onClick={solo.stop}>
-            <Square className="size-4 fill-current" /> Stop run
-          </Button>
-        ) : (
-          <Button
-            size="lg"
-            variant="secondary"
-            className="min-h-12"
-            onClick={playSolo}
-            title="Plays only this pattern, looped — it doesn't start your song, and stays in time with it if the song is already playing"
-          >
-            <Play className="size-4" /> Run pattern
-          </Button>
-        )}
-        {phone ? (
-          <Button size="lg" className="min-h-12" onClick={create}>
-            {target === "new" ? "Add pattern to timeline" : "Send notes to track"}
-          </Button>
-        ) : (
-          <PreviewButtons
-            pv={pv}
-            onPreview={() => {
-              solo.stop();
-              preview();
-            }}
-            onAdd={create}
-            addLabel={target === "new" ? "Add pattern to timeline" : "Send notes to track"}
-          />
-        )}
-      </div>
+      {actions}
     </section>
   );
 }

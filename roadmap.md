@@ -447,3 +447,10 @@
 - [x] Synth: one bar (Back, PLAY/SOUND/FX/ARP/ROLL, preset arrows, More); PLAY fits 8 knobs, X-Y pad, HOLD and keyboard without scrolling.
 - [x] Tool windows can no longer be dragged loose on a phone (it hid the transport bar and tabs).
 - [x] Checked in test mode at 669×360, 740×360 and 360×740: overlap check passes on all 100 screens; a key and a pad make sound; knobs, presets, tabs and Back work. Real phone not tested.
+
+## Save & name (Dec 6)
+- [x] Melody Generator: Run pattern / Add pattern to timeline also at the top; Save patch (My patches); 27 new melodies in nine styles.
+- [x] Every effect: save, name, reload and delete your own presets (My presets).
+- [x] Saved patches and effect presets follow the account (owner chose "My account").
+- [x] Samples: Save to library from the Pad Sampler with category folders; MP3/MP4 imports filed by name.
+- [ ] Move Drum Machine sound presets and My chords to the account too (still on the device they were saved on).
