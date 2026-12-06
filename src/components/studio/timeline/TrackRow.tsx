@@ -996,6 +996,16 @@ export function TrackRow({
                 style={trackMenuStyle(track.color)}
               >
                 <DropdownMenuLabel>{track.name}</DropdownMenuLabel>
+                {editorPanel === "synth" && track.patch && (
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openTrackEditor();
+                    }}
+                  >
+                    <Sliders className="size-4" /> Change voice / preset
+                  </DropdownMenuItem>
+                )}
                 {compact && (
                   <DropdownMenuItem onClick={() => setSheetOpen(true)}>
                     <Settings2 className="size-4" /> Track controls (rename, colour, notes, FX…)

@@ -98,5 +98,5 @@ export function usePreviewTrack(options: { loopUntilStop?: boolean } = {}) {
     [restoreLoop],
   );
 
-  return { previewing: previewId !== null, start, stop, keep, update };
+  return { previewing: previewId !== null, previewTrackId: previewId, start, stop, keep, update };
 }

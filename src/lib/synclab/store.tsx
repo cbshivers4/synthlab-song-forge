@@ -1,5 +1,6 @@
 import { createContext, useContext, useContextSelector, type Context } from "use-context-selector";
 import { wakePad } from "./pad-wake";
+import { editableTakeSound } from "./editable-take";
 import { selectedFields, stableActions } from "./studio-subscriptions";
 import { drumLoopLengthPatch, regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
@@ -195,13 +196,11 @@ import {
  *  notes or drum hits, switch the track back to live notes so the change is heard
  *  immediately — even while the song is playing. */
 function liveSound(t: Track): Track {
-  if (!t.printedAudio || t.recording) return t;
-  const hasNotes = (t.notes?.length ?? 0) > 0;
-  const hasHits = t.pads?.some((p) => p.steps.some((v) => v > 0)) ?? false;
-  if (!hasNotes && !hasHits) return t;
+  const editable = editableTakeSound(t);
+  if (editable === t) return t;
   // Fade out the printed take now so it doesn't double with the live notes that replace it.
   queueMicrotask(() => getEngine().stopSamples(t.id));
-  return { ...t, printedAudio: false };
+  return editable;
 }
 
 /**
@@ -2391,7 +2390,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       // A hand press of mute/solo outside a take replaces that button's recorded presses.
       const patch = manualSwitchPatch(rawPatch, isTakingSwitches());
       touchAutomation(id, patch);
-      setTracks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+      setTracks((ts) =>
+        ts.map((t) => {
+          if (t.id !== id) return t;
+          const next = { ...t, ...patch };
+          return patch.patch || patch.instrument ? liveSound(next) : next;
+        }),
+      );
     },
     [touchAutomation],
   );

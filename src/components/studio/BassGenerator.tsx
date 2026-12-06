@@ -383,11 +383,14 @@ export function BassGenerator() {
       });
       return;
     }
+    const previewTrackId = pv.previewTrackId;
     if (pv.keep(trackName)) {
+      if (previewTrackId) set({ target: previewTrackId });
       toast.success("Pattern added");
       return;
     }
-    build(trackName);
+    const id = build(trackName);
+    set({ target: id });
     toast.success("Pattern added", {
       description: `Fills ${fillBars} bar${fillBars > 1 ? "s" : ""} to match your song — edit the notes in the piano roll.`,
     });
@@ -1108,6 +1111,26 @@ export function BassGenerator() {
             patch={drawPatch}
             onSelect={(previewPatch) => set({ previewPatch })}
           />
+          {destination && (
+            <Button
+              variant="secondary"
+              className="min-h-11"
+              disabled={!s.previewPatch}
+              onClick={() => {
+                updateTrack(destination.id, { patch: drawPatch, instrument: sound.instrument });
+                setS((current) => {
+                  const next = { ...current };
+                  delete next.previewPatch;
+                  return next;
+                });
+                toast.success(`Voice changed on ${destination.name}`, {
+                  description: "Your timeline notes and timing are unchanged.",
+                });
+              }}
+            >
+              Apply voice to track
+            </Button>
+          )}
         </div>
         <div
           className="flex flex-wrap gap-2"

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
 import { cutTrackMaterial, deleteSelectedPart, removeTakeAndMaterial } from "./workflow";
 import { defaultPatch } from "./presets";
+import { editableTakeSound } from "./editable-take";
 import type { Track, Transport } from "./types";
 
 // 120 BPM: one step = 0.125 s. 8 bars = 128 steps.
@@ -55,6 +56,42 @@ const fakeEngine = () => ({
   playClick: vi.fn(),
   setPitchBend: vi.fn(),
   setModWheel: vi.fn(),
+});
+
+describe("changing the voice of a timeline synth take", () => {
+  it("plays retained recorded notes through the new preset without playing the old print", () => {
+    const original = synth({
+      printedAudio: true,
+      clips: [
+        { id: "take", name: "Take", url: "blob:old-voice", peaks: [], duration: 4, start: 0 },
+      ],
+      notes: [note("recorded", 4, 32)],
+    });
+    const patch = { ...defaultPatch(), name: "Changed voice", cutoff: 1234 };
+    const changed = editableTakeSound({ ...original, patch });
+    expect(changed.notes).toBe(original.notes);
+    expect(changed.clips).toBe(original.clips);
+    expect(changed.printedAudio).toBe(false);
+    const engine = fakeEngine();
+    scheduleStep(engine as never, [changed], tp, 4, 0.5, OFFLINE_LIVE);
+    expect(engine.playClip).not.toHaveBeenCalled();
+    expect(engine.playNote).toHaveBeenCalledExactlyOnceWith("s", patch, 60, 0.125, 1, 0.5);
+  });
+
+  it("keeps Melody Generator note positions and chords when its voice changes", () => {
+    const notes = [note("root", 0), { ...note("third", 0), pitch: 64 }, note("later", 12)];
+    const changed = editableTakeSound(synth({ printedAudio: true, notes }));
+    expect(changed.notes).toEqual(notes);
+    expect(changed.steps).toBe(32);
+    expect(changed.printedAudio).toBe(false);
+  });
+
+  it("does not silence a recording or audio-only material without retained notes", () => {
+    const recording = synth({ printedAudio: true, recording: true, notes: [note("a", 0)] });
+    const audioOnly = synth({ printedAudio: true, notes: [] });
+    expect(editableTakeSound(recording)).toBe(recording);
+    expect(editableTakeSound(audioOnly)).toBe(audioOnly);
+  });
 });
 
 describe("deleting a recorded synth block", () => {

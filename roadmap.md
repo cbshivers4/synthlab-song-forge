@@ -1,5 +1,10 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 6 — Change voices after recording or adding a melody
+- [x] Direct Change voice / preset action in synth timeline track menus; sound updates through updateTrack restore retained-note playback instead of the old print.
+- [x] Melody Generator remembers newly added channels and offers Apply voice to track without rewriting notes or adding another channel.
+- [x] Signed-in temporary-song check: keyboard-recorded synth take changed to Supersaw Anthem and scheduled only notes (no old printed clip); added melody changed to Poly Synth Clav Chord on its same channel; timeline Change voice / preset opened the original synth. 42 focused tests pass. Physical phones and listening untested.
+
 ## Dec 6 — MPC-style Pad Sampler, Sampler removed
 - [x] Pad Sampler rebuilt as one MPC-style hardware unit: screen with Trim/Tune/Filter pages, 3 knobs, fader, LED meter, 4×4 pads numbered from the bottom-left, mode / pad-play / record / transport buttons and SHIFT functions. Browser check on a computer-size window: starter kit loaded, meter lit on a hit, knob page, mute / unmute all, loop, pad stepping, erase + undo, pattern play / stop, tap tempo (111 BPM), 16 Levels, bank switch and all four pages opened; 0 overlapping buttons. Phone size (844×390 and upright): unit opens from Sounds, pads 110 px square, no overlaps. Sound not listened to; microphone recording, MIDI pads and a real phone not tried.
 - [x] Sampler and Sample Chopper removed from the tools list, menus, Add Track, search and phone tiles; their screens are deleted. Imported or dropped audio files now land as clips on audio tracks.
