@@ -1219,6 +1219,14 @@ export function PadSampler() {
           {micOn ? <Square className="size-4 shrink-0" /> : <Mic className="size-4 shrink-0" />}
           {micOn ? "Stop & keep recording" : "Record microphone"}
         </Button>
+        <Button
+          variant="outline"
+          className="pz-pad-clear hidden min-h-12 gap-2 px-4 text-destructive"
+          disabled={!selPad || micOn}
+          onClick={() => clearPad(sel)}
+        >
+          <Trash2 className="size-4 shrink-0" /> Clear selected pad
+        </Button>
       </div>
       <div className="mpc-unit" role="group" aria-label="Pad Sampler unit">
         <div className="mpc-glass">
