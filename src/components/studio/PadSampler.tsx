@@ -1680,7 +1680,7 @@ export function PadSampler() {
                                 clearPad(id);
                               }
                             }}
-                            className="absolute bottom-1 right-1 flex size-8 items-center justify-center rounded-sm bg-black/45 text-white/80 opacity-80 transition-opacity hover:bg-destructive hover:text-white hover:opacity-100"
+                            className="mpc-pad-delete absolute bottom-1 right-1 flex size-8 items-center justify-center rounded-sm bg-black/45 text-white/80 opacity-80 transition-opacity hover:bg-destructive hover:text-white hover:opacity-100"
                           >
                             <Trash2 className="size-4" />
                           </span>
