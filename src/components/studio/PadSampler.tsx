@@ -869,8 +869,7 @@ export function PadSampler() {
     chosenSource === "system" && !deviceSystemSupport().ok ? "mic" : chosenSource;
 
   /* record straight into a pad from the chosen source (mic, computer sound or SYNCLAB's own mix) */
-  const startMic = async (i: number) => {
-    const which = recSource();
+  const startMic = async (i: number, which: SampleSource = recSource()) => {
     const res = await openSampleSource(which, "pad-sampler");
     if ("error" in res) {
       toast.error(`${SOURCE_LABEL[which]} not available`, {
@@ -1190,6 +1189,37 @@ export function PadSampler() {
 
   return (
     <div className="studio-wallpaper space-y-3 rounded-md p-3" data-studio-panel="pads" {...drop}>
+      <div
+        className="flex flex-wrap items-center gap-2 border-b border-border pb-3"
+        role="group"
+        aria-label="Add samples to Pad Sampler"
+      >
+        <span className="mr-auto font-mono text-sm font-semibold text-foreground">
+          Pad {BANKS[Math.floor(sel / PADS_PER_BANK)]}{(sel % PADS_PER_BANK) + 1}
+        </span>
+        <Button
+          className="min-h-12 gap-2 px-4"
+          disabled={micOn}
+          onClick={() => {
+            targetRef.current = sel;
+            fileRef.current?.click();
+          }}
+        >
+          <Upload className="size-4 shrink-0" /> Load sample / music
+        </Button>
+        <Button
+          variant={micOn ? "destructive" : "secondary"}
+          className="min-h-12 gap-2 px-4"
+          onClick={() => {
+            setMode("sample");
+            if (micOn) void stopMic();
+            else void startMic(sel, "mic");
+          }}
+        >
+          {micOn ? <Square className="size-4 shrink-0" /> : <Mic className="size-4 shrink-0" />}
+          {micOn ? "Stop & keep recording" : "Record microphone"}
+        </Button>
+      </div>
       <div className="mpc-unit" role="group" aria-label="Pad Sampler unit">
         <div className="mpc-glass">
           <div className="grid justify-items-center gap-2">
@@ -1861,6 +1891,7 @@ export function PadSampler() {
       <input
         ref={fileRef}
         type="file"
+        aria-label="Load sample or music onto selected pad"
         accept="audio/*,.mp3,.wav,.aiff,.aif,.m4a,.ogg,.flac"
         className="hidden"
         onChange={(e) => {
