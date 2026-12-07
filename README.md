@@ -28,14 +28,17 @@ supabase/                database, auth, storage (Lovable Cloud)
 
 ## Running it
 
-You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+You need Node.js and [bun](https://bun.sh/docs/installation).
 
 ```sh
 git clone <this-repository-url>
 cd synclab
-npm i
-npm run dev
+bun install
+bun run dev
 ```
+
+If you use npm instead, keep the `overrides` in `package.json`: they pin transitive dependencies,
+including `seroval-plugins` 1.6.8, to the same versions resolved by `bun.lock`.
 
 Desktop builds (macOS/Windows) are described in `DESKTOP_BUILD.md`.
 

@@ -14,7 +14,8 @@ export const Route = createFileRoute("/pricing")({
       { property: "og:title", content: "Pricing & free trial — SYNCLAB" },
       {
         property: "og:description",
-        content: "14 days free with no card, or a 14-day Premium trial, then $9.95/month or $119.40/year.",
+        content:
+          "14 days free with no card, or a 14-day Premium trial, then $9.95/month or $119.40/year.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

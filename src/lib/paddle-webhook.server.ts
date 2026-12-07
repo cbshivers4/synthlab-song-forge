@@ -89,8 +89,9 @@ export async function handlePaddleWebhook(request: Request): Promise<Response> {
     const event = await verifyWebhook(request, env);
     switch (event.eventType) {
       case EventName.SubscriptionCreated: await handleSubscriptionCreated(event.data, env); break;
+      // Subscription updates and status changes (trial ended and billed, payment failed, paused,
+      // resumed) intentionally share the same full-subscription handling.
       case EventName.SubscriptionUpdated:
-      // Status changes (trial ended and billed, payment failed, paused, resumed) carry the full subscription.
       case EventName.SubscriptionActivated:
       case EventName.SubscriptionTrialing:
       case EventName.SubscriptionPastDue:
