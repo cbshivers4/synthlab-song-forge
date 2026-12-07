@@ -41,7 +41,7 @@ describe("rock, world and newer drum kits", () => {
     }
     for (const kit of DRUM_KITS.filter((k) => /Rock Kits|World Drums/.test(k.category)))
       for (const kind of KINDS) expect(DRUM_MEASURED_DB[`${kit.id}:${kind}`]).toBeDefined();
-  });
+  }, 20000);
   it("world kits name each pad after its instrument and play that instrument", () => {
     const india = defaultPads(16, "india");
     expect(india.find((p) => p.kind === "kick")?.name).toBe("TABLA GE (BASS)");

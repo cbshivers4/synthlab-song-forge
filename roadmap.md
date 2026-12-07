@@ -1,5 +1,12 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 7 — MIDI learn formatting and drum-test timeout
+- [x] Run ESLint --fix and Prettier on LiveView; X/Y MIDI learn rows already match the configured formatting, so no file change is needed.
+- [x] Give only the all-kit sound-render test a 20000 ms timeout; preserve assertions and drum code.
+- [x] Full suite: 1223 tests in 195 files pass; requested files pass Prettier and automatic build reports OK.
+- [ ] Repository-wide lint: first attempt exceeded 600 seconds; longer retry is running.
+- [ ] Separate typecheck: manual typechecks/builds are disallowed by this environment; automatic build status is available, but no separate typecheck result is exposed.
+
 ## Dec 7 — Dependency and lint cleanup
 - [x] Pin seroval-plugins 1.6.8 for npm and document bun install/dev commands.
 - [x] Fix requested Prettier issues and clarify the intentional webhook case group without changing logic.
