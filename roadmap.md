@@ -4,7 +4,7 @@
 - [x] Run ESLint --fix and Prettier on LiveView; X/Y MIDI learn rows already match the configured formatting, so no file change is needed.
 - [x] Give only the all-kit sound-render test a 20000 ms timeout; preserve assertions and drum code.
 - [x] Full suite: 1223 tests in 195 files pass; requested files pass Prettier and automatic build reports OK.
-- [ ] Repository-wide lint: first attempt exceeded 600 seconds; longer retry is running.
+- [ ] Repository-wide lint: first attempt exceeded 600 seconds; longer retry also failed to finish after another 10+ minutes and was cancelled, so 0 errors cannot be confirmed.
 - [ ] Separate typecheck: manual typechecks/builds are disallowed by this environment; automatic build status is available, but no separate typecheck result is exposed.
 
 ## Dec 7 — Dependency and lint cleanup
