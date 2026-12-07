@@ -1,3 +1,4 @@
+import { BridgeStatus } from "@/components/studio/BridgeStatus";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Monitor, Plug, PlugZap, RefreshCw, Star, X } from "lucide-react";
@@ -213,16 +214,12 @@ export function PluginBridge() {
     <div className="space-y-3">
       <div className="panel space-y-2 p-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`size-2 rounded-full ${connected ? "bg-primary shadow-[0_0_8px] shadow-primary" : state.status === "error" ? "bg-destructive" : "bg-muted-foreground"}`}
-          />
           <p className="label-xs">DESKTOP AUDIO BRIDGE</p>
+          <BridgeStatus state={state} />
           <span className="font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
             {connected
               ? `${state.host ?? "connected"} · ${state.formats.join(" ") || "no formats reported"}`
-              : state.status === "connecting"
-                ? "connecting…"
-                : "not connected"}
+              : ""}
           </span>
           <div className="ml-auto flex items-center gap-2">
             <Input

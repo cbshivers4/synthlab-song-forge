@@ -167,6 +167,16 @@ export function nativeInsertMode(
   return hostAvailable ? "host" : "passthrough";
 }
 
+/** Plain-language state of a saved insert, for the effect rack. Null for built-in effects. */
+export function nativeInsertLabel(
+  plugin: { native?: unknown },
+  hostAvailable: boolean,
+): "Bridge required" | "Running in the Desktop Audio Bridge" | null {
+  const mode = nativeInsertMode(plugin, hostAvailable);
+  if (mode === "builtin") return null;
+  return mode === "host" ? "Running in the Desktop Audio Bridge" : "Bridge required";
+}
+
 /**
  * Stand-in for the C++ host, for automated tests and development: drains `toHost`, applies a
  * gain, writes `fromHost`. The real host does the same with a VST3 / AU / CLAP process call.

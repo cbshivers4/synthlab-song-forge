@@ -1,5 +1,14 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 7 — Prepare for the Desktop Audio Bridge
+- [x] docs/PLUGIN_BRIDGE_PROTOCOL.md: every message, token handshake, version negotiation, ring-buffer layout, saved-project record, and the open SharedArrayBuffer question.
+- [x] Version negotiation (protocol 1) in the studio client and bundled scanner; incompatible bridges are never scanned or opened.
+- [x] Bridge status line (Not installed / Starting / Incompatible version / Scanning / Ready) on the plugin browser and Settings plug-ins; download link is a labelled placeholder until an installer exists.
+- [x] Effect rack shows "Bridge required" for saved desktop plugins; audio passes through and saved state is kept.
+- [x] Mock-bridge tests for every status state, version checks, failed-scan errors and saved-state round trip.
+- [ ] Real VST3/AU loading, editor windows and audio: needs the native host from an outside developer, tested on Mac and Windows.
+- [ ] Status line not viewed in the running app or desktop build this round.
+
 ## Dec 7 — MIDI learn formatting and drum-test timeout
 - [x] Run ESLint --fix and Prettier on LiveView; X/Y MIDI learn rows already match the configured formatting, so no file change is needed.
 - [x] Give only the all-kit sound-render test a 20000 ms timeout; preserve assertions and drum code.

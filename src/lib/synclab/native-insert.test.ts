@@ -3,6 +3,7 @@ import {
   FakeNativeHost,
   NativeInsertCore,
   PRIME_FRAMES,
+  nativeInsertLabel,
   nativeInsertMode,
   nativeInsertWorkletSource,
 } from "./native-insert";
@@ -57,6 +58,17 @@ describe("native plugin insert link", () => {
     expect(nativeInsertMode({}, false)).toBe("builtin");
     expect(nativeInsertMode({ native: { uid: "x" } }, false)).toBe("passthrough");
     expect(nativeInsertMode({ native: { uid: "x" } }, true)).toBe("host");
+  });
+  it("a saved desktop plugin reads Bridge required without a host and keeps its saved state", () => {
+    const saved = {
+      id: "p1",
+      native: { format: "VST3", uid: "abc", name: "Verb", vendor: "Acme", state: "AAEC" },
+    };
+    expect(nativeInsertLabel(saved, false)).toBe("Bridge required");
+    expect(nativeInsertLabel({}, false)).toBeNull();
+    const reopened = JSON.parse(JSON.stringify({ tracks: [{ plugins: [saved] }] }));
+    expect(reopened.tracks[0].plugins[0].native).toEqual(saved.native);
+    expect(nativeInsertMode(reopened.tracks[0].plugins[0], false)).toBe("passthrough");
   });
   it("the AudioWorklet source is valid JavaScript built from the same core", () => {
     const src = nativeInsertWorkletSource();

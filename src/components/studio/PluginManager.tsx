@@ -19,6 +19,7 @@ import {
   type BridgePlugin,
 } from "@/lib/synclab/bridge";
 import { useBridge } from "@/components/studio/PluginBridge";
+import { BridgeStatus } from "@/components/studio/BridgeStatus";
 
 const VIEWS = ["Installed", "Failed", "Unsupported", "Favorites"] as const;
 type View = (typeof VIEWS)[number];
@@ -189,6 +190,7 @@ export function PluginManager() {
         </div>
       </div>
 
+      <BridgeStatus state={state} />
       {!desktop && (
         <p className="rounded-[4px] border border-dashed border-border p-3 text-[11px] text-muted-foreground">
           Web browsers can't see the plug-ins installed on your computer. Open the SYNCLAB desktop

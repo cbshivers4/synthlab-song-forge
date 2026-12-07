@@ -26,7 +26,51 @@
  *   out : key     { id, kind, key, code, mods }
  *   out : param   { id, index, value }
  *   out : preset  { id, action, name? }
+ *
+ * The full contract for an external host developer is docs/PLUGIN_BRIDGE_PROTOCOL.md; keep the
+ * two in step.
  */
+
+/** Protocol version this studio speaks. A bridge must cover it (minProtocol ≤ this ≤ protocol). */
+export const BRIDGE_PROTOCOL = 1;
+
+/**
+ * Where the Desktop Audio Bridge installer will be published. There is no installer yet, so this
+ * stays null and the UI says so instead of offering a dead link.
+ */
+export const BRIDGE_DOWNLOAD_URL: string | null = null;
+
+/** What the user is told about the bridge. Derived from the connection, never assumed. */
+export type BridgeStatus = "not-installed" | "starting" | "incompatible" | "scanning" | "ready";
+
+export const BRIDGE_STATUS_LABEL: Record<BridgeStatus, string> = {
+  "not-installed": "Not installed",
+  starting: "Starting",
+  incompatible: "Incompatible version",
+  scanning: "Scanning",
+  ready: "Ready",
+};
+
+/** A hello without a version is a bridge from before versioning, which spoke protocol 1. */
+export function helloProtocol(msg: Record<string, unknown>): { protocol: number; min: number } {
+  const protocol = Number.isInteger(msg["protocol"]) ? Number(msg["protocol"]) : 1;
+  const min = Number.isInteger(msg["minProtocol"]) ? Number(msg["minProtocol"]) : protocol;
+  return { protocol, min: Math.min(min, protocol) };
+}
+
+export function protocolCompatible(protocol: number, min: number, client = BRIDGE_PROTOCOL) {
+  return min <= client && client <= protocol;
+}
+
+export function bridgeStatus(
+  s: Pick<BridgeState, "status" | "host" | "incompatible" | "scanning">,
+): BridgeStatus {
+  if (s.status === "connecting") return "starting";
+  if (s.status !== "connected") return "not-installed";
+  if (s.incompatible) return "incompatible";
+  if (!s.host) return "starting"; // socket is open but the bridge has not introduced itself yet
+  return s.scanning ? "scanning" : "ready";
+}
 
 export type BridgeFormat = "VST3" | "AU" | "CLAP" | "AAX" | "VST2";
 const FORMATS: string[] = ["VST3", "AU", "CLAP", "AAX", "VST2"];
@@ -74,6 +118,10 @@ export interface BridgeState {
   status: "idle" | "connecting" | "connected" | "error";
   url: string;
   host?: string | undefined; // bridge app name + version
+  /** highest protocol version the bridge reported in its hello */
+  protocol?: number | undefined;
+  /** true when the bridge and this studio share no protocol version; nothing is scanned or opened */
+  incompatible: boolean;
   formats: BridgeFormat[];
   audio: boolean; // true when the bridge streams processed audio back
   capabilities: ("scan" | "host")[];
@@ -95,12 +143,13 @@ export function savedBridgeUrl(): string {
 
 type Listener = (s: BridgeState) => void;
 
-class BridgeClient {
+export class BridgeClient {
   private socket: WebSocket | null = null;
   private listeners = new Set<Listener>();
   private state: BridgeState = {
     status: "idle",
     url: DEFAULT_BRIDGE_URL,
+    incompatible: false,
     formats: [],
     audio: false,
     capabilities: [],
@@ -165,8 +214,8 @@ class BridgeClient {
 
     socket.onopen = () => {
       clearTimeout(timer);
+      // The plugin scan starts when the bridge's hello arrives and its version is compatible.
       this.set({ status: "connected", message: undefined });
-      this.scan();
     };
     socket.onerror = () => {
       clearTimeout(timer);
@@ -186,6 +235,9 @@ class BridgeClient {
         editors: {},
         plugins: this.state.status === "error" ? [] : this.state.plugins,
         scanning: false,
+        host: undefined,
+        protocol: undefined,
+        incompatible: false,
       });
     };
     socket.onmessage = (event) => this.receive(event.data);
@@ -199,7 +251,14 @@ class BridgeClient {
       socket.close();
     }
     Object.values(this.state.editors).forEach((e) => e.frame && URL.revokeObjectURL(e.frame));
-    this.set({ status: "idle", editors: {}, scanning: false, host: undefined });
+    this.set({
+      status: "idle",
+      editors: {},
+      scanning: false,
+      host: undefined,
+      protocol: undefined,
+      incompatible: false,
+    });
   }
 
   private send(msg: Record<string, unknown>) {
@@ -232,12 +291,29 @@ class BridgeClient {
               (value): value is "scan" | "host" => value === "scan" || value === "host",
             )
           : [];
+        const { protocol, min } = helloProtocol(msg);
+        const compatible = protocolCompatible(protocol, min);
+        const host =
+          `${String(msg["name"] ?? "Audio Bridge")} ${String(msg["version"] ?? "")}`.trim();
         this.set({
-          host: `${String(msg["name"] ?? "Audio Bridge")} ${String(msg["version"] ?? "")}`.trim(),
+          host,
+          protocol,
+          incompatible: !compatible,
           formats,
-          audio: Boolean(msg["audio"]),
-          capabilities,
+          audio: compatible && Boolean(msg["audio"]),
+          capabilities: compatible ? capabilities : [],
+          ...(compatible
+            ? {}
+            : {
+                plugins: [],
+                scanning: false,
+                message:
+                  protocol < BRIDGE_PROTOCOL
+                    ? `${host} is too old for this version of SYNCLAB. Update the Desktop Audio Bridge.`
+                    : `${host} is newer than this version of SYNCLAB. Update SYNCLAB to use it.`,
+              }),
         });
+        if (compatible) this.scan();
         break;
       }
       case "plugins":
@@ -325,6 +401,7 @@ class BridgeClient {
   }
 
   scan() {
+    if (this.state.incompatible) return false;
     if (!this.send({ t: "scan", folders: customPluginFolders() })) return false;
     this.set({ scanning: true, progress: undefined, message: undefined });
     return true;
@@ -335,6 +412,7 @@ class BridgeClient {
   }
 
   open(uid: string) {
+    if (this.state.incompatible) return false;
     if (!this.state.capabilities.includes("host")) {
       this.set({
         message:

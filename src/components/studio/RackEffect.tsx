@@ -1,3 +1,4 @@
+import { nativeInsertLabel } from "@/lib/synclab/native-insert";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -128,8 +129,8 @@ export function RackEffect({
             </span>
             {p.native && (
               <p role="status" className="mt-0.5 font-mono text-[9px] text-amber">
-                {p.native.format} desktop plugin · needs the SYNCLAB desktop plugin host · sound
-                passes through untouched here
+                {nativeInsertLabel(p, false)} · {p.native.format} plugin {p.native.name} is not
+                loaded · sound passes through untouched, its settings stay saved
               </p>
             )}
           </div>

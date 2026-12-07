@@ -206,6 +206,8 @@ websocket.on("connection", (socket) => {
     t: "hello",
     name: "SYNCLAB Plugin Scanner",
     version: VERSION,
+    protocol: 1,
+    minProtocol: 1,
     formats: process.platform === "darwin" ? ["VST3", "AU", "CLAP"] : ["VST3", "CLAP"],
     audio: false,
     capabilities: ["scan"],
