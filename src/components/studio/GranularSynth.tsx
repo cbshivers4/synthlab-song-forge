@@ -8,6 +8,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cachedStyle, elementSize } from "@/lib/display-cache";
 import { toast } from "sonner";
 import { Snowflake, Upload } from "lucide-react";
+import { SynthLfoControls } from "./SynthLfoControls";
+import { defaultPatch } from "@/lib/synclab/presets";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Knob, isEnvelopeParam } from "./Knob";
 import { useStudioFields } from "@/lib/synclab/store";
@@ -159,169 +162,187 @@ export function GranularSynth({ track }: { track: Track }) {
 
   return (
     <div className="granular-synth space-y-3" aria-label="Granular Synth">
-      <div
-        className="granular-source-row flex flex-wrap items-center gap-2"
-        role="radiogroup"
-        aria-label="Grain source"
-      >
-        <span className="label-xs mr-1">SOURCE</span>
-        {GRANULAR_SOURCES.map((s) => (
-          <Button
-            key={s.id}
-            type="button"
-            size="sm"
-            role="radio"
-            aria-checked={g.source === s.id}
-            variant={g.source === s.id ? "default" : "secondary"}
-            className="min-h-10"
-            disabled={s.id === "sample" && !g.sampleUrl}
-            title={s.id === "sample" && !g.sampleUrl ? "Load a sample first" : undefined}
-            onClick={() => set({ source: s.id })}
+      <Tabs defaultValue="grains" className="min-w-0">
+        <TabsList className="h-auto flex-wrap" aria-label="Granular features">
+          <TabsTrigger value="grains">Grain / Cloud / Tone</TabsTrigger>
+          <TabsTrigger value="lfos">Mod LFO</TabsTrigger>
+        </TabsList>
+        <TabsContent value="grains">
+          <div
+            className="granular-source-row flex flex-wrap items-center gap-2"
+            role="radiogroup"
+            aria-label="Grain source"
           >
-            {s.id === "sample" && g.sampleName ? g.sampleName : s.label}
-          </Button>
-        ))}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="min-h-10"
-          onClick={() => fileRef.current?.click()}
-          disabled={loading}
-        >
-          <Upload className="size-4" /> {loading ? "Loading…" : "Load sample"}
-        </Button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="audio/*"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void loadFile(f);
-            e.target.value = "";
-          }}
-        />
-        {g.source === "sample" && (
-          <label className="flex items-center gap-1 text-xs">
-            <span className="label-xs">ROOT</span>
-            <select
-              aria-label="Sample root note"
-              className="h-9 rounded border border-border bg-background px-1"
-              value={g.sampleRoot ?? 60}
-              onChange={(e) => set({ sampleRoot: Number(e.target.value) })}
-            >
-              {Array.from({ length: 61 }, (_, i) => i + 36).map((m) => (
-                <option key={m} value={m}>
-                  {noteName(m)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-
-      <div
-        className="granular-display"
-        onDragOver={(e) => {
-          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
-        }}
-        onDrop={(e) => {
-          const f = e.dataTransfer.files?.[0];
-          if (f && f.type.startsWith("audio")) {
-            e.preventDefault();
-            e.stopPropagation();
-            void loadFile(f);
-          }
-        }}
-      >
-        <div className="granular-display-head">
-          <span>
-            {g.source === "sample"
-              ? (g.sampleName ?? "MY SAMPLE")
-              : GRANULAR_SOURCES.find((s) => s.id === g.source)?.label.toUpperCase()}
-          </span>
-          <span>
-            {Math.round(g.size)} MS · {Math.round(g.density)}/S{" "}
-            {g.freeze ? "· FROZEN" : g.scan ? `· SCAN ${g.scan > 0 ? "▶" : "◀"}` : ""}
-          </span>
-        </div>
-        <canvas
-          ref={canvasRef}
-          className="granular-canvas"
-          aria-label="Source sound with the read position and the grains playing now. Click to move the position."
-          onPointerDown={(e) => {
-            const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
-            const vertical = r.height > r.width * 1.2; // sideways phone canvas
-            const f = vertical ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
-            set({ position: Math.max(0, Math.min(1, f)) });
-          }}
-        />
-        {!peaks && (
-          <p className="granular-empty">Loading the sample… press a key once it shows here.</p>
-        )}
-      </div>
-
-      <div className="granular-sections grid gap-2 @2xl:grid-cols-3">
-        {groups.map((grp) => (
-          <section key={grp.id} className="granular-section" aria-label={grp.title}>
-            <h4>{grp.title}</h4>
-            <div className="flex flex-wrap justify-center gap-x-2 gap-y-3">
-              {GRANULAR_KNOBS.filter((k) => k.group === grp.id).map((k) => (
-                <Knob
-                  key={k.id}
-                  shape={isEnvelopeParam(k.id) ? "fader" : "dial"}
-                  label={k.label}
-                  min={k.min}
-                  max={k.max}
-                  step={k.step}
-                  value={g[k.id]}
-                  defaultValue={defaultGranular()[k.id]}
-                  format={(v) => fmt(v, k.unit)}
-                  midiTarget={{ id: track.id, param: `synth:granular:${k.id}` }}
-                  onChange={(v) => set({ [k.id]: v } as Partial<GranularPatch>)}
-                />
-              ))}
-            </div>
-            {grp.id === "grain" && (
-              <div
-                className="mt-2 flex flex-wrap items-center justify-center gap-1"
-                role="radiogroup"
-                aria-label="Grain shape"
+            <span className="label-xs mr-1">SOURCE</span>
+            {GRANULAR_SOURCES.map((s) => (
+              <Button
+                key={s.id}
+                type="button"
+                size="sm"
+                role="radio"
+                aria-checked={g.source === s.id}
+                variant={g.source === s.id ? "default" : "secondary"}
+                className="min-h-10"
+                disabled={s.id === "sample" && !g.sampleUrl}
+                title={s.id === "sample" && !g.sampleUrl ? "Load a sample first" : undefined}
+                onClick={() => set({ source: s.id })}
               >
-                {(["smooth", "triangle", "sharp"] as GrainShape[]).map((sh) => (
-                  <Button
-                    key={sh}
-                    type="button"
-                    size="sm"
-                    role="radio"
-                    aria-checked={g.shape === sh}
-                    variant={g.shape === sh ? "default" : "secondary"}
-                    className="min-h-9 uppercase"
-                    onClick={() => set({ shape: sh })}
-                  >
-                    {sh}
-                  </Button>
-                ))}
-              </div>
-            )}
-            {grp.id === "cloud" && (
-              <div className="mt-2 flex justify-center">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={g.freeze ? "default" : "secondary"}
-                  aria-pressed={g.freeze}
-                  className="synth-light-switch min-h-9"
-                  onClick={() => set({ freeze: !g.freeze })}
+                {s.id === "sample" && g.sampleName ? g.sampleName : s.label}
+              </Button>
+            ))}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-10"
+              onClick={() => fileRef.current?.click()}
+              disabled={loading}
+            >
+              <Upload className="size-4" /> {loading ? "Loading…" : "Load sample"}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="audio/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void loadFile(f);
+                e.target.value = "";
+              }}
+            />
+            {g.source === "sample" && (
+              <label className="flex items-center gap-1 text-xs">
+                <span className="label-xs">ROOT</span>
+                <select
+                  aria-label="Sample root note"
+                  className="h-9 rounded border border-border bg-background px-1"
+                  value={g.sampleRoot ?? 60}
+                  onChange={(e) => set({ sampleRoot: Number(e.target.value) })}
                 >
-                  <Snowflake className="size-4" /> FREEZE
-                </Button>
-              </div>
+                  {Array.from({ length: 61 }, (_, i) => i + 36).map((m) => (
+                    <option key={m} value={m}>
+                      {noteName(m)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
-          </section>
-        ))}
-      </div>
+          </div>
+
+          <div
+            className="granular-display"
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              const f = e.dataTransfer.files?.[0];
+              if (f && f.type.startsWith("audio")) {
+                e.preventDefault();
+                e.stopPropagation();
+                void loadFile(f);
+              }
+            }}
+          >
+            <div className="granular-display-head">
+              <span>
+                {g.source === "sample"
+                  ? (g.sampleName ?? "MY SAMPLE")
+                  : GRANULAR_SOURCES.find((s) => s.id === g.source)?.label.toUpperCase()}
+              </span>
+              <span>
+                {Math.round(g.size)} MS · {Math.round(g.density)}/S{" "}
+                {g.freeze ? "· FROZEN" : g.scan ? `· SCAN ${g.scan > 0 ? "▶" : "◀"}` : ""}
+              </span>
+            </div>
+            <canvas
+              ref={canvasRef}
+              className="granular-canvas"
+              aria-label="Source sound with the read position and the grains playing now. Click to move the position."
+              onPointerDown={(e) => {
+                const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+                const vertical = r.height > r.width * 1.2; // sideways phone canvas
+                const f = vertical
+                  ? (e.clientY - r.top) / r.height
+                  : (e.clientX - r.left) / r.width;
+                set({ position: Math.max(0, Math.min(1, f)) });
+              }}
+            />
+            {!peaks && (
+              <p className="granular-empty">Loading the sample… press a key once it shows here.</p>
+            )}
+          </div>
+
+          <div className="granular-sections grid gap-2 @2xl:grid-cols-3">
+            {groups.map((grp) => (
+              <section key={grp.id} className="granular-section" aria-label={grp.title}>
+                <h4>{grp.title}</h4>
+                <div className="flex flex-wrap justify-center gap-x-2 gap-y-3">
+                  {GRANULAR_KNOBS.filter((k) => k.group === grp.id).map((k) => (
+                    <Knob
+                      key={k.id}
+                      shape={isEnvelopeParam(k.id) ? "fader" : "dial"}
+                      label={k.label}
+                      min={k.min}
+                      max={k.max}
+                      step={k.step}
+                      value={g[k.id]}
+                      defaultValue={defaultGranular()[k.id]}
+                      format={(v) => fmt(v, k.unit)}
+                      midiTarget={{ id: track.id, param: `synth:granular:${k.id}` }}
+                      onChange={(v) => set({ [k.id]: v } as Partial<GranularPatch>)}
+                    />
+                  ))}
+                </div>
+                {grp.id === "grain" && (
+                  <div
+                    className="mt-2 flex flex-wrap items-center justify-center gap-1"
+                    role="radiogroup"
+                    aria-label="Grain shape"
+                  >
+                    {(["smooth", "triangle", "sharp"] as GrainShape[]).map((sh) => (
+                      <Button
+                        key={sh}
+                        type="button"
+                        size="sm"
+                        role="radio"
+                        aria-checked={g.shape === sh}
+                        variant={g.shape === sh ? "default" : "secondary"}
+                        className="min-h-9 uppercase"
+                        onClick={() => set({ shape: sh })}
+                      >
+                        {sh}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {grp.id === "cloud" && (
+                  <div className="mt-2 flex justify-center">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={g.freeze ? "default" : "secondary"}
+                      aria-pressed={g.freeze}
+                      className="synth-light-switch min-h-9"
+                      onClick={() => set({ freeze: !g.freeze })}
+                    >
+                      <Snowflake className="size-4" /> FREEZE
+                    </Button>
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
+        </TabsContent>
+        <TabsContent value="lfos" className="pt-3">
+          <SynthLfoControls
+            trackId={track.id}
+            lfos={g.lfos ?? defaultPatch().lfos}
+            tempoSync={false}
+            onChange={(lfos) => set({ lfos })}
+          />
+        </TabsContent>
+      </Tabs>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

@@ -179,7 +179,7 @@ async def run(pw, width, height, tag, failures):
             await tile.click()
             await check(page, f"{tag} {room} > {title}", failures)
     # Instrument screens: every tab of the Drum Machine and the Synth, and the Synth's More window.
-    for tile, tabs in [("Drum Machine", ["STEPS", "PADS", "SOUND", "KIT"]), ("Synth", ["PLAY", "SOUND", "FX", "ARP", "ROLL"])]:
+    for tile, tabs in [("Drum Machine", ["STEPS", "PADS", "SOUND", "KIT"]), ("Synth", ["PLAY", "SOUND", "LFO", "FX", "ARP", "ROLL"])]:
         await tab("SOUNDS")
         await page.locator(".pz-tile", has_text=tile).first.click()
         for name in tabs:

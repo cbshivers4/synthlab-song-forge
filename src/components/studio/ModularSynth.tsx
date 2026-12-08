@@ -566,6 +566,15 @@ export function ModularSynth({ track, fit = false }: { track: Track; fit?: boole
             </PopoverContent>
           </Popover>
         )}
+        <Button
+          type="button"
+          variant="outline"
+          className="modular-add"
+          aria-label="Add Mod LFO"
+          onClick={() => addModule("lfo")}
+        >
+          <Plus className="size-3" /> MOD LFO
+        </Button>
         <span className="label-xs mr-1">CABLE COLOUR</span>
         {CABLE_COLORS.map((c) => (
           <Button

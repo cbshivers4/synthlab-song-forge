@@ -5075,6 +5075,25 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .synth-hardware.synth-hardware[data-synth-style="granular"] .granular-section h4:not(#synth-look) { color: oklch(0.2 0.01 260); border-bottom-color: var(--granular-edge); }
 .synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth .hardware-knob-label:not(#synth-look) { color: oklch(0.2 0.01 260) !important; }
 
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] .synth-card:not(#synth-look) {
+  background: var(--secondary) !important; color: var(--foreground) !important; border-color: var(--granular-edge) !important;
+}
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] .synth-card-head:not(#synth-look) {
+  background: var(--secondary) !important; color: var(--foreground) !important;
+}
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] button:not([role="switch"]):not(#synth-look) {
+  background: var(--background) !important; color: var(--foreground) !important;
+}
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] button[aria-pressed="true"]:not(#synth-look) {
+  background: var(--primary) !important; color: var(--primary-foreground) !important;
+}
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] :is(h4, .label-xs, label, .hardware-knob-label):not(#synth-look) {
+  color: var(--foreground) !important;
+}
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] [role="combobox"]:not(#synth-look) {
+  background: var(--background); color: var(--foreground); border-color: var(--border);
+}
+
 /* Poly Synth / Surge: buttons sitting on the blue section bars read as dark chips with white
    lettering (selected = orange with dark lettering), and the bar titles are larger. */
 .synth-hardware.synth-hardware[data-synth-style="poly"] .synth-card-head span:not(.rounded-full):not(#synth-look) { font-size: 12px; letter-spacing: 0.12em; text-shadow: 0 1px 0 oklch(0.2 0.1 258); }

@@ -1,5 +1,9 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 8 — LFO access on every synth
+- [x] Expose working LFO controls on classic synths, Touch Synth, Granular Synth and Modular Tech without removing controls. Keep the owner-confirmed track dropdown.
+- [x] Signed-in unsaved song: classic LFO edits/audition, Granular settings retained after reopening, Touch switch and Modular add checked with no page errors. Four-size phone sweep includes the direct LFO screen; no overlaps/clipping. 17 regressions pass, targeted lint has 0 errors (3 existing warnings), automatic build OK. Offline Web Audio measured changes for all four Granular destinations; not listened to or tested on physical phones.
+
 ## Dec 8 — Compact desktop workspace
 - [x] Compact desktop lanes, device dock and mixer headers; preserve all bars above the timeline, wide meters and phone layouts. Smaller windows retain internal scrolling for every control.
 - [x] Signed-in unsaved template checked at 1366×768; desktop lanes 104px, mixer gain headers fit, no runtime errors. Resize checked at 970×942; phone rows stay 48px at 360×740. Three preference tests and preview build pass.

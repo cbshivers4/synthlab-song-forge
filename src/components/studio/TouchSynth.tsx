@@ -30,6 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SynthLfoControls } from "./SynthLfoControls";
+import { wakePatch } from "@/lib/synclab/synth-wake";
 import { Knob } from "./Knob";
 import { useStudio } from "@/lib/synclab/store";
 import { applyPreset } from "@/lib/synclab/presets";
@@ -125,7 +127,7 @@ const noteName = (pitch: number) => `${KEYS[pitch % 12]}${Math.floor(pitch / 12)
 
 /** `fit`: computer layout — pad and part controls side by side, loop notes swap in for the pad, nothing scrolls. */
 export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean }) {
-  const [fitView, setFitView] = useState<"pad" | "notes">("pad");
+  const [fitView, setFitView] = useState<"pad" | "notes" | "lfos">("pad");
   const { previewNote, updatePatch, transport, updateTrack, setTransport } = useStudio();
   const settings = track.patch?.touch ?? {
     root: 0,
@@ -784,6 +786,15 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
             </Button>
           </div>
         )}
+        <Button
+          size="sm"
+          variant={fitView === "lfos" ? "default" : "outline"}
+          aria-pressed={fitView === "lfos"}
+          disabled={Boolean(lane.drums)}
+          onClick={() => setFitView(fitView === "lfos" ? "pad" : "lfos")}
+        >
+          Mod LFO
+        </Button>
         <div className={fit ? "" : "ml-auto"}>
           <HardwareBypass track={track} name="Touch Synth" />
         </div>
@@ -1587,6 +1598,17 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
     </>
   );
 
+  const lfoControls =
+    track.patch && !lane.drums ? (
+      <SynthLfoControls
+        trackId={track.id}
+        lfos={track.patch.lfos}
+        onChange={(lfos) => {
+          if (track.patch) updatePatch(track.id, wakePatch(track.patch, { lfos }));
+        }}
+      />
+    ) : null;
+
   return (
     <section
       ref={root}
@@ -1601,8 +1623,9 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
         <div className="grid min-w-0 grid-cols-[minmax(0,2.4fr)_minmax(15rem,1fr)] gap-3">
           <div className="min-w-0 space-y-2">
             {/* The pad stays mounted while notes are shown: its lights and playhead are written by the loop clock. */}
-            <div className={fitView === "notes" ? "hidden" : undefined}>{perform}</div>
+            <div className={fitView !== "pad" ? "hidden" : undefined}>{perform}</div>
             {fitView === "notes" && noteEditor}
+            {fitView === "lfos" && lfoControls}
             {sequencer}
           </div>
           <div className="min-w-0 space-y-2">
@@ -1613,6 +1636,7 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
         </div>
       ) : (
         <>
+          {fitView === "lfos" && lfoControls}
           {loopSets}
           {perform}
           {soundProgram}

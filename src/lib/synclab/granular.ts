@@ -5,6 +5,9 @@
  * textures (deterministic synthesis, cached per sample rate) or your own sample.
  */
 
+import type { LfoParams } from "./types";
+import { granularLfos } from "./granular-lfo";
+
 export type GranularSource =
   "glass" | "choir" | "strings" | "bell" | "wind" | "piano" | "pluck" | "sample";
 export type GrainShape = "smooth" | "triangle" | "sharp";
@@ -43,6 +46,8 @@ export interface GranularPatch {
   cutoff: number;
   resonance: number;
   level: number;
+  /** Free-running LFOs; absent in legacy clouds so their sound stays unchanged. */
+  lfos?: LfoParams[];
 }
 
 export const GRANULAR_SOURCES: { id: GranularSource; label: string }[] = [
@@ -1530,7 +1535,10 @@ export function playGranularVoice(
   filter.type = "lowpass";
   filter.frequency.value = Math.max(80, Math.min(18000, patch.cutoff));
   filter.Q.value = Math.max(0.1, Math.min(18, patch.resonance));
-  amp.connect(filter).connect(dest);
+  const tremolo = ctx.createGain();
+  tremolo.gain.value = 1;
+  amp.connect(filter).connect(tremolo).connect(dest);
+  const modulation = granularLfos(ctx, filter.frequency, tremolo.gain, t0);
   const level =
     Math.max(0, Math.min(1.5, patch.level)) * (0.4 + 0.6 * Math.max(0, Math.min(1, velocity)));
   // Overlapping grains add up: scale so dense clouds stay near the same loudness.
@@ -1559,6 +1567,7 @@ export function playGranularVoice(
 
   const schedule = (until: number) => {
     const g = offline ? patch : latest();
+    modulation.update(g.lfos ?? []);
     filter.frequency.setTargetAtTime(
       Math.max(80, Math.min(18000, g.cutoff)),
       Math.max(t0, ctx.currentTime),
@@ -1583,6 +1592,7 @@ export function playGranularVoice(
       env.gain.value = 0;
       const pan = ctx.createStereoPanner();
       pan.pan.value = gr.pan;
+      modulation.connect(src.detune, pan.pan);
       src.connect(env).connect(pan).connect(amp);
       const from = gr.reverse
         ? Math.max(0, buffer.duration - gr.offset - gr.length * gr.rate)
@@ -1599,6 +1609,7 @@ export function playGranularVoice(
       src.onended = () => {
         sources.delete(src);
         try {
+          modulation.disconnect(src.detune, pan.pan);
           src.disconnect();
           env.disconnect();
           pan.disconnect();
@@ -1622,13 +1633,18 @@ export function playGranularVoice(
       if (ctx.currentTime >= end) cleanup();
     }, 40);
   }
+  let disposed = false;
   const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
     if (timer) clearInterval(timer);
     timer = null;
     setTimeout(() => {
       try {
+        modulation.dispose();
         amp.disconnect();
         filter.disconnect();
+        tremolo.disconnect();
       } catch {
         /* gone */
       }

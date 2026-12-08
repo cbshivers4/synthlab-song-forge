@@ -17,6 +17,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { FitToBox } from "./FitToBox";
 import { Keyboard } from "./Keyboard";
 import { TouchSynth } from "./TouchSynth";
+import { SynthLfoControls } from "./SynthLfoControls";
 import { SynthXYPad } from "./SynthXYPad";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,6 @@ import { PresetBrowser } from "./PresetBrowser";
 import { initModularPatch } from "@/lib/synclab/modular";
 import type {
   EnvelopeParams,
-  LfoWave,
   ModDest,
   ModSource,
   OscWave,
@@ -310,7 +310,7 @@ export function AddSynthTrack() {
   );
 }
 
-type PhoneSynthScreen = "play" | "sound" | "fx" | "arp" | "seq" | "roll";
+type PhoneSynthScreen = "play" | "sound" | "fx" | "arp" | "seq" | "roll" | "lfos";
 
 function SynthTrackEditor({
   track,
@@ -1141,94 +1141,11 @@ function SynthTrackEditor({
           </div>
         </TabsContent>
         <TabsContent value="lfos" className="pt-3">
-          <div className="grid min-w-0 gap-3 @2xl:grid-cols-2">
-            {patch.lfos.map((lfo, i) => (
-              <div key={i} className="synth-card rounded-[3px] border border-border bg-surface/80">
-                <div className="flex items-center gap-2 synth-card-head border-b border-border px-2 py-1">
-                  <span
-                    className={`size-1.5 rounded-full ${lfo.on ? "bg-primary" : "bg-muted-foreground/40"}`}
-                  />
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">
-                    Mod LFO {i + 1}
-                  </span>
-                  <div className="ml-auto flex gap-0.5">
-                    {(["sine", "triangle", "sawtooth", "square"] as LfoWave[]).map((w) => (
-                      <button
-                        key={w}
-                        title={w}
-                        onClick={() =>
-                          set({
-                            lfos: patch.lfos.map((l, j) => (j === i ? { ...l, wave: w } : l)),
-                          })
-                        }
-                        className={`synth-head-key rounded-[2px] border px-1.5 py-0.5 font-mono text-[8px] uppercase ${lfo.wave === w ? "border-primary bg-primary/20 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
-                      >
-                        {w === "triangle" ? "tri" : w === "sawtooth" ? "saw" : w.slice(0, 4)}
-                      </button>
-                    ))}
-                  </div>
-                  <Switch
-                    checked={lfo.on}
-                    onCheckedChange={(v) =>
-                      set({ lfos: patch.lfos.map((l, j) => (j === i ? { ...l, on: v } : l)) })
-                    }
-                    aria-label={`LFO ${i + 1} on`}
-                  />
-                </div>
-                <div className="flex flex-wrap items-end gap-2 p-2">
-                  <Knob
-                    label="RATE"
-                    midiTarget={{ id: track.id, param: `synth:lfo:${i}:rate` }}
-                    min={0.05}
-                    max={20}
-                    step={0.05}
-                    value={lfo.rate}
-                    onChange={(v) =>
-                      set({ lfos: patch.lfos.map((l, j) => (j === i ? { ...l, rate: v } : l)) })
-                    }
-                  />
-                  <Knob
-                    label="AMOUNT"
-                    midiTarget={{ id: track.id, param: `synth:lfo:${i}:amount` }}
-                    value={lfo.amount}
-                    onChange={(v) =>
-                      set({ lfos: patch.lfos.map((l, j) => (j === i ? { ...l, amount: v } : l)) })
-                    }
-                  />
-                  <Select
-                    value={lfo.destination === "wavetable" ? "pitch" : lfo.destination}
-                    onValueChange={(v) =>
-                      set({
-                        lfos: patch.lfos.map((l, j) =>
-                          j === i ? { ...l, destination: v as never } : l,
-                        ),
-                      })
-                    }
-                  >
-                    <SelectTrigger className="h-6 w-24 text-[10px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {["pitch", "filter", "volume", "pan"].map((d) => (
-                        <SelectItem key={d} value={d}>
-                          {d}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <label className="flex items-center gap-1.5">
-                    <span className="label-xs text-[9px]">SYNC</span>
-                    <Switch
-                      checked={Boolean(lfo.sync)}
-                      onCheckedChange={(v) =>
-                        set({ lfos: patch.lfos.map((l, j) => (j === i ? { ...l, sync: v } : l)) })
-                      }
-                    />
-                  </label>
-                </div>
-              </div>
-            ))}
-          </div>
+          <SynthLfoControls
+            trackId={track.id}
+            lfos={patch.lfos}
+            onChange={(lfos) => set({ lfos })}
+          />
         </TabsContent>
 
         {/* Envelope graphs */}
@@ -1750,6 +1667,7 @@ function SynthTrackEditor({
       ? [
           ["play", "PLAY"],
           ["sound", "SOUND"],
+          ["lfos", "LFO"],
           ["fx", "FX"],
           ["arp", "ARP"],
           ...(isAcid ? ([["seq", "SEQ"]] as [PhoneSynthScreen, string][]) : []),
@@ -1763,10 +1681,10 @@ function SynthTrackEditor({
     const shown = screens.some(([id]) => id === screen) ? screen : "play";
     const open = (next: PhoneSynthScreen) => {
       setScreen(next);
-      if (next === "fx" || next === "arp") setPage(next);
+      if (next === "fx" || next === "arp" || next === "lfos") setPage(next);
       else if (next === "sound" && (page === "fx" || page === "arp")) setPage("oscillators");
     };
-    const pagesShown = shown === "sound" || shown === "fx" || shown === "arp";
+    const pagesShown = shown === "sound" || shown === "fx" || shown === "arp" || shown === "lfos";
     return (
       <div
         className="pz-synth studio-wallpaper hardware-device synth-hardware"
