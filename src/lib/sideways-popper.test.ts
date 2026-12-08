@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { placeSideways } from "./sideways-popper";
+import { ignoreSyntheticSubmenuLeave, placeSideways } from "./sideways-popper";
 
 // Sideways phone canvas: 669 wide × 360 tall layout.
 const view = { viewW: 669, viewH: 360 };
+
+describe("sideways submenu touch stability", () => {
+  it("ignores the synthetic mouse leave produced when a phone submenu appears", () => {
+    expect(ignoreSyntheticSubmenuLeave("mouse", true)).toBe(true);
+  });
+
+  it("keeps desktop mouse-leave behavior unchanged", () => {
+    expect(ignoreSyntheticSubmenuLeave("mouse", false)).toBe(false);
+  });
+
+  it("does not consume genuine touch or pen leave events", () => {
+    expect(ignoreSyntheticSubmenuLeave("touch", true)).toBe(false);
+    expect(ignoreSyntheticSubmenuLeave("pen", true)).toBe(false);
+  });
+});
 
 describe("sideways pop-up placement", () => {
   it("opens a menu just under its button, lined up with the button's left edge", () => {

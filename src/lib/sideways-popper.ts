@@ -9,9 +9,15 @@
  */
 import * as React from "react";
 import { canvasRect, sidewaysCanvas } from "@/lib/synclab/canvas-point";
+import { phoneLayoutNow } from "@/hooks/use-mobile";
 
 export type PopSide = "top" | "bottom" | "left" | "right";
 export type PopAlign = "start" | "center" | "end";
+
+/** A newly placed submenu can cross the stationary mouse and emit a synthetic leave on phones. */
+export function ignoreSyntheticSubmenuLeave(pointerType: string, sideways: boolean): boolean {
+  return sideways && pointerType === "mouse";
+}
 
 type Box = { left: number; top: number; right: number; bottom: number };
 

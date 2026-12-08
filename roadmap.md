@@ -1,5 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 8 — Phone track arrow submenus
+- [ ] Keep sideways-phone submenus open when their placement emits a synthetic mouse-leave; verify touch selection and desktop behavior.
+
 ## Dec 7 — Prepare for the Desktop Audio Bridge
 - [x] docs/PLUGIN_BRIDGE_PROTOCOL.md: every message, token handshake, version negotiation, ring-buffer layout, saved-project record, and the open SharedArrayBuffer question.
 - [x] Version negotiation (protocol 1) in the studio client and bundled scanner; incompatible bridges are never scanned or opened.

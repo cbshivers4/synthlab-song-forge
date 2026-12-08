@@ -6,7 +6,8 @@ import { Check, ChevronRight, Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { GHOST_TAP_WINDOW_MS, shouldBlockMenuClick } from "@/lib/ghost-tap";
-import { useSidewaysPopper } from "@/lib/sideways-popper";
+import { ignoreSyntheticSubmenuLeave, useSidewaysPopper } from "@/lib/sideways-popper";
+import { sidewaysCanvas } from "@/lib/synclab/canvas-point";
 
 type GuardProps = {
   onPointerDownCapture?: React.PointerEventHandler<HTMLDivElement> | undefined;
@@ -66,6 +67,14 @@ export function useGhostTapGuard<T extends HTMLDivElement>(
   return { ref, handlers };
 }
 
+function holdSubmenuOnSyntheticLeave(event: React.PointerEvent<HTMLDivElement>) {
+  if (ignoreSyntheticSubmenuLeave(event.pointerType, sidewaysCanvas())) {
+    // A newly placed submenu can move another item out from under the stationary mouse.
+    // Prevent Radix focusing the parent, whose focus-outside handler would close the submenu.
+    event.preventDefault();
+  }
+}
+
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
@@ -83,7 +92,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubTrigger> & {
     inset?: boolean;
   }
->(({ className, inset, children, ...props }, ref) => (
+>(({ className, inset, children, onPointerLeave, ...props }, ref) => (
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
@@ -91,6 +100,10 @@ const DropdownMenuSubTrigger = React.forwardRef<
       inset && "pl-8",
       className,
     )}
+    onPointerLeave={(event) => {
+      onPointerLeave?.(event);
+      if (!event.defaultPrevented) holdSubmenuOnSyntheticLeave(event);
+    }}
     {...props}
   >
     {children}
@@ -102,7 +115,7 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, ...props }, forwardedRef) => {
+>(({ className, collisionPadding, ...props }, forwardedRef) => {
   const placed = useSidewaysPopper(forwardedRef, {
     side: "right",
     align: "start",
@@ -112,6 +125,7 @@ const DropdownMenuSubContent = React.forwardRef<
   return (
     <DropdownMenuPrimitive.SubContent
       ref={ref}
+      collisionPadding={collisionPadding ?? (phoneLayoutNow() ? 8 : 0)}
       className={cn(
         "app-menu z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
         className,
@@ -156,7 +170,7 @@ const DropdownMenuItem = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean;
   }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, onPointerLeave, ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
@@ -164,6 +178,10 @@ const DropdownMenuItem = React.forwardRef<
       inset && "pl-8",
       className,
     )}
+    onPointerLeave={(event) => {
+      onPointerLeave?.(event);
+      if (!event.defaultPrevented) holdSubmenuOnSyntheticLeave(event);
+    }}
     {...props}
   />
 ));
