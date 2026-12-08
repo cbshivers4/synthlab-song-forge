@@ -6,16 +6,20 @@ const view = { viewW: 669, viewH: 360 };
 
 describe("sideways submenu touch stability", () => {
   it("ignores the synthetic mouse leave produced when a phone submenu appears", () => {
-    expect(ignoreSyntheticSubmenuLeave("mouse", true)).toBe(true);
+    expect(ignoreSyntheticSubmenuLeave("mouse", true, true)).toBe(true);
   });
 
   it("keeps desktop mouse-leave behavior unchanged", () => {
-    expect(ignoreSyntheticSubmenuLeave("mouse", false)).toBe(false);
+    expect(ignoreSyntheticSubmenuLeave("mouse", false, true)).toBe(false);
+  });
+
+  it("keeps ordinary phone item leave behavior when no submenu is open", () => {
+    expect(ignoreSyntheticSubmenuLeave("mouse", true, false)).toBe(false);
   });
 
   it("does not consume genuine touch or pen leave events", () => {
-    expect(ignoreSyntheticSubmenuLeave("touch", true)).toBe(false);
-    expect(ignoreSyntheticSubmenuLeave("pen", true)).toBe(false);
+    expect(ignoreSyntheticSubmenuLeave("touch", true, true)).toBe(false);
+    expect(ignoreSyntheticSubmenuLeave("pen", true, true)).toBe(false);
   });
 });
 

@@ -15,8 +15,12 @@ export type PopSide = "top" | "bottom" | "left" | "right";
 export type PopAlign = "start" | "center" | "end";
 
 /** A newly placed submenu can cross the stationary mouse and emit a synthetic leave on phones. */
-export function ignoreSyntheticSubmenuLeave(pointerType: string, sideways: boolean): boolean {
-  return sideways && pointerType === "mouse";
+export function ignoreSyntheticSubmenuLeave(
+  pointerType: string,
+  sideways: boolean,
+  submenuOpen: boolean,
+): boolean {
+  return sideways && submenuOpen && pointerType === "mouse";
 }
 
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -83,8 +87,15 @@ type Opts = {
   sideOffset?: number | undefined;
 };
 
+function phonePopupCanvas(): boolean {
+  return (
+    sidewaysCanvas() ||
+    (document.documentElement.classList.contains("phone-sideways-default") && phoneLayoutNow())
+  );
+}
+
 function attach(node: HTMLElement, getOpts: () => Opts) {
-  if (!sidewaysCanvas()) return undefined;
+  if (!phonePopupCanvas()) return undefined;
   const wrapper = node.parentElement;
   if (!wrapper?.hasAttribute("data-radix-popper-content-wrapper")) return undefined;
   // The track menu keeps its own centred sideways layout (styles.css).
@@ -98,7 +109,7 @@ function attach(node: HTMLElement, getOpts: () => Opts) {
   };
   const place = () => {
     raf = 0;
-    if (!sidewaysCanvas() || !node.isConnected) {
+    if (!phonePopupCanvas() || !node.isConnected) {
       clear();
       return;
     }
@@ -108,14 +119,19 @@ function attach(node: HTMLElement, getOpts: () => Opts) {
     if (!trigger) return;
     const { side, align, sideOffset } = getOpts();
     const body = document.body;
+    const rotated = sidewaysCanvas();
     const width = node.offsetWidth;
     const height = Math.max(node.offsetHeight, node.scrollHeight);
     const r = placeSideways({
       anchor: canvasRect(trigger),
       width,
       height,
-      viewW: body.clientWidth || window.innerHeight,
-      viewH: body.clientHeight || window.innerWidth,
+      viewW: rotated
+        ? body.clientWidth || window.innerHeight
+        : document.documentElement.clientWidth || window.innerWidth,
+      viewH: rotated
+        ? body.clientHeight || window.innerWidth
+        : document.documentElement.clientHeight || window.innerHeight,
       side,
       align,
       offset: sideOffset,
@@ -126,6 +142,11 @@ function attach(node: HTMLElement, getOpts: () => Opts) {
     wrapper.setAttribute("data-sideways-placed", r.side);
     if (height > r.maxH + 1) wrapper.setAttribute("data-sideways-tall", "");
     else wrapper.removeAttribute("data-sideways-tall");
+    // Submenus are not portalled: an animated/transformed parent can become their fixed-position
+    // containing block. Measure the result and cancel that parent's offset in canvas coordinates.
+    const actual = canvasRect(node);
+    wrapper.style.setProperty("--sw-x", `${Math.round(r.x + r.x - actual.left)}px`);
+    wrapper.style.setProperty("--sw-y", `${Math.round(r.y + r.y - actual.top)}px`);
   };
   const schedule = () => {
     if (!raf) raf = requestAnimationFrame(place);

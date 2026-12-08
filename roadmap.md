@@ -1,7 +1,8 @@
 # Roadmap — Source-code audit & DAW repair
 
 ## Dec 8 — Phone track arrow submenus
-- [ ] Keep sideways-phone submenus open when their placement emits a synthetic mouse-leave; verify touch selection and desktop behavior.
+- [x] Keep sideways-phone submenus open when placement emits a synthetic mouse-leave; all ten arrow panels passed touch checks at three phone sizes, retained a Waveform selection, and desktop behavior passed.
+- [ ] Full four-size phone layout sweep is running.
 
 ## Dec 7 — Prepare for the Desktop Audio Bridge
 - [x] docs/PLUGIN_BRIDGE_PROTOCOL.md: every message, token handshake, version negotiation, ring-buffer layout, saved-project record, and the open SharedArrayBuffer question.

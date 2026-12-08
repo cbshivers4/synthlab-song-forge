@@ -68,7 +68,9 @@ export function useGhostTapGuard<T extends HTMLDivElement>(
 }
 
 function holdSubmenuOnSyntheticLeave(event: React.PointerEvent<HTMLDivElement>) {
-  if (ignoreSyntheticSubmenuLeave(event.pointerType, sidewaysCanvas())) {
+  const menu = event.currentTarget.closest('[role="menu"]');
+  const submenuOpen = Boolean(menu?.querySelector('[aria-haspopup="menu"][aria-expanded="true"]'));
+  if (ignoreSyntheticSubmenuLeave(event.pointerType, sidewaysCanvas(), submenuOpen)) {
     // A newly placed submenu can move another item out from under the stationary mouse.
     // Prevent Radix focusing the parent, whose focus-outside handler would close the submenu.
     event.preventDefault();
@@ -115,7 +117,7 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, collisionPadding, ...props }, forwardedRef) => {
+>(({ className, ...props }, forwardedRef) => {
   const placed = useSidewaysPopper(forwardedRef, {
     side: "right",
     align: "start",
@@ -125,7 +127,6 @@ const DropdownMenuSubContent = React.forwardRef<
   return (
     <DropdownMenuPrimitive.SubContent
       ref={ref}
-      collisionPadding={collisionPadding ?? (phoneLayoutNow() ? 8 : 0)}
       className={cn(
         "app-menu z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
         className,
