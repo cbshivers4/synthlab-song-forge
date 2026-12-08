@@ -5950,6 +5950,9 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .phone-zones .pz-timeline .arrangement-timeline { min-height: 0 !important; flex: 1 1 0; overflow: hidden; border: 0; }
 .phone-zones .pz-timeline #timeline-scroll { min-height: 0; flex: 1 1 0; scrollbar-width: none; }
 .phone-zones .pz-timeline #timeline-scroll::-webkit-scrollbar { display: none; }
+.phone-zones .pz-timeline .pz-timeline-lanes #timeline-scroll { height: 100%; }
+.phone-zones .pz-timeline .pz-timeline-logo-layer { left: var(--timeline-header-width); display: grid; place-items: center; }
+.phone-zones .pz-timeline .pz-timeline-logo { width: 128px; max-width: 60%; max-height: 75%; object-fit: contain; }
 .phone-zones .pz-timeline .arrangement-timeline .min-w-\[720px\] { min-width: 0 !important; }
 .phone-zones .pz-timeline [data-track-row] { height: 48px !important; min-height: 0 !important; box-shadow: none !important; }
 .phone-zones .pz-timeline [data-track-row].track-selected { background: color-mix(in oklab, var(--pz-accent) 8%, transparent); }
@@ -5996,7 +5999,7 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .phone-zones .pz-timeline .arrangement-clip[data-selected="true"] { border-color: var(--pz-accent); box-shadow: 0 0 0 1px var(--pz-accent); }
 /* Ruler: sticky 24px dark strip, a number on every bar, beat ticks, nothing drawn over the numbers. */
 .phone-zones .pz-timeline .arrangement-timeline > .shrink-0.overflow-hidden { height: 24px !important; min-height: 0 !important; }
-.phone-zones .pz-timeline .tl-ruler { height: 24px; border-bottom: 1px solid color-mix(in oklab, var(--foreground) 16%, transparent); background: color-mix(in oklab, var(--background) 55%, #000); backdrop-filter: none; }
+.phone-zones .pz-timeline .tl-ruler { height: 24px !important; min-height: 24px !important; border-bottom: 1px solid color-mix(in oklab, var(--foreground) 16%, transparent); background: color-mix(in oklab, var(--background) 55%, #000); backdrop-filter: none; }
 .phone-zones .pz-timeline .tl-ruler-head { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0; height: 23px; padding: 0 4px; background: color-mix(in oklab, var(--background) 55%, #000); }
 .phone-zones .pz-timeline .tl-ruler-title { display: none; }
 .phone-zones .pz-timeline .tl-ruler-head button { height: 20px !important; min-height: 0 !important; padding: 0 6px; font-size: 11px; white-space: nowrap; }

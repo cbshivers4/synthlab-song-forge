@@ -731,32 +731,16 @@ export function Timeline({
           }}
         />
       )}
-      <div
-        id="timeline-scroll"
-        ref={scrollRef}
-        onPointerDownCapture={onBoxDown}
-        aria-label="Horizontal timeline"
-        className={`relative overflow-auto overscroll-x-contain ${pageScroll ? "" : "min-h-0 flex-1"}`}
-      >
-        <div
-          className="timeline-song-canvas min-w-[720px]"
-          style={{
-            // Phone: zoom 1 always fits the whole song ("Fit song"); pinch widens it from there.
-            width: compactPhone
-              ? `calc(${headerWidth}px + (100% - ${headerWidth}px) * ${zoom})`
-              : `max(${zoom * 100}%, ${transport.bars * (phone ? 96 * zoom : 32) + headerWidth}px)`,
-          }}
-        >
-          {/* SYNCLAB watermark stays behind the workspace on computer and phone. */}
-          <div className="pointer-events-none sticky top-[68%] z-0 h-0" aria-hidden="true">
+      <div className={compactPhone ? "pz-timeline-lanes relative min-h-0 flex-1" : "contents"}>
+        {compactPhone && (
+          <div
+            className="pz-timeline-logo-layer pointer-events-none absolute inset-y-0 right-0 z-0"
+            aria-hidden="true"
+          >
             {logoPrefs.logoMode === "custom" ? (
               <div
                 data-timeline-logo="custom"
-                className={
-                  compactPhone
-                    ? "absolute right-4 top-0 aspect-square w-32 -translate-y-1/2 select-none"
-                    : "absolute left-1/2 top-0 aspect-square w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
-                }
+                className="pz-timeline-logo aspect-square"
                 style={
                   {
                     background: logoPrefs.logoColor,
@@ -777,153 +761,208 @@ export function Timeline({
                 src={synclabLogo}
                 alt=""
                 data-timeline-logo="original"
-                className={
-                  compactPhone
-                    ? "absolute right-4 top-0 w-32 -translate-y-1/2 select-none"
-                    : "absolute left-1/2 top-0 w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
-                }
+                className="pz-timeline-logo"
                 style={{ opacity: logoPrefs.logoStrength }}
               />
             )}
           </div>
-          <div ref={rowsRef} className="relative" data-timeline-track-rows>
-            {shownTracks.map((t) => {
-              const i = tracks.indexOf(t);
-              const folder = t.folderId ? folders.find((f) => f.id === t.folderId) : undefined;
-              const firstInFolder =
-                folder && !tracks.slice(0, i).some((x) => x.folderId === folder.id);
-              if (folder?.collapsed && !firstInFolder) return null;
-              return (
-                <Fragment key={t.id}>
-                  {firstInFolder && folder && (
-                    <FolderRow
-                      folder={folder}
-                      count={tracks.filter((x) => x.folderId === folder.id).length}
-                      onToggle={() => toggleFolderCollapsed(folder.id)}
-                      onRename={(name) => renameFolder(folder.id, name)}
-                      onUngroup={() => removeFolder(folder.id)}
-                    />
-                  )}
-                  {!folder?.collapsed && (
-                    <TrackRow
-                      track={t}
-                      index={i}
-                      headerWidth={headerWidth}
-                      setHeaderWidth={setHeaderWidth}
-                      compact={compactPhone}
-                    />
-                  )}
-                </Fragment>
-              );
-            })}
-            <div
-              className="pointer-events-none absolute inset-0 z-30"
-              style={{
-                clipPath:
-                  "inset(0 0 0 calc(var(--timeline-header-width) + var(--timeline-scroll-x, 0px) - 2px))",
-              }}
-            >
-              <SongPlayhead
-                totalSteps={totalSteps}
-                onDragStart={dragSongPlayhead}
-                onMove={(step) => setTransport({ step })}
-              />
-            </div>
-          </div>
+        )}
+        <div
+          id="timeline-scroll"
+          ref={scrollRef}
+          onPointerDownCapture={onBoxDown}
+          aria-label="Horizontal timeline"
+          className={`relative overflow-auto overscroll-x-contain ${pageScroll ? "" : "min-h-0 flex-1"}`}
+        >
           <div
-            data-new-channel-drop
-            className="min-h-28 transition-colors"
-            onPointerDown={() => clearTimelineSelection()}
+            className="timeline-song-canvas min-w-[720px]"
+            style={{
+              // Phone: zoom 1 always fits the whole song ("Fit song"); pinch widens it from there.
+              width: compactPhone
+                ? `calc(${headerWidth}px + (100% - ${headerWidth}px) * ${zoom})`
+                : `max(${zoom * 100}%, ${transport.bars * (phone ? 96 * zoom : 32) + headerWidth}px)`,
+            }}
           >
-            <div className="flex items-center gap-3 px-2 pt-2" hidden={compactPhone}>
-              <AddTrackMenu size="sm" />
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                {tracks.length} tracks
-              </span>
+            {/* SYNCLAB watermark stays behind the workspace on computer and phone. */}
+            {!compactPhone && (
+              <div className="pointer-events-none sticky top-[68%] z-0 h-0" aria-hidden="true">
+                {logoPrefs.logoMode === "custom" ? (
+                  <div
+                    data-timeline-logo="custom"
+                    className={
+                      compactPhone
+                        ? "absolute right-4 top-0 aspect-square w-32 -translate-y-1/2 select-none"
+                        : "absolute left-1/2 top-0 aspect-square w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
+                    }
+                    style={
+                      {
+                        background: logoPrefs.logoColor,
+                        opacity: logoPrefs.logoStrength,
+                        maskImage: `url(${synclabLogo})`,
+                        WebkitMaskImage: `url(${synclabLogo})`,
+                        maskMode: "luminance",
+                        WebkitMaskSourceType: "luminance",
+                        maskSize: "contain",
+                        WebkitMaskSize: "contain",
+                        maskRepeat: "no-repeat",
+                        WebkitMaskRepeat: "no-repeat",
+                      } as CSSProperties
+                    }
+                  />
+                ) : (
+                  <img
+                    src={synclabLogo}
+                    alt=""
+                    data-timeline-logo="original"
+                    className={
+                      compactPhone
+                        ? "absolute right-4 top-0 w-32 -translate-y-1/2 select-none"
+                        : "absolute left-1/2 top-0 w-[min(360px,38%)] -translate-x-[calc(50%-147px)] -translate-y-1/2 select-none"
+                    }
+                    style={{ opacity: logoPrefs.logoStrength }}
+                  />
+                )}
+              </div>
+            )}
+            <div ref={rowsRef} className="relative" data-timeline-track-rows>
+              {shownTracks.map((t) => {
+                const i = tracks.indexOf(t);
+                const folder = t.folderId ? folders.find((f) => f.id === t.folderId) : undefined;
+                const firstInFolder =
+                  folder && !tracks.slice(0, i).some((x) => x.folderId === folder.id);
+                if (folder?.collapsed && !firstInFolder) return null;
+                return (
+                  <Fragment key={t.id}>
+                    {firstInFolder && folder && (
+                      <FolderRow
+                        folder={folder}
+                        count={tracks.filter((x) => x.folderId === folder.id).length}
+                        onToggle={() => toggleFolderCollapsed(folder.id)}
+                        onRename={(name) => renameFolder(folder.id, name)}
+                        onUngroup={() => removeFolder(folder.id)}
+                      />
+                    )}
+                    {!folder?.collapsed && (
+                      <TrackRow
+                        track={t}
+                        index={i}
+                        headerWidth={headerWidth}
+                        setHeaderWidth={setHeaderWidth}
+                        compact={compactPhone}
+                      />
+                    )}
+                  </Fragment>
+                );
+              })}
+              <div
+                className="pointer-events-none absolute inset-0 z-30"
+                style={{
+                  clipPath:
+                    "inset(0 0 0 calc(var(--timeline-header-width) + var(--timeline-scroll-x, 0px) - 2px))",
+                }}
+              >
+                <SongPlayhead
+                  totalSteps={totalSteps}
+                  onDragStart={dragSongPlayhead}
+                  onMove={(step) => setTransport({ step })}
+                />
+              </div>
             </div>
             <div
-              hidden={compactPhone}
-              className={`m-2 rounded-[3px] border border-dashed px-3 py-3 text-center font-mono text-[10px] tracking-widest uppercase transition-colors ${
-                over
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border/70 text-muted-foreground"
-              }`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(true);
-              }}
-              onDragLeave={() => setOver(false)}
-              onDrop={(e) => {
-                setOver(false);
-                const movedId = e.dataTransfer.getData("application/x-synclab-track");
-                if (movedId) {
-                  e.preventDefault();
-                  moveTrackToIndex(movedId, Math.max(0, tracks.length - 1));
-                  toast(`Track moved to position ${tracks.length}`);
-                  return;
-                }
-                const file = e.dataTransfer.files?.[0];
-                if (
-                  file &&
-                  (file.type.startsWith("audio") ||
-                    /\.(mp3|wav|wave|aif|aiff|m4a|aac|ogg|flac|webm)$/i.test(file.name))
-                ) {
-                  e.preventDefault();
-                  void importAudioToTimeline(
-                    { makeClip: (f) => clipFromFile(f, 0), addTrack, addClip },
-                    file,
-                  ).then((ok) =>
-                    ok
-                      ? toast.success(`${file.name} is on the timeline`, {
-                          description: "On a new audio track at the start of the song.",
-                        })
-                      : toast.error("Could not read that audio file"),
-                  );
-                  return;
-                }
-                const payload = readDrag(e);
-                if (!payload) return;
-                e.preventDefault();
-                if (payload.type === "localfile") {
-                  void clipFromLocalFile(payload.id, getPlayStep())
-                    .then((clip) => {
-                      const id = addTrack("audio", clip.name);
-                      if (id) addClip(id, clip);
-                      toast.success(`${payload.name} on the timeline`, {
-                        description: "Placed on a new audio track at the playhead",
-                      });
-                    })
-                    .catch((err) =>
-                      toast.error("Could not read that audio file", {
-                        description: err instanceof Error ? err.message : undefined,
-                      }),
-                    );
-                  return;
-                }
-                if (payload.type === "instrument") {
-                  addTrack("instrument", payload.name.toUpperCase(), payload.preset);
-                  toast.success(`${payload.name} added as a new channel`);
-                  return;
-                }
-                if (payload.type === "tool") {
-                  addTrack(payload.kind, payload.name.toUpperCase(), payload.preset);
-                  toast.success(`${payload.name} added as a new channel`);
-                }
-              }}
+              data-new-channel-drop
+              className="min-h-28 transition-colors"
+              onPointerDown={() => clearTimelineSelection()}
             >
-              drag a tool or instrument here or press + ADD TRACK
+              <div className="flex items-center gap-3 px-2 pt-2" hidden={compactPhone}>
+                <AddTrackMenu size="sm" />
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                  {tracks.length} tracks
+                </span>
+              </div>
+              <div
+                hidden={compactPhone}
+                className={`m-2 rounded-[3px] border border-dashed px-3 py-3 text-center font-mono text-[10px] tracking-widest uppercase transition-colors ${
+                  over
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border/70 text-muted-foreground"
+                }`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(true);
+                }}
+                onDragLeave={() => setOver(false)}
+                onDrop={(e) => {
+                  setOver(false);
+                  const movedId = e.dataTransfer.getData("application/x-synclab-track");
+                  if (movedId) {
+                    e.preventDefault();
+                    moveTrackToIndex(movedId, Math.max(0, tracks.length - 1));
+                    toast(`Track moved to position ${tracks.length}`);
+                    return;
+                  }
+                  const file = e.dataTransfer.files?.[0];
+                  if (
+                    file &&
+                    (file.type.startsWith("audio") ||
+                      /\.(mp3|wav|wave|aif|aiff|m4a|aac|ogg|flac|webm)$/i.test(file.name))
+                  ) {
+                    e.preventDefault();
+                    void importAudioToTimeline(
+                      { makeClip: (f) => clipFromFile(f, 0), addTrack, addClip },
+                      file,
+                    ).then((ok) =>
+                      ok
+                        ? toast.success(`${file.name} is on the timeline`, {
+                            description: "On a new audio track at the start of the song.",
+                          })
+                        : toast.error("Could not read that audio file"),
+                    );
+                    return;
+                  }
+                  const payload = readDrag(e);
+                  if (!payload) return;
+                  e.preventDefault();
+                  if (payload.type === "localfile") {
+                    void clipFromLocalFile(payload.id, getPlayStep())
+                      .then((clip) => {
+                        const id = addTrack("audio", clip.name);
+                        if (id) addClip(id, clip);
+                        toast.success(`${payload.name} on the timeline`, {
+                          description: "Placed on a new audio track at the playhead",
+                        });
+                      })
+                      .catch((err) =>
+                        toast.error("Could not read that audio file", {
+                          description: err instanceof Error ? err.message : undefined,
+                        }),
+                      );
+                    return;
+                  }
+                  if (payload.type === "instrument") {
+                    addTrack("instrument", payload.name.toUpperCase(), payload.preset);
+                    toast.success(`${payload.name} added as a new channel`);
+                    return;
+                  }
+                  if (payload.type === "tool") {
+                    addTrack(payload.kind, payload.name.toUpperCase(), payload.preset);
+                    toast.success(`${payload.name} added as a new channel`);
+                  }
+                }}
+              >
+                drag a tool or instrument here or press + ADD TRACK
+              </div>
             </div>
-          </div>
 
-          {transport.exportStart != null && transport.exportEnd != null && (
-            <div
-              className="pointer-events-none absolute inset-y-0 border-x border-amber-400/30 bg-amber-400/[0.05]"
-              style={{
-                left: `calc(var(--timeline-header-width) + (100% - var(--timeline-header-width)) * ${Math.min(transport.exportStart, transport.exportEnd - 1) / totalSteps})`,
-                width: `calc((100% - var(--timeline-header-width)) * ${(Math.max(transport.exportEnd, transport.exportStart + 1) - Math.min(transport.exportStart, transport.exportEnd - 1)) / totalSteps})`,
-              }}
-            />
-          )}
+            {transport.exportStart != null && transport.exportEnd != null && (
+              <div
+                className="pointer-events-none absolute inset-y-0 border-x border-amber-400/30 bg-amber-400/[0.05]"
+                style={{
+                  left: `calc(var(--timeline-header-width) + (100% - var(--timeline-header-width)) * ${Math.min(transport.exportStart, transport.exportEnd - 1) / totalSteps})`,
+                  width: `calc((100% - var(--timeline-header-width)) * ${(Math.max(transport.exportEnd, transport.exportStart + 1) - Math.min(transport.exportStart, transport.exportEnd - 1)) / totalSteps})`,
+                }}
+              />
+            )}
+          </div>
         </div>
       </div>
       {!phonePaged &&
