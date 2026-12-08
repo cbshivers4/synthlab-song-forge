@@ -663,6 +663,7 @@ export function Timeline({
           "--timeline-header-width": `${headerWidth}px`,
           "--tl-bars": Math.max(1, transport.bars),
           "--desktop-song-width": `${Math.max(1, transport.bars) * 76 * zoom}px`,
+          "--desktop-zoom-width": `${zoom * 100}%`,
         } as CSSProperties
       }
       className={`arrangement-timeline mobile-timeline relative flex min-w-0 flex-col border-x border-b border-border bg-background/60 ${pageScroll ? "" : "min-h-[210px] flex-1 overflow-hidden"}`}
@@ -731,10 +732,14 @@ export function Timeline({
           }}
         />
       )}
-      <div className={compactPhone ? "pz-timeline-lanes relative min-h-0 flex-1" : "contents"}>
-        {compactPhone && (
+      <div
+        className={
+          compactPhone ? "pz-timeline-lanes relative min-h-0 flex-1" : "timeline-lanes contents"
+        }
+      >
+        {
           <div
-            className="pz-timeline-logo-layer pointer-events-none absolute inset-y-0 right-0 z-0"
+            className={`${compactPhone ? "pz-timeline-logo-layer" : "desktop-timeline-logo-layer hidden"} pointer-events-none absolute inset-y-0 right-0 z-0`}
             aria-hidden="true"
           >
             {logoPrefs.logoMode === "custom" ? (
@@ -766,7 +771,7 @@ export function Timeline({
               />
             )}
           </div>
-        )}
+        }
         <div
           id="timeline-scroll"
           ref={scrollRef}
@@ -785,7 +790,10 @@ export function Timeline({
           >
             {/* SYNCLAB watermark stays behind the workspace on computer and phone. */}
             {!compactPhone && (
-              <div className="pointer-events-none sticky top-[68%] z-0 h-0" aria-hidden="true">
+              <div
+                className="timeline-scrolling-logo pointer-events-none sticky top-[68%] z-0 h-0"
+                aria-hidden="true"
+              >
                 {logoPrefs.logoMode === "custom" ? (
                   <div
                     data-timeline-logo="custom"
