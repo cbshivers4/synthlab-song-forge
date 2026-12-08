@@ -81,3 +81,5 @@ export const saveVideoSession = (v: VideoSession) =>
   putAutosaveItem("video-sampler", v).catch(() => undefined);
 export const loadVideoSession = () =>
   getAutosaveItem<VideoSession>("video-sampler").catch(() => undefined);
+/** Clears only the sampler's recovery copy, never library or project media. */
+export const clearVideoSession = () => remove("video-sampler");

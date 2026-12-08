@@ -20,7 +20,11 @@ import {
   type VideoKit,
 } from "@/lib/synclab/media-library";
 import { saveToLibrary } from "@/lib/synclab/library";
-import { loadVideoSession, saveVideoSession } from "@/lib/synclab/autosave-media";
+import {
+  clearVideoSession,
+  loadVideoSession,
+  saveVideoSession,
+} from "@/lib/synclab/autosave-media";
 import {
   KEY_RELEASE_VERSION,
   loadedVideoChopSounds,
@@ -88,6 +92,7 @@ export function VideoSampler() {
   const [learnPad, setLearnPad] = useState<number | null>(null);
   const consumedNotes = useRef(new Set<string>());
   const blobRef = useRef<{ blob: Blob; name: string } | null>(null);
+  const loadVersion = useRef(0);
   const [saving, setSaving] = useState(false);
   const [bypassed, setBypassed] = useState(false);
   const [videoHeight, setVideoHeight] = useState(220);
@@ -248,6 +253,7 @@ export function VideoSampler() {
     name = blob instanceof File ? blob.name : "Video",
     kit?: VideoKit,
   ) => {
+    const version = ++loadVersion.current;
     if (blob instanceof File) retainMediaInBackground(blob, blob.name);
     blobRef.current = { blob, name };
     setError(null);
@@ -266,6 +272,7 @@ export function VideoSampler() {
     try {
       const ctx = getEngine().init();
       const buf = await ctx.decodeAudioData((await blob.arrayBuffer()).slice(0));
+      if (version !== loadVersion.current) return;
       setBuffer(buf);
       if (kit) {
         setChops(
@@ -294,6 +301,7 @@ export function VideoSampler() {
         chopAll(buf, sensitivity);
       }
     } catch {
+      if (version !== loadVersion.current) return;
       setBuffer(null);
       setChops([]);
       setError("This video has no audio this browser can decode. Try an MP4 or WebM with sound.");
@@ -307,7 +315,7 @@ export function VideoSampler() {
       return;
     }
     void loadVideoSession().then((v) => {
-      if (v && !blobRef.current) {
+      if (v && !blobRef.current && loadVersion.current === 0) {
         void loadBlob(v.blob, v.name, v);
         toast.info(`Restored ${v.name} and its chops`);
       }
@@ -317,7 +325,8 @@ export function VideoSampler() {
   useEffect(() => {
     const cur = blobRef.current;
     if (!cur || !buffer) return;
-    const persist = () =>
+    const persist = () => {
+      if (blobRef.current !== cur) return;
       void saveVideoSession({
         ...cur,
         chops,
@@ -332,6 +341,7 @@ export function VideoSampler() {
         chopSounds,
         keyRelease: KEY_RELEASE_VERSION,
       });
+    };
     const id = window.setTimeout(persist, 500);
     const onHide = () => {
       if (document.visibilityState === "hidden") persist();
@@ -846,6 +856,38 @@ export function VideoSampler() {
     toast.success(`${name} added at the playhead`);
   };
 
+  const removeVideo = async () => {
+    ++loadVersion.current;
+    blobRef.current = null;
+    repeater.current?.releaseAll();
+    const id = tracksRef.current.find((t) => isVideoSamplerTrack(t))?.id ?? madeTrack.current?.id;
+    if (id) getEngine().stopSamples(id);
+    polyKeys.current.clear();
+    heldMidi.current.clear();
+    consumedNotes.current.clear();
+    stopPicture();
+    if (video.current) {
+      video.current.removeAttribute("src");
+      video.current.load();
+    }
+    if (url) URL.revokeObjectURL(url);
+    setUrl(null);
+    setBuffer(null);
+    setChops([]);
+    setChopSounds([]);
+    setMidiNotes([]);
+    setLearnPad(null);
+    setEditIdx(0);
+    setPosition(0);
+    setError(null);
+    try {
+      await clearVideoSession();
+      toast.success("Video removed from sampler");
+    } catch {
+      toast.error("Video cleared, but its recovery copy could not be removed. Try again.");
+    }
+  };
+
   return (
     <section
       className={`space-y-3${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
@@ -1116,6 +1158,15 @@ export function VideoSampler() {
         >
           <Upload />
           Load video
+        </Button>
+        <Button
+          variant="outline"
+          className="h-11"
+          disabled={!url || filming || saving}
+          onClick={() => void removeVideo()}
+        >
+          <Trash2 />
+          Remove video
         </Button>
         <input
           ref={file}
