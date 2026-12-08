@@ -499,7 +499,7 @@ function SynthTrackEditor({
 
   const pages = patch.granular ? (
     fit ? (
-      <FitToBox label="Granular Synth controls">
+      <FitToBox label="Granular Synth controls" minScale={1}>
         <GranularSynth track={track} />
       </FitToBox>
     ) : (

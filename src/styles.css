@@ -4952,7 +4952,7 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
   --look-ink: oklch(0.95 0.003 260); --look-dim: oklch(0.8 0.006 260);
   --look-btn: oklch(0.32 0.005 260); --look-btn-ink: oklch(0.96 0 0); --look-field: oklch(0.15 0.004 260);
   --look-lcd: oklch(0.12 0.004 260); --look-lcd-ink: oklch(0.96 0 0);
-  --look-value-bg: oklch(0.9 0.004 260); --look-value-ink: oklch(0.2 0.01 260);
+  --look-value-bg: oklch(0.18 0.004 260); --look-value-ink: oklch(0.98 0 0);
   --look-badge-bg: linear-gradient(180deg, oklch(0.24 0.004 260), oklch(0.17 0.004 260)); --look-badge-ink: oklch(0.97 0 0);
   --primary: oklch(0.58 0.2 352); --primary-foreground: oklch(0.99 0 0);
   --knob-accent: oklch(0.62 0.2 352); --knob-track: oklch(0.82 0.006 260);
@@ -5055,7 +5055,8 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth:not(#synth-look) {
   background: var(--cr8-deck) !important; border: 1px solid oklch(0.82 0.004 260); border-radius: 16px; color: oklch(0.2 0.01 260);
   --foreground: oklch(0.2 0.01 260); --muted-foreground: oklch(0.38 0.01 260); --granular-label: oklch(0.2 0.01 260); --granular-edge: oklch(0.84 0.005 260);
-  --secondary: oklch(0.9 0.004 260); --secondary-foreground: oklch(0.2 0.01 260); --accent: oklch(0.9 0.004 260); --accent-foreground: oklch(0.2 0.01 260);
+  --secondary: var(--look-btn); --secondary-foreground: var(--look-btn-ink); --accent: var(--look-btn); --accent-foreground: var(--look-btn-ink);
+  --granular-lfo-face: oklch(0.93 0.006 260);
   --background: oklch(0.99 0 0); --input: oklch(0.8 0.005 260); --border: oklch(0.8 0.005 260); --hardware-scale: oklch(0.45 0.01 260);
   box-shadow: 0 10px 24px oklch(0 0 0 / 0.45);
 }
@@ -5072,14 +5073,23 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
   background: oklch(0.88 0.004 260);
   --knob-body-hi: oklch(0.36 0.004 260); --knob-body-lo: oklch(0.1 0 0); --knob-cap-hi: oklch(0.26 0.004 260); --knob-cap-lo: oklch(0.12 0 0); --knob-mark: oklch(0.97 0 0); --knob-track: oklch(0.7 0.005 260);
 }
-.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-section h4:not(#synth-look) { color: oklch(0.2 0.01 260); border-bottom-color: var(--granular-edge); }
-.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth .hardware-knob-label:not(#synth-look) { color: oklch(0.2 0.01 260) !important; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-section h4:not(#synth-look) { color: var(--granular-label); border-bottom-color: var(--granular-edge); font-size: 15px; font-weight: 800; letter-spacing: 0; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth :is(.hardware-knob-label, .label-xs, label):not(#synth-look) { color: var(--granular-label) !important; font-size: 13px; font-weight: 700; letter-spacing: 0; line-height: 1.35; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth .hardware-knob:not(.hardware-knob-inline) { width: 88px; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth .hardware-knob-value:not(#synth-look) { font-size: 13px; font-weight: 700; line-height: 1.4; padding: 3px 6px; letter-spacing: 0; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth :is(button:not([data-midi-learn]), [role="combobox"], select):not(#synth-look) { font-size: 14px; font-weight: 700; letter-spacing: 0; line-height: 1.3; min-height: 36px; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [role="tablist"] { height: auto; flex-wrap: wrap; gap: 4px; background: var(--secondary); padding: 4px; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [role="tab"]:not(#synth-look) { color: var(--secondary-foreground); padding: 8px 12px; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [role="tab"][data-state="active"]:not(#synth-look) { background: var(--primary); color: var(--primary-foreground); }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-display-head:not(#synth-look) { font-size: 13px; letter-spacing: 0; flex-wrap: wrap; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] .granular-canvas { height: 80px; }
+.synth-hardware.synth-hardware[data-synth-style="granular"] [aria-label="Granular Synth controls"] { scrollbar-gutter: stable; }
 
 .synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] .synth-card:not(#synth-look) {
-  background: var(--secondary) !important; color: var(--foreground) !important; border-color: var(--granular-edge) !important;
+  background: var(--granular-lfo-face) !important; color: var(--foreground) !important; border-color: var(--granular-edge) !important;
 }
 .synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] .synth-card-head:not(#synth-look) {
-  background: var(--secondary) !important; color: var(--foreground) !important;
+  background: var(--granular-lfo-face) !important; color: var(--foreground) !important;
 }
 .synth-hardware.synth-hardware[data-synth-style="granular"] .granular-synth [aria-label="Mod LFO controls"] button:not([role="switch"]):not(#synth-look) {
   background: var(--background) !important; color: var(--foreground) !important;
