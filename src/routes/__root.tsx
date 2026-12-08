@@ -138,6 +138,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/app-icon-192.png" },
     ],
+    scripts: [{ src: "https://appbuild.diy/snippets/appbuild-wrapper-sdk.js", defer: true }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
