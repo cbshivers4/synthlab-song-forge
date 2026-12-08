@@ -6414,3 +6414,28 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .mpc-fader > [data-orientation="vertical"] > span[data-orientation="vertical"]:first-child { width: 6px !important; height: 100% !important; border-radius: 3px; background: oklch(0.12 0 0) !important; }
 .mpc-fader > [data-orientation="vertical"] > span[data-orientation="vertical"]:first-child > span { width: 100% !important; height: auto; background: oklch(0.12 0 0) !important; }
 .mpc-fader [role="slider"] { width: 26px !important; height: 34px !important; border-radius: 4px !important; border: 1px solid oklch(0.45 0 0) !important; background: linear-gradient(180deg, oklch(0.97 0 0), oklch(0.8 0 0) 48%, oklch(0.3 0 0) 50%, oklch(0.88 0 0) 52%, oklch(0.75 0 0)) !important; box-shadow: 0 3px 5px oklch(0 0 0 / 0.4); }
+
+/* Sideways phone keyboard (lib/sideways-keyboard): drawn in the rotated body canvas, so it is turned with the app.
+   100dvh is the canvas width and 100dvw its height there. It stays tappable above modal windows. */
+.sw-kbd {
+  --sw-key-h: min(34px, 9.4dvw);
+  position: fixed; left: 0; width: 100dvh; z-index: 2147483000; pointer-events: auto;
+  display: flex; flex-direction: column; gap: 3px; padding: 4px max(4px, env(safe-area-inset-top)) 4px max(4px, env(safe-area-inset-bottom));
+  background: var(--card); color: var(--foreground); border: 0 solid var(--primary);
+  box-shadow: 0 0 24px rgb(0 0 0 / 0.55); user-select: none; touch-action: none;
+}
+.sw-kbd[hidden] { display: none; }
+.sw-kbd[data-dock="bottom"] { bottom: 0; border-top-width: 2px; }
+.sw-kbd[data-dock="top"] { top: 0; border-bottom-width: 2px; }
+.sw-kbd-row { display: flex; justify-content: center; gap: 3px; }
+.sw-kbd-key {
+  flex: 1 1 0; min-width: 0; max-width: 10%; height: var(--sw-key-h); border-radius: 6px; border: 1px solid color-mix(in oklab, var(--foreground) 22%, var(--card));
+  background: color-mix(in oklab, var(--foreground) 16%, var(--card)); color: var(--foreground); font: 600 17px/1 var(--font-sans, system-ui, sans-serif);
+  display: flex; align-items: center; justify-content: center; padding: 0; white-space: nowrap; overflow: hidden;
+}
+.sw-kbd-key:active { background: var(--primary); color: var(--primary-foreground); }
+.sw-kbd-wide { flex-grow: 1.5; max-width: 15%; background: color-mix(in oklab, var(--foreground) 7%, var(--card)); }
+.sw-kbd-small { font-size: 12px; }
+.sw-kbd-space { flex-grow: 4; max-width: none; font-size: 12px; color: var(--muted-foreground); }
+.sw-kbd-enter, .sw-kbd-key[data-on="once"], .sw-kbd-key[data-on="lock"] { background: var(--primary); color: var(--primary-foreground); }
+.sw-kbd-key[data-on="lock"] { text-decoration: underline; }

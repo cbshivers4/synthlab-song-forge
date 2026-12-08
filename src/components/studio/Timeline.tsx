@@ -62,7 +62,7 @@ const PHONE_HEADER_WIDTH = 124;
 
 /** Pop-ups and the menu bar act on the timeline selection, so pressing them must not clear it. */
 const KEEP_SELECTION =
-  "[data-radix-popper-content-wrapper],[role='menu'],[role='menubar'],[role='dialog'],[role='alertdialog'],[role='listbox'],[data-sonner-toaster],.app-menu,[data-keep-timeline-selection]";
+  "[data-radix-popper-content-wrapper],[role='menu'],[role='menubar'],[role='dialog'],[role='alertdialog'],[role='listbox'],[data-sonner-toaster],.app-menu,.sw-kbd,[data-keep-timeline-selection]";
 
 export function Timeline({
   phonePaged = false,

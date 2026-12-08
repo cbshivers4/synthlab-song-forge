@@ -16,6 +16,7 @@ import { StudioProvider } from "@/lib/synclab/store";
 import { AppProvider } from "@/lib/synclab/app-state";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installSidewaysModalScroll } from "@/lib/sideways-scroll";
+import { installSidewaysKeyboard } from "@/lib/sideways-keyboard";
 import { FOUNDER_TOASTER_ID, FounderAlerts } from "@/components/founder/FounderAlerts";
 import { VisitTracker } from "@/components/founder/VisitTracker";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
@@ -162,6 +163,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
     installSidewaysModalScroll();
+    installSidewaysKeyboard();
   }, []);
   // Phone: messages sit small under the top bar, never over the bottom row of tiles, pads or faders.
   const phone = useIsLandscapePhone();
