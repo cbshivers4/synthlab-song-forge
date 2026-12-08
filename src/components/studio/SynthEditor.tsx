@@ -21,6 +21,7 @@ import { SynthXYPad } from "./SynthXYPad";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { DEFAULT_LPG, DEFAULT_MASTER, DEFAULT_WAVEFOLDER } from "@/lib/synclab/voice-shape";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -359,6 +360,9 @@ function SynthTrackEditor({
   };
   const modEnv = patch.modEnv ?? { attack: 0.01, decay: 0.3, sustain: 0.4, release: 0.3 };
   const macros = patch.macros ?? [0, 0, 0, 0];
+  const wavefolder = patch.wavefolder ?? DEFAULT_WAVEFOLDER;
+  const lpg = patch.lpg ?? DEFAULT_LPG;
+  const master = patch.master ?? DEFAULT_MASTER;
   const matrix = patch.modMatrix ?? [];
   const synthStyle = synthStyleOf(track);
   const presetIndex = presetBrowserIndex(
@@ -532,10 +536,13 @@ function SynthTrackEditor({
       >
         {fit && isAcid && <TabsTrigger value="sequencer">TD-3 Sequencer</TabsTrigger>}
         <TabsTrigger value="oscillators">Oscillators</TabsTrigger>
+        <TabsTrigger value="mixer">Mixer</TabsTrigger>
+        <TabsTrigger value="wavefolder">Wavefolder</TabsTrigger>
         <TabsTrigger value="filters">Filters</TabsTrigger>
         <TabsTrigger value="envelopes">Envelopes</TabsTrigger>
-        <TabsTrigger value="lfos">LFOs</TabsTrigger>
-        <TabsTrigger value="global">Global</TabsTrigger>
+        <TabsTrigger value="lpg">Lowpass Gate</TabsTrigger>
+        <TabsTrigger value="lfos">Mod LFO</TabsTrigger>
+        <TabsTrigger value="global">Master / Control</TabsTrigger>
         <TabsTrigger value="matrix">Mod Matrix</TabsTrigger>
         {!phone && <TabsTrigger value="fx">Effects</TabsTrigger>}
         {!phone && <TabsTrigger value="arp">Arpeggiator</TabsTrigger>}
@@ -912,6 +919,113 @@ function SynthTrackEditor({
           </div>
         </TabsContent>
 
+        <TabsContent value="mixer" className="pt-3">
+          <SynthCard title="Mixer">
+            {patch.oscillators.map((osc, i) => (
+              <Knob
+                key={i}
+                label={`OSC ${i + 1}`}
+                ariaLabel={`Oscillator ${i + 1} level`}
+                midiTarget={{ id: track.id, param: `synth:osc:${i}:level` }}
+                value={osc.level}
+                onChange={(v) =>
+                  set({
+                    oscillators: patch.oscillators.map((o, j) =>
+                      j === i ? { ...o, level: v } : o,
+                    ),
+                  })
+                }
+              />
+            ))}
+            <Knob
+              label="NOISE"
+              ariaLabel="Noise level"
+              midiTarget={{ id: track.id, param: "synth:noise" }}
+              value={patch.noise}
+              onChange={(v) => set({ noise: v })}
+            />
+            {patch.piano && (
+              <Knob
+                label="PIANO"
+                ariaLabel="Piano engine level"
+                min={0}
+                max={1.5}
+                value={patch.piano.level}
+                onChange={(v) => set({ piano: { ...patch.piano!, level: v } })}
+              />
+            )}
+          </SynthCard>
+        </TabsContent>
+
+        <TabsContent value="wavefolder" className="pt-3">
+          <SynthCard
+            title="Wavefolder"
+            lamp={wavefolder.on}
+            note="Folds the oscillator mix back on itself before the filter for bright, metallic tones. Switching it on or off is heard from the next note."
+            head={
+              <Switch
+                checked={wavefolder.on}
+                onCheckedChange={(v) => set({ wavefolder: { ...wavefolder, on: v } })}
+                aria-label="Wavefolder on"
+              />
+            }
+          >
+            <Knob
+              label="FOLD"
+              midiTarget={{ id: track.id, param: "synth:wavefolder:amount" }}
+              value={wavefolder.amount}
+              onChange={(v) => set({ wavefolder: { ...wavefolder, amount: v } })}
+            />
+            <Knob
+              label="MIX"
+              midiTarget={{ id: track.id, param: "synth:wavefolder:mix" }}
+              value={wavefolder.mix}
+              onChange={(v) => set({ wavefolder: { ...wavefolder, mix: v } })}
+            />
+          </SynthCard>
+        </TabsContent>
+
+        <TabsContent value="lpg" className="pt-3">
+          <SynthCard
+            title="Lowpass Gate"
+            lamp={lpg.on}
+            note="Follows the Amplifier Envelope: the tone closes as each note fades, like a plucked or struck sound. Switching it on or off is heard from the next note."
+            head={
+              <Switch
+                checked={lpg.on}
+                onCheckedChange={(v) => set({ lpg: { ...lpg, on: v } })}
+                aria-label="Lowpass gate on"
+              />
+            }
+          >
+            <Knob
+              label="AMOUNT"
+              midiTarget={{ id: track.id, param: "synth:lpg:amount" }}
+              value={lpg.amount}
+              onChange={(v) => set({ lpg: { ...lpg, amount: v } })}
+            />
+            <Knob
+              label="TONE"
+              midiTarget={{ id: track.id, param: "synth:lpg:tone" }}
+              min={200}
+              max={18000}
+              step={10}
+              value={lpg.tone}
+              onChange={(v) => set({ lpg: { ...lpg, tone: v } })}
+            />
+            <Knob
+              label="RES"
+              ariaLabel="Lowpass gate resonance"
+              midiTarget={{ id: track.id, param: "synth:lpg:resonance" }}
+              min={0}
+              max={18}
+              step={0.5}
+              value={lpg.resonance}
+              onChange={(v) => set({ lpg: { ...lpg, resonance: v } })}
+            />
+          </SynthCard>
+        </TabsContent>
+
         <TabsContent value="filters" className="space-y-3 pt-3">
           <div className="synth-card rounded-[3px] border border-border bg-surface/80">
             <div className="flex items-center gap-2 synth-card-head border-b border-border px-2 py-1">
@@ -1035,7 +1149,7 @@ function SynthTrackEditor({
                     className={`size-1.5 rounded-full ${lfo.on ? "bg-primary" : "bg-muted-foreground/40"}`}
                   />
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">
-                    LFO {i + 1}
+                    Mod LFO {i + 1}
                   </span>
                   <div className="ml-auto flex gap-0.5">
                     {(["sine", "triangle", "sawtooth", "square"] as LfoWave[]).map((w) => (
@@ -1123,18 +1237,19 @@ function SynthTrackEditor({
             <div className="synth-card rounded-[3px] border border-border bg-surface/80">
               <div className="synth-card-head border-b border-border px-2 py-1">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">
-                  Amp Env
+                  Amplifier Envelope
                 </span>
               </div>
               <div className="space-y-1 p-2">
                 <EnvelopeGraph env={patch.amp} />
-                <div className="flex flex-wrap gap-2">
+                <div className="synth-env-row grid grid-cols-4 justify-items-center gap-x-1 gap-y-2">
                   {(["attack", "decay", "sustain", "release"] as const).map((k) => (
                     <Knob
                       key={k}
                       shape="fader"
+                      className="w-full min-w-0"
                       ariaLabel={k}
-                      label={k.slice(0, 1).toUpperCase()}
+                      label={k.toUpperCase()}
                       midiTarget={{ id: track.id, param: `synth:amp:${k}` }}
                       min={0}
                       max={k === "sustain" ? 1 : 3}
@@ -1148,18 +1263,19 @@ function SynthTrackEditor({
             <div className="synth-card rounded-[3px] border border-border bg-surface/80">
               <div className="synth-card-head border-b border-border px-2 py-1">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">
-                  Env 2 · Filter
+                  Filter Envelope
                 </span>
               </div>
               <div className="space-y-1 p-2">
                 <EnvelopeGraph env={patch.filterEnv} />
-                <div className="flex flex-wrap gap-2">
+                <div className="synth-env-row grid grid-cols-4 justify-items-center gap-x-1 gap-y-2">
                   {(["attack", "decay", "sustain", "release"] as const).map((k) => (
                     <Knob
                       key={k}
                       shape="fader"
+                      className="w-full min-w-0"
                       ariaLabel={k}
-                      label={k.slice(0, 1).toUpperCase()}
+                      label={k.toUpperCase()}
                       midiTarget={{ id: track.id, param: `synth:filterEnv:${k}` }}
                       min={0}
                       max={k === "sustain" ? 1 : 3}
@@ -1182,18 +1298,19 @@ function SynthTrackEditor({
             <div className="synth-card rounded-[3px] border border-border bg-surface/80">
               <div className="synth-card-head border-b border-border px-2 py-1">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">
-                  Env 3 · Mod
+                  Mod Envelope
                 </span>
               </div>
               <div className="space-y-1 p-2">
                 <EnvelopeGraph env={modEnv} />
-                <div className="flex flex-wrap gap-2">
+                <div className="synth-env-row grid grid-cols-4 justify-items-center gap-x-1 gap-y-2">
                   {(["attack", "decay", "sustain", "release"] as const).map((k) => (
                     <Knob
                       key={k}
                       shape="fader"
+                      className="w-full min-w-0"
                       ariaLabel={k}
-                      label={k.slice(0, 1).toUpperCase()}
+                      label={k.toUpperCase()}
                       midiTarget={{ id: track.id, param: `synth:modEnv:${k}` }}
                       min={0}
                       max={k === "sustain" ? 1 : 3}
@@ -1210,15 +1327,66 @@ function SynthTrackEditor({
           </div>
         </TabsContent>
 
-        {/* Global column */}
+        {/* Master, voice variation and control */}
         <TabsContent value="global" className="pt-3">
-          <div className="synth-card rounded-[3px] border border-border bg-surface/80">
-            <div className="synth-card-head border-b border-border px-2 py-1">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">
-                Global
-              </span>
-            </div>
-            <div className="flex flex-wrap items-end gap-3 p-2">
+          <div className="grid min-w-0 gap-3 @3xl:grid-cols-3">
+            <SynthCard title="Master">
+              <Knob
+                label="VOLUME"
+                ariaLabel="Master volume"
+                midiTarget={{ id: track.id, param: "synth:master:level" }}
+                min={0}
+                max={1.5}
+                defaultValue={1}
+                value={master.level}
+                onChange={(v) => set({ master: { ...master, level: v } })}
+              />
+              <Knob
+                label="TUNE"
+                ariaLabel="Master tune"
+                midiTarget={{ id: track.id, param: "synth:master:tune" }}
+                min={-100}
+                max={100}
+                step={1}
+                unit="c"
+                defaultValue={0}
+                value={master.tune}
+                onChange={(v) => set({ master: { ...master, tune: v } })}
+              />
+            </SynthCard>
+            <SynthCard title="Voice Variation">
+              <Knob
+                label="VOICES"
+                midiTarget={{ id: track.id, param: "synth:unison:voices" }}
+                min={1}
+                max={7}
+                step={1}
+                value={patch.unison.voices}
+                onChange={(v) => set({ unison: { ...patch.unison, voices: Math.round(v) } })}
+              />
+              <Knob
+                label="DETUNE"
+                midiTarget={{ id: track.id, param: "synth:unison:detune" }}
+                min={0}
+                max={60}
+                step={1}
+                value={patch.unison.detune}
+                onChange={(v) => set({ unison: { ...patch.unison, detune: v } })}
+              />
+              <Knob
+                label="WIDTH"
+                midiTarget={{ id: track.id, param: "synth:unison:width" }}
+                value={patch.unison.width}
+                onChange={(v) => set({ unison: { ...patch.unison, width: v } })}
+              />
+              <Knob
+                label="ANALOG"
+                midiTarget={{ id: track.id, param: "synth:analog" }}
+                value={patch.analog ?? 0}
+                onChange={(v) => set({ analog: v })}
+              />
+            </SynthCard>
+            <SynthCard title="Control">
               <div className="flex gap-1">
                 {(["poly", "mono", "legato"] as const).map((mode) => (
                   <Button
@@ -1253,42 +1421,12 @@ function SynthTrackEditor({
                 </SelectContent>
               </Select>
               <Knob
-                label="VOICES"
-                midiTarget={{ id: track.id, param: "synth:unison:voices" }}
-                min={1}
-                max={7}
-                step={1}
-                value={patch.unison.voices}
-                onChange={(v) => set({ unison: { ...patch.unison, voices: Math.round(v) } })}
-              />
-              <Knob
-                label="DETUNE"
-                midiTarget={{ id: track.id, param: "synth:unison:detune" }}
-                min={0}
-                max={60}
-                step={1}
-                value={patch.unison.detune}
-                onChange={(v) => set({ unison: { ...patch.unison, detune: v } })}
-              />
-              <Knob
-                label="WIDTH"
-                midiTarget={{ id: track.id, param: "synth:unison:width" }}
-                value={patch.unison.width}
-                onChange={(v) => set({ unison: { ...patch.unison, width: v } })}
-              />
-              <Knob
                 label="VEL SENS"
                 midiTarget={{ id: track.id, param: "synth:velocitySens" }}
                 value={patch.velocitySens ?? 1}
                 onChange={(v) => set({ velocitySens: v })}
               />
-              <Knob
-                label="ANALOG"
-                midiTarget={{ id: track.id, param: "synth:analog" }}
-                value={patch.analog ?? 0}
-                onChange={(v) => set({ analog: v })}
-              />
-            </div>
+            </SynthCard>
           </div>
         </TabsContent>
 
@@ -1976,6 +2114,42 @@ function SynthTrackEditor({
 }
 
 /** Computer layout: the open page shrinks to fit the space left between header and keyboard. */
+/** One named synth section: lamp + title bar, optional switch, then its controls. */
+function SynthCard({
+  title,
+  lamp,
+  head,
+  note,
+  children,
+}: {
+  title: string;
+  lamp?: boolean;
+  head?: ReactNode;
+  note?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className="synth-card rounded-[3px] border border-border bg-surface/80"
+      aria-label={title}
+    >
+      <div className="flex items-center gap-2 synth-card-head border-b border-border px-2 py-1">
+        {lamp !== undefined && (
+          <span
+            className={`size-1.5 rounded-full ${lamp ? "bg-primary" : "bg-muted-foreground/40"}`}
+          />
+        )}
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">
+          {title}
+        </span>
+        {head && <div className="ml-auto">{head}</div>}
+      </div>
+      <div className="flex flex-wrap items-end gap-3 p-2">{children}</div>
+      {note && <p className="px-2 pb-2 text-[9px] text-muted-foreground">{note}</p>}
+    </section>
+  );
+}
+
 function FitPages({ children }: { children: ReactNode }) {
   return <FitToBox label="Synth page">{children}</FitToBox>;
 }

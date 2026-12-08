@@ -3033,6 +3033,8 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
   --modular-accent-macro: oklch(0.32 0.06 70);
   --modular-face-comb: oklch(0.55 0.11 50);
   --modular-accent-comb: oklch(0.9 0.06 70);
+  --modular-face-lpg: oklch(0.42 0.13 300);
+  --modular-accent-lpg: oklch(0.9 0.08 320);
 }
 .modular-workstation .modular-module[data-module-type="vco"] { --module-face: var(--modular-face-vco); --module-accent: var(--modular-accent-vco); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
 .modular-workstation .modular-module[data-module-type="sub"] { --module-face: var(--modular-face-sub); --module-accent: var(--modular-accent-sub); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
@@ -3060,6 +3062,7 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .modular-workstation .modular-module[data-module-type="follower"] { --module-face: var(--modular-face-follower); --module-accent: var(--modular-accent-follower); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
 .modular-workstation .modular-module[data-module-type="macro"] { --module-face: var(--modular-face-macro); --module-accent: var(--modular-accent-macro); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
 .modular-workstation .modular-module[data-module-type="comb"] { --module-face: var(--modular-face-comb); --module-accent: var(--modular-accent-comb); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="lpg"] { --module-face: var(--modular-face-lpg); --module-accent: var(--modular-accent-lpg); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
 /* Modules the user made: the panel colour comes from the hue they picked. */
 .modular-workstation .modular-module[data-module-type="custom"] { --module-face: oklch(0.36 0.1 var(--module-hue, 190)); --module-accent: oklch(0.86 0.15 var(--module-hue, 190)); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
 .modular-workstation .modular-module[data-module-type="custom"] .modular-device-actions { flex-wrap: wrap; gap: 4px; }
@@ -6486,6 +6489,8 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 /* Synth envelope sliders (Knob shape="fader") and red light switches, shared by every synth.
    Selectors carry :not(#synth-look) so they outrank the per-synth skins without editing them. */
 .synth-hardware { --switch-red: oklch(0.64 0.25 27); --switch-red-hot: oklch(0.86 0.14 30); --switch-red-dim: oklch(0.3 0.07 27); --switch-well: oklch(0.13 0.008 20); --switch-edge: oklch(0.36 0.01 20); }
+/* Envelope sliders carry their full names (ATTACK, DECAY, SUSTAIN, RELEASE) on one row. */
+.synth-env-row .is-fader .hardware-knob-label { font-size: 8px; white-space: nowrap; overflow-wrap: normal; }
 .hardware-fader { width: 26px; --fader-accent: var(--knob-accent, var(--primary)); }
 .hardware-fader:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 3px; }
 .hardware-fader-ticks:not(#synth-look) { inset: 6px 1px; background: repeating-linear-gradient(to bottom, color-mix(in oklab, currentColor 45%, transparent) 0 1px, transparent 1px 10%) !important; opacity: 0.55; }

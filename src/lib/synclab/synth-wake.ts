@@ -1,4 +1,5 @@
 import type { FilterStage, SynthPatch } from "./types";
+import { DEFAULT_LPG, DEFAULT_WAVEFOLDER } from "./voice-shape";
 
 /**
  * Turning a control of a switched-off synth section switches that section on, so every knob move
@@ -57,6 +58,18 @@ export function wakePatch(prev: SynthPatch, edit: Partial<SynthPatch>): Partial<
     const was = prev.filter2 ?? FILTER2_OFF;
     const now = edit.filter2;
     if (!was.on && !now.on && !same(was, now)) out.filter2 = { ...now, on: true };
+  }
+
+  // Wavefolder / lowpass gate: a knob move while the section is off switches it on.
+  if (edit.wavefolder) {
+    const was = prev.wavefolder ?? DEFAULT_WAVEFOLDER;
+    const now = edit.wavefolder;
+    if (!was.on && !now.on && !same(was, now)) out.wavefolder = { ...now, on: true };
+  }
+  if (edit.lpg) {
+    const was = prev.lpg ?? DEFAULT_LPG;
+    const now = edit.lpg;
+    if (!was.on && !now.on && !same(was, now)) out.lpg = { ...now, on: true };
   }
 
   if (edit.fx) {

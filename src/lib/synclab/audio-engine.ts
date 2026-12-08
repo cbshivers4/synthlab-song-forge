@@ -16,6 +16,7 @@ import { phasedHarmonics } from "./oscillator-phase";
 import { envelopePoints } from "./live-envelope";
 import { renderVintageDrum } from "./vintage-drums";
 import { playModularVoice } from "./modular";
+import { foldDrive, lpgFrequency, masterLevel, masterTune, wavefoldCurve } from "./voice-shape";
 import { HELD_NOTE_SECONDS } from "./synth-hold";
 import { pianoBuffer, warmPiano } from "./piano-voice";
 import {
@@ -3997,7 +3998,21 @@ export class SyncLabEngine {
     voiceOut.gain.value = 0;
     const voicePan = ctx.createStereoPanner();
     voicePan.pan.value = clamp(fixedMod("pan"), -1, 1);
-    voiceOut.connect(voicePan);
+    // amplifier → (lowpass gate) → master volume → pan
+    const masterGain = ctx.createGain();
+    masterGain.gain.value = masterLevel(patch);
+    const tune = masterTune(patch);
+    let lpgFilter: BiquadFilterNode | null = null;
+    if (patch.lpg?.on) {
+      lpgFilter = ctx.createBiquadFilter();
+      lpgFilter.type = "lowpass";
+      lpgFilter.Q.value = clamp(patch.lpg.resonance, 0, 18);
+      voiceOut.connect(lpgFilter);
+      lpgFilter.connect(masterGain);
+    } else {
+      voiceOut.connect(masterGain);
+    }
+    masterGain.connect(voicePan);
     voicePan.connect(ch.input);
 
     // mono / legato: retire the previous voice on this track
@@ -4021,7 +4036,31 @@ export class SyncLabEngine {
     filter.type = patch.filterType;
     filter.Q.value = clamp(patch.resonance * (1 + fixedMod("resonance")), 0, 30);
     filter.frequency.value = cutoffBase;
-    filterIn.connect(filter);
+    // Wavefolder sits between the oscillator mix and the filter; FOLD is the gain into a fixed curve.
+    let filterSrc: AudioNode = filterIn;
+    let fold: { drive: GainNode; wet: GainNode; dry: GainNode } | null = null;
+    if (patch.wavefolder?.on) {
+      const wf = patch.wavefolder;
+      const drive = ctx.createGain();
+      drive.gain.value = foldDrive(wf.amount);
+      const folder = ctx.createWaveShaper();
+      folder.curve = wavefoldCurve();
+      folder.oversample = "2x";
+      const wet = ctx.createGain();
+      wet.gain.value = clamp(wf.mix, 0, 1) * 0.8;
+      const dry = ctx.createGain();
+      dry.gain.value = 1 - clamp(wf.mix, 0, 1);
+      const sum = ctx.createGain();
+      filterIn.connect(drive);
+      drive.connect(folder);
+      folder.connect(wet);
+      wet.connect(sum);
+      filterIn.connect(dry);
+      dry.connect(sum);
+      filterSrc = sum;
+      fold = { drive, wet, dry };
+    }
+    filterSrc.connect(filter);
 
     // Scaled into the curve's ±4 range so loud/resonant voices are never hard-clipped (see voice-saturation.ts).
     const shaperIn = ctx.createGain();
@@ -4041,7 +4080,7 @@ export class SyncLabEngine {
         filter.connect(filter2);
         filter2.connect(shaperIn);
       } else {
-        filterIn.connect(filter2);
+        filterSrc.connect(filter2);
         filter2.connect(shaperIn);
         filter.connect(shaperIn);
       }
@@ -4230,7 +4269,8 @@ export class SyncLabEngine {
             (osc.fine ?? 0) +
             spread * unisonDetune +
             fixedMod("pitch") * 1200 +
-            drift * 12,
+            drift * 12 +
+            tune,
           t0,
         );
         {
@@ -4292,7 +4332,7 @@ export class SyncLabEngine {
       src.buffer = buffer;
       const rate = 2 ** ((midi - root) / 12);
       src.playbackRate.value = rate;
-      src.detune.setValueAtTime(fixedMod("pitch") * 1200 + drift * 4, t0);
+      src.detune.setValueAtTime(fixedMod("pitch") * 1200 + drift * 4 + tune, t0);
       const pmSum = this.pitchMod(trackId).sum;
       pmSum.connect(src.detune);
       src.addEventListener("ended", () => {
@@ -4465,6 +4505,25 @@ export class SyncLabEngine {
     voiceOut.gain.setValueAtTime(Math.max(0.0001, peak * a.sustain), relStart);
     voiceOut.gain.exponentialRampToValueAtTime(0.0001, relStart + Math.max(0.02, a.release));
 
+    // Lowpass gate: its filter follows the amplifier envelope, so the tone closes as the note fades.
+    if (lpgFilter && patch.lpg) {
+      const g = patch.lpg;
+      lpgFilter.frequency.setValueAtTime(lpgFrequency(g, 0), t0);
+      lpgFilter.frequency.exponentialRampToValueAtTime(
+        lpgFrequency(g, 1),
+        t0 + Math.max(0.001, a.attack),
+      );
+      lpgFilter.frequency.exponentialRampToValueAtTime(
+        lpgFrequency(g, a.sustain),
+        t0 + Math.max(0.002, a.attack + a.decay),
+      );
+      lpgFilter.frequency.setValueAtTime(lpgFrequency(g, a.sustain), relStart);
+      lpgFilter.frequency.exponentialRampToValueAtTime(
+        lpgFrequency(g, 0),
+        relStart + Math.max(0.02, a.release),
+      );
+    }
+
     /* ---- filter envelope ---- */
     const fe = patch.filterEnv;
     const base = cutoffBase;
@@ -4509,6 +4568,22 @@ export class SyncLabEngine {
               Math.max(time, t0 + age) + 0.015,
             );
           }
+        }
+        if (next.master !== old.master) glideParam(masterGain.gain, masterLevel(next));
+        if (fold && next.wavefolder && next.wavefolder !== old.wavefolder) {
+          glideParam(fold.drive.gain, foldDrive(next.wavefolder.amount));
+          glideParam(fold.wet.gain, clamp(next.wavefolder.mix, 0, 1) * 0.8);
+          glideParam(fold.dry.gain, 1 - clamp(next.wavefolder.mix, 0, 1));
+        }
+        if (lpgFilter && next.lpg && (next.lpg !== old.lpg || next.amp !== old.amp)) {
+          const g = next.lpg;
+          glideParam(lpgFilter.Q, clamp(g.resonance, 0, 18));
+          holdAt(lpgFilter.frequency, time);
+          for (const [age, level] of envelopePoints(next.amp, duration, Math.max(0, time - t0)))
+            lpgFilter.frequency.linearRampToValueAtTime(
+              lpgFrequency(g, level),
+              Math.max(time, t0 + age) + 0.015,
+            );
         }
         if (noiseGain) glideParam(noiseGain.gain, next.noise * 0.4 * velocity);
         for (const [key, setter] of voiceFx) {
@@ -4572,7 +4647,8 @@ export class SyncLabEngine {
                 (osc.fine ?? 0) +
                 control.spread * next.unison.detune +
                 fixedMod("pitch") * 1200 +
-                drift * 12,
+                drift * 12 +
+                masterTune(next),
             );
           }
         }
@@ -4612,6 +4688,10 @@ export class SyncLabEngine {
         active.delete(voice); // knob moves during the tail must not re-open the envelope
         holdAt(voiceOut.gain, t);
         voiceOut.gain.setTargetAtTime(0.0001, t, rel / 5);
+        if (lpgFilter && voice.patch.lpg) {
+          holdAt(lpgFilter.frequency, t);
+          lpgFilter.frequency.setTargetAtTime(lpgFrequency(voice.patch.lpg, 0), t, rel / 5);
+        }
         holdAt(filter.frequency, t);
         filter.frequency.setTargetAtTime(
           cutoffBase,

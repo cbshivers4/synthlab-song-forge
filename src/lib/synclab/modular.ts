@@ -26,7 +26,8 @@ export type ModuleType =
   | "chaos"
   | "follower"
   | "macro"
-  | "comb";
+  | "comb"
+  | "lpg";
 export type CableColor = "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "white";
 export const CABLE_COLORS: CableColor[] = [
   "red",
@@ -145,10 +146,10 @@ export const MODULE_DEFS: Record<ModuleType, ModuleDef> = {
     label: "ENVELOPE",
     hp: 1,
     params: [
-      { id: "attack", label: "ATK", min: 0.001, max: 3, step: 0.001, def: 0.005 },
-      { id: "decay", label: "DEC", min: 0.005, max: 3, step: 0.005, def: 0.3 },
-      { id: "sustain", label: "SUS", min: 0, max: 1, step: 0.01, def: 0.6 },
-      { id: "release", label: "REL", min: 0.005, max: 4, step: 0.005, def: 0.3 },
+      { id: "attack", label: "ATTACK", min: 0.001, max: 3, step: 0.001, def: 0.005 },
+      { id: "decay", label: "DECAY", min: 0.005, max: 3, step: 0.005, def: 0.3 },
+      { id: "sustain", label: "SUSTAIN", min: 0, max: 1, step: 0.01, def: 0.6 },
+      { id: "release", label: "RELEASE", min: 0.005, max: 4, step: 0.005, def: 0.3 },
     ],
     inputs: [],
     outputs: [{ id: "out", label: "OUT" }],
@@ -412,6 +413,21 @@ export const MODULE_DEFS: Record<ModuleType, ModuleDef> = {
       { id: "out", label: "OUT" },
       { id: "inv", label: "INV" },
     ],
+  },
+  lpg: {
+    type: "lpg",
+    label: "LOWPASS GATE",
+    hp: 1,
+    params: [
+      { id: "tone", label: "TONE", min: 200, max: 18000, step: 10, unit: "Hz", def: 8000 },
+      { id: "resonance", label: "RES", min: 0, max: 18, step: 0.5, def: 1 },
+      { id: "bias", label: "BIAS", min: 0, max: 1, step: 0.01, def: 0 },
+    ],
+    inputs: [
+      { id: "in", label: "IN", kind: "audio" },
+      { id: "cv", label: "CV", kind: "param", scale: 1 },
+    ],
+    outputs: [{ id: "out", label: "OUT" }],
   },
   comb: {
     type: "comb",
@@ -1125,6 +1141,28 @@ export function playModularVoice(
         sources.push(s, inv);
         outs.set(key(mod.id, "out"), s);
         outs.set(key(mod.id, "inv"), inv);
+        break;
+      }
+      case "lpg": {
+        // Lowpass gate: one CV opens the level and the tone together, so quiet is also dark.
+        const input = ctx.createGain(),
+          f = ctx.createBiquadFilter(),
+          g = ctx.createGain(),
+          cv = ctx.createGain(),
+          sweep = ctx.createGain();
+        const tone = num(mod, "tone"),
+          bias = num(mod, "bias");
+        f.type = "lowpass";
+        f.Q.value = num(mod, "resonance");
+        f.frequency.value = 40 + bias * tone;
+        g.gain.value = bias;
+        sweep.gain.value = tone;
+        cv.connect(g.gain);
+        cv.connect(sweep).connect(f.frequency);
+        input.connect(f).connect(g);
+        ins.set(key(mod.id, "in"), input);
+        ins.set(key(mod.id, "cv"), cv);
+        outs.set(key(mod.id, "out"), g);
         break;
       }
       case "comb": {

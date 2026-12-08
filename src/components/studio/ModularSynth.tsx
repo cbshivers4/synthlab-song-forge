@@ -75,6 +75,7 @@ const DEVICE_SERIES: Partial<Record<ModuleType, string>> = {
   follower: "EF-01 • ENVELOPE FOLLOWER",
   macro: "MC-01 • ONE KNOB, MANY CABLES",
   comb: "CR-02 • TUNED COMB RESONATOR",
+  lpg: "LG-01 • LEVEL + TONE GATE",
 };
 
 /** Empty Eurorack-style case: add devices, then tap an output jack and an input jack to run a coloured cable. */

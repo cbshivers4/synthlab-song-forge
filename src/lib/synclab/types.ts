@@ -136,6 +136,12 @@ export interface SynthPatch {
   velocitySens?: number;
   /** analogue drift: random per-voice tuning and cutoff wobble, 0..1 */
   analog?: number;
+  /** Wavefolder in front of the filter (voice-shape.ts); missing = off. */
+  wavefolder?: { on: boolean; amount: number; mix: number } | undefined;
+  /** Lowpass gate after the amplifier: the tone closes as the note fades; missing = off. */
+  lpg?: { on: boolean; amount: number; tone: number; resonance: number } | undefined;
+  /** Master stage: volume (0..1.5) and tune in cents; missing = full volume, in tune. */
+  master?: { level: number; tune: number } | undefined;
   /** Clean voice: skips the always-on voice saturation stage (used for generated basslines). */
   clean?: boolean;
   /**
