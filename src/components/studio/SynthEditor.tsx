@@ -1132,7 +1132,9 @@ function SynthTrackEditor({
                   {(["attack", "decay", "sustain", "release"] as const).map((k) => (
                     <Knob
                       key={k}
-                      label={k.slice(0, 3).toUpperCase()}
+                      shape="fader"
+                      ariaLabel={k}
+                      label={k.slice(0, 1).toUpperCase()}
                       midiTarget={{ id: track.id, param: `synth:amp:${k}` }}
                       min={0}
                       max={k === "sustain" ? 1 : 3}
@@ -1155,7 +1157,9 @@ function SynthTrackEditor({
                   {(["attack", "decay", "sustain", "release"] as const).map((k) => (
                     <Knob
                       key={k}
-                      label={k.slice(0, 3).toUpperCase()}
+                      shape="fader"
+                      ariaLabel={k}
+                      label={k.slice(0, 1).toUpperCase()}
                       midiTarget={{ id: track.id, param: `synth:filterEnv:${k}` }}
                       min={0}
                       max={k === "sustain" ? 1 : 3}
@@ -1187,7 +1191,9 @@ function SynthTrackEditor({
                   {(["attack", "decay", "sustain", "release"] as const).map((k) => (
                     <Knob
                       key={k}
-                      label={k.slice(0, 3).toUpperCase()}
+                      shape="fader"
+                      ariaLabel={k}
+                      label={k.slice(0, 1).toUpperCase()}
                       midiTarget={{ id: track.id, param: `synth:modEnv:${k}` }}
                       min={0}
                       max={k === "sustain" ? 1 : 3}

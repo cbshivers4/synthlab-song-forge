@@ -9,7 +9,7 @@ import { cachedStyle, elementSize } from "@/lib/display-cache";
 import { toast } from "sonner";
 import { Snowflake, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Knob } from "./Knob";
+import { Knob, isEnvelopeParam } from "./Knob";
 import { useStudioFields } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
@@ -270,6 +270,7 @@ export function GranularSynth({ track }: { track: Track }) {
               {GRANULAR_KNOBS.filter((k) => k.group === grp.id).map((k) => (
                 <Knob
                   key={k.id}
+                  shape={isEnvelopeParam(k.id) ? "fader" : "dial"}
                   label={k.label}
                   min={k.min}
                   max={k.max}
@@ -311,7 +312,7 @@ export function GranularSynth({ track }: { track: Track }) {
                   size="sm"
                   variant={g.freeze ? "default" : "secondary"}
                   aria-pressed={g.freeze}
-                  className="min-h-9"
+                  className="synth-light-switch min-h-9"
                   onClick={() => set({ freeze: !g.freeze })}
                 >
                   <Snowflake className="size-4" /> FREEZE

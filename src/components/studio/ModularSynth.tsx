@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Knob } from "./Knob";
+import { Knob, isEnvelopeParam } from "./Knob";
 import { Button } from "@/components/ui/button";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { useStudio } from "@/lib/synclab/store";
@@ -262,6 +262,7 @@ export function ModularSynth({ track, fit = false }: { track: Track; fit?: boole
     ) : (
       <Knob
         key={`${mod.id}|${p.id}`}
+        shape={mod.type === "env" && isEnvelopeParam(p.id) ? "fader" : "dial"}
         label={name}
         size={42}
         min={p.min ?? 0}
@@ -462,6 +463,7 @@ export function ModularSynth({ track, fit = false }: { track: Track; fit?: boole
             .map((p) => (
               <Knob
                 key={p.id}
+                shape={mod.type === "env" && isEnvelopeParam(p.id) ? "fader" : "dial"}
                 label={p.label}
                 size={42}
                 min={p.min ?? 0}

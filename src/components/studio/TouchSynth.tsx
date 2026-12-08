@@ -1207,6 +1207,7 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
           <Button
             variant={hold ? "default" : "outline"}
             aria-pressed={hold}
+            className="synth-light-switch"
             onClick={toggleHold}
             aria-label="Hold the pad note"
             title="Keeps playing after you lift your finger"

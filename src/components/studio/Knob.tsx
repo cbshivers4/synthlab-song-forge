@@ -25,7 +25,14 @@ interface KnobProps {
   className?: string | undefined;
   /** Called once a gesture finishes (pointer released, key released, wheel settled). */
   onCommit?: (() => void) | undefined;
+  /** "fader" draws the same control as an upright slider (synth envelopes); the cap follows the hand. */
+  shape?: "dial" | "fader";
 }
+
+/** Envelope stages are drawn as upright sliders on every synth. */
+export const isEnvelopeParam = (id: string) =>
+  id === "attack" || id === "decay" || id === "sustain" || id === "release";
+const FADER_CAP = 12;
 
 /** Point on the dial ring; 0° is straight up, clockwise positive. */
 const ringPoint = (deg: number, r: number) => {
@@ -67,7 +74,10 @@ export function Knob({
   ariaLabel,
   className,
   onCommit,
+  shape = "dial",
 }: KnobProps) {
+  const fader = shape === "fader";
+  const faderHeight = Math.round(size * 2);
   const gid = useId().replace(/:/g, "");
   const start = useRef<{ y: number; v: number } | null>(null);
   const commitRef = useRef(onCommit);
@@ -114,14 +124,16 @@ export function Knob({
         return;
       }
       const y = canvasPoint(e.clientX, e.clientY).y;
-      const delta = (start.current.y - y) / (e.shiftKey ? 640 : 160);
+      // A slider cap tracks the finger over its own travel; a dial uses a fixed throw.
+      const throwPx = fader ? faderHeight - FADER_CAP : 160;
+      const delta = (start.current.y - y) / (e.shiftKey ? throwPx * 4 : throwPx);
       const next = knobStep(start.current.v + delta * (max - min), min, max, step);
       // Moves that land on the same step change nothing; skipping them avoids redrawing the studio.
       if (next === latest.current.value) return;
       latest.current = { ...latest.current, value: next };
       change(next);
     },
-    [change, finish, max, min, step],
+    [change, fader, faderHeight, finish, max, min, step],
   );
 
   // Wheel needs a non-passive listener so turning the knob doesn't also scroll the page.
@@ -217,38 +229,59 @@ export function Knob({
         else return;
         e.preventDefault();
       }}
-      className="hardware-knob-dial relative shrink-0 cursor-ns-resize touch-none rounded-full"
-      style={{ width: size, height: size }}
+      className={
+        fader
+          ? "hardware-fader relative shrink-0 cursor-ns-resize touch-none"
+          : "hardware-knob-dial relative shrink-0 cursor-ns-resize touch-none rounded-full"
+      }
+      style={fader ? { height: faderHeight } : { width: size, height: size }}
     >
-      <svg
-        className="hardware-knob-svg absolute inset-0 size-full overflow-visible"
-        viewBox="0 0 100 100"
-        aria-hidden="true"
-      >
-        <defs>
-          <radialGradient id={`kb${gid}`} cx="38%" cy="30%" r="80%">
-            <stop offset="0" className="hardware-knob-body-hi" />
-            <stop offset="1" className="hardware-knob-body-lo" />
-          </radialGradient>
-          <linearGradient id={`kc${gid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" className="hardware-knob-cap-hi" />
-            <stop offset="1" className="hardware-knob-cap-lo" />
-          </linearGradient>
-        </defs>
-        <path className="hardware-knob-track" d={knobArc(-135, 135)} />
-        {lit && <path className="hardware-knob-arc" d={lit} />}
-        <circle className="hardware-knob-shadow" cx="50" cy="53" r="33" />
-        <circle className="hardware-knob-body" cx="50" cy="50" r="33" fill={`url(#kb${gid})`} />
-        <circle className="hardware-knob-face" cx="50" cy="50" r="26" fill={`url(#kc${gid})`} />
-        <line
-          className="hardware-knob-mark"
-          x1="50"
-          y1="40"
-          x2="50"
-          y2="25"
-          transform={`rotate(${angle} 50 50)`}
-        />
-      </svg>
+      {fader ? (
+        <>
+          <span className="hardware-fader-ticks absolute" aria-hidden="true" />
+          <span className="hardware-fader-slot absolute" aria-hidden="true" />
+          <span
+            className="hardware-fader-fill absolute"
+            aria-hidden="true"
+            style={{ height: `calc(${pct} * (100% - ${FADER_CAP}px) + ${FADER_CAP / 2}px)` }}
+          />
+          <span
+            className="hardware-fader-cap absolute"
+            aria-hidden="true"
+            style={{ height: FADER_CAP, bottom: `calc(${pct} * (100% - ${FADER_CAP}px))` }}
+          />
+        </>
+      ) : (
+        <svg
+          className="hardware-knob-svg absolute inset-0 size-full overflow-visible"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id={`kb${gid}`} cx="38%" cy="30%" r="80%">
+              <stop offset="0" className="hardware-knob-body-hi" />
+              <stop offset="1" className="hardware-knob-body-lo" />
+            </radialGradient>
+            <linearGradient id={`kc${gid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="hardware-knob-cap-hi" />
+              <stop offset="1" className="hardware-knob-cap-lo" />
+            </linearGradient>
+          </defs>
+          <path className="hardware-knob-track" d={knobArc(-135, 135)} />
+          {lit && <path className="hardware-knob-arc" d={lit} />}
+          <circle className="hardware-knob-shadow" cx="50" cy="53" r="33" />
+          <circle className="hardware-knob-body" cx="50" cy="50" r="33" fill={`url(#kb${gid})`} />
+          <circle className="hardware-knob-face" cx="50" cy="50" r="26" fill={`url(#kc${gid})`} />
+          <line
+            className="hardware-knob-mark"
+            x1="50"
+            y1="40"
+            x2="50"
+            y2="25"
+            transform={`rotate(${angle} 50 50)`}
+          />
+        </svg>
+      )}
     </div>
   );
 
@@ -274,7 +307,11 @@ export function Knob({
 
   return (
     <div
-      className={cn("hardware-knob flex w-16 flex-col items-center gap-1 select-none", className)}
+      className={cn(
+        "hardware-knob flex flex-col items-center gap-1 select-none",
+        fader ? "is-fader w-14" : "w-16",
+        className,
+      )}
     >
       {dialEl}
       <span className="hardware-knob-label label-xs text-[9px] leading-none">{label}</span>

@@ -6482,3 +6482,25 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .arrangement-workspace main[data-mixer-dock="true"] .mx-header-gain .hardware-knob-dial { width: 24px !important; height: 24px !important; }
 .arrangement-workspace main[data-mixer-dock="true"] .mx-row-inserts { overflow-y: auto; }
 .arrangement-workspace [data-desktop-transport="true"] .transport-layout { padding-block: 3px; gap: 4px; }
+
+/* Synth envelope sliders (Knob shape="fader") and red light switches, shared by every synth.
+   Selectors carry :not(#synth-look) so they outrank the per-synth skins without editing them. */
+.synth-hardware { --switch-red: oklch(0.64 0.25 27); --switch-red-hot: oklch(0.86 0.14 30); --switch-red-dim: oklch(0.3 0.07 27); --switch-well: oklch(0.13 0.008 20); --switch-edge: oklch(0.36 0.01 20); }
+.hardware-fader { width: 26px; --fader-accent: var(--knob-accent, var(--primary)); }
+.hardware-fader:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 3px; }
+.hardware-fader-ticks:not(#synth-look) { inset: 6px 1px; background: repeating-linear-gradient(to bottom, color-mix(in oklab, currentColor 45%, transparent) 0 1px, transparent 1px 10%) !important; opacity: 0.55; }
+.hardware-fader-slot:not(#synth-look) { left: calc(50% - 2px); width: 4px; top: 2px; bottom: 2px; border-radius: 2px; background: oklch(0.1 0.005 265) !important; box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.8), 0 0 0 1px oklch(1 0 0 / 0.12); }
+.hardware-fader-fill:not(#synth-look) { left: calc(50% - 1px); width: 2px; bottom: 2px; border-radius: 1px; background: var(--fader-accent) !important; box-shadow: 0 0 4px color-mix(in oklab, var(--fader-accent) 70%, transparent); }
+.hardware-fader-cap:not(#synth-look) { left: 1px; right: 1px; border-radius: 3px; border: 1px solid oklch(0.08 0 0); background: linear-gradient(180deg, oklch(0.62 0.005 265), oklch(0.3 0.005 265) 42%, oklch(0.92 0 0) 42% 58%, oklch(0.26 0.005 265) 58%, oklch(0.44 0.005 265)) !important; box-shadow: 0 2px 3px oklch(0 0 0 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.35); }
+.modular-workstation .modular-knob-bank .hardware-knob.is-fader { width: 22%; min-width: 30px; }
+
+.synth-hardware [role="switch"]:not(#synth-look) { height: 20px; width: 38px; padding: 0 2px; border-radius: 4px !important; border: 1px solid var(--switch-edge) !important; background: var(--switch-well) !important; background-image: none !important; box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.8), 0 1px 0 oklch(1 0 0 / 0.12) !important; }
+.synth-hardware [role="switch"]:not(#synth-look) > span { height: 14px; width: 16px; border-radius: 2px; background: linear-gradient(180deg, var(--switch-red-dim), oklch(0.18 0.03 27)) !important; box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 1px 2px oklch(0 0 0 / 0.6); }
+.synth-hardware [role="switch"][data-state="checked"]:not(#synth-look) { border-color: color-mix(in oklab, var(--switch-red) 60%, var(--switch-edge)) !important; }
+.synth-hardware [role="switch"][data-state="checked"]:not(#synth-look) > span { background: radial-gradient(circle at 50% 35%, var(--switch-red-hot), var(--switch-red) 60%, oklch(0.46 0.2 27)) !important; box-shadow: 0 0 9px 2px color-mix(in oklab, var(--switch-red) 80%, transparent), inset 0 1px 0 oklch(1 0 0 / 0.5); }
+/* On/off buttons carry a red lamp instead of a slide switch. */
+.synth-hardware .synth-light-switch:not(#synth-look)::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 9999px; background: var(--switch-red-dim); box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.5); }
+.synth-hardware .synth-light-switch[aria-pressed="true"]:not(#synth-look)::before,
+.synth-hardware .synth-hold-button[data-on="true"]:not(#synth-look) .synth-hold-led { background: radial-gradient(circle at 50% 35%, var(--switch-red-hot), var(--switch-red) 70%) !important; box-shadow: 0 0 7px 1px var(--switch-red); }
+.synth-hardware .synth-hold-button:not(#synth-look) .synth-hold-led { background: var(--switch-red-dim) !important; }
+.synth-hardware .modular-switch.is-on:not(#synth-look) { box-shadow: inset 0 -3px 0 var(--switch-red), 0 0 7px color-mix(in oklab, var(--switch-red) 75%, transparent) !important; border-color: var(--switch-red) !important; }

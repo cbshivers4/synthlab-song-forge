@@ -109,6 +109,7 @@ function rulesFor(scope: string, c: ControlColors): string {
     );
   if (c.slider)
     out.push(
+      `${w} .hardware-fader { --fader-accent: ${c.slider} !important; }`,
       `${w} .ui-slider-range { background: ${c.slider} !important; }`,
       `${w} .ui-slider-track { background: ${mix(c.slider, "transparent", 72)} !important; }`,
       `${w} .ui-slider-thumb { background: linear-gradient(180deg, ${mix(c.slider, "white", 30)}, ${c.slider} 45%, ${mix(c.slider, "black", 30)}) !important; border-color: ${mix(c.slider, "black", 45)} !important; }`,
