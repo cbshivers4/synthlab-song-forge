@@ -1804,19 +1804,24 @@ body:has(.payment-test-banner) .phone-console.mobile-studio { height: calc(100dv
 /* Studio Pro-style desktop ruler: one shallow row on the shared arrangement width.
    Phone geometry and the controls above the timeline remain untouched. */
 .arrangement-workspace:not(.mobile-studio) .timeline-song-canvas { min-width: 100%; width: max(var(--desktop-zoom-width), calc(var(--timeline-header-width) + var(--desktop-song-width))) !important; }
+/* The extra ruler is blank workspace, not extra repeats of the saved song.
+   Keep existing clips, grids and song parts at their original bar spacing. */
+.arrangement-workspace:not(.mobile-studio) .timeline-song-canvas [data-lane],
+.arrangement-workspace:not(.mobile-studio) .timeline-song-canvas [data-auto-row],
+.arrangement-workspace:not(.mobile-studio) .song-lane-controls + div { flex: none; width: var(--desktop-project-lane-width); }
 .arrangement-workspace:not(.mobile-studio) .timeline-lanes { display: flex; position: relative; min-height: 0; flex: 1; }
 .arrangement-workspace:not(.mobile-studio) .desktop-timeline-logo-layer { left: var(--timeline-header-width); display: grid; place-items: center; overflow: hidden; }
 .arrangement-workspace:not(.mobile-studio) .desktop-timeline-logo-layer .pz-timeline-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 60%); max-height: 85%; object-fit: contain; }
 .arrangement-workspace:not(.mobile-studio) .timeline-scrolling-logo { display: none; }
-.arrangement-workspace:not(.mobile-studio) .tl-ruler { height: 20px; flex-shrink: 0; background: var(--arrangement-header); backdrop-filter: none; }
-.arrangement-workspace:not(.mobile-studio) .tl-ruler-head { height: 19px; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; padding-block: 0; background: var(--arrangement-header); }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler { height: 16px; flex-shrink: 0; background: var(--arrangement-header); backdrop-filter: none; }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler-head { height: 15px; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; padding-block: 0; background: var(--arrangement-header); }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler-title { min-width: 0; flex: 1; gap: 6px; }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler-title > span:first-child { font-size: 9px; letter-spacing: 0; }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler-title > span:last-child { width: 62px; flex-shrink: 0; font-size: 9px; font-variant-numeric: tabular-nums; text-align: right; }
-.arrangement-workspace:not(.mobile-studio) .tl-ruler-head button { height: 18px; min-height: 0; padding-block: 0; white-space: nowrap; }
-.arrangement-workspace:not(.mobile-studio) .tl-ruler-grid { height: 19px; min-width: 0; }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler-head button { height: 14px; min-height: 0; padding-block: 0; white-space: nowrap; }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler-grid { height: 15px; min-width: 0; }
 .arrangement-workspace:not(.mobile-studio) .tl-desktop-beat { padding: 0 0 0 4px; }
-.arrangement-workspace:not(.mobile-studio) .tl-desktop-number { position: relative; z-index: 15; padding: 0; background: transparent; font-size: 10px; line-height: 19px; color: var(--arrangement-text); }
+.arrangement-workspace:not(.mobile-studio) .tl-desktop-number { position: relative; z-index: 15; padding: 0; background: transparent; font-size: 10px; line-height: 15px; color: var(--arrangement-text); }
 .arrangement-workspace:not(.mobile-studio) .tl-loop-band { inset-block: auto 0; height: 3px; border-block: 0; background: var(--primary); }
 .arrangement-workspace:not(.mobile-studio) .tl-loop-dim { opacity: 0.2; }
 /* Shared desktop-style arrangement with adjustable channel geometry. */

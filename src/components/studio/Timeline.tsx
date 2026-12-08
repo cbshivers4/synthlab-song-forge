@@ -29,6 +29,7 @@ import { SelectionMenu } from "./timeline/SelectionMenu";
 import { readDrag, synclabLogo } from "./timeline/shared";
 import { zoomAround } from "./timeline/drop-position";
 import { useColorPrefs } from "@/lib/synclab/color-prefs";
+import { rulerBars } from "./timeline/ruler-length";
 
 /** A plain (no modifier) mouse drag draws the selection box only from empty space: an empty part of a
  *  lane with the Select tool, or the empty area under the last track — never from a block, a control or
@@ -306,7 +307,8 @@ export function Timeline({
     return () => window.removeEventListener("pointerdown", onDown, true);
   }, []);
   const phone = useIsLandscapePhone();
-  const totalSteps = songSteps(transport.bars);
+  const canvasBars = rulerBars(transport.bars, phone);
+  const totalSteps = songSteps(canvasBars);
   const [over, setOver] = useState(false);
   const [zoom, setZoom] = useState(1);
   // Arrangement zoom is remembered on this device.
@@ -662,7 +664,8 @@ export function Timeline({
         {
           "--timeline-header-width": `${headerWidth}px`,
           "--tl-bars": Math.max(1, transport.bars),
-          "--desktop-song-width": `${Math.max(1, transport.bars) * 76 * zoom}px`,
+          "--desktop-song-width": `${canvasBars * 76 * zoom}px`,
+          "--desktop-project-lane-width": `${Math.max(1, transport.bars) * 76 * zoom}px`,
           "--desktop-zoom-width": `${zoom * 100}%`,
         } as CSSProperties
       }
@@ -715,7 +718,7 @@ export function Timeline({
       )}
       <div className="shrink-0 overflow-hidden">
         <div ref={timelineHeaderRef} className="min-w-[720px] sm:min-w-0">
-          <Ruler compact={compactPhone} />
+          <Ruler compact={compactPhone} canvasBars={canvasBars} />
           {!phonePaged && !compactPhone && <SectionLane />}
         </div>
       </div>

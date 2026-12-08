@@ -136,15 +136,16 @@ function rulerEdgeScroll(grid: HTMLElement | null, apply: (x: number, y: number)
   };
 }
 
-export function Ruler({ compact = false }: { compact?: boolean }) {
+export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canvasBars?: number }) {
   const liveStep = usePlayStep();
   const { transport, setTransport } = useStudio();
   const isMobile = useIsMobile();
   const gridRef = useRef<HTMLDivElement>(null);
   const bars = Math.max(1, transport.bars ?? 4);
-  const total = bars * stepsPerBar();
+  const total = (canvasBars ?? bars) * stepsPerBar();
+  const songTotal = bars * stepsPerBar();
   const lo = transport.loopStart ?? 0;
-  const hi = Math.max(lo + 1, transport.loopEnd ?? total);
+  const hi = Math.max(lo + 1, transport.loopEnd ?? songTotal);
   const exportOn = transport.exportStart != null && transport.exportEnd != null;
   const exLo = exportOn ? Math.min(transport.exportStart!, transport.exportEnd! - 1) : 0;
   const exHi = exportOn ? Math.max(transport.exportEnd!, exLo + 1) : total;
@@ -311,7 +312,7 @@ export function Ruler({ compact = false }: { compact?: boolean }) {
         {/* one column per beat; every fourth column starts a new bar.
             Numbering is density-aware: once bars get narrow, only every Nth
             bar keeps a number (small ticks between) so labels never overlap. */}
-        <BarNumbering gridRef={gridRef} bars={bars} compact={compact} />
+        <BarNumbering gridRef={gridRef} bars={canvasBars ?? bars} compact={compact} />
 
         {/* dim outside the loop */}
         {transport.loop && (
