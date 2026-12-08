@@ -1133,7 +1133,7 @@ function StudioWorkspace() {
               ? ({
                   "--dock-mixer-h": workspace.mixerHeight
                     ? `${workspace.mixerHeight}px`
-                    : `${DEFAULT_MIXER_SHARE * 100}dvh`,
+                    : `max(300px, ${DEFAULT_MIXER_SHARE * 100}dvh)`,
                 } as CSSProperties)
               : !isMobile && panel && workspace.split
                 ? ({ "--split-timeline-h": `${workspace.timelineHeight}px` } as CSSProperties)

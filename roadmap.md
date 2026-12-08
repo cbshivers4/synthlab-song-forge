@@ -1,8 +1,12 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 8 — Compact desktop workspace
+- [x] Compact desktop lanes, device dock and mixer headers; preserve all bars above the timeline, wide meters and phone layouts. Smaller windows retain internal scrolling for every control.
+- [x] Signed-in unsaved template checked at 1366×768; desktop lanes 104px, mixer gain headers fit, no runtime errors. Resize checked at 970×942; phone rows stay 48px at 360×740. Three preference tests and preview build pass.
+
 ## Dec 8 — Phone track arrow submenus
 - [x] Keep sideways-phone submenus open when placement emits a synthetic mouse-leave; all ten arrow panels passed touch checks at three phone sizes, retained a Waveform selection, and desktop behavior passed.
-- [ ] Full four-size phone layout sweep is running.
+- [x] Full four-size phone layout sweep finished with no overlapping or cut-off controls.
 
 ## Dec 7 — Prepare for the Desktop Audio Bridge
 - [x] docs/PLUGIN_BRIDGE_PROTOCOL.md: every message, token handshake, version negotiation, ring-buffer layout, saved-project record, and the open SharedArrayBuffer question.

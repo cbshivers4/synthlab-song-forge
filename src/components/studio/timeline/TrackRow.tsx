@@ -678,14 +678,17 @@ export function TrackRow({
     const h0 = canvasRect(row).height;
     let height = h0;
     const onMove = (ev: PointerEvent) => {
-      height = Math.max(132, Math.min(600, h0 + canvasPoint(ev.clientX, ev.clientY).y - y0));
+      height = Math.max(
+        isMobile ? 132 : 96,
+        Math.min(600, h0 + canvasPoint(ev.clientX, ev.clientY).y - y0),
+      );
       row.style.height = `${height}px`;
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      updateTrack(track.id, { height });
+      updateTrack(track.id, { height: height + (isMobile ? 0 : 36) });
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -749,7 +752,11 @@ export function TrackRow({
       <div
         className={`relative flex items-stretch transition-colors ${isSelected ? "track-selected bg-foreground/10" : "hover:bg-surface/50"} ${track.hidden ? "opacity-40" : ""} ${dropping ? "ring-1 ring-primary ring-inset" : ""}`}
         data-track-row={track.id}
-        style={{ height: compact ? 48 : Math.max(132, track.height ?? 140) }}
+        style={{
+          height: compact
+            ? 48
+            : Math.max(isMobile ? 132 : 96, (track.height ?? 140) - (isMobile ? 0 : 36)),
+        }}
         onPointerDownCapture={(e) => {
           const target = e.target as HTMLElement;
           clipTapRef.current =
@@ -2082,9 +2089,9 @@ export function TrackRow({
           aria-label={`Resize ${track.name} track height`}
           aria-orientation="horizontal"
           tabIndex={0}
-          aria-valuemin={132}
+          aria-valuemin={isMobile ? 132 : 96}
           aria-valuemax={600}
-          aria-valuenow={Math.max(132, track.height ?? 140)}
+          aria-valuenow={Math.max(isMobile ? 132 : 96, (track.height ?? 140) - (isMobile ? 0 : 36))}
           onKeyDown={(e) => {
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();
