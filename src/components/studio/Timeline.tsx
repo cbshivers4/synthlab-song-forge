@@ -662,6 +662,7 @@ export function Timeline({
         {
           "--timeline-header-width": `${headerWidth}px`,
           "--tl-bars": Math.max(1, transport.bars),
+          "--desktop-song-width": `${Math.max(1, transport.bars) * 76 * zoom}px`,
         } as CSSProperties
       }
       className={`arrangement-timeline mobile-timeline relative flex min-w-0 flex-col border-x border-b border-border bg-background/60 ${pageScroll ? "" : "min-h-[210px] flex-1 overflow-hidden"}`}
@@ -738,7 +739,7 @@ export function Timeline({
         className={`relative overflow-auto overscroll-x-contain ${pageScroll ? "" : "min-h-0 flex-1"}`}
       >
         <div
-          className="min-w-[720px]"
+          className="timeline-song-canvas min-w-[720px]"
           style={{
             // Phone: zoom 1 always fits the whole song ("Fit song"); pinch widens it from there.
             width: compactPhone

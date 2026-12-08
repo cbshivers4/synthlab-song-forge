@@ -1803,15 +1803,16 @@ body:has(.payment-test-banner) .phone-console.mobile-studio { height: calc(100dv
 .arrangement-timeline .track-touch-header .text-muted-foreground { color: color-mix(in oklab, var(--arrangement-text) 76%, var(--arrangement-surface)); }
 /* Studio Pro-style desktop ruler: one shallow row on the shared arrangement width.
    Phone geometry and the controls above the timeline remain untouched. */
-.arrangement-workspace:not(.mobile-studio) .tl-ruler { height: 24px; flex-shrink: 0; background: var(--arrangement-header); backdrop-filter: none; }
-.arrangement-workspace:not(.mobile-studio) .tl-ruler-head { height: 23px; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; padding-block: 0; background: var(--arrangement-header); }
+.arrangement-workspace:not(.mobile-studio) .timeline-song-canvas { min-width: 0; width: calc(var(--timeline-header-width) + var(--desktop-song-width)) !important; }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler { height: 20px; flex-shrink: 0; background: var(--arrangement-header); backdrop-filter: none; }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler-head { height: 19px; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; padding-block: 0; background: var(--arrangement-header); }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler-title { min-width: 0; flex: 1; gap: 6px; }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler-title > span:first-child { font-size: 9px; letter-spacing: 0; }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler-title > span:last-child { width: 62px; flex-shrink: 0; font-size: 9px; font-variant-numeric: tabular-nums; text-align: right; }
-.arrangement-workspace:not(.mobile-studio) .tl-ruler-head button { height: 20px; min-height: 0; padding-block: 0; white-space: nowrap; }
-.arrangement-workspace:not(.mobile-studio) .tl-ruler-grid { height: 23px; min-width: 0; }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler-head button { height: 18px; min-height: 0; padding-block: 0; white-space: nowrap; }
+.arrangement-workspace:not(.mobile-studio) .tl-ruler-grid { height: 19px; min-width: 0; }
 .arrangement-workspace:not(.mobile-studio) .tl-desktop-beat { padding: 0 0 0 4px; }
-.arrangement-workspace:not(.mobile-studio) .tl-desktop-number { position: relative; z-index: 15; padding: 0; background: transparent; font-size: 10px; line-height: 23px; color: var(--arrangement-text); }
+.arrangement-workspace:not(.mobile-studio) .tl-desktop-number { position: relative; z-index: 15; padding: 0; background: transparent; font-size: 10px; line-height: 19px; color: var(--arrangement-text); }
 .arrangement-workspace:not(.mobile-studio) .tl-loop-band { inset-block: auto 0; height: 3px; border-block: 0; background: var(--primary); }
 .arrangement-workspace:not(.mobile-studio) .tl-loop-dim { opacity: 0.2; }
 /* Shared desktop-style arrangement with adjustable channel geometry. */
