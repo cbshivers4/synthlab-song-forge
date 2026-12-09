@@ -10,6 +10,7 @@ import {
   Music2,
   Piano,
   Plus,
+  Power,
   X,
 } from "lucide-react";
 import { useStudio } from "@/lib/synclab/store";
@@ -81,7 +82,13 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
   const shown = plugin.params.slice(0, 8);
   const on = !plugin.bypass;
   return (
-    <div className="live-device" data-on={on} aria-label={`${plugin.name} device`} role="group">
+    <div
+      className="live-device"
+      data-device-kind={plugin.kind}
+      data-on={on}
+      aria-label={`${plugin.name} device`}
+      role="group"
+    >
       <div className="live-device-title">
         <button
           type="button"
@@ -90,7 +97,9 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
           aria-label={on ? `Turn ${plugin.name} off` : `Turn ${plugin.name} on`}
           title={on ? "Device on — click to bypass" : "Device off — click to turn on"}
           onClick={() => togglePluginBypass(track.id, plugin.id)}
-        />
+        >
+          <Power aria-hidden="true" />
+        </button>
         <button
           type="button"
           className="live-device-name"
@@ -119,12 +128,12 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
         <div className="live-device-display">
           <EffectDisplay
             plugin={plugin}
-            height={58}
+            height={82}
             onParam={(paramId, v) => setPluginParam(track.id, plugin.id, paramId, v)}
           />
           <Scope
             scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
-            height={28}
+            height={32}
             compact
             effectKind={plugin.kind}
           />
@@ -138,7 +147,7 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
               min={p.min}
               max={p.max}
               unit={p.unit ?? ""}
-              size={26}
+              size={38}
               className="w-auto"
               onChange={(v) => setPluginParam(track.id, plugin.id, p.id, v)}
               midiTarget={{ id: track.id, param: `plugin:${plugin.id}:${p.id}` }}
@@ -244,7 +253,7 @@ export function DeviceBar() {
         </Button>
       </div>
       {!collapsed && (
-        <div className="live-device-row flex h-[236px] items-stretch overflow-x-auto">
+        <div className="live-device-row flex h-[220px] items-stretch overflow-x-auto">
           <div className="live-device live-device-instrument" data-on={!track.deviceBypassed}>
             <div className="live-device-title">
               <span className="live-device-icon">{inst.icon}</span>
