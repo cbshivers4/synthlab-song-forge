@@ -102,18 +102,14 @@ export function RackEffect({
       data-bypassed={p.bypass}
       className="fx-face hardware-device relative border-y border-border bg-surface"
     >
-      <div className="hardware-rack-ear pointer-events-none absolute inset-y-0 left-0 flex w-3 flex-col justify-between border-r border-border py-3 sm:w-5">
-        {[0, 1].map((s) => (
-          <span key={s} className="hardware-rack-screw mx-auto size-2 rounded-full" />
-        ))}
-      </div>
-      <div className="hardware-rack-ear pointer-events-none absolute inset-y-0 right-0 flex w-3 flex-col justify-between border-l border-border py-3 sm:w-5">
-        {[0, 1].map((s) => (
-          <span key={s} className="hardware-rack-screw mx-auto size-2 rounded-full" />
-        ))}
-      </div>
+      {(["left", "right"] as const).map((side) => (
+        <div key={side} className="hardware-rack-ear" data-side={side} aria-hidden="true">
+          <span className="hardware-rack-slot" />
+          <span className="hardware-rack-slot" />
+        </div>
+      ))}
       <div className="fx-rack-vents" aria-hidden="true" />
-      <div className="fx-module-body mx-3 sm:mx-5">
+      <div className="fx-module-body">
         <header className="hardware-device-header flex flex-wrap items-center gap-1 border-b border-border px-2 py-2">
           <BypassButton
             name={p.name}

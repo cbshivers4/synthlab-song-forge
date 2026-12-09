@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isPadSamplerTrack, isVideoSamplerTrack } from "@/lib/synclab/track-editor";
-import { effectBrand, effectForm, groupByCategory } from "@/lib/synclab/effect-catalog";
+import { effectBrand, groupByCategory } from "@/lib/synclab/effect-catalog";
 import {
   ChevronDown,
   ChevronUp,
@@ -10,7 +10,6 @@ import {
   Music2,
   Piano,
   Plus,
-  Power,
   X,
 } from "lucide-react";
 import { useStudio } from "@/lib/synclab/store";
@@ -21,9 +20,8 @@ import { Knob } from "./Knob";
 import { Button } from "@/components/ui/button";
 import { Scope } from "./Scope";
 import { EffectDisplay } from "./EffectDisplay";
-import { effectFamily } from "./EffectWorkbench";
 import { EffectPresetMenu } from "./EffectPresetMenu";
-import { BypassButton, HardwareBypass } from "./HardwareBypass";
+import { HardwareBypass } from "./HardwareBypass";
 
 function instrumentModule(track: Track): {
   label: string;
@@ -74,105 +72,80 @@ function instrumentModule(track: Track): {
   };
 }
 
+/**
+ * One effect in the device strip, laid out like a session-view device: slim title bar with the
+ * on/off activator, the real response display on the left and flat dials on the right.
+ */
 function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance }) {
   const { setPluginParam, togglePluginBypass, removePlugin, setPanel } = useStudio();
   const shown = plugin.params.slice(0, 8);
+  const on = !plugin.bypass;
   return (
-    <div
-      data-fx-family={effectFamily(plugin)}
-      data-device-kind={plugin.kind}
-      data-fx-skin={plugin.kind}
-      data-fx-form={effectForm(plugin.kind)}
-      data-fx-variant={plugin.name.toLowerCase().includes("echo") ? "echo" : undefined}
-      className={`device-module flex w-[300px] shrink-0 flex-col overflow-hidden rounded-md border ${plugin.bypass ? "opacity-50" : ""}`}
-    >
-      <button
-        type="button"
-        className="device-module-header flex items-center gap-1.5 px-2 py-1 text-left"
-        onClick={() => setPanel("plugins")}
-        title="Open the full effect window"
-      >
-        <span
-          role="button"
-          tabIndex={0}
-          aria-label={plugin.bypass ? `Turn ${plugin.name} on` : `Turn ${plugin.name} off`}
-          className="device-module-power grid size-5 shrink-0 place-items-center rounded-full border"
-          onClick={(e) => {
-            e.stopPropagation();
-            togglePluginBypass(track.id, plugin.id);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.stopPropagation();
-              togglePluginBypass(track.id, plugin.id);
-            }
-          }}
+    <div className="live-device" data-on={on} aria-label={`${plugin.name} device`} role="group">
+      <div className="live-device-title">
+        <button
+          type="button"
+          className="live-activator"
+          aria-pressed={on}
+          aria-label={on ? `Turn ${plugin.name} off` : `Turn ${plugin.name} on`}
+          title={on ? "Device on — click to bypass" : "Device off — click to turn on"}
+          onClick={() => togglePluginBypass(track.id, plugin.id)}
+        />
+        <button
+          type="button"
+          className="live-device-name"
+          onClick={() => setPanel("plugins")}
+          title="Open the full effect window"
         >
-          <Power className="size-3" />
-        </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[10px] font-semibold tracking-wide text-foreground">
           {plugin.name}
-        </span>
-        <span
-          role="button"
-          tabIndex={0}
+        </button>
+        <div className="live-device-preset">
+          <EffectPresetMenu
+            plugin={plugin}
+            onParam={(id, value) => setPluginParam(track.id, plugin.id, id, value)}
+          />
+        </div>
+        <button
+          type="button"
+          className="live-device-remove"
           aria-label={`Remove ${plugin.name}`}
-          className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"
-          onClick={(e) => {
-            e.stopPropagation();
-            removePlugin(track.id, plugin.id);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.stopPropagation();
-              removePlugin(track.id, plugin.id);
-            }
-          }}
+          title="Remove effect"
+          onClick={() => removePlugin(track.id, plugin.id)}
         >
           <X className="size-3" />
-        </span>
-      </button>
-      <EffectPresetMenu
-        plugin={plugin}
-        onParam={(id, value) => setPluginParam(track.id, plugin.id, id, value)}
-      />
-      <BypassButton
-        name={plugin.name}
-        bypassed={plugin.bypass}
-        onToggle={() => togglePluginBypass(track.id, plugin.id)}
-      />
-      <div className="px-1 pt-1">
-        <EffectDisplay
-          plugin={plugin}
-          height={64}
-          onParam={(paramId, v) => setPluginParam(track.id, plugin.id, paramId, v)}
-        />
+        </button>
       </div>
-      <div className="flex flex-1 flex-wrap items-start justify-around gap-x-1 gap-y-0.5 px-1 py-1">
-        {shown.map((p) => (
-          <Knob
-            key={p.id}
-            label={p.name}
-            value={p.value}
-            min={p.min}
-            max={p.max}
-            unit={p.unit ?? ""}
-            size={28}
-            onChange={(v) => setPluginParam(track.id, plugin.id, p.id, v)}
-            midiTarget={{ id: track.id, param: `plugin:${plugin.id}:${p.id}` }}
+      <div className="live-device-body">
+        <div className="live-device-display">
+          <EffectDisplay
+            plugin={plugin}
+            height={58}
+            onParam={(paramId, v) => setPluginParam(track.id, plugin.id, paramId, v)}
           />
-        ))}
-        {shown.length === 0 && (
-          <span className="self-center text-[10px] text-muted-foreground">No controls</span>
-        )}
-      </div>
-      <div className="px-1 pb-1">
-        <Scope
-          scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
-          height={22}
-          compact
-          effectKind={plugin.kind}
-        />
+          <Scope
+            scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
+            height={28}
+            compact
+            effectKind={plugin.kind}
+          />
+        </div>
+        <div className="live-device-dials">
+          {shown.map((p) => (
+            <Knob
+              key={p.id}
+              label={p.name}
+              value={p.value}
+              min={p.min}
+              max={p.max}
+              unit={p.unit ?? ""}
+              size={26}
+              className="w-auto"
+              onChange={(v) => setPluginParam(track.id, plugin.id, p.id, v)}
+              midiTarget={{ id: track.id, param: `plugin:${plugin.id}:${p.id}` }}
+            />
+          ))}
+          {shown.length === 0 && <span className="live-device-empty">No controls</span>}
+        </div>
       </div>
     </div>
   );
@@ -216,7 +189,10 @@ export function DeviceBar() {
   ];
 
   return (
-    <section className="shrink-0 border-t-2 border-border bg-surface/80" aria-label="Device chain">
+    <section
+      className="live-device-strip shrink-0 border-t-2 border-border"
+      aria-label="Device chain"
+    >
       <div className="flex h-8 items-center gap-2 border-b border-border px-3">
         <Piano className="size-3.5 text-primary" />
         <span className="font-display text-[10px] font-semibold tracking-[0.2em]">DEVICES</span>
@@ -268,29 +244,25 @@ export function DeviceBar() {
         </Button>
       </div>
       {!collapsed && (
-        <div className="flex h-[236px] items-stretch gap-2 overflow-x-auto p-2">
-          <div
-            data-device-kind={inst.tone}
-            className="device-module flex w-[150px] shrink-0 flex-col rounded-md border px-2 py-1.5"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-auto w-full justify-start gap-1.5 px-0 py-0 text-left hover:bg-transparent"
-              onClick={() => setPanel(inst.panel)}
-              title={`Open the ${inst.label} editor`}
-            >
-              <span className="flex items-center gap-1.5 text-[color:var(--device-accent)]">
-                {inst.icon}
-              </span>
-              <span className="font-mono text-[10px] font-semibold tracking-wide text-foreground">
+        <div className="live-device-row flex h-[236px] items-stretch overflow-x-auto">
+          <div className="live-device live-device-instrument" data-on={!track.deviceBypassed}>
+            <div className="live-device-title">
+              <span className="live-device-icon">{inst.icon}</span>
+              <button
+                type="button"
+                className="live-device-name"
+                onClick={() => setPanel(inst.panel)}
+                title={`Open the ${inst.label} editor`}
+              >
                 {inst.label}
-              </span>
-            </Button>
-            <div className="mt-auto">
-              <Scope scopeId={`ch:${track.id}`} height={150} compact />
+              </button>
             </div>
-            <HardwareBypass track={track} />
+            <div className="live-device-body">
+              <div className="live-device-display">
+                <Scope scopeId={`ch:${track.id}`} height={72} compact />
+                <HardwareBypass track={track} />
+              </div>
+            </div>
           </div>
           {plugins.map((p) => (
             <EffectModule key={p.id} track={track} plugin={p} />
@@ -299,7 +271,7 @@ export function DeviceBar() {
             <button
               type="button"
               ref={pickerBtnRef}
-              className="flex h-full w-[110px] flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border text-muted-foreground hover:border-primary/60 hover:text-primary"
+              className="live-device-drop"
               onClick={() => {
                 const r = pickerBtnRef.current?.getBoundingClientRect();
                 if (r)
@@ -312,7 +284,8 @@ export function DeviceBar() {
               aria-expanded={pickerOpen}
             >
               <Plus className="size-4" />
-              <span className="font-mono text-[10px] tracking-wide">Add effect</span>
+              <span>Add effect</span>
+              <small>Audio effects for this track</small>
             </button>
             {pickerOpen && pickerPos && (
               <div

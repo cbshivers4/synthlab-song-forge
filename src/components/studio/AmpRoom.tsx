@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Guitar, Headphones, Mic, Plus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import { useStudio } from "@/lib/synclab/store";
 import { availableEffects, effectBrand } from "@/lib/synclab/effect-catalog";
 import { isAmp, isPedal, isRigDevice, otherInserts, rigDevices } from "@/lib/synclab/guitar-rig";
 import type { PluginDef, PluginInstance } from "@/lib/synclab/types";
+import { studioStep } from "@/lib/synclab/studio-fx";
+import { Knob } from "./Knob";
 import { RackEffect } from "./RackEffect";
 
 /** Short plain names for the pedal and amp types, shown under the brand name. */
@@ -239,6 +241,7 @@ export function AmpRoom() {
                 {pedals.map(({ plugin }) => (
                   <PedalTile
                     key={plugin.id}
+                    trackId={track.id}
                     plugin={plugin}
                     active={editing?.plugin.id === plugin.id}
                     onEdit={() => setEditId(plugin.id)}
@@ -252,6 +255,7 @@ export function AmpRoom() {
               {amps.map(({ plugin }) => (
                 <AmpTile
                   key={plugin.id}
+                  trackId={track.id}
                   plugin={plugin}
                   active={editing?.plugin.id === plugin.id}
                   onEdit={() => setEditId(plugin.id)}
@@ -340,12 +344,48 @@ function ShopItem({ def, onAdd }: { def: PluginDef; onAdd: () => void }) {
   );
 }
 
+/** Small working knobs printed on a pedal or amp panel: the device's own first settings. */
+function PanelKnobs({
+  trackId,
+  plugin,
+  count,
+  size,
+}: {
+  trackId: string;
+  plugin: PluginInstance;
+  count: number;
+  size: number;
+}) {
+  const { setPluginParam } = useStudio();
+  return (
+    <>
+      {plugin.params.slice(0, count).map((p) => (
+        <Knob
+          key={p.id}
+          label={p.name}
+          value={p.value}
+          min={p.min}
+          max={p.max}
+          step={studioStep(plugin.kind, p.id) ?? (p.max - p.min) / 200}
+          unit={p.unit ? ` ${p.unit}` : ""}
+          size={size}
+          className="w-auto"
+          onChange={(v) => setPluginParam(trackId, plugin.id, p.id, v)}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Stompbox: knobs and check light on top, name plate in the middle, rubber foot pad below. */
 function PedalTile({
+  trackId,
   plugin,
   active,
   onEdit,
   onStomp,
 }: {
+  trackId: string;
   plugin: PluginInstance;
   active: boolean;
   onEdit: () => void;
@@ -353,46 +393,53 @@ function PedalTile({
 }) {
   const on = !plugin.bypass;
   return (
-    <div
-      className="amproom-pedal"
-      data-fx-skin={plugin.kind}
-      data-active={active}
-      data-on={on}
-      style={{ "--pedal-tilt": "0deg" } as CSSProperties}
-    >
+    <div className="amproom-pedal" data-fx-skin={plugin.kind} data-active={active} data-on={on}>
+      <div className="amproom-pedal-top">
+        <span className="amproom-pedal-check">
+          <span className="fx-pedal-led" data-on={on} aria-hidden="true" />
+          CHECK
+        </span>
+        <div className="amproom-pedal-knobs">
+          <PanelKnobs trackId={trackId} plugin={plugin} count={3} size={30} />
+        </div>
+      </div>
       <button
         type="button"
         className="amproom-pedal-face amproom-raw"
         onClick={onEdit}
         aria-label={`Edit ${effectBrand(plugin)}`}
       >
-        <span className="amproom-pedal-knobs" aria-hidden="true">
-          <i />
-          <i />
-          <i />
+        <span className="amproom-pedal-io" aria-hidden="true">
+          <i>◀ OUTPUT</i>
+          <i>INPUT ◀</i>
         </span>
         <span className="amproom-pedal-name">{effectBrand(plugin)}</span>
         <span className="amproom-pedal-type">{TYPE[plugin.kind] ?? plugin.name}</span>
       </button>
-      <span className="fx-pedal-led" data-on={on} aria-hidden="true" />
       <button
         type="button"
         className="amproom-footswitch amproom-raw"
         aria-pressed={on}
         aria-label={`${effectBrand(plugin)} ${on ? "on — stomp to bypass" : "bypassed — stomp to turn on"}`}
         onClick={onStomp}
-      />
-      <span className="amproom-pedal-state">{on ? "ON" : "BYPASS"}</span>
+      >
+        <i className="amproom-thumbscrew" aria-hidden="true" />
+        <b aria-hidden="true">SYNCLAB</b>
+        <span className="amproom-pedal-state">{on ? "ON" : "BYPASS"}</span>
+      </button>
     </div>
   );
 }
 
+/** Combo amp: carry handle, top control panel with working knobs, grille cloth and logo badge. */
 function AmpTile({
+  trackId,
   plugin,
   active,
   onEdit,
   onPower,
 }: {
+  trackId: string;
   plugin: PluginInstance;
   active: boolean;
   onEdit: () => void;
@@ -401,34 +448,37 @@ function AmpTile({
   const on = !plugin.bypass;
   return (
     <div className="amproom-amp" data-fx-skin={plugin.kind} data-active={active} data-on={on}>
+      <span className="amproom-amp-handle" aria-hidden="true" />
+      <div className="amproom-amp-panel">
+        <span className="amproom-amp-jack" aria-hidden="true" />
+        <div className="amproom-amp-knobs">
+          <PanelKnobs trackId={trackId} plugin={plugin} count={5} size={32} />
+        </div>
+        <div className="amproom-amp-power">
+          <span className="amproom-amp-model">{TYPE[plugin.kind] ?? plugin.name}</span>
+          <span className="fx-pedal-led" data-on={on} aria-hidden="true" />
+          <button
+            type="button"
+            className="amproom-rocker amproom-raw"
+            aria-pressed={on}
+            aria-label={`${effectBrand(plugin)} power ${on ? "on" : "standby"}`}
+            title={on ? "On — click for standby" : "Standby — click to turn on"}
+            onClick={onPower}
+          >
+            <i aria-hidden="true">I</i>
+            <i aria-hidden="true">O</i>
+          </button>
+          <span className="amproom-amp-powerlabel">{on ? "POWER" : "STANDBY"}</span>
+        </div>
+      </div>
       <button
         type="button"
-        className="amproom-amp-head amproom-raw"
+        className="amproom-cab amproom-raw"
         onClick={onEdit}
         aria-label={`Edit ${effectBrand(plugin)}`}
       >
-        <span className="amproom-amp-name">{effectBrand(plugin)}</span>
-        <span className="amproom-amp-knobs" aria-hidden="true">
-          {Array.from({ length: 6 }, (_, i) => (
-            <i key={i} />
-          ))}
-        </span>
+        <span className="amproom-amp-badge">{effectBrand(plugin)}</span>
       </button>
-      <div className="amproom-amp-power">
-        <span className="fx-pedal-led" data-on={on} aria-hidden="true" />
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-9 text-[10px]"
-          aria-pressed={on}
-          onClick={onPower}
-        >
-          {on ? "ON" : "STANDBY"}
-        </Button>
-      </div>
-      <div className="amproom-cab" aria-hidden="true">
-        <span>{TYPE[plugin.kind] ?? plugin.name}</span>
-      </div>
     </div>
   );
 }
