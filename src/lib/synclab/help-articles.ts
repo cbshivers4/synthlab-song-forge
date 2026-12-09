@@ -430,6 +430,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Run pattern and Add pattern to timeline are at the top of the generator as well as at the bottom, so you never have to scroll to hear or keep a pattern.",
       "Save your own patch: press Save patch (MY PATCH, next to PATCH), type a name and press Save. It keeps the pattern and your note edits, root, octave, steps, rate, shuffle, chord/arp settings, progression and the chosen sound. Saved patches appear at the top of the PATCH menu under My patches and are saved to your account, so they follow you to every device you sign in on. Saving the same name again replaces it; open Save patch while one is loaded to delete it.",
       "More styles: besides the Detroit groups, PATCH has original two-bar melodies for House, Hip-Hop & Trap, R&B & Soul, Funk, Synthwave, Trance, Latin & Afro, Lo-Fi & Jazz and Rock & Pop. They load as editable notes.",
+      "Bass favorites: choose Bass patterns and a PATCH, then press the star beside PATCH. A filled star marks a favorite; press it again to remove it. Factory bass recipes and your saved bass patches appear under Favorite bass presets at the top of PATCH. Favorites stay on this device; saving a patch to your account is separate. Unsaved edits must be saved as a patch before they can be favorited.",
     ],
     can: [
       "Follow the chords in your song, or play over a progression you pick.",
