@@ -6,6 +6,17 @@ export interface FxHelpers {
   live: (id: string, fn: (v: number, t: number) => void) => void;
   /** Rebuild this chain later (e.g. once an audio worklet has finished loading). */
   rebuild?: () => void;
+  /** Where the song is on this engine's audio clock, for effects that run in time with it. */
+  clock?: () => FxClock;
+  /** Called when the tempo changes or the song position jumps; returns the unsubscribe. */
+  onClock?: (fn: (clock: FxClock) => void) => () => void;
+}
+
+/** The song was at 16th-step `step` at audio-clock `time`, moving at `bpm`. */
+export interface FxClock {
+  bpm: number;
+  step: number;
+  time: number;
 }
 
 export type FxBuilder = (

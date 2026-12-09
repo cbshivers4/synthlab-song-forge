@@ -88,6 +88,9 @@ const CATEGORY: Record<PluginKind, EffectCategory> = {
   vumeter: "Utility",
   tuner: "Utility",
   tonegen: "Utility",
+  replicator: "Rhythm & Gate",
+  filterstep: "Rhythm & Gate",
+  tapecassette: "Distortion & Saturation",
 };
 export const effectCategory = (kind: PluginKind): EffectCategory => CATEGORY[kind] ?? "Utility";
 

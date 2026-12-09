@@ -32,7 +32,7 @@ export function effectFamily(plugin: PluginInstance) {
   if (["vumeter", "tuner", "tonegen", "splitter"].includes(plugin.kind)) return "meter";
   if (plugin.kind === "springverb") return "space";
   if (plugin.kind === "pedalcomp") return "dynamics";
-  if (["trigate", "sidechain"].includes(plugin.kind)) return "sequence";
+  if (["trigate", "sidechain", "replicator", "filterstep"].includes(plugin.kind)) return "sequence";
   if (plugin.kind === "maximizer") return "dynamics";
   if (["reverb", "resonator"].includes(plugin.kind)) return "space";
   if (["stepfilter", "bitcrusher", "scalechord"].includes(plugin.kind)) return "sequence";

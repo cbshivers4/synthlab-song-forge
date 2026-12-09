@@ -38,6 +38,30 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "replicator-tape-cassette-filterstep",
+    category: "Mixing & effects",
+    title: "Replicator, Tape Cassette and Filterstep",
+    tags: "replicator beat repeat stutter glitch roll freeze tape cassette wow flutter hiss lo-fi lofi saturation dropouts filterstep step filter sequencer rhythm gate effect",
+    body: [
+      "Add any of them from Add effect on a channel, a bus or the master. Replicator and Filterstep are under Rhythm & Gate; Tape Cassette is under Distortion & Saturation.",
+      "Replicator repeats a short slice of the sound. Interval is how often it happens, Start and Length (in sixteenths of the interval) choose where the repeats sit, and Repeat Size is how long each repeat is. Decay fades the repeats, Color makes each one darker or thinner. Output Mode: Mix keeps the original underneath, Insert swaps the original for the repeats, Gate plays only the repeats. Set Hold to Freeze to keep repeating until you switch it back.",
+      "Tape Cassette makes a sound feel like it was recorded to cassette: choose the tape type, then add Saturation, Wow (slow pitch drift), Flutter (fast shimmer), Hiss and Dropouts. High Cut, Low Cut and Width narrow the sound like a small tape head.",
+      "Filterstep moves a filter in steps. Drag in the picture to set the height of each step, choose how many steps and how long each one lasts, then set the filter type, Cutoff, Resonance and Range. Glide smooths the jumps, Swing delays every second step, and Right Offset shifts the right speaker's pattern for a wide sound.",
+      "With Sync on Song, Replicator and Filterstep follow the song's tempo and line up with its beats while it plays, and in exports. Switch Sync to Own to use the Own Tempo knob instead.",
+    ],
+    can: [
+      "Repeat, stutter and freeze sound in time with the song.",
+      "Add cassette saturation, pitch drift, hiss and dropouts, with three tape types.",
+      "Step a filter through up to 16 levels you draw yourself.",
+      "Use 14 factory presets on each and save your own.",
+    ],
+    cant: [
+      "Replicator repeats the slice it has just heard; it does not change the pitch of the repeats.",
+      "Tape Cassette is modelled, not a recording of a real deck, and its hiss is heard whenever the effect is on, including in exports.",
+      "Before the song has been played once, Song sync runs at the last tempo that was played (120 BPM in a new session).",
+    ],
+  },
+  {
     id: "change-recorded-sound",
     category: "Recording",
     title: "Change a sound after recording",

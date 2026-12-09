@@ -18,6 +18,7 @@ import { setWorkspacePrefs } from "@/lib/synclab/workspace-prefs";
 import { BUILT_IN_PLUGINS } from "@/lib/synclab/plugins";
 import type { PluginInstance, Track } from "@/lib/synclab/types";
 import { Knob } from "./Knob";
+import { studioChoice, studioStep } from "@/lib/synclab/studio-fx";
 import { Button } from "@/components/ui/button";
 import { Scope } from "./Scope";
 import { EffectDisplay } from "./EffectDisplay";
@@ -147,6 +148,12 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
               min={p.min}
               max={p.max}
               unit={p.unit ?? ""}
+              step={studioStep(plugin.kind, p.id) ?? (p.max - p.min) / 200}
+              format={
+                studioChoice(plugin.kind, p.id, p.value) !== undefined
+                  ? (v: number) => studioChoice(plugin.kind, p.id, v) ?? ""
+                  : undefined
+              }
               size={38}
               className="w-auto"
               onChange={(v) => setPluginParam(track.id, plugin.id, p.id, v)}

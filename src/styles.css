@@ -5734,8 +5734,11 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 [data-fx-skin="vumeter"] { --fx-hue: 72; --studio-finish: linear-gradient(180deg, oklch(0.2 0 0 / 0.55), transparent 40%); }
 [data-fx-skin="tuner"] { --fx-hue: 158; --studio-finish: linear-gradient(180deg, oklch(0.12 0 0 / 0.6), transparent 50%); }
 [data-fx-skin="tonegen"] { --fx-hue: 95; --studio-finish: linear-gradient(oklch(1 0 0 / 0.035) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, oklch(1 0 0 / 0.035) 1px, transparent 1px) 0 0 / 12px 12px; }
+[data-fx-skin="replicator"] { --fx-hue: 20; --studio-finish: repeating-linear-gradient(90deg, oklch(0.8 0.14 20 / 0.1) 0 10px, transparent 10px 20px); }
+[data-fx-skin="tapecassette"] { --fx-hue: 75; --studio-finish: linear-gradient(180deg, transparent 0 62%, oklch(0.8 0.12 75 / 0.16) 62% 66%, transparent 66% 72%, oklch(0.7 0.16 30 / 0.16) 72% 76%, transparent 76%); }
+[data-fx-skin="filterstep"] { --fx-hue: 165; --studio-finish: repeating-linear-gradient(90deg, oklch(0.85 0.12 165 / 0.09) 0 1px, transparent 1px 6.25%); }
 [data-fx-skin="openair"] { --fx-hue: 220; --studio-finish: radial-gradient(140% 90% at 50% -10%, oklch(0.85 0.06 220 / 0.18), transparent 60%); }
-:is(.fx-face, .device-module, .fx-editor, [role="dialog"]):is([data-fx-skin="autofilter"], [data-fx-skin="analogecho"], [data-fx-skin="channelstrip"], [data-fx-skin="stereochorus"], [data-fx-skin="deesser"], [data-fx-skin="expander"], [data-fx-skin="stereoflanger"], [data-fx-skin="multiband"], [data-fx-skin="mustang"], [data-fx-skin="stereophaser"], [data-fx-skin="splitter"], [data-fx-skin="vocaltune"], [data-fx-skin="voicefx"], [data-fx-skin="vumeter"], [data-fx-skin="tuner"], [data-fx-skin="tonegen"], [data-fx-skin="openair"])[data-fx-skin][data-fx-skin][data-fx-skin] {
+:is(.fx-face, .device-module, .fx-editor, [role="dialog"]):is([data-fx-skin="autofilter"], [data-fx-skin="analogecho"], [data-fx-skin="channelstrip"], [data-fx-skin="stereochorus"], [data-fx-skin="deesser"], [data-fx-skin="expander"], [data-fx-skin="stereoflanger"], [data-fx-skin="multiband"], [data-fx-skin="mustang"], [data-fx-skin="stereophaser"], [data-fx-skin="splitter"], [data-fx-skin="vocaltune"], [data-fx-skin="voicefx"], [data-fx-skin="vumeter"], [data-fx-skin="tuner"], [data-fx-skin="tonegen"], [data-fx-skin="openair"], [data-fx-skin="replicator"], [data-fx-skin="tapecassette"], [data-fx-skin="filterstep"])[data-fx-skin][data-fx-skin][data-fx-skin] {
   background:
     var(--studio-finish),
     radial-gradient(120% 70% at 50% 0%, oklch(1 0 0 / 0.07), transparent 60%),
@@ -5788,6 +5791,9 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 [data-device-kind="channelstrip"], [data-device-kind="deesser"], [data-device-kind="expander"], [data-device-kind="multiband"] { --device-accent: var(--amber); }
 [data-device-kind="stereochorus"], [data-device-kind="stereoflanger"], [data-device-kind="stereophaser"], [data-device-kind="voicefx"] { --device-accent: var(--magenta); }
 [data-device-kind="vocaltune"] { --device-accent: var(--primary); }
+[data-device-kind="replicator"] { --device-accent: var(--clip-drum); }
+[data-device-kind="tapecassette"] { --device-accent: var(--amber); }
+[data-device-kind="filterstep"] { --device-accent: var(--chart-5); }
 [data-device-kind="mustang"] { --device-accent: var(--clip-drum); }
 [data-device-kind="vumeter"], [data-device-kind="tuner"], [data-device-kind="tonegen"] { --device-accent: var(--foreground); }
 

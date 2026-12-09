@@ -138,6 +138,8 @@ export function scheduleStep(
     when + (n % 2 === 1 ? Math.min(0.9, Math.max(0, tp.swing ?? 0)) * 0.5 * stepDur : 0);
   // recorded notes (recordedEnd set) are absolute song positions: they play once, where the timeline draws them
   const abs = n % totalSteps;
+  // Optional: test engines and older stand-ins have no effect clock.
+  (engine.syncFxClock as Engine["syncFxClock"] | undefined)?.call(engine, abs, when, tp.bpm);
   for (const t of list) {
     if (t.deviceBypassed || t.frozen) continue;
     if (!live.includeSilenced && (t.muted || (anySolo && !t.solo))) continue;

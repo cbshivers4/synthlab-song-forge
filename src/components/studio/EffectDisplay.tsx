@@ -30,6 +30,14 @@ import {
   OPEN_AIR_SPACES,
   studioChoice,
 } from "@/lib/synclab/studio-fx";
+import {
+  REPLICATOR_GRIDS,
+  REPLICATOR_INTERVALS,
+  cassetteBump,
+  cassetteTop,
+  replicatorHolds,
+  replicatorKeep,
+} from "@/lib/synclab/rhythm-fx";
 
 /**
  * Visual display for an effect: draws what the processor is actually doing
@@ -476,6 +484,56 @@ const VOICE_BANDS: [number, number, number, number][] = [
   [300, 6000, 2500, 3],
 ];
 const STUDIO_SHAPES: Partial<Record<PluginKind, Shape>> = {
+  replicator: {
+    title: "REPEAT PATTERN",
+    xLabel: "one interval",
+    yLabel: "level",
+    curve: (g) => {
+      const every = REPLICATOR_INTERVALS[Math.round(g("interval"))] ?? 16;
+      const size = REPLICATOR_GRIDS[Math.round(g("grid"))] ?? 1;
+      const frozen = Math.round(g("hold")) === 1;
+      return sweep((t) => {
+        if (!frozen && !replicatorHolds(t, g("start"), g("length")))
+          return Math.round(g("mode")) === 2 ? 0.02 : 0.14;
+        const from = frozen ? 0 : (Math.round(g("start")) - 1) / 16;
+        const into = (((t - from + 1) % 1) * every) / size;
+        const gap = into % 1 > 0.88;
+        return gap
+          ? 0.04
+          : (0.35 + 0.6 * g("mix")) * Math.pow(replicatorKeep(g("decay")), Math.floor(into));
+      });
+    },
+    readout: (g) =>
+      `EVERY ${studioChoice("replicator", "interval", g("interval"))?.toUpperCase()} · REPEAT ${studioChoice("replicator", "grid", g("grid"))} · START ${Math.round(g("start"))}/16 · ${Math.round(g("length"))}/16 LONG · ${Math.round(g("hold")) === 1 ? "FREEZE" : studioChoice("replicator", "mode", g("mode"))?.toUpperCase()}`,
+  },
+  tapecassette: {
+    title: "TAPE RESPONSE",
+    xLabel: "20 Hz → 20 kHz",
+    yLabel: "±24 dB",
+    xParam: "highcut",
+    yParam: "drive",
+    curve: (g) =>
+      freqAxis(
+        (f) =>
+          hpCurve(f, g("lowcut")) +
+          lpCurve(f, cassetteTop(g("type"), g("highcut"), g("drive"))) +
+          peak(f, 90, cassetteBump(g("type")), 0.8),
+      ),
+    marks: (g) => [logX(g("lowcut")), logX(cassetteTop(g("type"), g("highcut"), g("drive")))],
+    readout: (g) =>
+      `TYPE ${studioChoice("tapecassette", "type", g("type"))?.toUpperCase()} · SAT ${pct(g("drive"))} · WOW ${pct(g("wow"))} · FLUTTER ${pct(g("flutter"))} · HISS ${pct(g("hiss"))}`,
+  },
+  filterstep: {
+    title: "FILTER STEPS",
+    xLabel: "drag the steps",
+    yLabel: "cutoff",
+    curve: (g) => {
+      const n = Math.max(2, Math.round(g("steps")));
+      return sweep((t) => g(`s${Math.min(n, Math.floor(t * n) + 1)}`));
+    },
+    readout: (g) =>
+      `${Math.round(g("steps"))} STEPS · ${studioChoice("filterstep", "rate", g("rate"))} · ${studioChoice("filterstep", "mode", g("mode"))?.toUpperCase()} ${Math.round(g("cutoff"))} Hz · ${Math.round(g("sync")) === 0 ? "SONG TEMPO" : `${Math.round(g("tempo"))} BPM`}`,
+  },
   autofilter: {
     title: "AUTO FILTER RESPONSE",
     xLabel: "20 Hz → 20 kHz",
@@ -850,7 +908,7 @@ export function EffectDisplay({
   const param = (id?: string) => (id ? plugin.params.find((p) => p.id === id) : undefined);
   const xP = param(shape.xParam);
   const yP = param(shape.yParam);
-  const isStepFilter = plugin.kind === "stepfilter";
+  const isStepFilter = plugin.kind === "stepfilter" || plugin.kind === "filterstep";
 
   const setEqBandGain = (bandId: (typeof DISPLAY_BANDS)[number]["id"], normalizedY: number) => {
     const p = param(bandId);

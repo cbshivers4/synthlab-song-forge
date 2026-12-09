@@ -15,6 +15,16 @@ import {
   tuneReadings,
   vocalTuneReady,
 } from "./vocal-tune";
+import {
+  RHYTHM_CHOICES,
+  RHYTHM_DEVICES,
+  RHYTHM_KINDS,
+  RHYTHM_PARAMS,
+  RHYTHM_RECIPES,
+  RHYTHM_WHOLE,
+  buildRhythmFx,
+  isRhythmKind,
+} from "./rhythm-fx";
 
 /**
  * Studio effects pack. Every device builds its own real Web Audio signal path between one input
@@ -39,6 +49,7 @@ export const STUDIO_KINDS = [
   "tuner",
   "tonegen",
   "openair",
+  ...RHYTHM_KINDS,
 ] as const;
 export type StudioKind = (typeof STUDIO_KINDS)[number];
 export const isStudioKind = (kind: string): kind is StudioKind =>
@@ -62,6 +73,7 @@ export const STUDIO_DEVICES: [name: string, kind: StudioKind][] = [
   ["Tuner", "tuner"],
   ["Tone Generator", "tonegen"],
   ["Open Air", "openair"],
+  ...RHYTHM_DEVICES,
 ];
 
 export const MUSTANG_MODELS = [
@@ -155,8 +167,14 @@ export const STUDIO_CHOICES: Record<string, readonly string[]> = {
   "tonegen:wave": ["Sine", "Triangle", "Saw", "Square", "White Noise", "Pink Noise"],
   "tonegen:thru": ["Off", "On"],
   "openair:space": OPEN_AIR_SPACES,
+  ...RHYTHM_CHOICES,
 };
-const WHOLE = new Set(["stereochorus:voices", "stereophaser:stages", "vocaltune:transpose"]);
+const WHOLE = new Set([
+  "stereochorus:voices",
+  "stereophaser:stages",
+  "vocaltune:transpose",
+  ...RHYTHM_WHOLE,
+]);
 /** Knob step for a studio-pack control: whole numbers for choices and counts. */
 export function studioStep(kind: string, id: string): number | undefined {
   const key = `${kind}:${id}`;
@@ -177,6 +195,7 @@ const p = (
 ): PluginParam => ({ id, name, value, min, max, ...(unit ? { unit } : {}) });
 
 export const STUDIO_PARAMS: Record<StudioKind, () => PluginParam[]> = {
+  ...RHYTHM_PARAMS,
   autofilter: () => [
     p("mode", "Filter Type", 0, 0, 3),
     p("cutoff", "Cutoff", 1200, 40, 18000, "Hz"),
@@ -356,6 +375,7 @@ export const STUDIO_PARAMS: Record<StudioKind, () => PluginParam[]> = {
 
 type R = [string, Record<string, number>];
 export const STUDIO_RECIPES: Record<StudioKind, R[]> = {
+  ...RHYTHM_RECIPES,
   autofilter: [
     ["Slow Sweep Pad", { rate: 0.12, depth: 0.8, env: 0, resonance: 3 }],
     ["Funky Envelope", { mode: 1, env: 0.8, depth: 0, resonance: 8, cutoff: 500, envSpeed: 30 }],
@@ -1274,6 +1294,7 @@ export function buildStudioFx(
   pl: PluginInstance,
   h: FxHelpers,
 ): { input: GainNode; output: GainNode } {
+  if (isRhythmKind(pl.kind)) return buildRhythmFx(ctx, pl, h);
   const { val, live } = h;
   const kind = pl.kind as StudioKind;
   const input = ctx.createGain(),

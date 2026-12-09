@@ -10,6 +10,7 @@ import { nativeInsertMode } from "./native-insert";
 import { lfoHz } from "./synth-timing";
 import { centerOneSided } from "./one-sided-audio";
 import { buildCreativeFx, isCreativeKind } from "./creative-fx";
+import type { FxClock } from "./fx-dsp";
 import { disposeFx, onDispose } from "./fx-dsp";
 import { deviceDefault } from "./device-params";
 import { phasedHarmonics } from "./oscillator-phase";
@@ -2493,6 +2494,11 @@ export class SyncLabEngine {
             val: (id, fb) => val(pl, id, fb),
             live: (id, fn) => live(pl, id, fn),
             rebuild: () => this.rebuildInserts(targetId),
+            clock: () => this.fxClock,
+            onClock: (fn) => {
+              this.fxClockSubs.add(fn);
+              return () => this.fxClockSubs.delete(fn);
+            },
           });
           nodes.push(fx.input, fx.output);
         }
@@ -3328,6 +3334,18 @@ export class SyncLabEngine {
 
   /** project tempo, used by sampler beat sync */
   tempo = 120;
+
+  /** Song position on this engine's clock, for tempo-synced effects (Replicator, Filterstep). */
+  private fxClock: FxClock = { bpm: 120, step: 0, time: 0 };
+  private fxClockSubs = new Set<(clock: FxClock) => void>();
+  /** Called for every scheduled step; effects are told only when the tempo or position jumps. */
+  syncFxClock(step: number, time: number, bpm: number) {
+    const c = this.fxClock;
+    const expected = c.time + ((step - c.step) * 60) / c.bpm / 4;
+    if (bpm === c.bpm && Math.abs(expected - time) < 0.004) return;
+    this.fxClock = { bpm, step, time };
+    for (const fn of this.fxClockSubs) fn(this.fxClock);
+  }
 
   /** Plays the trimmed sample pitched to a midi note through the track channel. */
   playSample(
