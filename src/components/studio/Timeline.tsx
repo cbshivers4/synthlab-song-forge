@@ -6,7 +6,7 @@ import { HEADER_WIDTH, clampHeaderWidth } from "./timeline/header-width";
 import { getPlayStep, subscribePlayStep } from "@/lib/synclab/playhead";
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { songSteps } from "@/lib/synclab/timebase";
-import { useIsLandscapePhone } from "@/hooks/use-mobile";
+import { useIsLandscapePhone, useIsMobile } from "@/hooks/use-mobile";
 import { PhonePages } from "./PhonePages";
 import { WorkflowBar } from "./WorkflowBar";
 import { recordingFollowScroll } from "@/lib/synclab/recording-display";
@@ -307,7 +307,10 @@ export function Timeline({
     return () => window.removeEventListener("pointerdown", onDown, true);
   }, []);
   const phone = useIsLandscapePhone();
-  const canvasBars = rulerBars(transport.bars, phone);
+  // The long ruler only fits where the desktop canvas is sized for it (not .mobile-studio, which
+  // also covers tablets and narrow windows); elsewhere ruler, playhead and clips share the song length.
+  const mobileStudio = useIsMobile();
+  const canvasBars = rulerBars(transport.bars, phone || mobileStudio);
   const totalSteps = songSteps(canvasBars);
   const [over, setOver] = useState(false);
   const [zoom, setZoom] = useState(1);
