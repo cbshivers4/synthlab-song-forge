@@ -477,6 +477,8 @@ export function PianoRoll({
       e.stopPropagation();
     };
     if (mod && ["a", "c", "x", "v", "z", "y"].includes(key)) {
+      if ((key === "c" || key === "x") && !sel.length) return;
+      if (key === "v" && !noteClipboard.length) return;
       claim();
       if (key === "a") setSel(notes.map((n) => n.id));
       if (key === "c") copySelected();

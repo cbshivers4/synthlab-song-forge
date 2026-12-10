@@ -4363,6 +4363,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             ...tp,
             bars: Math.max(tp.bars, barsForSteps(materialEnd(pasted, stepSeconds(tp.bpm)))),
           }));
+          toast.success(`Pasted ${src.name} on ${target.name}`, {
+            description:
+              at === 0 && !atEnd
+                ? "At bar 1 — move the playhead first to paste later in the song."
+                : `At bar ${Math.floor(at / stepsPerBar()) + 1}.`,
+          });
           return;
         }
         const copy: Track = {

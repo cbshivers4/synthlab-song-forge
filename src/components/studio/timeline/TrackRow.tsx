@@ -193,6 +193,12 @@ export function TrackRow({
   const [confirm, setConfirm] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    window.addEventListener("synclab:shortcut-ran", close);
+    return () => window.removeEventListener("synclab:shortcut-ran", close);
+  }, [menuOpen]);
   // The channel menu opens beside the pointer: a 1×1 anchor (the menu's trigger) is moved to the
   // press point before the menu mounts, so Radix places it there instead of under the ⋮ button.
   const headerRef = useRef<HTMLDivElement>(null);

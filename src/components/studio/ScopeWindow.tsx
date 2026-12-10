@@ -327,6 +327,7 @@ export function ScopeWindow() {
   return createPortal(
     <section
       role="dialog"
+      data-floating-tool
       aria-label={`${title} — ${win.source.label}`}
       data-phone={isMobile ? "true" : undefined}
       className="scope-window fixed z-50 flex flex-col overflow-hidden"

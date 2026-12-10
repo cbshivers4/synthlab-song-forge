@@ -62,6 +62,8 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     selectedIds,
     pasteTrack,
     clipboardName,
+    pasteClip,
+    clipClipboardName,
     editTool,
     setEditTool,
     selectAll,
@@ -289,7 +291,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "edit:copy": needTrack((id) =>
       selectedIds.length > 1 ? copyTracks(selectedIds) : copyTrack(id),
     ),
-    "edit:paste": pasteTrack,
+    "edit:paste": () => (clipClipboardName ? pasteClip() : pasteTrack()),
     "edit:duplicate": needTrack((id) => duplicateTrack(id)),
     "edit:delete": needTrack((id) => removeTrack(id)),
     "edit:selectall": selectAll,
@@ -464,8 +466,11 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
               {selectedIds.length > 1 ? `Copy ${selectedIds.length} Tracks` : "Copy Track"}{" "}
               <MenubarShortcut>⌘C</MenubarShortcut>
             </MenubarItem>
-            <MenubarItem onClick={() => pasteTrack()}>
-              Paste{clipboardName ? ` “${clipboardName}”` : ""}{" "}
+            <MenubarItem onClick={() => (clipClipboardName ? pasteClip() : pasteTrack())}>
+              Paste
+              {clipClipboardName || clipboardName
+                ? ` “${clipClipboardName || clipboardName}”`
+                : ""}{" "}
               <MenubarShortcut>⌘V</MenubarShortcut>
             </MenubarItem>
             <MenubarSeparator />

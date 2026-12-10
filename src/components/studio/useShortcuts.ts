@@ -15,7 +15,7 @@ import {
   setQwertyEnabled,
   setQwertyOctave,
 } from "@/lib/synclab/qwerty";
-import { matchShortcut } from "@/lib/synclab/shortcuts";
+import { matchShortcut, shouldYieldShortcut } from "@/lib/synclab/shortcuts";
 import { songSteps, stepSeconds } from "@/lib/synclab/timebase";
 import { loopRegion } from "@/lib/synclab/recording-region";
 import { clipCopyAfter, deleteSelectedPart, selectedClip } from "@/lib/synclab/workflow";
@@ -52,7 +52,9 @@ export function useShortcuts() {
         !e.metaKey &&
         !e.altKey &&
         !typing &&
-        !document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')
+        !document.querySelector(
+          '[role="dialog"]:not([data-floating-tool]), [role="alertdialog"], [role="menu"]:not([data-part-quick-menu])',
+        )
       ) {
         e.preventDefault();
         if (e.repeat) return;
@@ -61,15 +63,27 @@ export function useShortcuts() {
         else studio.togglePlay();
         return;
       }
+      const mod = e.ctrlKey || e.metaKey;
+      const inModal = Boolean(
+        document.querySelector('[role="dialog"]:not([data-floating-tool]), [role="alertdialog"]'),
+      );
+      const inInteractiveControl = Boolean(
+        el?.closest(
+          '[role="slider"], [role="spinbutton"], [role="tablist"], [role="menu"], [role="listbox"], [role="dialog"]:not([data-floating-tool]), [role="alertdialog"]',
+        ),
+      );
+      const inOpenMenu = Boolean(
+        document.querySelector('[role="menu"]:not([data-part-quick-menu]), [role="listbox"]'),
+      );
       if (
         e.defaultPrevented ||
-        typing ||
-        el?.closest(
-          '[role="slider"], [role="spinbutton"], [role="tablist"], [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]',
-        ) ||
-        document.querySelector(
-          '[role="dialog"], [role="alertdialog"], [role="menu"]:not([data-part-quick-menu]), [role="listbox"]',
-        )
+        shouldYieldShortcut({
+          mod,
+          typing: Boolean(typing),
+          inModal,
+          inInteractiveControl,
+          inOpenMenu,
+        })
       )
         return;
       const { selected, tracks, transport } = studio;
@@ -97,6 +111,7 @@ export function useShortcuts() {
       const action = matchShortcut(e);
       if (!action) return;
       e.preventDefault();
+      if (mod) window.dispatchEvent(new Event("synclab:shortcut-ran"));
       const changeTrack = (patch: Parameters<typeof studio.updateTrack>[1]) => {
         if (selected) studio.updateTrack(selected.id, patch);
         else toast("Select a track first");

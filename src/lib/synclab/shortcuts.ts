@@ -351,6 +351,19 @@ export const SHORTCUTS = [
 ] as const;
 
 export type ShortcutAction = (typeof SHORTCUTS)[number]["id"];
+/** Mod shortcuts (Cmd/Ctrl+C/V/X/Z/S/D/A) still fire over sliders, tabs, and timeline menus,
+ *  while single-key and arrow shortcuts yield so those controls keep their own navigation. */
+export function shouldYieldShortcut(opts: {
+  mod: boolean;
+  typing: boolean;
+  inModal: boolean;
+  inInteractiveControl: boolean;
+  inOpenMenu: boolean;
+}): boolean {
+  if (opts.typing || opts.inModal) return true;
+  if (opts.mod) return false;
+  return opts.inInteractiveControl || opts.inOpenMenu;
+}
 export function matchShortcut(
   event: {
     key: string;

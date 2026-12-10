@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchShortcut, SHORTCUTS } from "./shortcuts";
+import { matchShortcut, SHORTCUTS, shouldYieldShortcut } from "./shortcuts";
 const event = (key: string, extra = {}) => ({
   key,
   ctrlKey: false,
@@ -40,5 +40,52 @@ describe("app keyboard commands", () => {
     expect(matchShortcut(event("ArrowRight"))).toBe("right");
     expect(matchShortcut(event("ArrowRight", { shiftKey: true }))).toBe("rightStep");
     expect(matchShortcut(event("s", { ctrlKey: true, altKey: true }))).toBeUndefined();
+  });
+  it("keeps Command/Ctrl copy and paste working over menus, sliders and tabs, but yields to inputs and modals", () => {
+    expect(
+      shouldYieldShortcut({
+        mod: true,
+        typing: false,
+        inModal: false,
+        inInteractiveControl: true,
+        inOpenMenu: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldYieldShortcut({
+        mod: true,
+        typing: true,
+        inModal: false,
+        inInteractiveControl: false,
+        inOpenMenu: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldYieldShortcut({
+        mod: true,
+        typing: false,
+        inModal: true,
+        inInteractiveControl: false,
+        inOpenMenu: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldYieldShortcut({
+        mod: false,
+        typing: false,
+        inModal: false,
+        inInteractiveControl: true,
+        inOpenMenu: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldYieldShortcut({
+        mod: false,
+        typing: false,
+        inModal: false,
+        inInteractiveControl: false,
+        inOpenMenu: true,
+      }),
+    ).toBe(true);
   });
 });

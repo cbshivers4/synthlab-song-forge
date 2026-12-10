@@ -114,7 +114,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   // Shift/Ctrl + mouse drag boxes hits across rows and steps
   const [box, setBox] = useState<{ r0: number; s0: number; r1: number; s1: number } | null>(null);
   const [boxing, setBoxing] = useState(false);
-  const hitClip = useRef<{ rows: number[][]; width: number } | null>(null);
+  const hitClip = useRef<{ rows: number[][]; width: number; rLo: number } | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   useStepLights(gridRef, transport.playing);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
@@ -361,14 +361,35 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
     return () => window.removeEventListener("pointerup", up);
   }, [boxing]);
   useEffect(() => {
-    if (!box) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t?.closest("input,textarea,select,[contenteditable='true']")) return;
       const { boxBounds: b, rows: rs, total: n, write: w, step } = boxRef.current;
-      if (!b) return;
       const key = e.key.toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
+      if (!b) {
+        if (mod && key === "v" && hitClip.current) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const c = hitClip.current;
+          c.rows.forEach((vals, k) => {
+            const pad = rs[c.rLo + k]?.pad;
+            if (!pad) return;
+            const steps = Array.from({ length: n }, (_, j) => pad.steps[j] ?? 0);
+            vals.forEach((v, j) => {
+              if (step + j < n) steps[step + j] = v;
+            });
+            w(pad, { steps });
+          });
+          setBox({
+            r0: c.rLo,
+            r1: Math.min(rs.length - 1, c.rLo + c.rows.length - 1),
+            s0: step,
+            s1: Math.min(n - 1, step + c.width - 1),
+          });
+        }
+        return;
+      }
       if (e.key === "Escape") {
         setBox(null);
         return;
@@ -384,6 +405,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                 Array.from({ length: b.sHi - b.sLo + 1 }, (_, k) => pad.steps[b.sLo + k] ?? 0),
               ),
             width: b.sHi - b.sLo + 1,
+            rLo: b.rLo,
           };
         for (let r = b.rLo; r <= b.rHi; r++) {
           const pad = rs[r]?.pad;
@@ -403,6 +425,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               Array.from({ length: b.sHi - b.sLo + 1 }, (_, k) => pad.steps[b.sLo + k] ?? 0),
             ),
           width: b.sHi - b.sLo + 1,
+          rLo: b.rLo,
         };
       } else if (mod && key === "v" && hitClip.current) {
         e.preventDefault();
@@ -423,7 +446,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [box]);
+  }, []);
 
   const rowSteps = (pad: DrumPad) => Array.from({ length: total }, (_, k) => pad.steps[k] ?? 0);
 

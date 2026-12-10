@@ -42,9 +42,11 @@ export function SelectionMenu({
     };
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("keydown", key, true);
+    window.addEventListener("synclab:shortcut-ran", onClose);
     return () => {
       window.removeEventListener("pointerdown", down, true);
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("synclab:shortcut-ran", onClose);
     };
   }, [onClose]);
   if (!picked.length) return null;
@@ -81,6 +83,7 @@ export function SelectionMenu({
       role="menu"
       aria-label="Selection actions"
       data-keep-timeline-selection
+      data-part-quick-menu
       className="app-menu fixed z-[60] w-52 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg"
       style={{ left, top }}
       onContextMenu={(e) => e.preventDefault()}
