@@ -85,6 +85,7 @@ const GEAR: Record<string, Row> = {
   analogecho: ["half", "walnut", "ivory", "graph"],
   reverb: ["3u", "champagne", "alu", "graph"],
   openair: ["3u", "white", "soft", "graph"],
+  ambience: ["half", "teal", "bakelite", "none"],
   // Modulation
   chorus: ["half", "sky", "ivory", "none"],
   stereochorus: ["2u", "sky", "alu", "graph"],

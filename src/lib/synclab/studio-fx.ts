@@ -1,3 +1,4 @@
+import { AMBIENCE_PARAMS, AMBIENCE_RECIPES, buildAmbienceFx } from "./ambience-fx";
 import type { PluginInstance, PluginParam } from "./types";
 import {
   fxAnalysers,
@@ -61,6 +62,7 @@ export const STUDIO_KINDS = [
   "openair",
   ...RHYTHM_KINDS,
   ...PRO_KINDS,
+  "ambience",
 ] as const;
 export type StudioKind = (typeof STUDIO_KINDS)[number];
 export const isStudioKind = (kind: string): kind is StudioKind =>
@@ -86,6 +88,7 @@ export const STUDIO_DEVICES: [name: string, kind: StudioKind][] = [
   ["Open Air", "openair"],
   ...RHYTHM_DEVICES,
   ...PRO_DEVICES,
+  ["Ambience", "ambience"],
 ];
 
 export const MUSTANG_MODELS = [
@@ -211,6 +214,7 @@ const p = (
 export const STUDIO_PARAMS: Record<StudioKind, () => PluginParam[]> = {
   ...RHYTHM_PARAMS,
   ...PRO_PARAMS,
+  ambience: AMBIENCE_PARAMS,
   autofilter: () => [
     p("mode", "Filter Type", 0, 0, 3),
     p("cutoff", "Cutoff", 1200, 40, 18000, "Hz"),
@@ -392,6 +396,7 @@ type R = [string, Record<string, number>];
 export const STUDIO_RECIPES: Record<StudioKind, R[]> = {
   ...RHYTHM_RECIPES,
   ...PRO_RECIPES,
+  ambience: AMBIENCE_RECIPES,
   autofilter: [
     ["Slow Sweep Pad", { rate: 0.12, depth: 0.8, env: 0, resonance: 3 }],
     ["Funky Envelope", { mode: 1, env: 0.8, depth: 0, resonance: 8, cutoff: 500, envSpeed: 30 }],
@@ -1310,6 +1315,7 @@ export function buildStudioFx(
   pl: PluginInstance,
   h: FxHelpers,
 ): { input: GainNode; output: GainNode } {
+  if (pl.kind === "ambience") return buildAmbienceFx(ctx, pl, h);
   if (isRhythmKind(pl.kind)) return buildRhythmFx(ctx, pl, h);
   if (isProKind(pl.kind)) return buildProFx(ctx, pl, h);
   const { val, live } = h;

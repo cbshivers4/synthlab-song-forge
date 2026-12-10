@@ -496,3 +496,7 @@
 - [x] Six new effects: Precision Equalizer, Studio Compressor, True Peak Limiter, Multiband Saturator, Vintage Tape Delay, Vintage Filter (sound checked with test tones, limiter checked live; presets, help).
 - [x] Every rack effect has its own faceplate, knob style and size (slim, standard, tall, half-rack, desktop, module); screens/scopes only where they help. Same faces in the strip under the timeline (owner chose real gear there too) and in mixer effect windows.
 - [ ] Not looked at on a real phone; amps and pedals keep their Dec 8 look.
+
+## Dec 10 — Ambience effect
+- [x] Add a distinct half-rack Ambience unit with room reflections, diffuse decay, live controls and 14 factory recipes.
+- [x] Verified stable stereo decay, dry/mono modes, live edits and 14 distinct rendered recipes; signed-in unsaved song: imported test tone plays through Ambience, presets/bypass/Decay edit work, all 11 rack controls render; 11 tests, targeted lint and automatic build pass.
