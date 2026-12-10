@@ -38,6 +38,34 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "studio-effects-pack",
+    category: "Mixing & effects",
+    title: "Precision Equalizer, Studio Compressor, True Peak Limiter and the vintage units",
+    tags: "equalizer eq compressor limiter true peak dbtp mastering multiband saturator saturation distortion tape delay echo vintage filter ladder gear rack faceplate knobs size",
+    body: [
+      "Add them from Add effect on a channel, a bus or the master. Precision Equalizer and Vintage Filter are under EQ & Filter, Studio Compressor and True Peak Limiter under Dynamics, Multiband Saturator under Distortion & Saturation, and Vintage Tape Delay under Delay & Reverb.",
+      "Precision Equalizer has a low cut (12 or 24 dB), a low shelf, three bells with their own frequency and width, a high shelf and a high cut. Its screen shows the exact curve you are making.",
+      "Studio Compressor has four characters: Clean, Opto (smooth, lets go slowly after a loud passage), FET (fast, adds a little grit) and Vari-Mu (squeezes harder the louder it gets). Detector Low Cut stops bass from pumping it, Look Ahead lets it catch the very start of a hit, Mix blends the untouched sound back in, and the needle shows how much it is turning down.",
+      "True Peak Limiter stops anything going over the Ceiling, including the peaks between samples that ordinary limiters miss. Turn Input Gain up to make the song louder; the lights show how much it is holding back and the readout shows the true peak going out. For streaming, a ceiling of -1 dBTP is the usual choice.",
+      "Multiband Saturator splits the sound into low, mid and high and drives each on its own, in four styles: Tape, Tube, Transistor and Fold. With every Drive at zero the sound passes through unchanged.",
+      "Vintage Tape Delay has three playback heads at one, two and three times the Repeat Rate; Heads chooses which are on. Intensity is how many times the echo comes round (past 1 it feeds on itself), Tape Age makes it darker and wobblier, and Time Mode locks the repeats to the song's tempo.",
+      "Vintage Filter is a warm resonant filter with Drive. Envelope makes the filter open (or close) with the loudness of the sound, and the LFO sweeps it on its own.",
+      "Every effect now looks like its own piece of gear, in different sizes: slim one-row units, tall rack units, half-rack boxes, desktop boxes with wooden sides and narrow modules. Only the ones that need a screen or scope have one; all the controls are still there as knobs.",
+    ],
+    can: [
+      "Shape tone with seven bands and see the exact curve.",
+      "Compress in four characters with parallel mix and a detector filter.",
+      "Limit to a true-peak ceiling, live and in exports.",
+      "Saturate lows, mids and highs separately.",
+      "Use 14 factory presets on each and save your own.",
+    ],
+    cant: [
+      "Look Ahead on the compressor and limiter delays that channel by the same few milliseconds (up to 10 ms); other channels are not shifted to match.",
+      "The tape delay and filter are modelled, not recordings of real machines, and the filter's resonance rings but does not whistle on its own.",
+      "In a browser without audio worklets the compressor and limiter pass sound through untouched.",
+    ],
+  },
+  {
     id: "replicator-tape-cassette-filterstep",
     category: "Mixing & effects",
     title: "Replicator, Tape Cassette and Filterstep",

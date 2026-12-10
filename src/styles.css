@@ -6993,3 +6993,223 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .synth-hardware .synth-hold-button[data-on="true"]:not(#synth-look) .synth-hold-led { background: radial-gradient(circle at 50% 35%, var(--switch-red-hot), var(--switch-red) 70%) !important; box-shadow: 0 0 7px 1px var(--switch-red); }
 .synth-hardware .synth-hold-button:not(#synth-look) .synth-hold-led { background: var(--switch-red-dim) !important; }
 .synth-hardware .modular-switch.is-on:not(#synth-look) { box-shadow: inset 0 -3px 0 var(--switch-red), 0 0 7px color-mix(in oklab, var(--switch-red) 75%, transparent) !important; border-color: var(--switch-red) !important; }
+
+/* ── Studio gear faces (effect-gear.ts) ───────────────────────────────────────────
+   Every rack effect is its own unit: data-gear-finish paints the faceplate, data-gear-knob the
+   control style, data-gear-chassis the size. Shared by rack units, mixer effect windows
+   (.gear-unit) and the device strip (.live-device). Knobs are restyled only through --knob-*
+   variables and SVG part classes so the owner's own control colours still apply. */
+[data-gear-finish] {
+  --gear-hi: oklch(0.36 0.012 255);
+  --gear-lo: oklch(0.24 0.012 255);
+  --gear-ink: oklch(0.96 0 0);
+  --gear-soft: oklch(0.78 0 0);
+  --gear-line: oklch(1 0 0 / 0.28);
+  --gear-accent: oklch(0.8 0.13 200);
+  --gear-trace: oklch(0.82 0.14 200);
+  --gear-tex: repeating-linear-gradient(90deg, oklch(1 0 0 / 0.035) 0 1px, transparent 1px 3px);
+}
+[data-gear-finish="black"] { --gear-hi: oklch(0.25 0.004 260); --gear-lo: oklch(0.12 0.004 260); --gear-accent: oklch(0.68 0.2 25); --gear-trace: oklch(0.72 0.2 25); }
+[data-gear-finish="graphite"] { --gear-hi: oklch(0.4 0.014 250); --gear-lo: oklch(0.27 0.014 250); }
+[data-gear-finish="silver"] { --gear-hi: oklch(0.88 0.004 250); --gear-lo: oklch(0.69 0.005 250); --gear-ink: oklch(0.17 0 0); --gear-soft: oklch(0.34 0 0); --gear-line: oklch(0 0 0 / 0.4); --gear-accent: oklch(0.5 0.17 258); --gear-trace: oklch(0.8 0.13 235); --gear-tex: repeating-linear-gradient(90deg, oklch(0 0 0 / 0.05) 0 1px, transparent 1px 2px); }
+[data-gear-finish="champagne"] { --gear-hi: oklch(0.86 0.05 88); --gear-lo: oklch(0.7 0.055 82); --gear-ink: oklch(0.24 0.04 55); --gear-soft: oklch(0.4 0.04 55); --gear-line: oklch(0.24 0.04 55 / 0.45); --gear-accent: oklch(0.46 0.15 28); --gear-trace: oklch(0.84 0.14 85); --gear-tex: repeating-linear-gradient(90deg, oklch(0 0 0 / 0.045) 0 1px, transparent 1px 2px); }
+[data-gear-finish="cream"] { --gear-hi: oklch(0.93 0.035 92); --gear-lo: oklch(0.83 0.04 88); --gear-ink: oklch(0.2 0.01 60); --gear-soft: oklch(0.38 0.02 60); --gear-line: oklch(0.2 0.01 60 / 0.4); --gear-accent: oklch(0.55 0.19 28); --gear-trace: oklch(0.8 0.16 60); --gear-tex: none; }
+[data-gear-finish="milgrey"] { --gear-hi: oklch(0.64 0.014 165); --gear-lo: oklch(0.5 0.014 165); --gear-ink: oklch(0.13 0 0); --gear-soft: oklch(0.26 0 0); --gear-line: oklch(0 0 0 / 0.45); --gear-accent: oklch(0.56 0.2 27); --gear-trace: oklch(0.86 0.15 95); --gear-tex: radial-gradient(oklch(1 0 0 / 0.07) 1px, transparent 1.6px) 0 0 / 5px 5px, radial-gradient(oklch(0 0 0 / 0.08) 1px, transparent 1.6px) 2.5px 2.5px / 5px 5px; }
+[data-gear-finish="navy"] { --gear-hi: oklch(0.36 0.09 262); --gear-lo: oklch(0.21 0.08 262); --gear-accent: oklch(0.86 0.14 88); --gear-trace: oklch(0.86 0.14 88); }
+[data-gear-finish="sky"] { --gear-hi: oklch(0.82 0.06 232); --gear-lo: oklch(0.69 0.07 232); --gear-ink: oklch(0.2 0.05 255); --gear-soft: oklch(0.36 0.05 255); --gear-line: oklch(0.2 0.05 255 / 0.4); --gear-accent: oklch(0.44 0.17 262); --gear-trace: oklch(0.84 0.1 225); --gear-tex: none; }
+[data-gear-finish="oxblood"] { --gear-hi: oklch(0.38 0.12 22); --gear-lo: oklch(0.23 0.1 22); --gear-accent: oklch(0.86 0.12 85); --gear-trace: oklch(0.8 0.17 45); }
+[data-gear-finish="olive"] { --gear-hi: oklch(0.5 0.06 125); --gear-lo: oklch(0.35 0.055 125); --gear-accent: oklch(0.84 0.15 78); --gear-trace: oklch(0.86 0.18 135); --gear-tex: radial-gradient(oklch(0 0 0 / 0.09) 1px, transparent 1.5px) 0 0 / 4px 4px; }
+[data-gear-finish="orange"] { --gear-hi: oklch(0.77 0.17 58); --gear-lo: oklch(0.64 0.17 50); --gear-ink: oklch(0.14 0 0); --gear-soft: oklch(0.27 0.03 50); --gear-line: oklch(0 0 0 / 0.45); --gear-accent: oklch(0.2 0 0); --gear-trace: oklch(0.82 0.17 60); --gear-tex: none; }
+[data-gear-finish="teal"] { --gear-hi: oklch(0.58 0.09 192); --gear-lo: oklch(0.41 0.08 192); --gear-accent: oklch(0.92 0.12 100); --gear-trace: oklch(0.86 0.13 180); }
+[data-gear-finish="purple"] { --gear-hi: oklch(0.42 0.12 300); --gear-lo: oklch(0.26 0.1 300); --gear-accent: oklch(0.82 0.15 335); --gear-trace: oklch(0.8 0.16 320); }
+[data-gear-finish="white"] { --gear-hi: oklch(0.98 0.002 250); --gear-lo: oklch(0.88 0.004 250); --gear-ink: oklch(0.22 0 0); --gear-soft: oklch(0.42 0 0); --gear-line: oklch(0 0 0 / 0.3); --gear-accent: oklch(0.6 0.19 250); --gear-trace: oklch(0.8 0.14 240); --gear-tex: none; }
+[data-gear-finish="walnut"] { --gear-hi: oklch(0.24 0.012 60); --gear-lo: oklch(0.15 0.01 60); --gear-ink: oklch(0.93 0.035 88); --gear-soft: oklch(0.76 0.04 85); --gear-line: oklch(0.93 0.035 88 / 0.35); --gear-accent: oklch(0.78 0.14 62); --gear-trace: oklch(0.82 0.15 70); }
+[data-gear-finish="gold"] { --gear-hi: oklch(0.84 0.11 90); --gear-lo: oklch(0.64 0.11 82); --gear-ink: oklch(0.17 0.02 60); --gear-soft: oklch(0.33 0.03 60); --gear-line: oklch(0.17 0.02 60 / 0.45); --gear-accent: oklch(0.36 0.11 25); --gear-trace: oklch(0.88 0.15 95); --gear-tex: repeating-linear-gradient(90deg, oklch(0 0 0 / 0.05) 0 1px, transparent 1px 2px); }
+
+/* The unit itself. */
+.gear-unit.gear-unit[data-gear-finish] {
+  --foreground: var(--gear-ink);
+  --muted-foreground: var(--gear-soft);
+  --border: var(--gear-line);
+  --hardware-ink: var(--gear-ink);
+  --primary: var(--gear-trace);
+  --neon: var(--gear-trace);
+  --knob-accent: var(--gear-accent);
+  background: var(--gear-tex), linear-gradient(180deg, var(--gear-hi), var(--gear-lo));
+  color: var(--gear-ink);
+  border: 1px solid oklch(0 0 0 / 0.85);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), inset 0 -2px 0 oklch(0 0 0 / 0.35), 0 4px 10px oklch(0 0 0 / 0.5);
+}
+.gear-unit[data-bypassed="true"] .gear-panel { filter: saturate(0.4) brightness(0.85); }
+.gear-unit .fx-rack-vents { display: none; }
+.gear-unit .hardware-device-header { border-color: var(--gear-line); background: transparent; }
+.gear-unit .fx-nameplate h3 { color: var(--gear-ink); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.gear-unit .fx-nameplate span { color: var(--gear-soft); }
+.gear-unit .hardware-device-header button:not([aria-pressed]) { color: var(--gear-ink); }
+.gear-unit .fx-output-strip { color: var(--gear-ink); }
+.gear-unit .fx-output-strip span { color: var(--gear-soft); }
+/* Sizes: rack heights keep their ears; half-rack, desktop and module units are narrower boxes. */
+.fx-face.gear-unit:is([data-gear-chassis="half"], [data-gear-chassis="desk"], [data-gear-chassis="lunch"]) { width: 100%; margin-inline: auto; }
+.fx-face.gear-unit:is([data-gear-chassis="half"], [data-gear-chassis="desk"], [data-gear-chassis="lunch"]) .hardware-rack-ear { display: none; }
+.fx-face.gear-unit[data-gear-chassis="half"] { max-width: 660px; border-radius: 5px; border-bottom-width: 5px; }
+.fx-face.gear-unit[data-gear-chassis="lunch"] { max-width: 430px; border-radius: 2px; }
+.fx-face.gear-unit[data-gear-chassis="desk"] { max-width: 840px; }
+.gear-unit.gear-unit[data-gear-chassis="desk"] {
+  border-radius: 8px;
+  border-inline: 15px solid oklch(0.34 0.07 50);
+  border-image: linear-gradient(90deg, oklch(0.42 0.08 55), oklch(0.26 0.06 45) 40%, oklch(0.4 0.08 55)) 1;
+  border-block: 1px solid oklch(0 0 0 / 0.85);
+}
+.fx-editor.gear-unit[data-gear-chassis="1u"] { width: min(97vw, 900px); }
+.fx-editor.gear-unit[data-gear-chassis="2u"] { width: min(97vw, 800px); }
+.fx-editor.gear-unit[data-gear-chassis="3u"] { width: min(97vw, 940px); }
+.fx-editor.gear-unit[data-gear-chassis="half"] { width: min(97vw, 580px); }
+.fx-editor.gear-unit[data-gear-chassis="desk"] { width: min(97vw, 720px); }
+.fx-editor.gear-unit[data-gear-chassis="lunch"] { width: min(97vw, 400px); }
+.fx-editor.gear-unit { padding: 8px; gap: 6px; }
+
+/* Front panel. */
+.gear-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px 6px; }
+.fx-editor .gear-panel { padding: 4px 2px 0; }
+.gear-screens { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; min-width: 0; }
+.gear-screens:empty { display: none; }
+.gear-screens > * { flex: 1 1 240px; min-width: 0; }
+.gear-screens > .effect-live-scope { border: 3px solid oklch(0.05 0 0); border-radius: 4px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.25); background: oklch(0.04 0 0); }
+.gear-sections { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 0; min-width: 0; }
+.gear-section { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
+.gear-section + .gear-section { box-shadow: -1px 0 0 var(--gear-line); }
+.gear-section[data-lead] { flex-grow: 3; }
+.gear-section h4 { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 6px; color: var(--gear-ink); font: 700 9px var(--font-mono); letter-spacing: 0.16em; white-space: nowrap; }
+.gear-section h4::before, .gear-section h4::after { content: ""; flex: 1; min-width: 8px; height: 6px; margin-bottom: 3px; border-top: 1px solid currentColor; opacity: 0.75; }
+.gear-section h4::before { border-left: 1px solid currentColor; }
+.gear-section h4::after { border-right: 1px solid currentColor; }
+.gear-knobs { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 8px 6px; }
+.gear-knobs .hardware-knob { width: 74px; min-width: 0; }
+.gear-panel .hardware-knob-label { color: var(--gear-ink); font-size: 9px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.gear-panel .hardware-knob-value { color: var(--gear-soft); }
+.gear-steps .fx-step-faders { padding: 4px 0 0; }
+.gear-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; border-top: 1px solid var(--gear-line); color: var(--gear-soft); font: 9px var(--font-mono); letter-spacing: 0.1em; }
+.gear-footer button { height: 26px; color: var(--gear-ink); }
+.gear-badge b { margin-right: 6px; padding: 1px 5px; border: 1px solid currentColor; border-radius: 2px; color: var(--gear-ink); letter-spacing: 0.18em; }
+.gear-motion { padding: 4px 0 8px; }
+/* 1U: one slim row, small knobs, no room for anything else (no level bar or readout window). */
+.fx-face.gear-unit[data-gear-chassis="1u"] :is(.fx-output-strip, .fx-parameter-window) { display: none; }
+.fx-face.gear-unit[data-gear-chassis="lunch"] .fx-parameter-window { display: none; }
+.gear-unit[data-gear-chassis="1u"] .gear-panel { gap: 2px; padding-block: 4px 2px; }
+.gear-unit[data-gear-chassis="1u"] .gear-knobs .hardware-knob { width: 62px; }
+.gear-unit[data-gear-chassis="1u"] .gear-section h4 { margin-bottom: 2px; font-size: 8px; }
+.gear-unit[data-gear-chassis="1u"] .gear-footer { border-top: 0; }
+/* 3U: tall, with the screen beside the controls when there is room. */
+.gear-unit[data-gear-chassis="3u"] .gear-panel { gap: 12px; padding-block: 14px 8px; }
+.gear-unit[data-gear-chassis="3u"] .gear-knobs { gap: 12px 8px; }
+.gear-unit[data-gear-chassis="3u"] .gear-knobs .hardware-knob { width: 82px; }
+/* Module: a narrow strip, controls stacked top to bottom. */
+.gear-unit[data-gear-chassis="lunch"] .gear-sections { flex-direction: column; gap: 10px; }
+.gear-unit[data-gear-chassis="lunch"] .gear-section + .gear-section { box-shadow: none; }
+.gear-unit[data-gear-chassis="lunch"] .gear-knobs .hardware-knob { width: 46%; }
+/* Desktop box: big controls with air around them. */
+.gear-unit[data-gear-chassis="desk"] .gear-panel { padding: 14px 16px 8px; }
+.gear-unit[data-gear-chassis="desk"] .gear-knobs { gap: 12px 10px; }
+.gear-unit[data-gear-chassis="desk"] .gear-knobs .hardware-knob { width: 84px; }
+
+/* Knob styles. */
+.hardware-knob-wing { display: none; }
+[data-gear-knob] .hardware-knob { --knob-track: color-mix(in oklab, var(--gear-ink) 32%, transparent); --knob-mark: oklch(0.98 0 0); --knob-body-hi: oklch(0.34 0.004 260); --knob-body-lo: oklch(0.07 0.004 260); --knob-cap-hi: oklch(0.3 0.004 260); --knob-cap-lo: oklch(0.13 0.004 260); }
+[data-gear-knob]:not([data-gear-knob="soft"]) .hardware-knob-arc { stroke-width: 3; filter: none; }
+[data-gear-knob]:not([data-gear-knob="soft"]) .hardware-knob-track { stroke-width: 3; }
+[data-gear-knob="fluted"] .hardware-knob { --knob-cap-hi: color-mix(in oklab, var(--gear-accent) 80%, white); --knob-cap-lo: color-mix(in oklab, var(--gear-accent) 72%, black); }
+[data-gear-knob="fluted"] .hardware-knob-body { stroke: oklch(0.03 0 0); stroke-width: 5; stroke-dasharray: 3.4 2.6; }
+[data-gear-knob="chicken"] .hardware-knob { --knob-mark: oklch(0.14 0 0); --knob-cap-hi: oklch(0.2 0 0); --knob-cap-lo: oklch(0.05 0 0); --knob-wing: oklch(0.95 0.03 92); }
+[data-gear-knob="chicken"] .hardware-knob-wing { display: inline; fill: var(--knob-wing); stroke: oklch(0.1 0 0); stroke-width: 1.2; filter: drop-shadow(0 1.5px 1.5px oklch(0 0 0 / 0.6)); }
+[data-gear-knob="chicken"] .hardware-knob-mark { stroke-width: 2.2; }
+[data-gear-knob="chicken"] :is(.hardware-knob-body, .hardware-knob-shadow) { r: 22px; }
+[data-gear-knob="chicken"] .hardware-knob-face { r: 17px; }
+[data-gear-knob="chicken"] .hardware-knob-track { stroke: var(--gear-ink); stroke-width: 7; stroke-linecap: butt; stroke-dasharray: 1.6 12.4; }
+[data-gear-knob="bakelite"] .hardware-knob { --knob-body-hi: oklch(0.36 0.06 45); --knob-body-lo: oklch(0.1 0.03 45); --knob-cap-hi: oklch(0.3 0.06 45); --knob-cap-lo: oklch(0.14 0.04 45); --knob-mark: oklch(0.93 0.04 90); }
+[data-gear-knob="bakelite"] .hardware-knob-track { stroke: var(--gear-ink); stroke-width: 6; stroke-linecap: butt; stroke-dasharray: 1.2 8.2; }
+[data-gear-knob="alu"] .hardware-knob { --knob-body-hi: oklch(0.95 0.003 250); --knob-body-lo: oklch(0.5 0.005 250); --knob-cap-hi: oklch(0.86 0.003 250); --knob-cap-lo: oklch(0.62 0.005 250); --knob-mark: oklch(0.12 0 0); }
+[data-gear-knob="alu"] .hardware-knob-body { stroke: oklch(0.3 0 0); stroke-width: 1.5; }
+[data-gear-knob="davies"] .hardware-knob { --knob-cap-hi: oklch(0.24 0 0); --knob-cap-lo: oklch(0.06 0 0); }
+[data-gear-knob="davies"] .hardware-knob-body { stroke: oklch(0.45 0 0); stroke-width: 2.5; }
+[data-gear-knob="davies"] .hardware-knob-mark { stroke-width: 3.2; }
+[data-gear-knob="davies"] .hardware-knob-track { stroke: var(--gear-ink); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 0.1 9; }
+[data-gear-knob="ivory"] .hardware-knob { --knob-body-hi: oklch(0.97 0.03 92); --knob-body-lo: oklch(0.7 0.05 85); --knob-cap-hi: oklch(0.93 0.035 92); --knob-cap-lo: oklch(0.8 0.045 88); --knob-mark: oklch(0.18 0.02 60); }
+[data-gear-knob="ivory"] .hardware-knob-body { stroke: oklch(0.35 0.04 70); stroke-width: 1.5; }
+[data-gear-knob="ivory"] .hardware-knob-track { stroke: var(--gear-ink); stroke-width: 5; stroke-linecap: butt; stroke-dasharray: 1 6.2; }
+[data-gear-knob="soft"] .hardware-knob { --knob-body-hi: oklch(0.3 0.008 260); --knob-body-lo: oklch(0.14 0.008 260); --knob-cap-hi: oklch(0.27 0.008 260); --knob-cap-lo: oklch(0.19 0.008 260); --knob-track: oklch(0 0 0 / 0.55); }
+[data-gear-knob="soft"] .gear-panel .hardware-knob-value, .gear-unit[data-gear-knob="soft"] .gear-panel .hardware-knob-value { padding: 0 4px; border-radius: 2px; background: oklch(0.05 0 0); color: var(--gear-trace); }
+[data-gear-knob="brass"] .hardware-knob { --knob-body-hi: oklch(0.88 0.11 92); --knob-body-lo: oklch(0.48 0.09 78); --knob-cap-hi: oklch(0.24 0 0); --knob-cap-lo: oklch(0.07 0 0); }
+[data-gear-knob="brass"] .hardware-knob-body { stroke: oklch(0.3 0.06 70); stroke-width: 2; stroke-dasharray: 2 2; }
+
+/* Meters on gear. */
+.gear-needle { display: grid; place-items: center; padding: 4px; }
+.gear-needle .vuf { width: min(100%, 230px); height: auto; }
+.gear-ladder { display: grid; gap: 6px; align-content: center; padding: 8px 10px; border: 3px solid oklch(0.05 0 0); border-radius: 4px; background: oklch(0.07 0 0); color: oklch(0.8 0 0); font: 9px var(--font-mono); letter-spacing: 0.08em; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1); }
+.gear-ladder-leds { display: flex; align-items: flex-start; gap: 3px; }
+.gear-ladder-leds > span { width: 20px; padding-top: 1px; }
+.gear-ladder-leds i { flex: 1; display: grid; gap: 2px; justify-items: center; font-style: normal; }
+.gear-ladder-leds i::before { content: ""; width: 100%; height: 9px; border-radius: 1px; background: oklch(0.25 0.04 80); }
+.gear-ladder-leds i[data-lit="true"]::before { background: oklch(0.85 0.17 85); box-shadow: 0 0 6px oklch(0.85 0.17 85 / 0.8); }
+.gear-ladder-leds i[data-hot="true"]::before { background: oklch(0.25 0.06 25); }
+.gear-ladder-leds i[data-hot="true"][data-lit="true"]::before { background: oklch(0.66 0.23 25); box-shadow: 0 0 6px oklch(0.66 0.23 25 / 0.8); }
+.gear-ladder-leds small { font-size: 7px; opacity: 0.7; }
+.gear-ladder-read { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.gear-ladder-read b { margin-left: 4px; color: oklch(0.86 0.15 85); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The same faces in the device strip under the timeline: each device as wide as its controls. */
+.live-device[data-gear-finish] {
+  --live-device: var(--gear-lo);
+  --live-title: color-mix(in oklab, var(--gear-hi) 82%, black);
+  --live-panel: oklch(0 0 0 / 0.28);
+  --live-ink: var(--gear-ink);
+  --live-dim: var(--gear-soft);
+  --live-accent: var(--gear-trace);
+  --knob-accent: var(--gear-accent);
+  --knob-track: color-mix(in oklab, var(--gear-ink) 32%, transparent);
+  width: auto;
+  min-width: 236px;
+  background: var(--gear-tex), linear-gradient(180deg, var(--gear-hi), var(--gear-lo));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), inset 0 -2px 0 oklch(0 0 0 / 0.3);
+  border-radius: 4px;
+}
+.live-device[data-gear-finish] .live-device-title { background: linear-gradient(180deg, oklch(0 0 0 / 0.05), oklch(0 0 0 / 0.22)); border-bottom-color: var(--gear-line); }
+.live-device[data-gear-finish] .live-device-name { color: var(--gear-ink); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.live-device[data-gear-finish] .live-device-remove { color: var(--gear-ink); }
+.live-device[data-gear-finish] .live-device-body { grid-template-columns: var(--gear-screen-w, 214px) auto; justify-content: center; }
+.live-device[data-gear-chassis="3u"] { --gear-screen-w: 258px; }
+.live-device:is([data-gear-chassis="half"], [data-gear-chassis="desk"]) { --gear-screen-w: 184px; }
+.live-device[data-gear-screen="none"] .live-device-body { grid-template-columns: auto; }
+.live-device[data-gear-finish] .live-device-display { border-color: oklch(0 0 0 / 0.6); }
+.live-device[data-gear-finish] .live-device-dials { grid-template-columns: repeat(var(--dial-cols, 4), 64px); justify-content: center; }
+.live-device[data-gear-chassis="desk"] { border-inline: 9px solid oklch(0.34 0.07 50); border-radius: 7px; }
+.live-device[data-gear-chassis="lunch"] { border-radius: 1px; }
+.live-device[data-gear-finish] .live-device-dials { align-content: center; }
+.live-device[data-gear-finish] .hardware-knob-label { color: var(--gear-ink); font-weight: 600; }
+.live-device[data-gear-finish] .hardware-knob-value { background: transparent; color: var(--gear-soft); }
+.live-device[data-gear-knob="soft"] .hardware-knob-value { background: oklch(0.05 0 0); color: var(--gear-trace); }
+/* Real knobs instead of the flat strip dials. */
+.live-device[data-gear-finish] :is(.hardware-knob-shadow, .hardware-knob-face) { display: inline; }
+.live-device[data-gear-finish] .hardware-knob-body { fill: revert-layer; stroke: color-mix(in oklab, var(--knob-accent) 22%, oklch(0.1 0.01 265)); stroke-width: 1.6; }
+.live-device[data-gear-finish] :is(.hardware-knob-track, .hardware-knob-arc) { stroke-linecap: round; }
+.live-device[data-gear-finish] .hardware-knob-track { stroke: var(--knob-track); }
+.live-device[data-gear-finish] .hardware-knob-mark { stroke-width: 4.5; }
+.live-device .gear-needle { padding: 0; }
+.live-device .gear-needle .vuf { width: 100%; max-height: 150px; }
+.live-device .gear-ladder { height: 100%; padding: 6px; border-width: 1px; }
+.live-device[data-gear-finish] .live-device-body { padding-block: 4px 4px; }
+.live-device[data-gear-finish] .live-device-dials { row-gap: 0; }
+/* Mixer effect windows: keys on the unit stay dark with light legends on every faceplate. */
+.fx-editor.gear-unit :is(.fx-editor-header, .fx-preset-strip) button:not(.fx-preset-window) { color: oklch(0.95 0 0); }
+.fx-editor.gear-unit .fx-editor-header { color: var(--gear-ink); }
+.fx-editor.gear-unit .fx-editor-header .text-muted-foreground { color: var(--gear-soft); }
+.gear-panel .effect-response-window > :is(.eq-titlebar, .label-xs), .gear-panel .effect-response-window .eq-titlebar .label-xs { color: var(--gear-soft); }
+/* Module units are narrow: the name gets its own line above the keys. */
+.fx-face.gear-unit[data-gear-chassis="lunch"] .fx-nameplate { order: -1; flex: 1 0 100%; }
+.fx-face.gear-unit[data-gear-chassis="lunch"] .fx-nameplate h3 { font-size: 13px; overflow-wrap: normal; word-break: normal; }
+[data-device-kind="preq"] { --device-accent: var(--chart-1); }
+[data-device-kind="studiocomp"] { --device-accent: var(--amber); }
+[data-device-kind="truepeak"] { --device-accent: var(--destructive); }
+[data-device-kind="mbsat"] { --device-accent: var(--clip-drum); }
+[data-device-kind="tapedelay"] { --device-accent: var(--chart-5); }
+[data-device-kind="vintagefilter"] { --device-accent: var(--chart-2); }

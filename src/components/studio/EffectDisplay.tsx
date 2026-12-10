@@ -38,6 +38,7 @@ import {
   replicatorHolds,
   replicatorKeep,
 } from "@/lib/synclab/rhythm-fx";
+import { compCurve, preqDb, saturate } from "@/lib/synclab/pro-fx";
 
 /**
  * Visual display for an effect: draws what the processor is actually doing
@@ -484,6 +485,53 @@ const VOICE_BANDS: [number, number, number, number][] = [
   [300, 6000, 2500, 3],
 ];
 const STUDIO_SHAPES: Partial<Record<PluginKind, Shape>> = {
+  preq: {
+    title: "EQ CURVE",
+    xLabel: "20 Hz → 20 kHz",
+    yLabel: "±24 dB",
+    xParam: "b2freq",
+    yParam: "b2gain",
+    curve: (g) => freqAxis((f) => preqDb(g, f)),
+    marks: (g) => [
+      logX(g("lsfreq")),
+      logX(g("b1freq")),
+      logX(g("b2freq")),
+      logX(g("b3freq")),
+      logX(g("hsfreq")),
+    ],
+    readout: (g) =>
+      `LOW ${g("lsgain").toFixed(1)} · LO-MID ${g("b1gain").toFixed(1)} · MID ${g("b2gain").toFixed(1)} @ ${Math.round(g("b2freq"))} Hz · HI-MID ${g("b3gain").toFixed(1)} · HIGH ${g("hsgain").toFixed(1)} dB`,
+  },
+  studiocomp: {
+    title: "LEVEL IN → LEVEL OUT",
+    xLabel: "-60 → 0 dB in",
+    yLabel: "dB out",
+    xParam: "threshold",
+    yParam: "ratio",
+    curve: (g) =>
+      sweep((t) => 1 + compCurve(-60 + t * 60, g("threshold"), g("ratio"), g("knee")) / 60),
+    marks: (g) => [1 + g("threshold") / 60],
+    readout: (g) =>
+      `${studioChoice("studiocomp", "character", g("character"))?.toUpperCase()} · ${Math.round(g("threshold"))} dB · ${g("ratio").toFixed(1)}:1 · ATT ${g("attack").toFixed(1)} ms · REL ${Math.round(g("release"))} ms`,
+  },
+  mbsat: {
+    title: "SATURATION PER BAND",
+    xLabel: "quiet → loud in",
+    yLabel: "out",
+    xParam: "driveMid",
+    yParam: "driveLow",
+    curve: (g) =>
+      sweep((t) => {
+        // Three transfer curves side by side: low, mid and high band.
+        const band = Math.min(2, Math.floor(t * 3));
+        const x = (t * 3 - band) * 2 - 1;
+        const d = g(["driveLow", "driveMid", "driveHigh"][band]!);
+        return 0.5 + 0.48 * saturate(g("style"), d, x);
+      }),
+    marks: () => [1 / 3, 2 / 3],
+    readout: (g) =>
+      `${studioChoice("mbsat", "style", g("style"))?.toUpperCase()} · LOW ${Math.round(g("driveLow"))} dB < ${Math.round(g("split1"))} Hz · MID ${Math.round(g("driveMid"))} dB · HIGH ${Math.round(g("driveHigh"))} dB > ${Math.round(g("split2"))} Hz`,
+  },
   replicator: {
     title: "REPEAT PATTERN",
     xLabel: "one interval",

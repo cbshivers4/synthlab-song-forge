@@ -493,5 +493,6 @@
 - [ ] Move Drum Machine sound presets and My chords to the account too (still on the device they were saved on).
 
 ## New studio effects + unique gear faces (Dec 9)
-- [ ] Six new effects: Precision Equalizer, Studio Compressor, True Peak Limiter, Multiband Saturator, Vintage Tape Delay, Vintage Filter (sound, presets, help).
-- [ ] Every rack effect gets its own faceplate, knob style and size; screens/scopes only where they help. Strip under the timeline follows (owner chose real gear there too).
+- [x] Six new effects: Precision Equalizer, Studio Compressor, True Peak Limiter, Multiband Saturator, Vintage Tape Delay, Vintage Filter (sound checked with test tones, limiter checked live; presets, help).
+- [x] Every rack effect has its own faceplate, knob style and size (slim, standard, tall, half-rack, desktop, module); screens/scopes only where they help. Same faces in the strip under the timeline (owner chose real gear there too) and in mixer effect windows.
+- [ ] Not looked at on a real phone; amps and pedals keep their Dec 8 look.

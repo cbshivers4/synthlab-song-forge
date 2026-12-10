@@ -1,3 +1,4 @@
+import { gearSpec } from "@/lib/synclab/effect-gear";
 import {
   availableEffects,
   effectBrand,
@@ -145,17 +146,21 @@ function EffectWindow({
   onParam: (paramId: string, value: number) => void;
 }) {
   const win = useMovableWindow(`fx:${midiId}:${p.id}`);
+  const gear = effectForm(p.kind) ? undefined : gearSpec(p);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        data-fx-family={effectFamily(p)}
-        data-fx-skin={p.kind}
+        data-fx-family={gear ? undefined : effectFamily(p)}
+        data-fx-skin={gear ? undefined : p.kind}
         data-fx-form={effectForm(p.kind)}
         data-bypassed={p.bypass}
-        data-fx-variant={p.name.toLowerCase().includes("echo") ? "echo" : undefined}
+        data-fx-variant={!gear && p.name.toLowerCase().includes("echo") ? "echo" : undefined}
+        data-gear-chassis={gear?.chassis}
+        data-gear-finish={gear?.finish}
+        data-gear-knob={gear?.knob}
         overlayClassName="bg-black/25"
         style={win.style}
-        className="fx-editor max-h-[86vh] w-[min(97vw,58rem)] max-w-none overflow-y-auto"
+        className={`fx-editor max-h-[86vh] w-[min(97vw,58rem)] max-w-none overflow-y-auto${gear ? " gear-unit" : ""}`}
       >
         <DialogHeader
           className="fx-editor-header cursor-move touch-none select-none"

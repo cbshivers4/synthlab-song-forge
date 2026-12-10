@@ -24,6 +24,9 @@ import { Scope } from "./Scope";
 import { EffectDisplay } from "./EffectDisplay";
 import { EffectPresetMenu } from "./EffectPresetMenu";
 import { HardwareBypass } from "./HardwareBypass";
+import { FxLiveMeter } from "./FxMeters";
+import { effectForm } from "@/lib/synclab/effect-catalog";
+import { gearSpec } from "@/lib/synclab/effect-gear";
 
 function instrumentModule(track: Track): {
   label: string;
@@ -82,10 +85,25 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
   const { setPluginParam, togglePluginBypass, removePlugin, setPanel } = useStudio();
   const shown = plugin.params.slice(0, 8);
   const on = !plugin.bypass;
+  // Pedals and amps keep the plain strip look; other effects wear their own gear face and size.
+  const gear = effectForm(plugin.kind) ? undefined : gearSpec(plugin);
+  const screen = gear?.screen ?? "both";
+  const graph = screen === "graph" || screen === "both";
+  const scope = screen === "scope" || screen === "both";
+  const meter = plugin.kind === "studiocomp" || plugin.kind === "truepeak";
+  // Two rows of dials; a device with few controls is narrow, one with many is wide.
+  // A module strip stays two dials wide; a device with up to four controls gets one row of big dials.
+  const oneRow = shown.length <= 4 && gear?.chassis !== "lunch";
+  const cols = oneRow ? Math.max(1, shown.length) : Math.max(1, Math.ceil(shown.length / 2));
   return (
     <div
       className="live-device"
       data-device-kind={plugin.kind}
+      data-gear-chassis={gear?.chassis}
+      data-gear-finish={gear?.finish}
+      data-gear-knob={gear?.knob}
+      data-gear-screen={gear ? (meter ? "meter" : screen) : undefined}
+      style={gear ? ({ "--dial-cols": cols } as React.CSSProperties) : undefined}
       data-on={on}
       aria-label={`${plugin.name} device`}
       role="group"
@@ -126,19 +144,26 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
         </button>
       </div>
       <div className="live-device-body">
-        <div className="live-device-display">
-          <EffectDisplay
-            plugin={plugin}
-            height={82}
-            onParam={(paramId, v) => setPluginParam(track.id, plugin.id, paramId, v)}
-          />
-          <Scope
-            scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
-            height={32}
-            compact
-            effectKind={plugin.kind}
-          />
-        </div>
+        {(graph || scope || meter) && (
+          <div className="live-device-display">
+            {meter && <FxLiveMeter plugin={plugin} />}
+            {graph && !meter && (
+              <EffectDisplay
+                plugin={plugin}
+                height={scope || plugin.kind === "eq" ? 82 : 112}
+                onParam={(paramId, v) => setPluginParam(track.id, plugin.id, paramId, v)}
+              />
+            )}
+            {scope && !meter && (
+              <Scope
+                scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
+                height={graph ? 32 : 132}
+                compact
+                effectKind={plugin.kind}
+              />
+            )}
+          </div>
+        )}
         <div className="live-device-dials">
           {shown.map((p) => (
             <Knob
@@ -154,7 +179,7 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
                   ? (v: number) => studioChoice(plugin.kind, p.id, v) ?? ""
                   : undefined
               }
-              size={38}
+              size={gear && oneRow ? 48 : 38}
               className="w-auto"
               onChange={(v) => setPluginParam(track.id, plugin.id, p.id, v)}
               midiTarget={{ id: track.id, param: `plugin:${plugin.id}:${p.id}` }}

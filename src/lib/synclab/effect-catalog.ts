@@ -91,6 +91,12 @@ const CATEGORY: Record<PluginKind, EffectCategory> = {
   replicator: "Rhythm & Gate",
   filterstep: "Rhythm & Gate",
   tapecassette: "Distortion & Saturation",
+  preq: "EQ & Filter",
+  vintagefilter: "EQ & Filter",
+  studiocomp: "Dynamics",
+  truepeak: "Dynamics",
+  mbsat: "Distortion & Saturation",
+  tapedelay: "Delay & Reverb",
 };
 export const effectCategory = (kind: PluginKind): EffectCategory => CATEGORY[kind] ?? "Utility";
 
@@ -161,6 +167,12 @@ const BRANDS: Record<string, string> = {
   Tuner: "Dead-On Tuner",
   "Tone Generator": "Test Bench Tone Generator",
   "Open Air": "Open Air Space Designer",
+  "Precision Equalizer": "Corktown Precision Equalizer",
+  "Studio Compressor": "Gratiot Studio Compressor",
+  "True Peak Limiter": "Ambassador True Peak Limiter",
+  "Multiband Saturator": "Foundry Multiband Saturator",
+  "Vintage Tape Delay": "Paradise Valley Tape Delay",
+  "Vintage Filter": "Black Bottom Ladder Filter",
 };
 export const effectBrand = (plugin: Pick<PluginInstance | PluginDef, "name">) =>
   BRANDS[plugin.name] ?? plugin.name;

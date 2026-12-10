@@ -387,6 +387,12 @@ export function clipSeconds(c: AudioClip): number {
 }
 
 export type PluginKind =
+  | "preq"
+  | "studiocomp"
+  | "truepeak"
+  | "mbsat"
+  | "tapedelay"
+  | "vintagefilter"
   | "eq"
   | "paraeq"
   | "filter"

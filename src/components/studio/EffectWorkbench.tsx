@@ -8,6 +8,8 @@ import { XYPad } from "./XYPad";
 import { FxLiveMeter } from "./FxMeters";
 import { isStudioKind, studioChoice, studioStep } from "@/lib/synclab/studio-fx";
 import { Button } from "@/components/ui/button";
+import { PRO_SECTIONS, isProKind } from "@/lib/synclab/pro-fx";
+import { gearKnobSize, gearSpec } from "@/lib/synclab/effect-gear";
 import {
   displayPosition,
   effectBrand,
@@ -33,6 +35,8 @@ export function effectFamily(plugin: PluginInstance) {
   if (plugin.kind === "springverb") return "space";
   if (plugin.kind === "pedalcomp") return "dynamics";
   if (["trigate", "sidechain", "replicator", "filterstep"].includes(plugin.kind)) return "sequence";
+  if (["studiocomp", "truepeak"].includes(plugin.kind)) return "dynamics";
+  if (plugin.kind === "tapedelay") return "buffer";
   if (plugin.kind === "maximizer") return "dynamics";
   if (["reverb", "resonator"].includes(plugin.kind)) return "space";
   if (["stepfilter", "bitcrusher", "scalechord"].includes(plugin.kind)) return "sequence";
@@ -42,8 +46,190 @@ export function effectFamily(plugin: PluginInstance) {
   return "tone";
 }
 
-/** Same parameters and signal taps in rack and mixer, with distinct physical section layouts. */
-export function EffectWorkbench({
+const INPUT_IDS = ["input", "lowcut", "tone", "predelay", "threshold", "ceiling", "bits", "root"];
+const OUTPUT_IDS = ["mix", "output", "makeup", "gain", "pan", "width"];
+const CORE_TITLE: Record<string, string> = {
+  meter: "CONTROLS",
+  space: "REFLECTIONS",
+  buffer: "ECHO",
+  dynamics: "ENVELOPE",
+  sequence: "CLOCK & SHAPE",
+  motion: "MODULATION",
+  tone: "COLOR",
+};
+
+/**
+ * Rack, half-rack, desktop and module units: the front panel of one piece of gear. Its size,
+ * faceplate, knob style and whether it carries a screen come from effect-gear.ts; the controls
+ * are the plugin's own parameters, grouped into printed sections.
+ */
+function GearPanel({
+  plugin,
+  onParam,
+  midiId,
+  midiPrefix,
+}: {
+  plugin: PluginInstance;
+  onParam: (id: string, value: number) => void;
+  midiId: string;
+  midiPrefix: string;
+}) {
+  const [motion, setMotion] = useState(false);
+  const spec = gearSpec(plugin);
+  const family = effectFamily(plugin);
+  const params = withDefaultParams(plugin);
+  const isStep = (p: PluginParam) => /^s\d+$/.test(p.id);
+  const steps = params.filter(isStep);
+  const byId = new Map(params.map((p) => [p.id, p]));
+  const sections: [string, PluginParam[], boolean][] = isProKind(plugin.kind)
+    ? PRO_SECTIONS[plugin.kind].map(
+        ([title, ids]) =>
+          [title, ids.flatMap((id) => byId.get(id) ?? []), false] as [
+            string,
+            PluginParam[],
+            boolean,
+          ],
+      )
+    : (
+        [
+          [
+            family === "dynamics" ? "DETECTOR" : "INPUT",
+            params.filter((p) => INPUT_IDS.includes(p.id)),
+            false,
+          ],
+          [
+            CORE_TITLE[family] ?? "COLOR",
+            params.filter(
+              (p) => !INPUT_IDS.includes(p.id) && !OUTPUT_IDS.includes(p.id) && !isStep(p),
+            ),
+            true,
+          ],
+          ["OUTPUT", params.filter((p) => OUTPUT_IDS.includes(p.id)), false],
+        ] as [string, PluginParam[], boolean][]
+      ).filter(([, list]) => list.length > 0);
+  const graph = spec.screen === "graph" || spec.screen === "both";
+  const scope = spec.screen === "scope" || spec.screen === "both";
+  return (
+    <div className="gear-panel" data-gear-kind={plugin.kind} data-gear-screen={spec.screen}>
+      <div className="gear-screens">
+        <FxLiveMeter plugin={plugin} />
+        {graph && (
+          <EffectDisplay
+            plugin={plugin}
+            height={spec.chassis === "3u" ? 150 : 104}
+            onParam={onParam}
+          />
+        )}
+        {scope && (
+          <Scope
+            scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
+            height={spec.chassis === "3u" ? 84 : 60}
+            effectKind={plugin.kind}
+          />
+        )}
+      </div>
+      <div className="gear-sections">
+        {sections.map(([title, items, lead], i) => (
+          <div
+            key={`${title}${i}`}
+            className="gear-section"
+            data-lead={lead || undefined}
+            role="group"
+            aria-label={title}
+          >
+            <h4>
+              <span>{title}</span>
+            </h4>
+            <div className="gear-knobs">
+              {items.map((p) => (
+                <Knob
+                  key={p.id}
+                  label={p.name}
+                  value={p.value}
+                  min={p.min}
+                  max={p.max}
+                  step={studioStep(plugin.kind, p.id) ?? (p.max - p.min) / 200}
+                  unit={p.unit ? ` ${p.unit}` : ""}
+                  format={
+                    studioChoice(plugin.kind, p.id, p.value) !== undefined
+                      ? (v: number) => studioChoice(plugin.kind, p.id, v) ?? ""
+                      : undefined
+                  }
+                  size={gearKnobSize(spec.chassis, lead)}
+                  onChange={(v) => onParam(p.id, v)}
+                  midiTarget={{ id: midiId, param: `${midiPrefix}:${plugin.id}:${p.id}` }}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {steps.length > 0 && (
+        <div className="gear-section gear-steps" role="group" aria-label="STEP LEVELS">
+          <h4>
+            <span>STEP LEVELS</span>
+          </h4>
+          <div className="fx-step-faders">
+            {steps.map((p, i) => (
+              <label key={p.id}>
+                <input
+                  type="range"
+                  aria-label={p.name}
+                  min={p.min}
+                  max={p.max}
+                  step={0.01}
+                  value={p.value}
+                  onChange={(e) => onParam(p.id, Number(e.target.value))}
+                />
+                <span>{i + 1}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="gear-footer">
+        <span className="gear-badge">
+          <b>SYNCLAB</b> {effectBrand(plugin).toUpperCase()}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-pressed={motion}
+          onClick={() => setMotion((v) => !v)}
+        >
+          X / Y
+        </Button>
+      </div>
+      {motion && (
+        <div className="gear-motion">
+          <XYPad plugin={plugin} onParam={onParam} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Pedals and amps keep their own enclosures; every other effect is a gear panel. */
+export function EffectWorkbench(props: {
+  plugin: PluginInstance;
+  onParam: (id: string, value: number) => void;
+  midiId: string;
+  midiPrefix?: string;
+  onBypass?: () => void;
+}) {
+  if (effectForm(props.plugin.kind)) return <EnclosureWorkbench {...props} />;
+  return (
+    <GearPanel
+      plugin={props.plugin}
+      onParam={props.onParam}
+      midiId={props.midiId}
+      midiPrefix={props.midiPrefix ?? "plugin"}
+    />
+  );
+}
+
+/** Stompbox and combo-amp layout: same parameters and signal taps, in their enclosure sections. */
+function EnclosureWorkbench({
   plugin,
   onParam,
   midiId,

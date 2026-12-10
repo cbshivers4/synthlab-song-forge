@@ -25,13 +25,19 @@ const REQUESTED = [
   "Replicator",
   "Tape Cassette",
   "Filterstep",
+  "Precision Equalizer",
+  "Studio Compressor",
+  "True Peak Limiter",
+  "Multiband Saturator",
+  "Vintage Tape Delay",
+  "Vintage Filter",
 ];
 
 describe("studio effects pack", () => {
   it("adds every requested device to the effect menus", () => {
     const names = BUILT_IN_PLUGINS.map((d) => d.name);
     for (const n of REQUESTED) expect(names).toContain(n);
-    expect(STUDIO_DEVICES).toHaveLength(20);
+    expect(STUDIO_DEVICES).toHaveLength(26);
   });
   it("files devices where you would look for them", () => {
     const kind = (n: string) => BUILT_IN_PLUGINS.find((d) => d.name === n)!.kind;

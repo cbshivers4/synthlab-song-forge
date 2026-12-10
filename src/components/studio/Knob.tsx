@@ -272,6 +272,12 @@ export function Knob({
           <circle className="hardware-knob-shadow" cx="50" cy="53" r="33" />
           <circle className="hardware-knob-body" cx="50" cy="50" r="33" fill={`url(#kb${gid})`} />
           <circle className="hardware-knob-face" cx="50" cy="50" r="26" fill={`url(#kc${gid})`} />
+          {/* Pointer wing for chicken-head style knobs; hidden unless a gear face asks for it. */}
+          <path
+            className="hardware-knob-wing"
+            d="M50 9 L58.5 47 A9.5 9.5 0 0 1 41.5 47 Z"
+            transform={`rotate(${angle} 50 50)`}
+          />
           <line
             className="hardware-knob-mark"
             x1="50"

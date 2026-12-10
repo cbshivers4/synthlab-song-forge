@@ -16,6 +16,7 @@ import { effectBrand, effectCategory, effectForm } from "@/lib/synclab/effect-ca
 import { BypassButton } from "./HardwareBypass";
 import { studioChoice } from "@/lib/synclab/studio-fx";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
+import { gearSpec } from "@/lib/synclab/effect-gear";
 
 /** One post-insert signal, not a simulated stereo or input meter. */
 function RackMeter({ plugin }: { plugin: PluginInstance }) {
@@ -91,16 +92,23 @@ export function RackEffect({
     p.params.find((param) =>
       ["time", "cutoff", "threshold", "drive", "decay", "rate"].includes(param.id),
     ) ?? p.params[0];
+  // Pedals and amps keep their enclosure skins; every other effect is its own piece of gear.
+  const form = effectForm(p.kind);
+  const gear = form ? undefined : gearSpec(p);
   return (
     <section
       aria-label={`${p.name} rack module`}
-      data-fx-family={effectFamily(p)}
-      data-fx-kind={p.kind}
-      data-fx-skin={p.kind}
-      data-fx-form={effectForm(p.kind)}
-      data-fx-variant={p.name.toLowerCase().includes("echo") ? "echo" : undefined}
+      data-fx-family={gear ? undefined : effectFamily(p)}
+      data-fx-kind={gear ? undefined : p.kind}
+      data-gear-kind={gear ? p.kind : undefined}
+      data-fx-skin={gear ? undefined : p.kind}
+      data-fx-form={form}
+      data-fx-variant={!gear && p.name.toLowerCase().includes("echo") ? "echo" : undefined}
+      data-gear-chassis={gear?.chassis}
+      data-gear-finish={gear?.finish}
+      data-gear-knob={gear?.knob}
       data-bypassed={p.bypass}
-      className="fx-face hardware-device relative border-y border-border bg-surface"
+      className={`fx-face hardware-device relative border-y border-border bg-surface${gear ? " gear-unit" : ""}`}
     >
       {(["left", "right"] as const).map((side) => (
         <div key={side} className="hardware-rack-ear" data-side={side} aria-hidden="true">

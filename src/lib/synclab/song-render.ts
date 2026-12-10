@@ -5,6 +5,8 @@ import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
 import { switchStateAt } from "./switch-automation";
 import { stepSeconds } from "./timebase";
 import { ensureVocalTune } from "./vocal-tune";
+import { ensureDynamics } from "./dynamics-core";
+import { usesDynamicsWorklet } from "./pro-fx";
 import type { PluginInstance, Track, Transport } from "./types";
 
 /** The live engine's mixer, voices and effects, built on a silent offline context. */
@@ -93,13 +95,18 @@ export async function renderSong(input: SongRenderInput): Promise<Capture | null
     })),
   );
   // Vocal Tune runs in an audio worklet; load it on this context first so exports are corrected too.
-  const usesTune = [
+  const allInserts = [
     ...input.tracks.flatMap((t) => t.plugins ?? []),
     ...Object.values(input.fxChains).flat(),
-  ].some((pl) => pl.kind === "vocaltune" && !pl.bypass);
-  if (usesTune)
+  ].filter((pl) => !pl.bypass);
+  if (allInserts.some((pl) => pl.kind === "vocaltune"))
     await ensureVocalTune(ctx).catch(() => {
       /* no worklet support: the export carries the dry voice */
+    });
+  // Studio Compressor and True Peak Limiter run in a worklet too.
+  if (allInserts.some((pl) => usesDynamicsWorklet(pl.kind)))
+    await ensureDynamics(ctx).catch(() => {
+      /* no worklet support: the export passes these two through untouched */
     });
   for (const t of input.tracks) engine.setInserts(t.id, t.plugins ?? []);
   for (const [target, list] of Object.entries(input.fxChains)) engine.setFxInserts(target, list);

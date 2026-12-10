@@ -630,6 +630,8 @@ export const tapeTop = (age: number) => 9500 * Math.pow(0.22, clamp(age, 0, 1));
 
 /** Vintage Filter: resonance knob (0..1) as a peak height. */
 export const filterPeak = (res: number) => 0.7 * Math.pow(40, clamp(res, 0, 1));
+/** Vintage Filter: the ringing peak is pulled back so turning Resonance up does not jump the level. */
+export const resTrim = (res: number) => 1 / (1 + 6 * Math.pow(clamp(res, 0, 1), 3));
 /** Vintage Filter: level change (dB) at frequency f with the cutoff where it is now. */
 export function vintageFilterDb(g: Get, f: number): number {
   const model = Math.round(g("model"));
@@ -984,8 +986,7 @@ export function buildProFx(
       };
       shape();
       f1.frequency.value = f2.frequency.value = clamp(val("cutoff", 1200), 10, nyq);
-      // A loud resonant peak is pulled back so turning Resonance up does not jump the level.
-      const trim = gain(1 / (1 + val("resonance", 0.35) * 1.2));
+      const trim = gain(resTrim(val("resonance", 0.35)));
       chain(input, drive, f1, f2, trim, wet);
       // Envelope follower: the level of the sound itself opens (or closes) the filter.
       const sum = gain();
@@ -1018,7 +1019,7 @@ export function buildProFx(
       });
       on(["resonance", "model"], (_v, t) => {
         shape(t);
-        glide(trim.gain, 1 / (1 + val("resonance", 0.35) * 1.2), t);
+        glide(trim.gain, resTrim(val("resonance", 0.35)), t);
       });
       on("drive", () => setDrive());
       on("env", (v, t) => glide(envAmt.gain, v * 6000, t));

@@ -32,6 +32,10 @@ export function FxLiveMeter({ plugin }: { plugin: PluginInstance }) {
       return <VuPair plugin={plugin} />;
     case "vocaltune":
       return <TuneMeter plugin={plugin} />;
+    case "studiocomp":
+      return <NeedleReduction plugin={plugin} />;
+    case "truepeak":
+      return <PeakLadder plugin={plugin} />;
     case "channelstrip":
       return <Reduction plugin={plugin} labels={["COMP", "GATE"]} />;
     case "deesser":
@@ -221,6 +225,61 @@ function Reduction({ plugin, labels }: { plugin: PluginInstance; labels: string[
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Gain-reduction needle: rests at 0 and swings left as the compressor works, like the hardware. */
+function NeedleReduction({ plugin }: { plugin: PluginInstance }) {
+  useTick(!plugin.bypass);
+  const smooth = useRef(0);
+  const read = plugin.bypass ? undefined : fxReadings.get(plugin.id);
+  const gr = Math.max(0, Math.min(20, read ? (read()[0] ?? 0) : 0));
+  smooth.current += (gr - smooth.current) * 0.45;
+  return (
+    <div className="gear-needle" role="status" aria-live="off">
+      <VuFace
+        vuDb={-smooth.current}
+        label="GR"
+        sub="dB REDUCTION"
+        ariaLabel={`Gain reduction ${smooth.current.toFixed(1)} dB`}
+      />
+    </div>
+  );
+}
+
+const LADDER = [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 16, 20];
+/** True Peak Limiter: reduction ladder plus the measured output true peak. */
+function PeakLadder({ plugin }: { plugin: PluginInstance }) {
+  useTick(!plugin.bypass);
+  const hold = useRef({ gr: 0, tp: -120 });
+  const read = plugin.bypass ? undefined : fxReadings.get(plugin.id);
+  const [gr = 0, tp = -120] = read ? read() : [];
+  const h = hold.current;
+  h.gr = Math.max(gr, h.gr * 0.8);
+  h.tp = Math.max(tp, h.tp - 1.5);
+  const ceiling = val(plugin, "ceiling", -1);
+  return (
+    <div className="gear-ladder" role="status" aria-live="off">
+      <div className="gear-ladder-leds" aria-label={`Gain reduction ${h.gr.toFixed(1)} dB`}>
+        <span>GR</span>
+        {LADDER.map((mark) => (
+          <i key={mark} data-lit={h.gr >= mark} data-hot={mark >= 8}>
+            <small>{mark}</small>
+          </i>
+        ))}
+      </div>
+      <div className="gear-ladder-read">
+        <span>
+          REDUCTION <b>-{h.gr.toFixed(1)} dB</b>
+        </span>
+        <span>
+          TRUE PEAK OUT <b>{h.tp > -100 ? `${h.tp.toFixed(1)} dBTP` : "—"}</b>
+        </span>
+        <span>
+          CEILING <b>{ceiling.toFixed(1)} dBTP</b>
+        </span>
+      </div>
     </div>
   );
 }
