@@ -491,3 +491,7 @@
 - [x] Saved patches and effect presets follow the account (owner chose "My account").
 - [x] Samples: Save to library from the Pad Sampler with category folders; MP3/MP4 imports filed by name.
 - [ ] Move Drum Machine sound presets and My chords to the account too (still on the device they were saved on).
+
+## New studio effects + unique gear faces (Dec 9)
+- [ ] Six new effects: Precision Equalizer, Studio Compressor, True Peak Limiter, Multiband Saturator, Vintage Tape Delay, Vintage Filter (sound, presets, help).
+- [ ] Every rack effect gets its own faceplate, knob style and size; screens/scopes only where they help. Strip under the timeline follows (owner chose real gear there too).
