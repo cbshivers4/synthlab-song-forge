@@ -18,7 +18,6 @@ import {
   canShareFile,
   downloadBlob,
   encodeMp3,
-  normalize,
   peakOf,
   shareFile,
   type Capture,
@@ -32,9 +31,10 @@ import {
   encodeWavDepth,
   encodeWithBrowser,
   measureLufs,
-  resample,
   type BitDepth,
 } from "@/lib/synclab/export-formats";
+import { fitPeak, renderRateFor, resampleSinc } from "@/lib/synclab/export-finish";
+import { MASTER_PRESETS, master, truePeak } from "@/lib/synclab/mastering";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { uploadCloudExport } from "@/lib/synclab/cloud";
@@ -76,6 +76,17 @@ const LOUDNESS = [
   { id: "apple", label: "Apple Music", lufs: -16 },
   { id: "club", label: "Club / loud", lufs: -9 },
 ];
+
+/** Device-only choice: the Studio master style used for exports, or "off". */
+const STUDIO_KEY = "synclab.exportStudioMaster";
+const readStudio = () => {
+  try {
+    const v = localStorage.getItem(STUDIO_KEY);
+    return v === "off" || MASTER_PRESETS.some((p) => p.id === v) ? v! : "streaming";
+  } catch {
+    return "streaming";
+  }
+};
 
 const sel =
   "h-7 rounded-sm border border-border bg-surface-2 px-1.5 font-mono text-[10px] text-foreground";
@@ -124,7 +135,17 @@ export function ExportDialog() {
   const [formats, setFormats] = useState<Fmt[]>(["wav"]);
   const [rate, setRate] = useState(44100);
   const [depth, setDepth] = useState<BitDepth>(24);
-  const [kbps, setKbps] = useState(256);
+  const [kbps, setKbps] = useState(320);
+  const [studio, setStudioState] = useState("streaming");
+  const setStudio = (v: string) => {
+    setStudioState(v);
+    try {
+      localStorage.setItem(STUDIO_KEY, v);
+    } catch {
+      /* storage unavailable: the choice lasts for this visit */
+    }
+  };
+  const studioPreset = MASTER_PRESETS.find((p) => p.id === studio);
   const [range, setRange] = useState<Range>("song");
   const [what, setWhat] = useState<What>("mix");
   const [trackId, setTrackId] = useState("");
@@ -207,7 +228,8 @@ export function ExportDialog() {
       const format = prefs.exportFormat;
       setFormats([format.startsWith("MP3") ? "mp3" : format === "FLAC" ? "flac" : "wav"]);
       setDepth(format.includes("16-bit") ? 16 : format.includes("32 float") ? 32 : 24);
-      setKbps(format.startsWith("MP3") ? 320 : 256);
+      setKbps(320);
+      setStudioState(readStudio());
       setRate(
         prefs.exportRate === "96 kHz" ? 96000 : prefs.exportRate === "44.1 kHz" ? 44100 : 48000,
       );
@@ -255,14 +277,36 @@ export function ExportDialog() {
     notes: string[],
   ): Promise<Result[]> => {
     setStatus("encoding");
-    setStage(`${base}: converting sample rate…`);
-    let cap = await resample(raw, rate);
+    const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
+    let cap = raw;
+    const mastered = adjustLevel ? studioPreset : undefined;
+    if (mastered) {
+      // Tone, glue, loudness and the true-peak limiter, at the rate the song was rendered at.
+      const done = await master(cap, { ...mastered.settings, dither: false }, (label) =>
+        setStage(`${base}: studio master — ${label.toLowerCase()}…`),
+      );
+      checkCancel();
+      cap = done.audio;
+      notes.push(
+        `Studio master (${mastered.name}) ${done.after.lufs.toFixed(1)} LUFS${
+          done.reductionDb > 0.1 ? `, limiter ${done.reductionDb.toFixed(1)} dB` : ""
+        }`,
+      );
+    }
+    if (cap.sampleRate !== rate) {
+      setStage(`${base}: converting to ${rate / 1000} kHz…`);
+      await breathe();
+      cap = await resampleSinc(cap, rate, breathe);
+    }
     checkCancel();
-    if (adjustLevel && loud) {
+    if (mastered) {
+      // Rate conversion can nudge a peak: hold the ceiling the master was made for.
+      cap = fitPeak(cap, { lift: false, ceilingDb: mastered.settings.ceilingDb }).audio;
+    } else if (adjustLevel && loud) {
       setStage(`${base}: measuring loudness…`);
       const target = LOUDNESS.find((l) => l.id === loudPreset)!.lufs;
       const now = await measureLufs(cap);
-      const peak = 20 * Math.log10(Math.max(peakOf(cap), 1e-9));
+      const peak = 20 * Math.log10(Math.max(truePeak(cap), 1e-9));
       if (Number.isFinite(now)) {
         const want = target - now;
         const gain = Math.min(want, peakDb - peak);
@@ -270,7 +314,13 @@ export function ExportDialog() {
         notes.push(`Loudness ${(now + gain).toFixed(1)} LUFS (target ${target})`);
         if (gain < want - 0.5) notes.push(`held back by the ${peakDb} dB peak limit`);
       }
-    } else if (adjustLevel && norm) cap = normalize(cap);
+    } else if (adjustLevel) {
+      // Never write a clipped file: a mix over full level is turned down, not chopped.
+      const fit = fitPeak(cap, { lift: norm, ceilingDb: norm ? -1 : -0.1 });
+      cap = fit.audio;
+      if (fit.gainDb < -0.05)
+        notes.push(`turned down ${(-fit.gainDb).toFixed(1)} dB so the peaks don't clip`);
+    }
     const out: Result[] = [];
     for (const f of audioFormats) {
       checkCancel();
@@ -283,7 +333,7 @@ export function ExportDialog() {
     }
     if (adjustLevel)
       notes.push(
-        `peak ${(20 * Math.log10(Math.max(peakOf(cap), 1e-6))).toFixed(1)} dB · ${rate / 1000} kHz`,
+        `true peak ${(20 * Math.log10(Math.max(truePeak(cap), 1e-6))).toFixed(1)} dB · ${rate / 1000} kHz`,
       );
     return out;
   };
@@ -398,6 +448,7 @@ export function ExportDialog() {
       loudPreset,
       peakDb,
       norm,
+      studio,
       closeAfter,
       importBack,
       startStep,
@@ -470,7 +521,9 @@ export function ExportDialog() {
             startStep,
             lengthSteps,
             tail,
-            sampleRate: rate,
+            // At the studio's own rate, so samples and recordings play exactly as heard;
+            // the file's rate is reached afterwards with the high-quality converter.
+            sampleRate: renderRateFor(getEngine().init().sampleRate, rate),
           });
           checkCancel();
           if (!cap) {
@@ -815,7 +868,54 @@ export function ExportDialog() {
               </div>
             </section>
 
-            <section className="space-y-1.5 rounded-sm border border-border bg-surface-2/40 p-2">
+            <section className="space-y-1.5 rounded-sm border border-primary/50 bg-primary/10 p-2">
+              <div className="flex items-center justify-between">
+                <span className="label-xs">Studio master</span>
+                <Switch
+                  aria-label="Studio master"
+                  checked={studio !== "off"}
+                  onCheckedChange={(on) => setStudio(on ? "streaming" : "off")}
+                  disabled={busy}
+                />
+              </div>
+              {studioPreset ? (
+                <>
+                  <label className="flex flex-col gap-0.5 font-mono text-[10px]">
+                    Style
+                    <select
+                      aria-label="Studio master style"
+                      className={sel}
+                      value={studio}
+                      disabled={busy}
+                      onChange={(e) => setStudio(e.target.value)}
+                    >
+                      {MASTER_PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="font-mono text-[9px] leading-tight text-muted-foreground">
+                    {studioPreset.note} Finishes the mix like a mastering engineer: gentle glue,
+                    release loudness and a true-peak limiter so it never clips.
+                    {what === "stems" &&
+                      " Stems are left unmastered so they line up when combined."}
+                  </p>
+                </>
+              ) : (
+                <p className="font-mono text-[9px] leading-tight text-muted-foreground">
+                  Off — the file is your mix exactly as it plays, at the level below.
+                </p>
+              )}
+            </section>
+
+            <section
+              className={cn(
+                "space-y-1.5 rounded-sm border border-border bg-surface-2/40 p-2",
+                studioPreset && "hidden",
+              )}
+            >
               <div className="flex items-center justify-between">
                 <span className="label-xs">Adjust loudness</span>
                 <Switch checked={loud} onCheckedChange={setLoud} disabled={busy} />
@@ -856,7 +956,7 @@ export function ExportDialog() {
                 </div>
               ) : (
                 <label className="flex items-center justify-between font-mono text-[10px]">
-                  Lift to full level (peak just under 0 dB)
+                  Lift to full level (true peak −1 dB)
                   <Switch checked={norm} onCheckedChange={setNorm} disabled={busy} />
                 </label>
               )}

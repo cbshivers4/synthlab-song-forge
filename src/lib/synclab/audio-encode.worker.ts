@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 /** Encodes a tape/cassette/CD recording to a file off the main thread, so long mixes never freeze the page. */
 import { Mp3Encoder } from "@breezystack/lamejs";
-import { encodeAiff, encodeFlac, encodeWavDepth } from "./export-formats";
+import { encodeAiff, encodeFlac, encodeWavDepth, quantize16 } from "./export-formats";
 import type { EncodeFormat } from "./audio-encode";
 
 interface Job {
@@ -12,15 +12,6 @@ interface Job {
   kbps: number;
 }
 
-const toPcm16 = (f: Float32Array) => {
-  const out = new Int16Array(f.length);
-  for (let i = 0; i < f.length; i++) {
-    const s = Math.max(-1, Math.min(1, f[i] ?? 0));
-    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-  }
-  return out;
-};
-
 self.onmessage = (e: MessageEvent<Job>) => {
   try {
     const { left, right, sampleRate, format, kbps } = e.data;
@@ -28,8 +19,8 @@ self.onmessage = (e: MessageEvent<Job>) => {
     let blob: Blob;
     if (format === "mp3") {
       const enc = new Mp3Encoder(2, sampleRate, kbps);
-      const l = toPcm16(left),
-        r = toPcm16(right);
+      const l = quantize16(left, 1),
+        r = quantize16(right, 2);
       const block = 1152;
       const parts: Uint8Array[] = [];
       let last = 0;

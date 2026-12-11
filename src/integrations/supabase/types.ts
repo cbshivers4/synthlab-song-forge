@@ -157,6 +157,8 @@ export type Database = {
           messages: boolean
           new_accounts: boolean
           purchases: boolean
+          seen_accounts_at: string
+          seen_logins_at: string
           sign_ins: boolean
           time_spent: boolean
           updated_at: string
@@ -169,6 +171,8 @@ export type Database = {
           messages?: boolean
           new_accounts?: boolean
           purchases?: boolean
+          seen_accounts_at?: string
+          seen_logins_at?: string
           sign_ins?: boolean
           time_spent?: boolean
           updated_at?: string
@@ -180,6 +184,8 @@ export type Database = {
           messages?: boolean
           new_accounts?: boolean
           purchases?: boolean
+          seen_accounts_at?: string
+          seen_logins_at?: string
           sign_ins?: boolean
           time_spent?: boolean
           updated_at?: string

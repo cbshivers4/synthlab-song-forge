@@ -128,8 +128,9 @@ export const MASTER_DEFAULTS: MasterSettings = {
   excFreq: 5000,
   excAmount: 0.4,
   excMix: 0.2,
-  limLookahead: 2,
-  limRelease: 60,
+  // 5 ms / 150 ms keeps bass notes clean: faster settings ride each wave and add grit
+  limLookahead: 5,
+  limRelease: 150,
 };
 
 export interface MasterPreset {
@@ -279,7 +280,7 @@ async function kWeighted(cap: Capture): Promise<Capture> {
   const hp = ctx.createBiquadFilter();
   hp.type = "highpass";
   hp.frequency.value = 38;
-  hp.Q.value = 0.5;
+  hp.Q.value = Q_HALF_DB;
   src.connect(shelf).connect(hp).connect(ctx.destination);
   src.start();
   return captureFrom(await ctx.startRendering());
@@ -376,7 +377,9 @@ export async function measure(cap: Capture): Promise<LoudnessReport> {
 function driveCurve(amount: number) {
   const n = 1024;
   const curve = new Float32Array(n);
-  const k = 1 + amount * 18;
+  // Gentle: about half a percent of harmonics at the Streaming setting, a few percent at Club.
+  // The old, much steeper curve added 15% and more, which is fuzz, not warmth.
+  const k = Math.max(0.05, amount * 4);
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
     curve[i] = Math.tanh(k * x) / Math.tanh(k);
@@ -384,7 +387,39 @@ function driveCurve(amount: number) {
   return curve;
 }
 
-/** Look-ahead brickwall limiter with true-peak aware gain reduction. */
+/** Loudest point around each sample, including the curve between samples (4x true-peak estimate). */
+function interSamplePeaks(cap: Capture) {
+  const n = cap.left.length;
+  const mag = new Float32Array(n);
+  for (const ch of [cap.left, cap.right]) {
+    for (let i = 0; i < n; i++) {
+      const p1 = ch[i] ?? 0;
+      const p0 = ch[i - 1] ?? p1;
+      const p2 = ch[i + 1] ?? p1;
+      const p3 = ch[i + 2] ?? p2;
+      let m = Math.abs(p1);
+      const b = 0.5 * (p2 - p0);
+      const c = p0 - 2.5 * p1 + 2 * p2 - 0.5 * p3;
+      const d = 0.5 * (p3 - p0) + 1.5 * (p1 - p2);
+      for (let k = 1; k < 4; k++) {
+        const t = k / 4;
+        const v = Math.abs(p1 + b * t + c * t * t + d * t * t * t);
+        if (v > m) m = v;
+      }
+      if (m > (mag[i] ?? 0)) mag[i] = m;
+      // the curve between i and i+1 belongs to both of its ends
+      if (i + 1 < n && m > (mag[i + 1] ?? 0)) mag[i + 1] = m;
+    }
+  }
+  return mag;
+}
+
+/**
+ * Look-ahead brickwall limiter with true-peak aware gain reduction.
+ * The gain needed by each peak is held across the look-ahead window, released slowly and then
+ * averaged over that same window, so the level glides down before a peak arrives instead of
+ * stepping (a step in gain is heard as a click and as grit on bass notes).
+ */
 export function brickwall(
   cap: Capture,
   ceiling: number,
@@ -398,30 +433,46 @@ export function brickwall(
   const n = cap.left.length;
   const outL = new Float32Array(n);
   const outR = new Float32Array(n);
+  const win = look + 1;
 
-  // required gain per sample so nothing exceeds the ceiling
-  const need = new Float32Array(n);
+  // gain each sample needs so neither it nor the curve next to it passes the ceiling
+  const mag = interSamplePeaks(cap);
+  const need = new Float32Array(n + look).fill(1);
   for (let i = 0; i < n; i++) {
-    const m = Math.max(Math.abs(cap.left[i] ?? 0), Math.abs(cap.right[i] ?? 0));
-    need[i] = m > ceiling ? ceiling / m : 1;
+    const m = mag[i] ?? 0;
+    if (m > ceiling) need[i] = ceiling / m;
   }
-  // smooth: take the minimum over the look-ahead window, then release slowly
+
+  // lowest needed gain over the last `win` samples (sliding minimum), then a slow release
+  const held = new Float32Array(n + look);
+  const queue = new Int32Array(n + look);
+  let head = 0;
+  let tail = 0;
   let gain = 1;
   const relCoef = Math.exp(-1 / rel);
-  for (let i = 0; i < n; i++) {
-    let target = 1;
-    const end = Math.min(n, i + look);
-    for (let j = i; j < end; j++) {
-      const n2 = need[j] ?? 1;
-      if (n2 < target) target = n2;
-    }
+  for (let i = 0; i < n + look; i++) {
+    const v = need[i] ?? 1;
+    while (tail > head && (need[queue[tail - 1] ?? 0] ?? 1) >= v) tail--;
+    queue[tail++] = i;
+    if ((queue[head] ?? 0) <= i - win) head++;
+    const target = need[queue[head] ?? i] ?? 1;
     gain = target < gain ? target : target + (gain - target) * relCoef;
-    if (stats && gain < stats.minGain) stats.minGain = gain;
-    const idx = i - look < 0 ? 0 : i - look;
-    outL[i] = (cap.left[idx] ?? 0) * gain;
-    outR[i] = (cap.right[idx] ?? 0) * gain;
+    held[i] = gain;
   }
-  // hard safety clip for anything the smoother let slip
+
+  // average over the same window: a smooth ramp that still reaches every peak's gain in time
+  let sum = 0;
+  for (let i = 0; i < n + look; i++) {
+    sum += held[i] ?? 1;
+    if (i >= win) sum -= held[i - win] ?? 1;
+    const idx = i - look;
+    if (idx < 0) continue;
+    const g = Math.min(1, sum / Math.min(win, i + 1));
+    if (stats && g < stats.minGain) stats.minGain = g;
+    outL[idx] = (cap.left[idx] ?? 0) * g;
+    outR[idx] = (cap.right[idx] ?? 0) * g;
+  }
+  // safety net only: rounding in the average can leave a peak a hair over
   for (let i = 0; i < n; i++) {
     outL[i] = Math.max(-ceiling, Math.min(ceiling, outL[i] ?? 0));
     outR[i] = Math.max(-ceiling, Math.min(ceiling, outR[i] ?? 0));
@@ -442,19 +493,51 @@ function applyGain(cap: Capture, g: number): Capture {
 function ditherInPlace(cap: Capture) {
   const q = 1 / 32768;
   for (let i = 0; i < cap.left.length; i++) {
-    const n = (Math.random() - Math.random()) * q * 0.5;
-    cap.left[i] = (cap.left[i] ?? 0) + n;
-    cap.right[i] = (cap.right[i] ?? 0) + n;
+    cap.left[i] = (cap.left[i] ?? 0) + (Math.random() - Math.random()) * q;
+    cap.right[i] = (cap.right[i] ?? 0) + (Math.random() - Math.random()) * q;
   }
 }
+
+/**
+ * Browser low-pass and high-pass filters take their Q in decibels of resonance, not as the
+ * usual number: a flat (Butterworth) corner is -3 dB, and Q 0.5 is -6 dB. Writing 0.707 here
+ * gives a resonant corner, which is what put a bump at each crossover.
+ */
+const BUTTERWORTH_DB = 20 * Math.log10(Math.SQRT1_2);
+const Q_HALF_DB = 20 * Math.log10(0.5);
 
 /** Butterworth section; two in a row make a Linkwitz-Riley crossover. */
 function lr(ctx: BaseAudioContext, type: BiquadFilterType, freq: number) {
   const f = ctx.createBiquadFilter();
   f.type = type;
   f.frequency.value = freq;
-  f.Q.value = Math.SQRT1_2;
+  f.Q.value = BUTTERWORTH_DB;
   return f;
+}
+
+/**
+ * Splits a signal into low, mid and high bands that add back up to the original level
+ * (4th-order Linkwitz-Riley tree; the low band gets the matching all-pass so the three
+ * stay in phase). Unmatched filters here put a +4 dB bump at each crossover.
+ */
+function split3(ctx: BaseAudioContext, input: AudioNode, lowX: number, highX: number) {
+  const run = (from: AudioNode, filters: BiquadFilterNode[]) => {
+    let head = from;
+    for (const f of filters) {
+      head.connect(f);
+      head = f;
+    }
+    return head;
+  };
+  const align = ctx.createBiquadFilter();
+  align.type = "allpass";
+  align.frequency.value = highX;
+  align.Q.value = Math.SQRT1_2;
+  const low = run(input, [lr(ctx, "lowpass", lowX), lr(ctx, "lowpass", lowX), align]);
+  const rest = run(input, [lr(ctx, "highpass", lowX), lr(ctx, "highpass", lowX)]);
+  const mid = run(rest, [lr(ctx, "lowpass", highX), lr(ctx, "lowpass", highX)]);
+  const high = run(rest, [lr(ctx, "highpass", highX), lr(ctx, "highpass", highX)]);
+  return [low, mid, high] as const;
 }
 
 /** Tone shaping, mono bass, width, glue compression and drive, rendered offline. */
@@ -474,7 +557,7 @@ async function renderChain(cap: Capture, s: MasterSettings): Promise<Capture> {
     const hp = ctx.createBiquadFilter();
     hp.type = "highpass";
     hp.frequency.value = s.highpass;
-    hp.Q.value = 0.7;
+    hp.Q.value = BUTTERWORTH_DB;
     chain(hp);
   }
   if (s.bass !== 0) {
@@ -536,42 +619,19 @@ async function renderChain(cap: Capture, s: MasterSettings): Promise<Capture> {
       const hp = ctx.createBiquadFilter();
       hp.type = "highpass";
       hp.frequency.value = s.monoBass;
-      hp.Q.value = 0.7;
+      hp.Q.value = BUTTERWORTH_DB;
       side.connect(hp);
       sideOut = hp;
     }
     // stereo imager: widen or narrow lows, mids and highs separately
     if (s.imgOn) {
       const sum = ctx.createGain();
-      const bandsIn: Array<{ filters: BiquadFilterNode[]; width: number }> = [
-        {
-          filters: [lr(ctx, "lowpass", s.imgLowX), lr(ctx, "lowpass", s.imgLowX)],
-          width: s.imgLow,
-        },
-        {
-          filters: [
-            lr(ctx, "highpass", s.imgLowX),
-            lr(ctx, "highpass", s.imgLowX),
-            lr(ctx, "lowpass", s.imgHighX),
-            lr(ctx, "lowpass", s.imgHighX),
-          ],
-          width: s.imgMid,
-        },
-        {
-          filters: [lr(ctx, "highpass", s.imgHighX), lr(ctx, "highpass", s.imgHighX)],
-          width: s.imgHigh,
-        },
-      ];
-      for (const band of bandsIn) {
-        let head: AudioNode = sideOut;
-        for (const f of band.filters) {
-          head.connect(f);
-          head = f;
-        }
+      const widths = [s.imgLow, s.imgMid, s.imgHigh];
+      split3(ctx, sideOut, s.imgLowX, s.imgHighX).forEach((head, i) => {
         const g = ctx.createGain();
-        g.gain.value = Math.max(0, band.width);
+        g.gain.value = Math.max(0, widths[i] ?? 1);
         head.connect(g).connect(sum);
-      }
+      });
       sideOut = sum;
     }
     const widthGain = ctx.createGain();
@@ -593,36 +653,12 @@ async function renderChain(cap: Capture, s: MasterSettings): Promise<Capture> {
   if (s.mbOn) {
     const sum = ctx.createGain();
     const bands = [
-      {
-        filters: [lr(ctx, "lowpass", s.mbLowX), lr(ctx, "lowpass", s.mbLowX)],
-        thr: s.mbLowThr,
-        ratio: s.mbLowRatio,
-        gain: s.mbLowGain,
-      },
-      {
-        filters: [
-          lr(ctx, "highpass", s.mbLowX),
-          lr(ctx, "highpass", s.mbLowX),
-          lr(ctx, "lowpass", s.mbHighX),
-          lr(ctx, "lowpass", s.mbHighX),
-        ],
-        thr: s.mbMidThr,
-        ratio: s.mbMidRatio,
-        gain: s.mbMidGain,
-      },
-      {
-        filters: [lr(ctx, "highpass", s.mbHighX), lr(ctx, "highpass", s.mbHighX)],
-        thr: s.mbHighThr,
-        ratio: s.mbHighRatio,
-        gain: s.mbHighGain,
-      },
+      { thr: s.mbLowThr, ratio: s.mbLowRatio, gain: s.mbLowGain },
+      { thr: s.mbMidThr, ratio: s.mbMidRatio, gain: s.mbMidGain },
+      { thr: s.mbHighThr, ratio: s.mbHighRatio, gain: s.mbHighGain },
     ];
-    for (const band of bands) {
-      let head: AudioNode = node;
-      for (const f of band.filters) {
-        head.connect(f);
-        head = f;
-      }
+    split3(ctx, node, s.mbLowX, s.mbHighX).forEach((head, i) => {
+      const band = bands[i]!;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = band.thr;
       comp.knee.value = 8;
@@ -632,39 +668,17 @@ async function renderChain(cap: Capture, s: MasterSettings): Promise<Capture> {
       const makeup = ctx.createGain();
       makeup.gain.value = Math.pow(10, band.gain / 20);
       head.connect(comp).connect(makeup).connect(sum);
-    }
+    });
     node = sum;
   } else if (s.glue > 0) {
     const sum = ctx.createGain();
-    const bands: Array<{ filters: BiquadFilterNode[]; ratio: number; threshold: number }> = [];
-    const mk = (type: BiquadFilterType, freq: number) => {
-      const f = ctx.createBiquadFilter();
-      f.type = type;
-      f.frequency.value = freq;
-      f.Q.value = 0.7071;
-      return f;
-    };
-    bands.push({
-      filters: [mk("lowpass", 200), mk("lowpass", 200)],
-      ratio: 2 + s.glue * 2,
-      threshold: -18 - s.glue * 6,
-    });
-    bands.push({
-      filters: [mk("highpass", 200), mk("lowpass", 3000)],
-      ratio: 1.8 + s.glue * 2,
-      threshold: -16 - s.glue * 6,
-    });
-    bands.push({
-      filters: [mk("highpass", 3000), mk("highpass", 3000)],
-      ratio: 1.6 + s.glue * 1.5,
-      threshold: -20 - s.glue * 5,
-    });
-    for (const band of bands) {
-      let head: AudioNode = node;
-      for (const f of band.filters) {
-        head.connect(f);
-        head = f;
-      }
+    const bands = [
+      { ratio: 2 + s.glue * 2, threshold: -18 - s.glue * 6 },
+      { ratio: 1.8 + s.glue * 2, threshold: -16 - s.glue * 6 },
+      { ratio: 1.6 + s.glue * 1.5, threshold: -20 - s.glue * 5 },
+    ];
+    split3(ctx, node, 200, 3000).forEach((head, i) => {
+      const band = bands[i]!;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = band.threshold;
       comp.knee.value = 12;
@@ -674,7 +688,7 @@ async function renderChain(cap: Capture, s: MasterSettings): Promise<Capture> {
       const makeup = ctx.createGain();
       makeup.gain.value = 1 + s.glue * 0.35;
       head.connect(comp).connect(makeup).connect(sum);
-    }
+    });
     node = sum;
   }
 
@@ -708,6 +722,9 @@ async function renderChain(cap: Capture, s: MasterSettings): Promise<Capture> {
   return captureFrom(await ctx.startRendering());
 }
 
+/** Level the chain works at, like the nominal level a mastering desk is lined up to. */
+const WORKING_LUFS = -18;
+
 export interface MasterResult {
   audio: Capture;
   before: LoudnessReport;
@@ -732,7 +749,13 @@ export async function master(
   const before = await measure(cap);
 
   onProgress?.("Shaping tone and dynamics", 0.3);
-  const shaped = await renderChain(cap, settings);
+  // Bring every mix to the same working level first, so glue and drive act the same on a quiet
+  // mix as on a hot one (their thresholds are fixed); the loudness match below sets the real level.
+  const preDb = Number.isFinite(before.lufs)
+    ? Math.max(-30, Math.min(30, WORKING_LUFS - before.lufs))
+    : 0;
+  const working = preDb ? applyGain(cap, Math.pow(10, preDb / 20)) : cap;
+  const shaped = await renderChain(working, settings);
 
   onProgress?.("Matching loudness", 0.6);
   const shapedReport = await measure(shaped);
@@ -753,26 +776,31 @@ export async function master(
   onProgress?.("Checking the result", 0.92);
   let final = limited;
   let after = await measure(final);
-  // limiting eats a little loudness — one correction pass lands on the target
-  if (Number.isFinite(after.lufs) && Math.abs(after.lufs - settings.targetLufs) > 0.4) {
+  // limiting eats a little loudness — up to three correction passes close in on the target
+  let applied = levelled;
+  for (let pass = 0; pass < 3; pass++) {
+    if (!Number.isFinite(after.lufs) || Math.abs(after.lufs - settings.targetLufs) <= 0.3) break;
     const trim = Math.max(-6, Math.min(6, settings.targetLufs - after.lufs));
     const retryStats = { minGain: 1 };
-    const retried = brickwall(
-      applyGain(levelled, Math.pow(10, (matchDb + trim) / 20)),
-      ceiling,
-      look,
-      rel,
-      retryStats,
-    );
+    const pushed = applyGain(applied, Math.pow(10, trim / 20));
+    const retried = brickwall(pushed, ceiling, look, rel, retryStats);
     if (settings.dither) ditherInPlace(retried);
     const check = await measure(retried);
-    if (Math.abs(check.lufs - settings.targetLufs) < Math.abs(after.lufs - settings.targetLufs)) {
-      final = retried;
-      after = check;
-      matchDb += trim;
-      stats = retryStats;
-    }
+    if (Math.abs(check.lufs - settings.targetLufs) >= Math.abs(after.lufs - settings.targetLufs))
+      break;
+    final = retried;
+    after = check;
+    applied = pushed;
+    matchDb += trim;
+    stats = retryStats;
   }
   onProgress?.("Done", 1);
-  return { audio: final, before, after, matchDb, reductionDb: -db(stats.minGain) };
+  return {
+    audio: final,
+    before,
+    after,
+    // measured from the mix as it came in
+    matchDb: matchDb + preDb,
+    reductionDb: -db(stats.minGain),
+  };
 }

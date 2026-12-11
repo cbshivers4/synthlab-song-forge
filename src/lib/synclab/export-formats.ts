@@ -4,6 +4,29 @@ export type BitDepth = 16 | 24 | 32;
 
 const clamp = (s: number) => Math.max(-1, Math.min(1, s));
 
+/**
+ * 16-bit samples with TPDF dither: a little even noise (two random values of half a step each)
+ * added before rounding. Without it, quiet tails and fades turn into gritty stepped distortion.
+ * The noise comes from a seeded generator so the same song always writes the same file.
+ */
+export function quantize16(f: Float32Array, seed = 1): Int16Array {
+  const out = new Int16Array(f.length);
+  let s = (seed * 2654435761) >>> 0 || 1;
+  const next = () => {
+    s ^= s << 13;
+    s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    return s / 4294967296;
+  };
+  for (let i = 0; i < f.length; i++) {
+    const v = Math.round(clamp(f[i] ?? 0) * 32767 + next() - next());
+    out[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+  }
+  return out;
+}
+
 /** Interleaved PCM bytes. 32 = 32-bit float. */
 function pcm(cap: Capture, bits: BitDepth, bigEndian: boolean): Uint8Array {
   const frames = Math.min(cap.left.length, cap.right.length);
@@ -11,14 +34,16 @@ function pcm(cap: Capture, bits: BitDepth, bigEndian: boolean): Uint8Array {
   const out = new Uint8Array(frames * 2 * bps);
   const v = new DataView(out.buffer);
   const le = !bigEndian;
+  const chans = [cap.left, cap.right];
+  const dithered = bits === 16 ? [quantize16(cap.left, 1), quantize16(cap.right, 2)] : null;
   let o = 0;
   for (let i = 0; i < frames; i++) {
-    for (const ch of [cap.left, cap.right]) {
-      const s = clamp(ch[i] ?? 0);
+    for (let c = 0; c < 2; c++) {
+      const s = clamp(chans[c]![i] ?? 0);
       if (bits === 32) v.setFloat32(o, s, le);
-      else if (bits === 16) v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, le);
+      else if (dithered) v.setInt16(o, dithered[c]![i] ?? 0, le);
       else {
-        const n = Math.round(s < 0 ? s * 0x800000 : s * 0x7fffff);
+        const n = Math.round(s * 0x7fffff);
         if (le) {
           out[o] = n & 255;
           out[o + 1] = (n >> 8) & 255;
@@ -206,14 +231,14 @@ function writeSubframe(w: BitWriter, s: Int32Array, bps: number) {
 
 export function encodeFlac(cap: Capture, bits: 16 | 24): Blob {
   const frames = Math.min(cap.left.length, cap.right.length);
-  const scale = bits === 16 ? 0x7fff : 0x7fffff;
-  const toInt = (f: Float32Array) => {
+  const toInt = (f: Float32Array, seed: number) => {
+    if (bits === 16) return Int32Array.from(quantize16(f.subarray(0, frames), seed));
     const o = new Int32Array(frames);
-    for (let i = 0; i < frames; i++) o[i] = Math.round(clamp(f[i] ?? 0) * scale);
+    for (let i = 0; i < frames; i++) o[i] = Math.round(clamp(f[i] ?? 0) * 0x7fffff);
     return o;
   };
-  const L = toInt(cap.left),
-    R = toInt(cap.right);
+  const L = toInt(cap.left, 1),
+    R = toInt(cap.right, 2);
   const block = 4096;
   const parts: BlobPart[] = [];
   const head = new BitWriter();
@@ -401,7 +426,7 @@ export async function measureLufs(cap: Capture): Promise<number> {
   const hp = off.createBiquadFilter();
   hp.type = "highpass";
   hp.frequency.value = 38;
-  hp.Q.value = 0.5;
+  hp.Q.value = 20 * Math.log10(0.5); // browser high-pass Q is in dB: this is Q 0.5
   s.connect(shelf).connect(hp).connect(off.destination);
   s.start();
   const k = await off.startRendering();

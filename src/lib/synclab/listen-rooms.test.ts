@@ -45,8 +45,8 @@ describe("advanced mastering devices", () => {
     expect(MASTER_DEFAULTS.mbOn).toBe(false);
     expect(MASTER_DEFAULTS.imgOn).toBe(false);
     expect(MASTER_DEFAULTS.excOn).toBe(false);
-    expect(MASTER_DEFAULTS.limLookahead).toBe(2);
-    expect(MASTER_DEFAULTS.limRelease).toBe(60);
+    expect(MASTER_DEFAULTS.limLookahead).toBe(5);
+    expect(MASTER_DEFAULTS.limRelease).toBe(150);
   });
 
   it("maximizer holds the ceiling and reports how much it pulled down", () => {

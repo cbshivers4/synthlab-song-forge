@@ -1089,14 +1089,17 @@ export const KNOWLEDGE_BASE: Article[] = [
     body: [
       "File → Export lets you export the full mix, stems (each track) or one track. Choose a region with the export flags, or the whole song.",
       "Pick WAV, AIFF or FLAC for quality, or MP3, M4A or OGG for sharing.",
+      "Studio master is on for the full mix and single tracks: it finishes the song with gentle glue, release loudness and a true-peak limiter. Pick a style (Streaming, Loud & Modern, Hip-Hop / Trap…) or switch it off to get your mix exactly as it plays.",
     ],
     can: [
       "Export exactly what you hear, with stems at their real levels.",
+      "Get a finished, release-level file that never clips, with the loudness and true peak shown after export.",
       "Keep exported MP3/MP4 files in your account library.",
     ],
     cant: [
       "Exporting needs Free Access, the Premium trial or a plan.",
       "M4A and OGG depend on what your browser supports.",
+      "Studio master polishes a mix; it can't repair one. Stems are never mastered, so they line up when combined.",
     ],
   },
   {

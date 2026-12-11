@@ -1,5 +1,5 @@
 import { formatDuration } from "@/lib/founder/visits";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -36,11 +36,14 @@ import {
 } from "@/lib/founder/email-campaign";
 import { countryName } from "@/lib/founder/links";
 import {
+  founderBadgesQuery,
   founderOverviewQuery,
   loginHistoryQuery,
+  markFounderSeen,
   supportMessagesQuery,
   type FounderTab,
 } from "./founder-queries";
+import { NO_BADGES, badgeLabel } from "@/lib/founder/badges";
 
 const DAY = 86_400_000;
 
@@ -144,6 +147,22 @@ export function FounderDashboard({
   const logins = useQuery(loginHistoryQuery);
   const messages = useQuery(supportMessagesQuery);
   const openMessages = (messages.data ?? []).filter((m) => m.status === "open").length;
+  const qc = useQueryClient();
+  const { data: badges = NO_BADGES } = useQuery(founderBadgesQuery);
+  const tabBadge: Partial<Record<FounderTab, number>> = {
+    messages: openMessages,
+    logins: badges.logins,
+    accounts: badges.accounts,
+  };
+  // Looking at Sign-ins or Accounts counts as having seen them: the badge clears on every device.
+  const seenSection = tab === "logins" || tab === "accounts" ? tab : null;
+  const unseen = seenSection ? badges[seenSection] : 0;
+  useEffect(() => {
+    if (!seenSection || unseen === 0) return;
+    void markFounderSeen(seenSection)
+      .then(() => qc.invalidateQueries({ queryKey: founderBadgesQuery.queryKey }))
+      .catch(() => undefined);
+  }, [seenSection, unseen, qc]);
 
   return (
     <div className="h-[100dvh] overflow-y-auto bg-background text-foreground">
@@ -168,9 +187,13 @@ export function FounderDashboard({
               >
                 {t.icon}
                 {t.label}
-                {t.id === "messages" && openMessages > 0 && (
-                  <span className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">
-                    {openMessages}
+                {(tabBadge[t.id] ?? 0) > 0 && tab !== t.id && (
+                  <span
+                    data-testid={`tab-badge-${t.id}`}
+                    aria-label={`${tabBadge[t.id]} new`}
+                    className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground"
+                  >
+                    {badgeLabel(tabBadge[t.id] ?? 0)}
                   </span>
                 )}
               </Button>
