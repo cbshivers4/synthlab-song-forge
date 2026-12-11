@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Star } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useSidewaysPopper } from "@/lib/sideways-popper";
@@ -120,6 +120,7 @@ const SelectItem = React.forwardRef<
   const favorites = React.useContext(PresetFavoriteContext);
   const id = props.value.startsWith("fav:") ? props.value.slice(4) : props.value;
   const starredOption = favorites?.ids.includes(id) && !props.disabled;
+  const isFavorite = starredOption && favorites?.favorites.includes(id);
   const item = (
     <SelectPrimitive.Item
       ref={ref}
@@ -135,7 +136,18 @@ const SelectItem = React.forwardRef<
           <Check className="h-4 w-4" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText>
+        {starredOption ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            {isFavorite && (
+              <Star className="size-4 shrink-0 fill-current text-primary" aria-hidden="true" />
+            )}
+            <span className="truncate">{children}</span>
+          </span>
+        ) : (
+          children
+        )}
+      </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );
   return starredOption ? (
