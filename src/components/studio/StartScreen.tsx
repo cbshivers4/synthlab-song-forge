@@ -65,6 +65,7 @@ import {
 } from "@/lib/synclab/cloud";
 import { supabase } from "@/integrations/supabase/client";
 import { NameEditDialog } from "./NameEditDialog";
+import { FounderAnalyticsShortcut } from "./FounderAnalyticsShortcut";
 
 const FAVS_KEY = "synclab.start.favs";
 
@@ -385,19 +386,22 @@ export function StartScreen() {
               </p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-2"
-            onClick={() =>
-              void supabase.auth.signOut().then(() => {
-                setSignedIn(false);
-                setStage("welcome");
-              })
-            }
-          >
-            <LogOut className="size-4" /> Sign out
-          </Button>
+          <div className="flex flex-wrap items-center gap-1">
+            <FounderAnalyticsShortcut />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-2"
+              onClick={() =>
+                void supabase.auth.signOut().then(() => {
+                  setSignedIn(false);
+                  setStage("welcome");
+                })
+              }
+            >
+              <LogOut className="size-4" /> Sign out
+            </Button>
+          </div>
         </header>
 
         <nav

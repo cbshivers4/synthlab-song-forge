@@ -1,3 +1,7 @@
+# Dec 11 — Quick Analytics access
+- [x] Founder-only Analytics button on project home, desktop top bar and phone left navigation; same visibility as Settings, existing new-tab action preserves unsaved songs.
+- [x] Checked as founder at 1334×986 and 579×942: all four home/studio buttons opened the real dashboard with no page errors; no saved songs changed. Read Settings, alerts, dashboard access and content metadata; existing access and notification links remain unchanged. Lint clean, automatic build OK.
+
 # Dec 11 — Inbox replies and deletion
 - [x] Added founder replies, customer My messages in the shared Help Center (Contact Support and Report a Problem), and confirmed permanent deletion with ticket-specific private attachment cleanup.
 - [x] Signed-in temporary account: submitted a message/file, verified regular-account reply denial and zero-row delete, then temporarily granted founder access. Reply persisted and read back in both inboxes; Cancel preserved it, confirmed Delete removed the ticket, replies and file. Removed the temporary role. No existing messages or music changed; no page errors. 13 tests pass, lint has 0 errors/2 existing warnings, automatic build OK. Phone/physical devices not tested.

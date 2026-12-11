@@ -13,6 +13,7 @@ import { consumeTakeFailure, TakeNotKeptError } from "@/lib/synclab/take-status"
 import { importAudioToTimeline, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
 import { clipFromFile } from "@/lib/synclab/local-files";
 import { DeviceClock } from "./DeviceClock";
+import { FounderAnalyticsShortcut } from "./FounderAnalyticsShortcut";
 import { ShareSongButton } from "./collab/ShareSong";
 import { requestBluetoothSettings } from "./Settings";
 import { useApp } from "@/lib/synclab/app-state";
@@ -765,6 +766,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             )}
           </h1>
           <ShareSongButton />
+          <FounderAnalyticsShortcut />
           <span className="hidden min-w-0 shrink-0 truncate pl-2 pr-1 font-mono text-[10px] tracking-widest text-muted-foreground uppercase xl:inline">
             {project ? `${project.key} · ${project.timeSig}` : ""} · {mode} mode
           </span>

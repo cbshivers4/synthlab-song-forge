@@ -36,6 +36,7 @@ import { TopBar } from "./TopBar";
 import { PhoneMenuDrawer } from "./PhoneMenuDrawer";
 import { PhoneRoom, type RoomItem } from "./PhoneRoom";
 import { MenuBar } from "./MenuBar";
+import { FounderAnalyticsShortcut } from "./FounderAnalyticsShortcut";
 import { Timeline } from "./Timeline";
 import { PhoneAddTrack, PhoneTimelineChips } from "./PhoneTimelineChips";
 import { ComputerFiles } from "./ComputerFiles";
@@ -225,6 +226,7 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
       />
       <nav aria-label="Studio navigation" className="pz-rail">
         <img src={synclabLogo.url} alt="SYNCLAB" className="pz-rail-logo" />
+        <FounderAnalyticsShortcut rail />
         {tabs.map(({ id, label, icon: Icon, run }) => (
           <Button
             key={id}
