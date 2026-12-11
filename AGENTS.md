@@ -70,3 +70,4 @@ Both Paddle webhook paths (/api/public/payments/webhook and legacy /api/public/p
 - Scroll/play effects use braces (lint-enforced): Chrome scroll Promises returned as cleanup crash panels.
 
 Use selective studio subscriptions; visual clocks pause when hidden.
+- Effect builders read knobs via a newest-value map fed by live callbacks; the build-time plugin is a stale snapshot.

@@ -1042,6 +1042,9 @@ function noiseBuffer(ctx: BaseAudioContext, seconds: number, pink: boolean) {
 }
 
 /** Open Air impulse pair (early reflections + diffuse tail) for one space. */
+/** Early reflections are a few sparse taps, so they need this much to be heard beside the tail. */
+const EARLY_LEVEL = 8;
+
 export function openAirImpulse(
   ctx: BaseAudioContext,
   space: number,
@@ -1076,7 +1079,8 @@ export function openAirImpulse(
   }
   const tLen = Math.round(sr * Math.min(9, Math.max(0.2, rt * 1.3)));
   const tail = ctx.createBuffer(2, tLen, sr);
-  const fc0 = 3000 + bright * 15000;
+  // Damping darkens the whole tail (unchanged at the 0.4 default), not only how fast it dulls.
+  const fc0 = Math.min(sr * 0.45, (3000 + bright * 15000) * Math.pow(2, -(damping - 0.4) * 3));
   for (let ch = 0; ch < 2; ch++) {
     const d = tail.getChannelData(ch);
     const rn = rng(77 + ch * 31 + space * 13);
@@ -1318,7 +1322,25 @@ export function buildStudioFx(
   if (pl.kind === "ambience") return buildAmbienceFx(ctx, pl, h);
   if (isRhythmKind(pl.kind)) return buildRhythmFx(ctx, pl, h);
   if (isProKind(pl.kind)) return buildProFx(ctx, pl, h);
-  const { val, live } = h;
+  // The plugin handed in is a snapshot from build time. Knob moves arrive only through the live
+  // callbacks, so every control reads the newest values here; otherwise a control that looks at
+  // its neighbours (voices, mode, shape...) keeps applying the old settings and nothing changes.
+  const now = new Map<string, number>();
+  const val = (id: string, fallback: number) => now.get(id) ?? h.val(id, fallback);
+  const handlers = new Map<string, ((v: number, t: number) => void)[]>();
+  const live = (id: string, fn: (v: number, t: number) => void) => {
+    const list = handlers.get(id);
+    if (list) {
+      list.push(fn);
+      return;
+    }
+    const first = [fn];
+    handlers.set(id, first);
+    h.live(id, (v, t) => {
+      now.set(id, v);
+      for (const each of first) each(v, t);
+    });
+  };
   const kind = pl.kind as StudioKind;
   const input = ctx.createGain(),
     output = ctx.createGain();
@@ -2257,7 +2279,7 @@ export function buildStudioFx(
       const pre = ctx.createDelay(1);
       pre.delayTime.value = val("predelay", 15) / 1000;
       chain(input, hp, lp, pre);
-      const eG = gain(val("early", 0.6) * 0.6),
+      const eG = gain(val("early", 0.6) * EARLY_LEVEL),
         tG = gain(val("tail", 0.8)),
         sum = gain();
       eG.connect(sum);
@@ -2298,7 +2320,7 @@ export function buildStudioFx(
       live("size", reload);
       live("damping", reload);
       live("predelay", (v, t) => glide(pre.delayTime, v / 1000, t, 0.05));
-      live("early", (v, t) => glide(eG.gain, v * 0.6, t));
+      live("early", (v, t) => glide(eG.gain, v * EARLY_LEVEL, t));
       live("tail", (v, t) => glide(tG.gain, v, t));
       live("width", (v, t) => setWidth(v, t));
       live("lowcut", (v, t) => glide(hp.frequency, v, t));

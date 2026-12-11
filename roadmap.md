@@ -1,3 +1,10 @@
+# Dec 11 — Audible effect and instrument controls
+- [x] Ambience: room was ~28 dB under the dry sound. Louder line drive eased on long decays, equal-power Mix, Diffusion thins lines, wider tail; every knob now moves the measured sound by 1 dB or more and all 15 presets differ by 1.6 dB or more.
+- [x] Studio effects read stale build-time values in live callbacks; fixed with a newest-value map. Repaired while playing: Auto Filter mode/shape/stereo, Analog Delay feedback/ping-pong, Channel Strip gate, Chorus voices/depth/delay/spread, De-Esser threshold/listen, Expander threshold/release, Flanger depth/delay/stereo/shape, Multiband splits, Mustang model/gain/volume/cabinet, Splitter split, Voice FX character/pitch/amount/tone/drive, Tone Generator wave, Open Air space/size/damping.
+- [x] Raised controls too quiet to hear: Open Air reflections and damping, Harmonic Body ring level and damping, Retro Transformer noise.
+- [x] Measured all 75 effects (each knob at both ends, built and changed while playing, plus every preset), every Sync 4 Synth control, 41 drum pads on two kits, the sampler and Melody Generator controls through the app's real sound engine. Synths, drums, sampler and Melody Generator needed no repair. 1277 tests pass.
+- [ ] Not changed: knobs that only act when their section is in use (EQ frequency at 0 dB gain, gate/limiter timing below threshold, tempo with Sync on, steps beyond the pattern length) and presets of level-dependent effects (compressors, limiters, gates) that measure close on one test sound. Pitch-wobble knobs (wow, flutter, vibrato) could not be judged by this measurement. Not listened to by ear or checked on a phone.
+
 # Dec 11 — Fixed timeline logo and recent effects
 - [x] Desktop timeline watermark stays 360×360 in full timeline, Effects & Scope and docked mixer; its height no longer follows the remaining panel height.
 - [x] Device-local Recently used (six newest, no duplicates) sits above regular categories in EffectPicker, timeline EffectMenuItems and InsertRack, covering desktop/phone channel and insert menus through the existing add actions.

@@ -100,6 +100,9 @@ const holdAt = (pr: AudioParam, tm: number) => {
   }
 };
 
+/** The ringing bands are very narrow, so they need this much to be heard beside the dry sound. */
+const RESONATOR_WET = 1.6;
+
 export class SyncLabEngine {
   ctx: AudioContext | null = null;
   master: GainNode | null = null;
@@ -2358,7 +2361,7 @@ export class SyncLabEngine {
           const out = ctx.createGain();
           const mix = clamp(val(pl, "mix", 0.35), 0, 1);
           dry.gain.value = 1 - mix;
-          wet.gain.value = mix * 0.65;
+          wet.gain.value = mix * RESONATOR_WET;
           input.connect(dry);
           dry.connect(out);
           const root = 440 * Math.pow(2, (val(pl, "root", 48) - 69) / 12);
@@ -2395,7 +2398,7 @@ export class SyncLabEngine {
             gains.push(gain);
           }
           wet.connect(out);
-          bind(pl, "mix", wet.gain, 0, 0.65);
+          bind(pl, "mix", wet.gain, 0, RESONATOR_WET);
           const retune = (t: number) => {
             const r = 440 * Math.pow(2, (rz.root - 69) / 12);
             filters.forEach((f, i) => {
@@ -2419,7 +2422,7 @@ export class SyncLabEngine {
           live(pl, "mix", (v, t) => {
             const m = clamp(v, 0, 1);
             glide(dry.gain, 1 - m, t);
-            glide(wet.gain, m * 0.65, t);
+            glide(wet.gain, m * RESONATOR_WET, t);
           });
           nodes.push(input, dry, wet, ...filters, ...gains, out);
           break;

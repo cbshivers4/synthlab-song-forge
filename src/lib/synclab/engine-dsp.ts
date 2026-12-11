@@ -8,9 +8,10 @@ export const midiToFreq = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 /** Band Q that makes a resonator band ring for about `decay` seconds (60 dB) at `hz`. */
 export const resonatorQ = (hz: number, decay: number) =>
   clamp((Math.PI * hz * Math.max(0.1, decay)) / 6.9, 8, 420);
-/** Narrower bands catch less energy, so louder rings get matching make-up; higher bands are damped. */
+/** Narrower bands catch less energy, so louder rings get matching make-up; damping takes up to
+ *  30 dB off the highest bands so the knob is clearly heard. */
 export const resonatorGain = (q: number, damping: number, i: number, count: number) =>
-  ((1 - damping * (i / count)) / count) * Math.sqrt(q / 8) * 2;
+  (Math.pow(10, (-30 * damping * (i / count)) / 20) / count) * Math.sqrt(q / 8) * 2;
 
 export function peakInWindow(channels: Float32Array[], start: number, end: number): number {
   let peak = 0;

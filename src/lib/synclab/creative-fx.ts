@@ -942,7 +942,9 @@ export function buildCreativeFx(
       noise.buffer = buf;
       noise.loop = true;
       const nGain = ctx.createGain();
-      nGain.gain.value = val("noise", 0.2) * 0.06;
+      // Squared, so the default stays a faint bed while the top of the knob is plainly heard.
+      const noiseLevel = (v: number) => 0.02 * v + 0.5 * v * v;
+      nGain.gain.value = noiseLevel(val("noise", 0.2));
       const nFilter = ctx.createBiquadFilter();
       nFilter.type = "bandpass";
       nFilter.frequency.value = era === 0 ? 3000 : 2000;
@@ -951,7 +953,7 @@ export function buildCreativeFx(
       nFilter.connect(nGain);
       nGain.connect(wet);
       live("wow", (v, t) => glide(wowAmt.gain, v * 0.004, t));
-      live("noise", (v, t) => glide(nGain.gain, v * 0.06, t));
+      live("noise", (v, t) => glide(nGain.gain, noiseLevel(v), t));
       live("drive", (v) => setDrive(v));
       mix(1);
       start(wow, noise);

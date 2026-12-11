@@ -20,7 +20,7 @@ export const AMBIENCE_PARAMS = () => [
   p("early", "Reflections", 0.7, 0, 1),
   p("tail", "Tail", 0.6, 0, 1),
   p("width", "Width", 1, 0, 1.5),
-  p("mix", "Mix", 0.22, 0, 1),
+  p("mix", "Mix", 0.3, 0, 1),
   p("output", "Output", 0, -18, 6, "dB"),
 ];
 
@@ -133,6 +133,19 @@ export const AMBIENCE_LINES = [
 /** Gain needed to lose 60 dB over the selected decay, independently of room size. */
 export const ambienceFeedback = (seconds: number, decay: number) =>
   Math.pow(0.001, seconds / Math.max(0.12, decay));
+/** Drive into one line: loud enough that the room is clearly heard beside the dry sound, eased
+ *  back as the feedback rises so long decays ring longer rather than overloading. */
+export const ambienceFeed = (feedback: number) =>
+  0.75 * Math.pow(Math.max(0.02, 1 - feedback * feedback), 0.25);
+/** Diffusion thins the room out: at zero only half the lines sound (separate echoes),
+ *  at full all eight blend into a smooth wash. */
+export const ambienceDensity = (line: number, diffusion: number) =>
+  line % 2 === 0 ? 1 : Math.min(1, Math.max(0, diffusion));
+/** Equal-power blend, so turning Mix up brings the room in without the dry sound dropping away. */
+export const ambienceMix = (mix: number) => {
+  const m = Math.min(1, Math.max(0, mix));
+  return { dry: Math.cos((m * Math.PI) / 2), wet: Math.sin((m * Math.PI) / 2) };
+};
 
 /** Eight-line stereo feedback delay network, with separate early reflections and diffuse tail.
  * All controls edit existing AudioParams; no buffer generation, chain rebuilds or tail resets.
@@ -192,7 +205,7 @@ export function buildAmbienceFx(ctx: BaseAudioContext, _pl: PluginInstance, h: F
   const earlyTimes = [0.007, 0.011, 0.017, 0.023, 0.031, 0.047];
   const taps = earlyTimes.map((time, i) => {
     const d = ctx.createDelay(0.2),
-      g = gain((i % 3 === 1 ? -1 : 1) * 0.35 * Math.pow(0.8, i));
+      g = gain((i % 3 === 1 ? -1 : 1) * 0.7 * Math.pow(0.85, i));
     split.connect(d, i % 2);
     d.connect(g);
     g.connect(i % 2 ? earlyR : earlyL);
@@ -208,31 +221,34 @@ export function buildAmbienceFx(ctx: BaseAudioContext, _pl: PluginInstance, h: F
     lp.Q.value = -6;
     d.connect(lp);
     lp.connect(fb);
-    const feed = gain(0.22),
+    const feed = gain(0),
       allpass = ctx.createBiquadFilter();
     allpass.type = "allpass";
     allpass.frequency.value = 700 + i * 431;
     split.connect(feed, i % 2);
     feed.connect(allpass);
     allpass.connect(d);
-    const l = gain((i < 4 ? 1 : -1) / Math.sqrt(8)),
-      r = gain((i % 2 ? -1 : 1) / Math.sqrt(8));
+    // Left and right take opposite signs on lines 2-3 and 6-7, so the tail is wide in stereo.
+    const l = gain((i < 4 ? 1 : -1) / 2),
+      r = gain((i % 4 < 2 ? 1 : -1) / 2);
     lp.connect(l);
     lp.connect(r);
     l.connect(tailL);
     r.connect(tailR);
-    return { d, lp, fb, time, allpass };
+    return { d, lp, fb, time, allpass, feed };
   });
   // Independent, damped Schroeder combs avoid browser-dependent cycle-breaking
   // across a multi-delay matrix. Allpass diffusers decorrelate their excitation.
   lines.forEach((line) => line.fb.connect(line.d));
   const size = (t?: number) => {
     for (const tap of taps) set(tap.d.delayTime, tap.time * v("size"), t);
-    for (const line of lines) {
+    lines.forEach((line, i) => {
       const time = line.time * v("size");
+      const feedback = ambienceFeedback(time, v("decay"));
       set(line.d.delayTime, time, t);
-      set(line.fb.gain, ambienceFeedback(time, v("decay")), t);
-    }
+      set(line.fb.gain, feedback, t);
+      set(line.feed.gain, ambienceFeed(feedback) * ambienceDensity(i, v("diffusion")), t);
+    });
   };
   bind("size", size);
   bind("decay", size);
@@ -241,9 +257,10 @@ export function buildAmbienceFx(ctx: BaseAudioContext, _pl: PluginInstance, h: F
       set(line.lp.frequency, Math.min(v("damping"), ctx.sampleRate * 0.45), t),
     ),
   );
-  bind("diffusion", (t) =>
-    lines.forEach((line) => set(line.allpass.Q, 0.1 + v("diffusion") * 2.5, t)),
-  );
+  bind("diffusion", (t) => {
+    lines.forEach((line) => set(line.allpass.Q, 0.1 + v("diffusion") * 2.5, t));
+    size(t);
+  });
   bind("early", (t) => {
     set(earlyL.gain, v("early"), t);
     set(earlyR.gain, v("early"), t);
@@ -275,8 +292,9 @@ export function buildAmbienceFx(ctx: BaseAudioContext, _pl: PluginInstance, h: F
     set(rl.gain, (1 - v("width")) / 2, t);
   });
   bind("mix", (t) => {
-    set(dry.gain, 1 - v("mix"), t);
-    set(wet.gain, v("mix"), t);
+    const blend = ambienceMix(v("mix"));
+    set(dry.gain, blend.dry, t);
+    set(wet.gain, blend.wet, t);
   });
   bind("output", (t) => set(output.gain, Math.pow(10, v("output") / 20), t));
   return { input, output };
