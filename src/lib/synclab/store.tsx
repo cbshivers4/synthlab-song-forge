@@ -128,9 +128,17 @@ import {
 } from "./sampler-gate";
 import { arpLiveRelease, arpReleaseAll, stopLiveArps } from "./live-arp";
 import {
+  AUDITION_MIN_GAP_MS,
+  AUDITION_REFRESH_MS,
+  AUDITION_TAIL_MS,
+  soundEditKind,
+} from "./edit-audition";
+import {
   HELD_NOTE_SECONDS,
+  canHold,
   holdApplies,
   latchPitch,
+  latchedPitches,
   onHoldRelease,
   releaseLatched,
 } from "./synth-hold";
@@ -919,6 +927,155 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       latchPitch(t.id, pitch);
     },
     [finishLatchedNotes],
+  );
+  /** Hand-played synth keys (typing, screen and MIDI keys) sound until let go; key = `track:pitch`. */
+  const synthGatesRef = useRef(
+    new Map<
+      string,
+      { trackId: string; pitches: number[]; t0: number; min: number; timer: number }
+    >(),
+  );
+  /** Quick taps still ring for their shortest length: releases waiting for that moment. */
+  const gateReleasesRef = useRef(new Map<string, { timer: number; run: () => void }>());
+  /** Last key played on each synth, so an edit audition plays the note you were just using. */
+  const lastPlayedRef = useRef(new Map<string, number>());
+  const letGoSynth = useCallback((trackId: string, pitches: number[]) => {
+    const engine = getEngine();
+    for (const p of pitches) {
+      engine.releaseHeld(trackId, p);
+      arpLiveRelease(trackId, p);
+    }
+  }, []);
+  /** Lets go of one held synth key through its release; `now` skips the shortest-tap wait. */
+  const endSynthGate = useCallback(
+    (key: string, now = false) => {
+      const gate = synthGatesRef.current.get(key);
+      if (!gate) return false;
+      synthGatesRef.current.delete(key);
+      window.clearTimeout(gate.timer);
+      const run = () => {
+        gateReleasesRef.current.delete(key);
+        letGoSynth(gate.trackId, gate.pitches);
+      };
+      const wait = now ? 0 : gate.min * 1000 - (performance.now() - gate.t0);
+      if (wait > 0) gateReleasesRef.current.set(key, { timer: window.setTimeout(run, wait), run });
+      else run();
+      return true;
+    },
+    [letGoSynth],
+  );
+  /** Key came up: this channel's note first, otherwise that pitch wherever it was started. */
+  const endSynthPitch = useCallback(
+    (midi: number, trackId?: string) => {
+      if (trackId && endSynthGate(`${trackId}:${midi}`)) return true;
+      let ended = false;
+      for (const key of [...synthGatesRef.current.keys()])
+        if (key.endsWith(`:${midi}`)) ended = endSynthGate(key) || ended;
+      return ended;
+    },
+    [endSynthGate],
+  );
+  /** Call just before triggering a hand-played synth note that should sound until the key comes up. */
+  const startSynthGate = useCallback(
+    (t: Track, midi: number, min: number) => {
+      const key = `${t.id}:${midi}`;
+      endSynthGate(key, true);
+      const pending = gateReleasesRef.current.get(key);
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        pending.run();
+      }
+      lastPlayedRef.current.set(t.id, midi);
+      synthGatesRef.current.set(key, {
+        trackId: t.id,
+        pitches: processMidiThroughPlugins(midi + (t.octave ?? 0) * 12, t.plugins),
+        t0: performance.now(),
+        min,
+        // a key-up the app never saw (lost focus, unplugged keyboard) cannot leave a note stuck
+        timer: window.setTimeout(() => {
+          endSynthGate(key, true);
+          keyUp(midi);
+        }, GATE_HOLD_SECONDS * 1000),
+      });
+    },
+    [endSynthGate],
+  );
+  useEffect(() => {
+    const drop = () => {
+      for (const key of [...synthGatesRef.current.keys()]) endSynthGate(key);
+    };
+    window.addEventListener("blur", drop);
+    return () => window.removeEventListener("blur", drop);
+  }, [endSynthGate]);
+  /** The note an edit audition is sounding right now. */
+  const auditionRef = useRef<{
+    trackId: string;
+    pitches: number[];
+    born: number;
+    timer: number;
+  } | null>(null);
+  const endAudition = useCallback(() => {
+    const audition = auditionRef.current;
+    if (!audition) return;
+    auditionRef.current = null;
+    window.clearTimeout(audition.timer);
+    letGoSynth(audition.trackId, audition.pitches);
+  }, [letGoSynth]);
+  /**
+   * A synth control moved while nothing on that channel is sounding: play the edited sound so the
+   * move is heard (edit-audition.ts). Never while the song plays or records, and never captured.
+   */
+  const auditionEdit = useCallback(
+    (id: string, edit: Partial<SynthPatch>) => {
+      const t = tracksRef.current.find((x) => x.id === id);
+      const tp = transportRef.current;
+      if (!t?.patch || !canHold(t) || isExternal(id) || t.muted || t.deviceBypassed) return;
+      if (tp.playing || tp.recording) return;
+      const next = { ...t.patch, ...edit };
+      const kind = soundEditKind(t.patch, next);
+      if (kind === "none") return;
+      const engine = getEngine();
+      const now = performance.now();
+      const mine = auditionRef.current?.trackId === id ? auditionRef.current : null;
+      if (!mine) {
+        // Notes you already hear (a held key, HOLD, a ringing note) carry the change themselves.
+        const prefix = `${id}:`;
+        if (
+          latchedPitches(id).length > 0 ||
+          [...synthGatesRef.current.keys()].some((key) => key.startsWith(prefix)) ||
+          engine.hasLiveVoices(id)
+        )
+          return;
+      }
+      const age = mine ? now - mine.born : Number.POSITIVE_INFINITY;
+      const again =
+        !mine || age > AUDITION_REFRESH_MS || (kind === "retrigger" && age > AUDITION_MIN_GAP_MS);
+      if (mine && !again) {
+        window.clearTimeout(mine.timer);
+        mine.timer = window.setTimeout(endAudition, AUDITION_TAIL_MS);
+        return;
+      }
+      endAudition();
+      engine.init();
+      engine.syncMixIfChanged(tracksRef.current);
+      const midi = lastPlayedRef.current.get(id) ?? (next.modular ? 48 : 60);
+      triggerNote(
+        engine,
+        previewTrack(t, next),
+        midi,
+        HELD_NOTE_SECONDS,
+        0.8,
+        undefined,
+        GATE_HOLD_SECONDS,
+      );
+      auditionRef.current = {
+        trackId: id,
+        pitches: processMidiThroughPlugins(midi + (t.octave ?? 0) * 12, t.plugins),
+        born: now,
+        timer: window.setTimeout(endAudition, AUDITION_TAIL_MS),
+      };
+    },
+    [endAudition],
   );
   /** notes played live into the current take → audio-clock time they were heard */
   const recordedNoteIdsRef = useRef(new Map<string, number>());
@@ -1884,6 +2041,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const holding = holdApplies(target);
         // Gate samplers play while the key is down and stop when it comes up.
         const gate = !holding && target.kind === "sampler" && stopsOnRelease(target.sampler);
+        // Built-in synths sound for as long as the key is down (never shorter than a tap).
+        const synthKey = !holding && canHold(target) && !isExternal(target.id);
         if (type === "on") {
           keyDown(pitch, holding ? HELD_NOTE_SECONDS * 1000 : 30000);
           setMidiLearning(true);
@@ -1899,16 +2058,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 target.plugins,
               ))
                 externalNoteOn(target.id, p, Math.max(0.15, velocity));
-          } else
+          } else {
+            if (synthKey) startSynthGate(target, pitch, LIVE_MIDI_NOTE_SECONDS);
             triggerNote(
               engine,
               target,
               pitch,
-              holding ? HELD_NOTE_SECONDS : gate ? GATE_HOLD_SECONDS : LIVE_MIDI_NOTE_SECONDS,
+              holding || synthKey
+                ? HELD_NOTE_SECONDS
+                : gate
+                  ? GATE_HOLD_SECONDS
+                  : LIVE_MIDI_NOTE_SECONDS,
               Math.max(0.15, velocity),
               undefined,
               holding ? HELD_NOTE_SECONDS : 30,
             );
+          }
           if (tp.recording && target.recording) {
             const pitches = processMidiThroughPlugins(pitch, target.plugins);
             const heard = heardStepPos();
@@ -1970,6 +2135,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             return;
           }
           keyUp(pitch);
+          endSynthPitch(pitch, target.id);
           if (gate)
             for (const key of liveSampleVoiceKeys(target.sampler, pitch))
               engine.releaseVoiceKey(target.id, key);
@@ -1992,7 +2158,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       offSurface();
       if (jogTimer != null) window.clearTimeout(jogTimer);
     };
-  }, [midiInputId, midiInputs, retriggerHeld, setTransportState, finishHeldNote]);
+  }, [
+    midiInputId,
+    midiInputs,
+    retriggerHeld,
+    setTransportState,
+    finishHeldNote,
+    startSynthGate,
+    endSynthPitch,
+  ]);
 
   // A synth's HOLD letting go (switched off, or Stop): release its latched voices, arp keys,
   // external hardware notes and key lights, and give recorded notes their held length.
@@ -4481,12 +4655,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           description: `At step ${at} — drag it anywhere from there.`,
         });
       },
-      updatePatch: (id, patch) =>
+      updatePatch: (id, patch) => {
+        auditionEdit(id, patch);
         setTracks((ts) =>
           ts.map((t) =>
             t.id === id && t.patch ? liveSound({ ...t, patch: { ...t.patch, ...patch } }) : t,
           ),
-        ),
+        );
+      },
       editAllDrums: (trackId, edit) =>
         setTracks((ts) =>
           ts.map((t) => {
@@ -5107,34 +5283,43 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const holding = !!t && shouldCapture && !patch && holdApplies(t);
         // A Gate sampler key sounds until releaseNote (letting go), not for a fixed time.
         const gate = held && !holding && !!t && t.kind === "sampler" && stopsOnRelease(t.sampler);
+        // A held synth key sounds until releaseNote too, so knob moves are heard while it is down;
+        // a quick tap still rings for `duration`.
+        const synthKey =
+          held && !holding && !patch && shouldCapture && !!t && canHold(t) && !isExternal(t.id);
         if (t && holding) retriggerHeld(t, midi);
+        if (t && synthKey) startSynthGate(t, midi, duration);
         if (t)
           triggerNote(
             engine,
             previewTrack(t, patch),
             midi,
-            holding ? HELD_NOTE_SECONDS : gate ? GATE_HOLD_SECONDS : duration,
+            holding || synthKey ? HELD_NOTE_SECONDS : gate ? GATE_HOLD_SECONDS : duration,
             0.9,
             undefined,
-            holding ? HELD_NOTE_SECONDS : undefined,
+            holding ? HELD_NOTE_SECONDS : synthKey ? GATE_HOLD_SECONDS : undefined,
           );
         keyDown(
           midi,
-          holding ? HELD_NOTE_SECONDS * 1000 : gate ? GATE_HOLD_SECONDS * 1000 : undefined,
+          holding
+            ? HELD_NOTE_SECONDS * 1000
+            : gate || synthKey
+              ? GATE_HOLD_SECONDS * 1000
+              : undefined,
         );
         // Notes played on screen are captured while the transport records.
         const note =
           t && shouldCapture
             ? capture(t.id, midi, 0.9, gate ? GATE_RECORD_BASE_SECONDS : duration)
             : null;
-        if (t && note && gate)
+        if (t && note && (gate || synthKey))
           heldRef.current.set(`gate:${t.id}:${midi}`, {
             ids: [note.id],
             trackId: t.id,
             t0: performance.now(),
             startStep: note.step,
             pitch: midi,
-            base: GATE_RECORD_BASE_SECONDS,
+            base: gate ? GATE_RECORD_BASE_SECONDS : duration,
           });
         if (t && note && holding)
           heldRef.current.set(`latch:${t.id}:${note.id}`, {
@@ -5154,6 +5339,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           heldRef.current.delete(key);
           finishHeldNote(held);
         }
+        if (endSynthPitch(midi, trackId)) keyUp(midi);
         const t = tracksRef.current.find((x) => x.id === trackId);
         if (!t || t.kind !== "sampler" || !stopsOnRelease(t.sampler) || holdApplies(t)) return;
         keyUp(midi);
@@ -5454,6 +5640,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     pasteManyImpl,
     retriggerHeld,
     finishHeldNote,
+    startSynthGate,
+    endSynthPitch,
+    auditionEdit,
     setTransportState,
   ]);
 

@@ -3765,6 +3765,12 @@ export class SyncLabEngine {
     list.push({ midi, release });
     this.heldVoices.set(trackId, list);
   }
+  /** True while a built-in synth note on this channel is still sounding and follows control moves. */
+  hasLiveVoices(trackId: string): boolean {
+    const now = this.ctx?.currentTime ?? 0;
+    for (const voice of this.liveVoices.get(trackId) ?? []) if (voice.end > now) return true;
+    return false;
+  }
   /** Lets go of HOLD-latched notes on a channel (only `midi` when given), through each note's release. */
   releaseHeld(trackId: string, midi?: number) {
     const list = this.heldVoices.get(trackId);
