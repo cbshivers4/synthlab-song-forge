@@ -4,6 +4,8 @@ Every mixer channel and the master strip carry a pre-fader GAIN knob shown in dB
 
 # Studio components
 
+DrumRoll shortcuts belong only to its focused editor or last-clicked grid; editor-shortcut-target preserves body-target grid keys while yielding to timeline controls, so retained hit copies never steal timeline paste.
+
 Sampler and Pad Sampler share WaveformZoom for inspection-only zoom/scroll and decoded detail; chop/trim coordinates use the visible expanded waveform rectangle, including sideways phones, without changing source audio or stretch settings.
 Sampler whole-sample preview is click/keyboard activated and never captures notes; stretch preview unlocks Web Audio synchronously before rendering and releases its loop source on Stop/unmount, avoiding delayed media autoplay restrictions.
 

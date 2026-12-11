@@ -1,4 +1,5 @@
 import { useStepLights } from "./use-step-lights";
+import { isEditorShortcutTarget } from "./editor-shortcut-target";
 /**
  * Drum roll — the piano roll for a drum track.
  *
@@ -115,6 +116,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   const [box, setBox] = useState<{ r0: number; s0: number; r1: number; s1: number } | null>(null);
   const [boxing, setBoxing] = useState(false);
   const hitClip = useRef<{ rows: number[][]; width: number; rLo: number } | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   useStepLights(gridRef, transport.playing);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
@@ -361,8 +363,20 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
     return () => window.removeEventListener("pointerup", up);
   }, [boxing]);
   useEffect(() => {
+    let lastPointerInEditor = false;
+    const onPointer = (e: PointerEvent) => {
+      lastPointerInEditor = e.target instanceof Node && !!editorRef.current?.contains(e.target);
+    };
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      if (
+        !isEditorShortcutTarget(
+          !!t && !!editorRef.current?.contains(t),
+          t === document.body,
+          lastPointerInEditor,
+        )
+      )
+        return;
       if (t?.closest("input,textarea,select,[contenteditable='true']")) return;
       const { boxBounds: b, rows: rs, total: n, write: w, step } = boxRef.current;
       const key = e.key.toLowerCase();
@@ -444,8 +458,12 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
         setBox({ r0: b.rLo, r1: b.rHi, s0: at, s1: Math.min(n - 1, at + c.width - 1) });
       }
     };
+    window.addEventListener("pointerdown", onPointer, true);
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
   }, []);
 
   const rowSteps = (pad: DrumPad) => Array.from({ length: total }, (_, k) => pad.steps[k] ?? 0);
@@ -527,6 +545,17 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
 
   return (
     <div
+      ref={editorRef}
+      tabIndex={-1}
+      onPointerDownCapture={(e) => {
+        // Grid buttons prevent their default pointer focus while painting/selecting.
+        // Explicitly focus this editor so the previous timeline control cannot own its keys.
+        if (
+          e.target instanceof HTMLElement &&
+          !e.target.closest("input,textarea,select,[contenteditable='true']")
+        )
+          e.currentTarget.focus({ preventScroll: true });
+      }}
       className={`drum-roll space-y-1.5 ${isMobile ? "phone-drum-roll" : ""} ${fit ? "drum-roll-fit" : ""}`}
       data-step-view={fit ? stepView : undefined}
       data-settings-open={settingsOpen}
