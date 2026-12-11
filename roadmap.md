@@ -2,7 +2,12 @@
 
 ## Dec 11 — Stars beside preset names
 - [x] Shared preset menus have independent row stars; Melody Generator PATCH recipes, saved patches, chord presets and all bass-sound tiles have stars, retaining its PATCH-box star.
-- [x] Signed-in temporary song: 54 recipe stars, synchronized device toggle, 31 bass-sound stars, chord star/load, 15 effect stars and reload persistence passed; starring did not select or close menus. 11 storage regressions pass and automatic build OK. Phone verification attempted but generator stayed on Loading; phone layout remains unverified. No saved songs modified.
+- [x] Signed-in temporary song: 54 recipe stars, synchronized device toggle, 31 bass-sound stars, chord star/load, 15 effect stars and reload persistence passed; starring did not select or close menus. 11 storage regressions pass and automatic build OK. Initial phone check incomplete; completed below. No saved songs modified.
+
+## Dec 11 — Complete phone star verification
+- [x] Signed-in temporary song at 740×360, 360×740, 669×312 and 312×669: recipe row starring kept the menu open and selection unchanged, device star synchronized, chord star/load and bass-sound star passed; no page errors. The tool loaded after allowing its first-load redraw and dismissing onboarding. No saved songs modified; physical phones not tested.
+- [x] Removed competing translate/opening animation from phone-placed Select listboxes; landscape list now begins at y=8 and upright list stays within the screen. Desktop menu/star regression and 14 placement/favorite tests pass; automatic build OK.
+- [x] Ran the broader phone sweep: landscape navigation, sheets, Sounds/Tools tiles and drum tabs passed; the script stopped on an unrelated missing Synth ROLL tab after ARP, so the broader sweep is not claimed complete. Requested preset-star flows passed separately at all four sizes.
 
 ## Dec 8 — LFO access on every synth
 - [x] Expose working LFO controls on classic synths, Touch Synth, Granular Synth and Modular Tech without removing controls. Keep the owner-confirmed track dropdown.

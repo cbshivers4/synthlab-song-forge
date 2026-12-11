@@ -1365,6 +1365,11 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
   transform: translate(var(--sw-x), var(--sw-y)) !important;
 }
 [data-radix-popper-content-wrapper][data-sideways-placed] > * { max-height: var(--sw-max-h) !important; }
+/* The phone placer owns list position; Radix slide/offset motion must not shift its measured bounds. */
+[data-radix-popper-content-wrapper][data-sideways-placed] > [role="listbox"] {
+  translate: none !important;
+  animation: none !important;
+}
 [data-radix-popper-content-wrapper][data-sideways-tall] > * { overflow-y: auto !important; overscroll-behavior: contain; }
 /* A sideways canvas from splash onward, without browser orientation permissions.
    Transform the body itself so body-portalled menus/dialogs share the same canvas. */
