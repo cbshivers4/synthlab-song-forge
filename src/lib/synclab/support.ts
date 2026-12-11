@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { KNOWLEDGE_BASE, type Article } from "./help-articles";
+import { ATTACHMENT_BUCKET, attachmentPath, type TicketAttachment } from "./support-attachments";
 
 export const SYNCLAB_VERSION = "1.0.0";
 export const SYNCLAB_NAME = "SYNCLAB";
@@ -73,8 +74,31 @@ export type TicketInput = {
   diagnostics?: Record<string, unknown>;
 };
 
-export async function submitTicket(userId: string, t: TicketInput): Promise<string | null> {
+export async function submitTicket(
+  userId: string,
+  t: TicketInput,
+  files: readonly File[] = [],
+): Promise<string | null> {
+  // The id is chosen here so attached files can sit in the message's own folder.
+  const id = crypto.randomUUID();
+  const bucket = supabase.storage.from(ATTACHMENT_BUCKET);
+  const attachments: TicketAttachment[] = [];
+  const cleanup = async () => {
+    if (attachments.length) await bucket.remove(attachments.map((a) => a.path));
+  };
+  for (const [i, file] of files.entries()) {
+    const path = attachmentPath(userId, id, i, file.name);
+    const { error } = await bucket.upload(path, file, {
+      contentType: file.type || "application/octet-stream",
+    });
+    if (error) {
+      await cleanup();
+      return `Couldn't attach ${file.name}: ${error.message}`;
+    }
+    attachments.push({ path, name: file.name, size: file.size, type: file.type });
+  }
   const { error } = await supabase.from("support_tickets").insert({
+    id,
     user_id: userId,
     kind: t.kind,
     name: t.name,
@@ -86,7 +110,9 @@ export async function submitTicket(userId: string, t: TicketInput): Promise<stri
     steps: t.steps ?? "",
     project_name: t.project_name ?? "",
     diagnostics: (t.diagnostics ?? {}) as never,
+    attachments: attachments as never,
   });
+  if (error) await cleanup();
   return error ? error.message : null;
 }
 

@@ -18,6 +18,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { ATTACHMENT_BUCKET, formatBytes, readAttachments } from "@/lib/synclab/support-attachments";
 import { syncAllToLoops, type FounderAccount } from "@/utils/founder.functions";
 import {
   formatPlace,
@@ -656,6 +657,69 @@ function Accounts({ accounts }: { accounts: FounderAccount[] }) {
 
 type MessageRow = Database["public"]["Tables"]["support_tickets"]["Row"];
 
+/** Files sent with a message: pictures show as previews, everything opens or downloads. */
+function MessageAttachments({ raw, userId }: { raw: unknown; userId: string | null }) {
+  const files = useMemo(() => readAttachments(raw, userId), [raw, userId]);
+  const { data: urls, isError } = useQuery({
+    queryKey: ["founder", "attachments", files.map((f) => f.path)],
+    enabled: files.length > 0,
+    staleTime: 30 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from(ATTACHMENT_BUCKET).createSignedUrls(
+        files.map((f) => f.path),
+        60 * 60,
+      );
+      if (error) throw error;
+      return Object.fromEntries(data.map((d) => [d.path ?? "", d.signedUrl ?? ""]));
+    },
+  });
+  if (files.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      <p className="font-semibold">Attachments ({files.length})</p>
+      {isError && <p className="text-xs text-destructive">Couldn't load the attached files.</p>}
+      <ul className="flex flex-wrap gap-2">
+        {files.map((f) => {
+          const url = urls?.[f.path];
+          return (
+            <li key={f.path} className="w-40 rounded-md border border-border bg-background p-2">
+              {url && f.type.startsWith("image/") && (
+                <a href={url} target="_blank" rel="noreferrer">
+                  <img
+                    src={url}
+                    alt={f.name}
+                    loading="lazy"
+                    className="mb-2 h-24 w-full rounded object-cover"
+                  />
+                </a>
+              )}
+              <p className="truncate text-xs" title={f.name}>
+                {f.name}
+              </p>
+              <p className="text-[11px] text-muted-foreground">{formatBytes(f.size)}</p>
+              {url ? (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={f.name}
+                  className="text-xs font-semibold text-primary underline"
+                >
+                  Open
+                </a>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {isError ? "Unavailable" : "Loading…"}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
@@ -749,6 +813,7 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
                   {m.project_name && (
                     <p className="text-xs text-muted-foreground">Project: {m.project_name}</p>
                   )}
+                  <MessageAttachments raw={m.attachments} userId={m.user_id} />
                   {m.diagnostics && Object.keys(m.diagnostics as object).length > 0 && (
                     <details className="text-xs text-muted-foreground">
                       <summary className="cursor-pointer">Device details</summary>

@@ -70,3 +70,4 @@ Both Paddle webhook paths (/api/public/payments/webhook and legacy /api/public/p
 - Scroll/play effects use braces (lint-enforced): Chrome scroll Promises returned as cleanup crash panels.
 
 Use selective studio subscriptions; visual clocks pause when hidden.
+- Message attachments live in the private support-attachments bucket under <userId>/<ticketId>/; limits and path rules are in lib/synclab/support-attachments.ts, and only the sender or an admin can read them (signed URLs in the founder inbox).

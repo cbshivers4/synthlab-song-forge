@@ -560,6 +560,7 @@ export type Database = {
       }
       support_tickets: {
         Row: {
+          attachments: NonNullable<Json>
           category: string
           created_at: string
           description: string
@@ -577,6 +578,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachments?: NonNullable<Json>
           category?: string
           created_at?: string
           description?: string
@@ -593,6 +595,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          attachments?: NonNullable<Json>
           category?: string
           created_at?: string
           description?: string

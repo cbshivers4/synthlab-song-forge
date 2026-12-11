@@ -87,11 +87,14 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     // Remove every stored file under the user's prefix. Storage cleanup
     // failures are logged but must not block account removal.
     try {
-      const bucket = supabaseAdmin.storage.from(BUCKET);
-      const paths = await listAllPaths(bucket, userId);
-      for (let i = 0; i < paths.length; i += 100) {
-        const { error } = await bucket.remove(paths.slice(i, i + 100));
-        if (error) console.error("account deletion: storage remove failed", error);
+      // Song files, plus anything they attached to messages.
+      for (const name of [BUCKET, "support-attachments"]) {
+        const bucket = supabaseAdmin.storage.from(name);
+        const paths = await listAllPaths(bucket, userId);
+        for (let i = 0; i < paths.length; i += 100) {
+          const { error } = await bucket.remove(paths.slice(i, i + 100));
+          if (error) console.error("account deletion: storage remove failed", error);
+        }
       }
     } catch (err) {
       console.error("account deletion: storage cleanup failed", err);

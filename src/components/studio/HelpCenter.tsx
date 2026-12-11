@@ -1,5 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, Bug, Check, Info, LifeBuoy, Search, Settings2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  BookOpen,
+  Bug,
+  Check,
+  Info,
+  LifeBuoy,
+  Paperclip,
+  Search,
+  Settings2,
+  X,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +45,7 @@ import {
   type HelpCategory,
   type SupportSettings,
 } from "@/lib/synclab/support";
+import { MAX_ATTACHMENTS, addAttachments, formatBytes } from "@/lib/synclab/support-attachments";
 
 export const HELP_EVENT = "synclab:help";
 export type HelpTab = "help" | "support" | "problem" | "about" | "admin";
@@ -132,6 +143,14 @@ export function HelpCenter() {
   const [steps, setSteps] = useState("");
   const [includeDiag, setIncludeDiag] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const pickFiles = (picked: File[]) => {
+    const next = addAttachments(files, picked);
+    setFiles(next.files);
+    if (next.rejected.length)
+      toast("Some files weren't attached", { description: next.rejected.join(" · ") });
+  };
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -190,18 +209,22 @@ export function HelpCenter() {
         return;
       }
       setBusy(true);
-      const err = await submitTicket(userId, {
-        kind,
-        name,
-        email,
-        category: kind === "support" ? category : pCategory,
-        subject,
-        description,
-        expected,
-        steps,
-        project_name: projectName,
-        diagnostics: includeDiag ? diagnostics : {},
-      });
+      const err = await submitTicket(
+        userId,
+        {
+          kind,
+          name,
+          email,
+          category: kind === "support" ? category : pCategory,
+          subject,
+          description,
+          expected,
+          steps,
+          project_name: projectName,
+          diagnostics: includeDiag ? diagnostics : {},
+        },
+        files,
+      );
       setBusy(false);
       if (err) {
         toast("SYNCLAB couldn't send this ticket", { description: err });
@@ -211,6 +234,7 @@ export function HelpCenter() {
       setDescription("");
       setExpected("");
       setSteps("");
+      setFiles([]);
       toast("Sent to SYNCLAB Support", {
         description: `Your message is in the SYNCLAB inbox. We'll reply to ${email || "your account email"}.`,
       });
@@ -228,6 +252,7 @@ export function HelpCenter() {
       projectName,
       includeDiag,
       diagnostics,
+      files,
     ],
   );
 
@@ -402,6 +427,63 @@ export function HelpCenter() {
                   </div>
                 </>
               )}
+
+              <div className="rounded-md border border-border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold">Attachments</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Pictures, screenshots, audio or any file. Up to {MAX_ATTACHMENTS} files, 25 MB
+                      each.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy || files.length >= MAX_ATTACHMENTS}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    <Paperclip className="size-3.5" />
+                    Add files
+                  </Button>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    aria-label="Attach files"
+                    onChange={(e) => {
+                      pickFiles(Array.from(e.target.files ?? []));
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+                {files.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {files.map((f) => (
+                      <li
+                        key={`${f.name}-${f.size}`}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded bg-muted/40 px-2 py-1 text-xs"
+                      >
+                        <span className="min-w-0 truncate">
+                          {f.name}{" "}
+                          <span className="text-muted-foreground">({formatBytes(f.size)})</span>
+                        </span>
+                        <button
+                          type="button"
+                          className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+                          aria-label={`Remove ${f.name}`}
+                          disabled={busy}
+                          onClick={() => setFiles((cur) => cur.filter((x) => x !== f))}
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
               <div className="rounded-md border border-border p-3">
                 <label className="flex items-center gap-2 text-xs font-semibold">
