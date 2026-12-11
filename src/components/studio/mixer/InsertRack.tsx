@@ -84,6 +84,9 @@ export function InsertRack({
                 <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
               </button>
             </div>
+            <div className="mt-2 min-w-0" onClick={(event) => event.stopPropagation()}>
+              <EffectPresetMenu plugin={p} onParam={(id, value) => onParam(p.id, id, value)} />
+            </div>
             {open === p.id && (
               <EffectWindow
                 plugin={p}

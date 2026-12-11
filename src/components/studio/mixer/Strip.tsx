@@ -27,6 +27,7 @@ import { clearClip, peakHoldDb, peakHoldText, useClipped } from "@/lib/synclab/c
 import { Scope } from "../Scope";
 import { ChannelEq } from "./ChannelEq";
 import { DeviceSlots, SendsMenu } from "./InsertRack";
+import { ChannelPresets } from "./ChannelPresets";
 import {
   BUSES,
   BUS_COLOR,
@@ -82,6 +83,7 @@ function ChannelMenu({ t }: { t: Track }) {
           className="h-7 w-full rounded-sm border border-border bg-surface-2 px-2 font-mono text-[10px] uppercase"
         />
         <div className="label-xs pt-1">Add effect</div>
+        <ChannelPresets track={t} />
         <EffectPicker
           effects={availableEffects(installedPlugins)}
           onAdd={(def) => addPlugin(t.id, def)}

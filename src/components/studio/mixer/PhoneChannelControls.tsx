@@ -31,6 +31,7 @@ import { TrackStylePicker } from "../TrackStyle";
 import { RenameTrackButton } from "../RenameTrackButton";
 import { EqCurve, useTrackEq } from "./ChannelEq";
 import { InsertRack } from "./InsertRack";
+import { ChannelPresets } from "./ChannelPresets";
 import { useMasterFx } from "./MasterStrip";
 import { BUSES, BUS_COLOR, SEND_KEYS, VCA_IDS, toDb } from "./shared";
 import { BusTemplateMenu } from "./BusTemplates";
@@ -401,6 +402,9 @@ function TrackEffects({ t }: { t: Track }) {
   const { updateTrack, addPlugin, removePlugin, togglePluginBypass, setPluginParam } = useStudio();
   return (
     <Panel>
+      <Section title="Channel presets" className="col-span-full">
+        <ChannelPresets track={t} />
+      </Section>
       <Section title="Sends to effect returns" className="col-span-full">
         <div className="flex items-center justify-around gap-2">
           {SEND_KEYS.map(([key, name]) => (
@@ -520,6 +524,9 @@ function TrackChannel({ t, index }: { t: Track; index: number }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <Panel>
+      <Section title="Channel presets">
+        <ChannelPresets track={t} />
+      </Section>
       <Section title="Name, colour & notes">
         <RenameTrackButton
           track={t}

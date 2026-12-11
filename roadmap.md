@@ -1,3 +1,8 @@
+# Dec 11 — Mixer menu preset favorites
+- [x] Added channel preset/kit selector with independent stars and Favorites group to desktop channel menu and phone channel/effects controls. InsertRack now shows the shared effect preset selector directly on every inserted device, covering desktop/phone track, bus, aux, send and master menus. Existing effect editor keeps its selector.
+- [x] Rule: mixer preset menus expose the same favorites as instrument/effect menus, without changing a sound when starring. Read desktop ChannelMenu/DeviceSlots, shared InsertRack/EffectPresetMenu, bus FxMenu, phone FX windows and PhoneChannelControls; missing direct menus fixed, existing effect editor already compliant. Favorites stay device-only; preset load uses existing actions and keeps notes/patterns.
+- [x] Signed-in unsaved Hip-Hop template: 50 kit row stars; starring kept list open and added Favorites. Direct insert Studio Compressor menu: 15 stars, independent star and Favorites group passed. Three storage tests pass, lint clean, automatic build OK. Phone paths read/updated but not browser-tested; existing saved songs untouched.
+
 # Dec 11 — Quick Analytics access
 - [x] Founder-only Analytics button on project home, desktop top bar and phone left navigation; same visibility as Settings, existing new-tab action preserves unsaved songs.
 - [x] Checked as founder at 1334×986 and 579×942: all four home/studio buttons opened the real dashboard with no page errors; no saved songs changed. Read Settings, alerts, dashboard access and content metadata; existing access and notification links remain unchanged. Lint clean, automatic build OK.

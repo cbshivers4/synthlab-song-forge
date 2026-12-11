@@ -21,6 +21,7 @@ import { clearClip } from "@/lib/synclab/clip-monitor";
 import { TimelineHScrollbar } from "../timeline/HScrollbar";
 import { VcaAssign } from "./BusStrips";
 import { InsertRack } from "./InsertRack";
+import { ChannelPresets } from "./ChannelPresets";
 import { PhoneChannelControls, type PhoneChannelTarget } from "./PhoneChannelControls";
 import { toast } from "sonner";
 import { BUS_COLOR, FADER_CAP, Meter, toDb } from "./shared";
@@ -566,6 +567,7 @@ function PhoneChannelFxMenu({ track }: { track: Track }) {
         </button>
       }
     >
+      <ChannelPresets track={track} />
       <InsertRack
         title={`${track.name} — inserts`}
         midiId={track.id}
