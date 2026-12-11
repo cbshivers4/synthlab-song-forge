@@ -9,7 +9,9 @@ export function normalizeGeneratorFavorites(raw: unknown): string[] {
   return Array.isArray(raw)
     ? [
         ...new Set(
-          raw.filter((id): id is string => typeof id === "string" && /^(bass|my):.+/.test(id)),
+          raw.filter(
+            (id): id is string => typeof id === "string" && /^(bass|melody|my):.+/.test(id),
+          ),
         ),
       ]
     : [];

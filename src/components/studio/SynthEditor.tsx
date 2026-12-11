@@ -396,11 +396,13 @@ function SynthTrackEditor({
       options={presetIndex.order}
       current={patch.name}
       onSelect={selectPreset}
+      favScope={`synth:${synthStyle}`}
     >
       <PresetBrowser
         index={presetIndex}
         current={patch.name}
         onSelect={selectPreset}
+        favScope={`synth:${synthStyle}`}
         styleHeading={synthStyle === "modular" ? "Rack device" : "Style"}
       />
     </PresetNavigator>

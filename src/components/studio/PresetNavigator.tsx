@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adjacentPreset } from "./preset-navigation";
+import { FavoriteStar } from "./FavoriteStar";
 
 export function PresetNavigator({
   options,
@@ -9,12 +10,18 @@ export function PresetNavigator({
   onSelect,
   label,
   children,
+  favScope,
+  favName,
 }: {
   options: readonly string[];
   current?: string | undefined;
   onSelect: (value: string) => void;
   label: string;
   children: ReactNode;
+  /** Favorites list this selector stars into; shows a star for the current preset. */
+  favScope?: string | undefined;
+  /** Readable name of a preset id for the star's label (defaults to the id). */
+  favName?: ((id: string) => string) | undefined;
 }) {
   // Remember the last arrow choice: some editors derive `current` from sound values,
   // which can map to an earlier preset (or none) and restart the cycle after a few steps.
@@ -65,6 +72,13 @@ export function PresetNavigator({
       >
         <ChevronRight />
       </Button>
+      {favScope && (
+        <FavoriteStar
+          scope={favScope}
+          id={current}
+          name={current ? (favName?.(current) ?? current) : label}
+        />
+      )}
     </div>
   );
 }

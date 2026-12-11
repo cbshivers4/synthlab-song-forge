@@ -85,6 +85,7 @@ import {
   type TouchUserSet,
 } from "@/lib/synclab/touch-user-sets";
 import { PresetNavigator } from "./PresetNavigator";
+import { starredIn, useStarred } from "@/lib/synclab/starred-presets";
 import { HardwareBypass } from "./HardwareBypass";
 
 /** Colour display order: kick, closed hat, open hat, snare, clap. */
@@ -746,13 +747,18 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
     ? groupDef.programs
     : [currentSound, ...groupDef.programs];
   const kitIds = TOUCH_KIT_PROGRAMS.map((k) => k.id as string);
+  const favKits = starredIn(useStarred("touch-kit"), kitIds);
+  const favSounds = starredIn(
+    useStarred("touch-sound"),
+    TOUCH_PROGRAM_GROUPS.flatMap((g) => g.programs),
+  );
   const partLetter = PART_LETTERS[TOUCH_LANES.indexOf(lane)] ?? "A";
   const setName = created?.name ?? (mine ? selectedUserSet?.name : selectedPreset?.name) ?? "—";
 
   // The readout line is written straight to the display (no re-render per note); a new set name resets it.
   useEffect(() => {
     say(`SET · ${setName.toUpperCase()}`);
-  }, [setName]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [setName]);
 
   const header = (
     <>
@@ -1311,12 +1317,27 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
               options={kitIds}
               current={settings.kit ?? "909"}
               onSelect={selectKit}
+              favScope="touch-kit"
+              favName={(id) => `${kitName(id)} kit`}
             >
-              <Select value={settings.kit ?? "909"} onValueChange={selectKit}>
+              <Select
+                value={settings.kit ?? "909"}
+                onValueChange={(v) => selectKit(v.replace(/^fav:/, ""))}
+              >
                 <SelectTrigger aria-label="Touch drum kit" className="w-52">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  {favKits.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>★ Favorites</SelectLabel>
+                      {favKits.map((id) => (
+                        <SelectItem key={`fav:${id}`} value={`fav:${id}`}>
+                          {kitName(id)}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
                   {KIT_GROUPS.map((cat) => (
                     <SelectGroup key={cat}>
                       <SelectLabel>{cat}</SelectLabel>
@@ -1357,12 +1378,26 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
                 options={groupDef.programs}
                 current={currentSound}
                 onSelect={selectSound}
+                favScope="touch-sound"
               >
-                <Select value={currentSound} onValueChange={selectSound}>
+                <Select
+                  value={currentSound}
+                  onValueChange={(v) => selectSound(v.replace(/^fav:/, ""))}
+                >
                   <SelectTrigger aria-label="Touch sound" className="w-56">
                     <SelectValue placeholder="Sound" />
                   </SelectTrigger>
                   <SelectContent>
+                    {favSounds.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel>★ Favorites</SelectLabel>
+                        {favSounds.map((name) => (
+                          <SelectItem key={`fav:${name}`} value={`fav:${name}`}>
+                            {name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
                     {programOptions.map((name) => (
                       <SelectItem key={name} value={name}>
                         {name}

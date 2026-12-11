@@ -124,6 +124,7 @@ import {
   readDrag,
   synthStyleOf,
 } from "./shared";
+import { TrackFavoritesMenu } from "./TrackFavoritesMenu";
 
 export function TrackRow({
   track,
@@ -1026,6 +1027,7 @@ export function TrackRow({
                         : "Change voice / preset"}
                   </DropdownMenuItem>
                 )}
+                <TrackFavoritesMenu track={track} />
                 {compact && (
                   <DropdownMenuItem onClick={() => setSheetOpen(true)}>
                     <Settings2 className="size-4" /> Track controls (rename, colour, notes, FX…)

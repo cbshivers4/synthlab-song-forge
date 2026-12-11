@@ -316,7 +316,6 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                     <span className="login-soon-head">
                       <span className="login-soon-icon text-primary">{f.icon}</span>
                       <span className="login-soon-name font-semibold">{f.title}</span>
-                      <span className="login-soon-badge">Available now</span>
                     </span>
                     <p className="login-soon-body">{f.body}</p>
                   </li>

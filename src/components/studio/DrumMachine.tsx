@@ -54,6 +54,8 @@ import { DrumBulkControls } from "./DrumBulkControls";
 import { DrumChainBar } from "./DrumChainBar";
 import { markLiveHit, neighbourLiveHits } from "@/lib/synclab/live-take";
 import { PresetNavigator } from "./PresetNavigator";
+import { starredIn, useStarred } from "@/lib/synclab/starred-presets";
+import { DRUM_PAD_ORDER, loadedKitPads } from "@/lib/synclab/drum-kit-load";
 import { HardwareBypass } from "./HardwareBypass";
 import { flamPad, mutateDrumPad, rollPad } from "./drum-fill-actions";
 import { HitMarks } from "./DrumHitMarks";
@@ -71,19 +73,7 @@ function readPresets(): DrumPreset[] {
 }
 
 const BANKS = DRUM_BANK_LABELS;
-const PAD_ORDER: DrumPad["kind"][] = [
-  "kick",
-  "snare",
-  "hat",
-  "openhat",
-  "clap",
-  "rim",
-  "tom",
-  "perc",
-  "ride",
-  "crash",
-  "fx",
-];
+const PAD_ORDER = DRUM_PAD_ORDER;
 
 /** Instrument drawings, not abstract symbols; they fit inside the original pad layout. */
 const INSTRUMENT_COLOR: Record<DrumPad["kind"], string> = {
@@ -486,29 +476,7 @@ export function DrumMachine({ track }: { track: Track }) {
   };
   const loadKit = (id: DrumKitId) => {
     const def = DRUM_KITS.find((k) => k.id === id);
-    const decay = def?.decay ?? 0.5;
-    // Base pads keep their patterns; old kit-only pads stay only if they hold hits.
-    const source: DrumPad[] = pads.length
-      ? pads
-      : PAD_ORDER.map((kind) => ({
-          id: crypto.randomUUID(),
-          name: DRUM_KIND_LABEL[kind],
-          kind,
-          volume: 0.8,
-          pan: 0,
-          pitch: 0,
-          decay,
-          muted: false,
-          solo: false,
-          steps: Array(track.steps).fill(0),
-        }));
-    const kept = source
-      .filter((p) => !p.voice || p.steps.some((v) => v > 0))
-      .map((p) => factoryKitPad(p, id, p.voice ? p.decay : decay));
-    const extras = kitExtraPads(id, track.steps, decay, () => crypto.randomUUID()).filter(
-      (x) => !kept.some((p) => p.voice === x.voice),
-    );
-    const nextPads = [...kept, ...extras];
+    const nextPads = loadedKitPads(pads, track.steps, id, () => crypto.randomUUID());
     updateTrack(track.id, { pads: nextPads });
     const audition =
       nextPads.find((p) => p.kind === "kick" && !p.muted) ?? nextPads.find((p) => !p.muted);
@@ -561,6 +529,8 @@ export function DrumMachine({ track }: { track: Track }) {
     toast(`Preset "${name}" deleted`);
   };
 
+  const starredKits = useStarred("drum-kit");
+  const starredSounds = useStarred("drum-sound");
   const kitGroups = (() => {
     const order: string[] = [];
     const map = new Map<string, typeof DRUM_KITS>();
@@ -1089,12 +1059,29 @@ export function DrumMachine({ track }: { track: Track }) {
           options={kitGroups.flatMap((g) => g.items.map((k) => k.id))}
           current={kit}
           onSelect={(v) => loadKit(v as DrumKitId)}
+          favScope="drum-kit"
+          favName={(id) => `${DRUM_KITS.find((k) => k.id === id)?.name ?? id} kit`}
         >
-          <Select value={kit} onValueChange={(v) => loadKit(v as DrumKitId)}>
+          <Select value={kit} onValueChange={(v) => loadKit(v.replace(/^fav:/, "") as DrumKitId)}>
             <SelectTrigger className="w-56" aria-label="Drum kit">
               <SelectValue placeholder="Kit" />
             </SelectTrigger>
             <SelectContent className="max-h-[420px]">
+              {starredIn(
+                starredKits,
+                DRUM_KITS.map((k) => k.id),
+              ).length > 0 && (
+                <SelectGroup>
+                  <SelectLabel className="font-mono text-[10px] uppercase tracking-widest text-primary">
+                    ★ Favorites
+                  </SelectLabel>
+                  {DRUM_KITS.filter((k) => starredKits.includes(k.id)).map((k) => (
+                    <SelectItem key={`fav:${k.id}`} value={`fav:${k.id}`}>
+                      {k.name} — {k.desc}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
               {kitGroups.map((g) => (
                 <SelectGroup key={g.category}>
                   <SelectLabel className="font-mono text-[10px] uppercase tracking-widest text-primary">
@@ -1213,12 +1200,25 @@ export function DrumMachine({ track }: { track: Track }) {
           options={presets.map((p) => p.name)}
           current={selectedPreset}
           onSelect={loadPreset}
+          favScope="drum-sound"
         >
-          <Select value={selectedPreset} onValueChange={loadPreset}>
+          <Select value={selectedPreset} onValueChange={(v) => loadPreset(v.replace(/^fav:/, ""))}>
             <SelectTrigger className="w-48" aria-label="Drum sound preset">
               <SelectValue placeholder={presets.length ? "Load preset…" : "No saved presets"} />
             </SelectTrigger>
             <SelectContent>
+              {presets.some((p) => starredSounds.includes(p.name)) && (
+                <SelectGroup>
+                  <SelectLabel>★ Favorites</SelectLabel>
+                  {presets
+                    .filter((p) => starredSounds.includes(p.name))
+                    .map((p) => (
+                      <SelectItem key={`fav:${p.name}`} value={`fav:${p.name}`}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                </SelectGroup>
+              )}
               {presets.map((p) => (
                 <SelectItem key={p.name} value={p.name}>
                   {p.name}

@@ -423,18 +423,16 @@ export function BassGenerator() {
   const myPatch = presetIdx < 0 ? myPatches.find((p) => p.name === s.names[s.slot]) : undefined;
   const favorites = useGeneratorFavorites();
   const factoryPreset = presets[presetIdx];
-  const favoriteId = !melody
-    ? factoryPreset
-      ? `bass:${factoryPreset.id}`
-      : myPatch?.data.mode === "bass"
-        ? `my:${myPatch.id}`
-        : null
-    : null;
+  // Bass and melody recipes keep separate stars; a saved patch is starred once and listed in both modes.
+  const recipeKey = melody ? "melody" : "bass";
+  const favoriteId = factoryPreset
+    ? `${recipeKey}:${factoryPreset.id}`
+    : myPatch
+      ? `my:${myPatch.id}`
+      : null;
   const favorite = favoriteId !== null && favorites.includes(favoriteId);
-  const favoriteRecipes = BLG_PRESETS.filter((p) => favorites.includes(`bass:${p.id}`));
-  const favoritePatches = myPatches.filter(
-    (p) => p.data.mode === "bass" && favorites.includes(`my:${p.id}`),
-  );
+  const favoriteRecipes = presets.filter((p) => favorites.includes(`${recipeKey}:${p.id}`));
+  const favoritePatches = myPatches.filter((p) => favorites.includes(`my:${p.id}`));
   const toggleFavorite = () => {
     if (!favoriteId) return;
     const persisted = setGeneratorFavorites(toggleGeneratorFavorite(favorites, favoriteId));
@@ -942,8 +940,8 @@ export function BassGenerator() {
               className="blg-select min-w-44"
             >
               {presetIdx < 0 && !myPatch && <option value="">{name}</option>}
-              {!melody && (favoriteRecipes.length > 0 || favoritePatches.length > 0) && (
-                <optgroup label="★ Favorite bass presets">
+              {(favoriteRecipes.length > 0 || favoritePatches.length > 0) && (
+                <optgroup label="★ Favorites">
                   {favoriteRecipes.map((p) => (
                     <option key={`fav:${p.id}`} value={p.id}>
                       {p.label}
@@ -985,31 +983,28 @@ export function BassGenerator() {
             >
               ▶
             </button>
-          </span>
-        </label>
-        <div className="blg-lcd">
-          {!melody && (
-            <Button
+            <button
               type="button"
-              variant={favorite ? "default" : "secondary"}
-              size="icon"
-              className="min-h-11 min-w-11"
+              className="blg-arrow blg-star"
               disabled={favoriteId === null}
               aria-pressed={favorite}
-              aria-label={favorite ? "Remove bass preset from favorites" : "Favorite bass preset"}
+              aria-label={favorite ? `Remove ${name} from favorites` : `Favorite ${name}`}
               title={
                 favoriteId === null
-                  ? "Choose a bass preset or save your patch first"
+                  ? "Choose a preset or save your patch first"
                   : favorite
                     ? `Remove ${name} from favorites`
                     : `Favorite ${name} · saved on this device`
               }
-              onClick={toggleFavorite}
+              onClick={(e) => {
+                e.preventDefault();
+                toggleFavorite();
+              }}
             >
               <Star className={favorite ? "fill-current" : ""} aria-hidden="true" />
-            </Button>
-          )}
-        </div>
+            </button>
+          </span>
+        </label>
         <div className="blg-lcd">
           <span className="blg-label">MY PATCH</span>
           <SaveNamedButton

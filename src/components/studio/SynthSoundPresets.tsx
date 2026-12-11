@@ -37,11 +37,13 @@ export function SynthSoundPresets({
       current={patch.name}
       onSelect={choose}
       label="synth preset"
+      favScope={`synth:${style}`}
     >
       <PresetBrowser
         index={index}
         current={patch.name}
         onSelect={choose}
+        favScope={`synth:${style}`}
         styleHeading={style === "modular" ? "Rack device" : "Style"}
       />
     </PresetNavigator>

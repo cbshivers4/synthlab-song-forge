@@ -488,6 +488,10 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
   width: 12px;
   height: 12px;
 }
+.live-device-preset .fx-preset-strip .preset-fav-star[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
 .live-device-body {
   display: grid;
   grid-template-columns: 258px minmax(0, 1fr);
@@ -1395,6 +1399,7 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
   }
   .phone-sideways-default [data-radix-popper-content-wrapper] > .preset-browser.preset-browser { width: calc(100dvh - 16px); height: calc(100dvw - 16px); max-height: calc(100dvw - 16px); }
   .phone-sideways-default .preset-browser :is(.preset-browser-cat, [role="option"]) { min-height: 40px; font-size: 13px; }
+  .phone-sideways-default .preset-browser .preset-browser-star { width: 40px; height: 40px; }
   .phone-sideways-default .preset-browser .preset-browser-done { height: 40px; min-width: 88px; font-size: 14px; }
   /* Rotated canvas: menus take touch drags themselves (lib/sideways-scroll) so their lists scroll. */
   .phone-sideways-default [role="menu"] { touch-action: none !important; overscroll-behavior: contain; }
@@ -5834,6 +5839,9 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .blg .blg-arrow { min-width: 32px; min-height: 36px; border-radius: 4px; border: 1px solid var(--bass-edge); background: var(--surface-2); color: var(--bass-ink); font-size: 11px; }
 .blg .blg-lcd-row .blg-arrow { background: oklch(0.24 0.02 215); color: var(--blg-lcd-ink); border-color: oklch(0.34 0.03 215); }
 .blg .blg-arrow:disabled { opacity: 0.35; }
+.blg .blg-star { display: grid; place-items: center; min-width: 36px; }
+.blg .blg-star svg { width: 16px; height: 16px; }
+.blg .blg-lcd-row .blg-star[aria-pressed="true"] { background: var(--blg-lcd-ink); color: oklch(0.15 0.03 215); border-color: var(--blg-lcd-ink); }
 
 .blg .blg-generator { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(200px, 260px) minmax(0, 1fr); align-items: start; }
 @media (max-width: 860px) { .blg .blg-generator { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .blg .blg-center { grid-column: 1 / -1; grid-row: 1; } }

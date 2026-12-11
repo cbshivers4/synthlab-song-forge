@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { PresetNavigator } from "./PresetNavigator";
 import { SaveNamedButton } from "./SaveNamedButton";
+import { starredIn, useStarred } from "@/lib/synclab/starred-presets";
 
 type Values = Record<string, number>;
 
@@ -41,7 +42,13 @@ export function EffectPresetMenu({
         params.every((p) => Math.abs(p.value - (m.data[p.id] ?? Number.NaN)) < 0.000001),
       );
   const current = factory?.id ?? (myCurrent ? `my:${myCurrent.id}` : undefined);
-  const selectPreset = (id: string) => {
+  const names = new Map<string, string>([
+    ...presets.map((p) => [p.id, p.name] as const),
+    ...mine.map((m) => [`my:${m.id}`, m.name] as const),
+  ]);
+  const favorites = starredIn(useStarred(scope), [...names.keys()]);
+  const selectPreset = (raw: string) => {
+    const id = raw.startsWith("fav:") ? raw.slice(4) : raw;
     if (id.startsWith("my:")) {
       const saved = mine.find((m) => `my:${m.id}` === id);
       if (!saved) return;
@@ -75,6 +82,8 @@ export function EffectPresetMenu({
           options={[...presets.map((p) => p.id), ...mine.map((m) => `my:${m.id}`)]}
           current={current}
           onSelect={selectPreset}
+          favScope={scope}
+          favName={(id) => names.get(id) ?? plugin.name}
         >
           <Select value={current ?? "custom"} onValueChange={selectPreset}>
             <SelectTrigger className="fx-preset-window" aria-label={`${plugin.name} presets`}>
@@ -87,6 +96,16 @@ export function EffectPresetMenu({
                   Custom
                 </SelectItem>
               )}
+              {favorites.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>★ Favorites</SelectLabel>
+                  {favorites.map((id) => (
+                    <SelectItem key={`fav:${id}`} value={`fav:${id}`}>
+                      {names.get(id)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
               {mine.length > 0 && (
                 <SelectGroup>
                   <SelectLabel>My presets</SelectLabel>
@@ -98,7 +117,9 @@ export function EffectPresetMenu({
                 </SelectGroup>
               )}
               <SelectGroup>
-                {mine.length > 0 && <SelectLabel>Factory presets</SelectLabel>}
+                {(mine.length > 0 || favorites.length > 0) && (
+                  <SelectLabel>Factory presets</SelectLabel>
+                )}
                 {presets.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}

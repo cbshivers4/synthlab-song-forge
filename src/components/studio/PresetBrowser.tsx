@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, Star } from "lucide-react";
+import { starredIn, useStarred } from "@/lib/synclab/starred-presets";
+import { starPreset } from "./FavoriteStar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { PresetBrowserIndex } from "@/lib/synclab/preset-categories";
 
-type Pick = { kind: "all" } | { kind: "type" | "style" | "mine"; label: string };
+type Pick = { kind: "all" } | { kind: "fav" } | { kind: "type" | "style" | "mine"; label: string };
 
 /**
  * Synth preset window: a two-column browser like a hardware synth's patch browser. Left: sound types
@@ -18,15 +20,20 @@ export function PresetBrowser({
   current,
   onSelect,
   styleHeading = "Style",
+  favScope,
 }: {
   index: PresetBrowserIndex;
   current: string;
   onSelect: (name: string) => void;
   styleHeading?: string;
+  /** Favorites list for this synth; adds a star on every row and a Favorites list. */
+  favScope?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<Pick>({ kind: "all" });
   const [query, setQuery] = useState("");
+  const starred = useStarred(favScope ?? "");
+  const favorites = useMemo(() => starredIn(starred, index.order), [starred, index]);
 
   const typeOf = useMemo(() => {
     const m = new Map<string, string>();
@@ -60,19 +67,26 @@ export function PresetBrowser({
         .map((name) => ({ name, tag: typeOf.get(name) }))
     : pick.kind === "all"
       ? index.order.map((name) => ({ name, tag: typeOf.get(name) }))
-      : pick.kind === "mine"
-        ? index.mine.map((name) => ({ name }))
-        : (
-            (pick.kind === "type" ? index.types : index.styles).find((g) => g.label === pick.label)
-              ?.items ?? []
-          ).map((name) => ({ name, tag: pick.kind === "style" ? typeOf.get(name) : undefined }));
+      : pick.kind === "fav"
+        ? favorites.map((name) => ({ name, tag: typeOf.get(name) }))
+        : pick.kind === "mine"
+          ? index.mine.map((name) => ({ name }))
+          : (
+              (pick.kind === "type" ? index.types : index.styles).find(
+                (g) => g.label === pick.label,
+              )?.items ?? []
+            ).map((name) => ({ name, tag: pick.kind === "style" ? typeOf.get(name) : undefined }));
   const title = q
     ? `Matches for “${query.trim()}”`
     : pick.kind === "all"
       ? "All presets"
-      : pick.label;
+      : pick.kind === "fav"
+        ? "★ Favorites"
+        : pick.label;
   const isPicked = (kind: Pick["kind"], label?: string) =>
-    !q && pick.kind === kind && (kind === "all" || (pick as { label: string }).label === label);
+    !q &&
+    pick.kind === kind &&
+    (kind === "all" || kind === "fav" || (pick as { label: string }).label === label);
 
   const Cat = ({ kind, label, count }: { kind: Pick["kind"]; label: string; count: number }) => (
     <button
@@ -80,7 +94,7 @@ export function PresetBrowser({
       aria-pressed={isPicked(kind, label)}
       onClick={() => {
         setQuery("");
-        setPick(kind === "all" ? { kind } : { kind, label });
+        setPick(kind === "all" || kind === "fav" ? { kind } : { kind, label });
       }}
       className={cn(
         "preset-browser-cat flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs",
@@ -155,6 +169,7 @@ export function PresetBrowser({
             className="w-40 shrink-0 overflow-y-auto border-r border-border p-1 sm:w-44"
           >
             <Cat kind="all" label="All" count={index.order.length} />
+            {favScope && <Cat kind="fav" label="★ Favorites" count={favorites.length} />}
             {index.mine.length > 0 && (
               <Cat kind="mine" label="My Presets" count={index.mine.length} />
             )}
@@ -181,37 +196,58 @@ export function PresetBrowser({
             <div role="listbox" aria-label="Presets" className="min-h-0 flex-1 overflow-y-auto p-1">
               {list.length === 0 && (
                 <p className="px-2 py-3 text-xs text-muted-foreground">
-                  No preset matches “{query.trim()}”.
+                  {q
+                    ? `No preset matches “${query.trim()}”.`
+                    : "No favorites yet — tap the star beside any sound to keep it here."}
                 </p>
               )}
-              {list.map(({ name, tag }) => (
-                <button
-                  key={name}
-                  type="button"
-                  role="option"
-                  aria-selected={name === current}
-                  onClick={() => onSelect(name)}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs",
-                    name === current
-                      ? "bg-accent text-foreground"
-                      : "text-foreground hover:bg-accent",
-                  )}
-                >
-                  <Check
-                    className={cn(
-                      "size-3.5 shrink-0 text-primary",
-                      name === current ? "opacity-100" : "opacity-0",
+              {list.map(({ name, tag }) => {
+                const fav = starred.includes(name);
+                return (
+                  <div key={name} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={name === current}
+                      onClick={() => onSelect(name)}
+                      className={cn(
+                        "flex min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs",
+                        name === current
+                          ? "bg-accent text-foreground"
+                          : "text-foreground hover:bg-accent",
+                      )}
+                    >
+                      <Check
+                        className={cn(
+                          "size-3.5 shrink-0 text-primary",
+                          name === current ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{name}</span>
+                      {tag && (
+                        <span className="shrink-0 font-mono text-[9px] uppercase text-muted-foreground">
+                          {tag}
+                        </span>
+                      )}
+                    </button>
+                    {favScope && (
+                      <button
+                        type="button"
+                        aria-pressed={fav}
+                        aria-label={fav ? `Remove ${name} from favorites` : `Favorite ${name}`}
+                        title={fav ? "Remove from favorites" : "Add to favorites"}
+                        onClick={() => starPreset(favScope, name)}
+                        className={cn(
+                          "preset-browser-star grid size-8 shrink-0 place-items-center rounded-sm hover:bg-accent",
+                          fav ? "text-primary" : "text-muted-foreground",
+                        )}
+                      >
+                        <Star className={cn("size-4", fav && "fill-current")} aria-hidden="true" />
+                      </button>
                     )}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                  {tag && (
-                    <span className="shrink-0 font-mono text-[9px] uppercase text-muted-foreground">
-                      {tag}
-                    </span>
-                  )}
-                </button>
-              ))}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
