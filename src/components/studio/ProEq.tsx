@@ -11,6 +11,12 @@ import { useStudioFields } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import type { PluginInstance } from "@/lib/synclab/types";
+import {
+  proEqBandResponse,
+  proEqCurveDb,
+  readProEqBands,
+  type ProEqBand,
+} from "@/lib/synclab/proeq-response";
 
 export const EQ_BAND_TYPES = [
   "Low Shelf",
@@ -34,7 +40,6 @@ const BAND_COLORS = [
 const F_MIN = 20;
 const F_MAX = 20000;
 const DB_RANGE = 30;
-const BANDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const xOf = (f: number, w: number) => (Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN)) * w;
 const fOf = (x: number, w: number) =>
@@ -42,55 +47,11 @@ const fOf = (x: number, w: number) =>
 const yOf = (db: number, h: number) => h / 2 - (db / DB_RANGE) * (h / 2);
 const dbOf = (y: number, h: number) => ((h / 2 - y) / (h / 2)) * DB_RANGE;
 
-type Band = { n: number; on: boolean; type: number; freq: number; gain: number; q: number };
-
+type Band = ProEqBand;
+const bandResponse = proEqBandResponse;
+const curveAt = proEqCurveDb;
 const readBands = (p: PluginInstance): Band[] =>
-  BANDS.map((n) => {
-    const v = (id: string, d: number) => p.params.find((x) => x.id === `b${n}${id}`)?.value ?? d;
-    return {
-      n,
-      on: v("on", 0) >= 0.5,
-      type: Math.round(v("type", 2)),
-      freq: v("freq", 1000),
-      gain: v("gain", 0),
-      q: v("q", 1),
-    };
-  });
-
-/** Analogue-matched magnitude response of one band at a frequency, in dB. */
-function bandResponse(b: Band, f: number): number {
-  const A = Math.pow(10, b.gain / 40);
-  const w = f / b.freq;
-  switch (b.type) {
-    case 1: {
-      // low cut, 12 dB/oct
-      const r = Math.pow(w, 2) / Math.sqrt(Math.pow(1 - w * w, 2) + Math.pow(w / b.q, 2));
-      return 20 * Math.log10(Math.max(1e-6, r));
-    }
-    case 5: {
-      const r = 1 / Math.sqrt(Math.pow(1 - w * w, 2) + Math.pow(w / b.q, 2));
-      return 20 * Math.log10(Math.max(1e-6, r));
-    }
-    case 3: {
-      const r = Math.abs(1 - w * w) / Math.sqrt(Math.pow(1 - w * w, 2) + Math.pow(w / b.q, 2));
-      return 20 * Math.log10(Math.max(1e-6, r));
-    }
-    case 0:
-    case 4: {
-      // shelves: smooth transition around the corner frequency
-      const t = 1 / (1 + Math.pow(w, b.type === 0 ? 2 * b.q * 2 : -2 * b.q * 2));
-      return b.gain * t;
-    }
-    default: {
-      // bell
-      const bw = Math.pow(w - 1 / w, 2) * b.q * b.q;
-      return (b.gain * 1) / (1 + bw);
-    }
-  }
-}
-
-const curveAt = (bands: Band[], f: number) =>
-  bands.reduce((sum, b) => (b.on ? sum + bandResponse(b, f) : sum), 0);
+  readProEqBands((id) => p.params.find((x) => x.id === id)?.value);
 
 export function ProEq({ trackId, plugin }: { trackId: string; plugin: PluginInstance }) {
   const { setPluginParam } = useStudioFields(["setPluginParam"]);

@@ -21,7 +21,7 @@ import { Knob } from "./Knob";
 import { studioChoice, studioStep } from "@/lib/synclab/studio-fx";
 import { Button } from "@/components/ui/button";
 import { Scope } from "./Scope";
-import { EffectDisplay } from "./EffectDisplay";
+import { EffectDisplay, effectHasGraph } from "./EffectDisplay";
 import { EffectPresetMenu } from "./EffectPresetMenu";
 import { HardwareBypass } from "./HardwareBypass";
 import { FxLiveMeter } from "./FxMeters";
@@ -88,8 +88,10 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
   // Pedals and amps keep the plain strip look; other effects wear their own gear face and size.
   const gear = effectForm(plugin.kind) ? undefined : gearSpec(plugin);
   const screen = gear?.screen ?? "both";
-  const graph = screen === "graph" || screen === "both";
-  const scope = screen === "scope" || screen === "both";
+  // A device whose window has no drawn response shows its live signal instead of an empty screen.
+  const wantsGraph = screen === "graph" || screen === "both";
+  const graph = wantsGraph && effectHasGraph(plugin.kind);
+  const scope = screen === "scope" || screen === "both" || (wantsGraph && !graph);
   const meter = plugin.kind === "studiocomp" || plugin.kind === "truepeak";
   // Two rows of dials; a device with few controls is narrow, one with many is wide.
   // A module strip stays two dials wide; a device with up to four controls gets one row of big dials.
@@ -150,7 +152,7 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
             {graph && !meter && (
               <EffectDisplay
                 plugin={plugin}
-                height={scope || plugin.kind === "eq" ? 82 : 112}
+                height={scope ? 68 : plugin.kind === "eq" || plugin.kind === "paraeq" ? 96 : 112}
                 onParam={(paramId, v) => setPluginParam(track.id, plugin.id, paramId, v)}
               />
             )}

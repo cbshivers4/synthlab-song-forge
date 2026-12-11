@@ -520,6 +520,10 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
   border: 0;
   background: transparent;
 }
+/* The strip already carries Low/Mid/High dials beside the screen, so the tiles would only be cut off. */
+.live-device-display .eq-band-tiles {
+  display: none;
+}
 .live-device-display :is(.signal-screen, canvas) {
   border-radius: 2px;
 }

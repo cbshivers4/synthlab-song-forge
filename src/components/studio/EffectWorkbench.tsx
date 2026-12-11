@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { PluginInstance, PluginParam } from "@/lib/synclab/types";
 import { withDefaultParams } from "@/lib/synclab/plugins";
 import { Knob } from "./Knob";
-import { EffectDisplay } from "./EffectDisplay";
+import { EffectDisplay, effectHasGraph } from "./EffectDisplay";
 import { Scope } from "./Scope";
 import { XYPad } from "./XYPad";
 import { FxLiveMeter } from "./FxMeters";
@@ -107,8 +107,10 @@ function GearPanel({
           ["OUTPUT", params.filter((p) => OUTPUT_IDS.includes(p.id)), false],
         ] as [string, PluginParam[], boolean][]
       ).filter(([, list]) => list.length > 0);
-  const graph = spec.screen === "graph" || spec.screen === "both";
-  const scope = spec.screen === "scope" || spec.screen === "both";
+  // A unit whose screen has no drawn response shows its live signal instead of an empty window.
+  const wantsGraph = spec.screen === "graph" || spec.screen === "both";
+  const graph = wantsGraph && effectHasGraph(plugin.kind);
+  const scope = spec.screen === "scope" || spec.screen === "both" || (wantsGraph && !graph);
   return (
     <div className="gear-panel" data-gear-kind={plugin.kind} data-gear-screen={spec.screen}>
       <div className="gear-screens">

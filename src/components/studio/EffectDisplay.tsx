@@ -17,6 +17,7 @@ import { Knob } from "./Knob";
 import { Button } from "@/components/ui/button";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import type { PluginInstance, PluginKind } from "@/lib/synclab/types";
+import { proEqBandResponse, proEqCurveDb, readProEqBands } from "@/lib/synclab/proeq-response";
 import {
   BASS_CABS,
   LEAD_CABS,
@@ -117,6 +118,25 @@ const SHAPES: Partial<Record<PluginKind, Shape>> = {
     marks: (g) => [logX(120), logX(g("midFreq")), logX(6000)],
     readout: (g) =>
       `LOW ${g("low").toFixed(1)} dB · MID ${g("mid").toFixed(1)} dB @ ${Math.round(g("midFreq"))} Hz · HIGH ${g("high").toFixed(1)} dB`,
+  },
+  paraeq: {
+    title: "FREQUENCY RESPONSE",
+    xLabel: "20 Hz → 20 kHz",
+    yLabel: "±30 dB",
+    curve: (g) => {
+      const bands = readProEqBands(g);
+      return freqAxis((f) => proEqCurveDb(bands, f), 30);
+    },
+    readout: (g) => {
+      const on = readProEqBands(g).filter((b) => b.on);
+      return on.length === 0
+        ? "ALL BANDS OFF · FLAT"
+        : `${on.length} BAND${on.length === 1 ? "" : "S"} ON · ` +
+            on
+              .slice(0, 3)
+              .map((b) => `${Math.round(b.freq)} Hz ${b.gain > 0 ? "+" : ""}${b.gain.toFixed(1)}`)
+              .join(" · ");
+    },
   },
   filter: {
     title: "FILTER SLOPE",
@@ -832,6 +852,20 @@ const STUDIO_SHAPES: Partial<Record<PluginKind, Shape>> = {
   },
 };
 
+/** Whether an effect has a parameter-derived picture; devices without one show their live scope instead. */
+export const effectHasGraph = (kind: PluginKind) => Boolean(SHAPES[kind] ?? STUDIO_SHAPES[kind]);
+
+const PRO_EQ_COLORS = [
+  "var(--display-orange)",
+  "var(--display-yellow)",
+  "var(--display-cyan)",
+  "var(--display-violet)",
+  "var(--display-green)",
+  "var(--display-pink)",
+  "var(--display-blue)",
+  "var(--display-rose)",
+];
+
 export function EffectDisplay({
   plugin,
   onParam,
@@ -847,6 +881,9 @@ export function EffectDisplay({
   const [dragging, setDragging] = useState(false);
   const eqDrag = useRef<string | null>(null);
   const isChannelEq = plugin.kind === "eq";
+  const isProEq = plugin.kind === "paraeq";
+  /** Both EQs share the dark chart, grey live spectrum and yellow combined response. */
+  const eqLook = isChannelEq || isProEq;
 
   const get = useMemo(() => {
     const map = new Map(plugin.params.map((p) => [p.id, p.value]));
@@ -885,8 +922,9 @@ export function EffectDisplay({
       }
 
       const engine = getEngine();
-      const spectrum = engine.getScopeSpectrum(plugin.id);
-      if (spectrum && isChannelEq) {
+      const spectrum =
+        (isProEq ? engine.getEqSpectrum(plugin.id) : null) ?? engine.getScopeSpectrum(plugin.id);
+      if (spectrum && eqLook) {
         ctx.beginPath();
         ctx.moveTo(0, h);
         for (let x = 0; x <= w; x += 2) {
@@ -904,7 +942,7 @@ export function EffectDisplay({
         ctx.strokeStyle = colors.getPropertyValue("--eq-spectrum-line").trim();
         ctx.stroke();
       }
-      if (spectrum && !isChannelEq) {
+      if (spectrum && !eqLook) {
         const rate = engine.sampleRate;
         const bins = spectrum.length;
         for (let x = 0; x < w; x += 2) {
@@ -930,7 +968,7 @@ export function EffectDisplay({
         }
       }
 
-      if (isChannelEq) return;
+      if (eqLook) return;
       const wave = engine.getScopeWave(plugin.id);
       ctx.beginPath();
       if (wave) {
@@ -949,7 +987,7 @@ export function EffectDisplay({
       ctx.stroke();
     };
     return subscribeMeterClock(draw);
-  }, [plugin.id, shape, isChannelEq]);
+  }, [plugin.id, shape, isChannelEq, isProEq, eqLook]);
 
   if (!shape) return null;
 
@@ -1033,7 +1071,7 @@ export function EffectDisplay({
         tabIndex={0}
         aria-label={`${shape.title} display for ${plugin.name}`}
         aria-valuenow={Math.round((xP ? (xP.value - xP.min) / (xP.max - xP.min) : 0) * 100)}
-        className={`signal-screen response-glass panel relative touch-none overflow-hidden ${isChannelEq ? "eq-chart" : ""}`}
+        className={`signal-screen response-glass panel relative touch-none overflow-hidden ${eqLook ? "eq-chart" : ""}`}
         style={{ height, cursor: xP ? "crosshair" : "default" }}
         onPointerDown={(e) => {
           if (!xP && !yP && !isStepFilter) return;
@@ -1078,7 +1116,7 @@ export function EffectDisplay({
       >
         <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 size-full" />
 
-        {isChannelEq && <EqGrid range={24} />}
+        {eqLook && <EqGrid range={isProEq ? 30 : 24} />}
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -1107,13 +1145,33 @@ export function EffectDisplay({
                 </g>
               );
             })
+          ) : isProEq ? (
+            readProEqBands((id) => get(id)).map((band, i) => {
+              if (!band.on) return null;
+              const d = freqAxis((f) => proEqBandResponse(band, f), 30)
+                .map(([x, y], n) => `${n ? "L" : "M"}${x * 100},${(1 - y) * 100}`)
+                .join(" ");
+              const color = PRO_EQ_COLORS[i] ?? "var(--display-cyan)";
+              return (
+                <g key={band.n}>
+                  <path d={`${d} L100,50 L0,50 Z`} fill={color} opacity={0.2} />
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={1.1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              );
+            })
           ) : (
             <path d={fill} fill="var(--display-wave-fill)" />
           )}
           <path
             d={path}
             fill="none"
-            stroke={isChannelEq ? "var(--eq-response)" : "var(--display-wave)"}
+            stroke={eqLook ? "var(--eq-response)" : "var(--display-wave)"}
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"
           />
@@ -1175,19 +1233,19 @@ export function EffectDisplay({
             }}
           />
         )}
-        {!isChannelEq && (
+        {!eqLook && (
           <span className="pointer-events-none absolute bottom-1 left-1.5 font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
             {shape.xLabel}
           </span>
         )}
-        {!isChannelEq && (
+        {!eqLook && (
           <span className="pointer-events-none absolute right-1.5 top-1 font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
             {shape.yLabel}
           </span>
         )}
       </div>
       {isChannelEq && (
-        <div className="grid grid-cols-3 gap-1">
+        <div className="eq-band-tiles grid grid-cols-3 gap-1">
           {DISPLAY_BANDS.map((band) => {
             const p = param(band.id);
             if (!p) return null;
