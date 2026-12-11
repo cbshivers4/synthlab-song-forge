@@ -1,4 +1,5 @@
 import "../lib/synclab/test-mode"; // must load first: blocks outside requests in ?test=1 mode
+import { TEST_MODE } from "../lib/synclab/test-mode";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -165,6 +166,17 @@ function RootComponent() {
   useEffect(() => {
     installSidewaysModalScroll();
     installSidewaysKeyboard();
+  }, []);
+  useEffect(() => {
+    // Load only in the browser: test visits must never send analytics requests.
+    if (TEST_MODE || document.getElementById("saas-toolkit-analytics")) return;
+    const script = document.createElement("script");
+    script.id = "saas-toolkit-analytics";
+    script.src = "https://saastoolkit.ai/saas-analytics-loader.js";
+    script.dataset["trackingId"] = "e7db2a9f8a4353244382d17b6079993a";
+    script.async = true;
+    document.head.appendChild(script);
+    // Keep the loader across route changes so it initializes only once per visit.
   }, []);
   // Phone: messages sit small under the top bar, never over the bottom row of tiles, pads or faders.
   const phone = useIsLandscapePhone();
