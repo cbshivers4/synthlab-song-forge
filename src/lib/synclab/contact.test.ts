@@ -28,4 +28,3 @@ describe("customer contact address", () => {
     expect(searchArticles("contact").map((a) => a.id)).toContain("support");
   });
 });
-});
