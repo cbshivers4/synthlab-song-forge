@@ -35,6 +35,16 @@ const ROWS: { key: Exclude<keyof NotifyPrefs, "desktop">; label: string; hint: s
     label: "Someone messages you",
     hint: "Contact Support messages and Report a Problem reports.",
   },
+  {
+    key: "newAccounts",
+    label: "Someone creates an account",
+    hint: "The first time a new person signs in.",
+  },
+  {
+    key: "purchases",
+    label: "Someone buys or starts a trial",
+    hint: "A Premium purchase, or a card trial starting.",
+  },
 ];
 
 /** Settings → Notifications: only the founder (admin) account sees and receives these. */

@@ -3,7 +3,6 @@
  * what it can do and — honestly — what it can't do (browser, phone or provider limits).
  * Shipped with the app so help works offline.
  */
-import { SUPPORT_EMAIL } from "./contact";
 
 export const HELP_CATEGORIES = [
   "Getting started",
@@ -1246,7 +1245,9 @@ export const KNOWLEDGE_BASE: Article[] = [
     category: "Account & billing",
     title: "Getting help",
     tags: "support contact email problem bug report",
-    body: [`Use Contact Support or Report a Problem in this window, or email ${SUPPORT_EMAIL}.`],
+    body: [
+      "Use Contact Support or Report a Problem in this window. Your message goes straight to the SYNCLAB inbox and we reply to your account email.",
+    ],
     can: ["Attach device details to a report (you can read them before sending)."],
     cant: ["Tickets need you to be signed in."],
   },

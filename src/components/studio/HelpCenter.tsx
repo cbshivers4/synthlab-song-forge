@@ -212,9 +212,7 @@ export function HelpCenter() {
       setExpected("");
       setSteps("");
       toast("Sent to SYNCLAB Support", {
-        description: settings.support_email
-          ? `We'll reply to ${email || "your account email"}. You can also write to ${settings.support_email}.`
-          : `We'll reply to ${email || "your account email"}.`,
+        description: `Your message is in the SYNCLAB inbox. We'll reply to ${email || "your account email"}.`,
       });
     },
     [
@@ -230,7 +228,6 @@ export function HelpCenter() {
       projectName,
       includeDiag,
       diagnostics,
-      settings.support_email,
     ],
   );
 
@@ -424,9 +421,7 @@ export function HelpCenter() {
 
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[11px] text-muted-foreground">
-                  {settings.support_email
-                    ? `Prefer email? ${settings.support_email}`
-                    : "No support email is configured yet — tickets go straight to the SYNCLAB inbox."}
+                  Your message goes straight to the SYNCLAB inbox.
                 </p>
                 <Button
                   disabled={busy}
@@ -587,7 +582,6 @@ function AdminSettings({
   useEffect(() => setDraft(settings), [settings]);
 
   const fields: { key: keyof SupportSettings; label: string; placeholder: string }[] = [
-    { key: "support_email", label: "Support email", placeholder: "support@yourdomain.com" },
     { key: "support_website", label: "Support website", placeholder: "https://…" },
     { key: "help_center_url", label: "Help Center URL", placeholder: "https://…" },
     { key: "knowledge_base_url", label: "Knowledge Base URL", placeholder: "https://…" },

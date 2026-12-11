@@ -19,7 +19,7 @@ export function subscribeNotifyPrefs(fn: () => void) {
 export async function loadNotifyPrefs(userId: string): Promise<NotifyPrefs> {
   const { data, error } = await supabase
     .from("founder_notification_prefs")
-    .select("sign_ins,app_opens,time_spent,messages,desktop")
+    .select("sign_ins,app_opens,time_spent,messages,purchases,new_accounts,desktop")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;

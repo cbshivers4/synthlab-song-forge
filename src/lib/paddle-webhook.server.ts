@@ -15,7 +15,7 @@ function assertOk(error: { message: string } | null, what: string) {
   if (error) throw new Error(`${what} failed: ${error.message}`);
 }
 
-async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
+async function handleSubscriptionCreated(data: any, env: PaddleEnv, previousStatus: string | null = null) {
   const { id, customerId, items, status, currentBillingPeriod, customData } = data;
   const userId = customData?.userId;
   if (!userId) { console.error('No userId in customData'); return; }
@@ -40,11 +40,22 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
     updated_at: new Date().toISOString(),
   } as never, { onConflict: 'paddle_subscription_id' });
   assertOk(error, 'Subscription upsert');
+  await notifyFounder(userId, id, status, previousStatus, priceId, env);
+}
+
+/** Best-effort founder alert (purchase or trial start). Never throws — the payment is already recorded. */
+async function notifyFounder(userId: string, subscriptionId: string, status: string, previousStatus: string | null, priceId: string, env: PaddleEnv) {
+  try {
+    const { recordSubscriptionEvent } = await import('@/lib/founder/founder-events.server');
+    await recordSubscriptionEvent(getSupabase() as never, { userId, subscriptionId, status, previousStatus, priceId, environment: env });
+  } catch (e) {
+    console.error('Founder purchase alert failed (payment still recorded):', e);
+  }
 }
 
 async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
   const { id, status, currentBillingPeriod, scheduledChange } = data;
-  const { data: existing, error: lookupError } = await getSupabase().from('subscriptions').select('id').eq('paddle_subscription_id', id).maybeSingle();
+  const { data: existing, error: lookupError } = await getSupabase().from('subscriptions').select('id,user_id,price_id,status').eq('paddle_subscription_id', id).maybeSingle();
   assertOk(lookupError, 'Subscription lookup');
   if (!existing) return handleSubscriptionCreated(data, env);
   const { error } = await getSupabase().from('subscriptions').update({
@@ -55,6 +66,8 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
     updated_at: new Date().toISOString(),
   } as never).eq('paddle_subscription_id', id).eq('environment', env);
   assertOk(error, 'Subscription update');
+  const before = existing as { user_id?: string; price_id?: string; status?: string };
+  if (before.user_id) await notifyFounder(before.user_id, id, status, before.status ?? null, before.price_id ?? '', env);
 }
 
 async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {

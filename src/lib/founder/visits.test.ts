@@ -104,6 +104,8 @@ describe("founder notification switches", () => {
       appOpens: true,
       timeSpent: true,
       messages: true,
+      purchases: true,
+      newAccounts: true,
       desktop: false,
     });
   });

@@ -3,7 +3,8 @@
  * 1. Every signed-in visit tells the server (which records a sign-in or app opening
  *    with its location; repeat calls in the same visit are ignored there).
  * 2. For the founder (admin role) only: live pop-ups when someone else signs in, opens
- *    the app, leaves it (with the time they spent) or sends a support message, on any
+ *    the app, leaves it (with the time they spent), sends a support message, creates an
+ *    account, starts a trial or buys (plus what arrived while the app was closed), on any
  *    screen, each switchable in Settings → Notifications (plus optional desktop
  *    notifications). The dashboard opens in a new tab so an unsaved song is never closed.
  */
@@ -19,6 +20,29 @@ import { countryName, openFounderDashboard } from "@/lib/founder/links";
 import { desktopNotify, getNotifyPrefs, loadNotifyPrefs } from "@/lib/founder/notify-prefs";
 import { wantsAlert } from "@/lib/founder/notify-rules";
 import { LEFT_CONFIRM_MS, formatDuration } from "@/lib/founder/visits";
+import { founderEventAlert, missedSince } from "@/lib/founder/founder-events";
+
+/** When this device last had the founder's alerts running; what arrived after it is shown on return. */
+const LAST_SEEN_KEY = "synclab.founderAlertsSeen";
+interface FounderEvent {
+  kind: string;
+  name: string;
+  email: string;
+  detail: string;
+  created_at: string;
+}
+const showEvent = (e: FounderEvent) => {
+  if (!wantsAlert(e.kind === "new_account" ? "new_account" : "purchase", getNotifyPrefs())) return;
+  const { title, description } = founderEventAlert(e);
+  alert(title, description, "View", () => openFounderDashboard("accounts"));
+};
+const markSeen = () => {
+  try {
+    localStorage.setItem(LAST_SEEN_KEY, new Date().toISOString());
+  } catch {
+    /* storage unavailable: nothing is replayed next time */
+  }
+};
 
 /** The founder's own pop-up area, near the top of the screen (mounted in __root). */
 export const FOUNDER_TOASTER_ID = "founder-alerts";
@@ -77,6 +101,39 @@ export function FounderAlerts() {
       }
       await loadNotifyPrefs(userId).catch(() => undefined);
       if (cancelled || watching.current !== userId || channel) return;
+      // Catch up first: messages, purchases and new accounts from while SYNCLAB was closed.
+      let lastSeen: string | null = null;
+      try {
+        lastSeen = localStorage.getItem(LAST_SEEN_KEY);
+      } catch {
+        /* storage unavailable */
+      }
+      markSeen();
+      if (lastSeen) {
+        void supabase
+          .from("founder_events")
+          .select("kind,name,email,detail,created_at")
+          .gt("created_at", lastSeen)
+          .order("created_at", { ascending: false })
+          .limit(8)
+          .then(({ data }) => missedSince(data ?? [], lastSeen).forEach(showEvent));
+        if (wantsAlert("message", getNotifyPrefs()))
+          void supabase
+            .from("support_tickets")
+            .select("id", { count: "exact", head: true })
+            .gt("created_at", lastSeen)
+            .then(({ count }) => {
+              if (!count) return;
+              alert(
+                count === 1
+                  ? "1 new message while you were away"
+                  : `${count} new messages while you were away`,
+                "Open your inbox to read and answer.",
+                "Read",
+                () => openFounderDashboard("messages"),
+              );
+            });
+      }
       channel = supabase
         .channel(`founder-alerts-${Math.random().toString(36).slice(2)}`)
         .on(
@@ -112,6 +169,7 @@ export function FounderAlerts() {
           (payload) => {
             void queryClient.invalidateQueries({ queryKey: ["founder", "messages"] });
             const t = payload.new as { name: string; email: string; subject: string; kind: string };
+            markSeen();
             if (!wantsAlert("message", getNotifyPrefs())) return;
             alert(
               `New ${t.kind === "problem" ? "problem report" : "support message"}`,
@@ -119,6 +177,15 @@ export function FounderAlerts() {
               "Read",
               () => openFounderDashboard("messages"),
             );
+          },
+        )
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "founder_events" },
+          (payload) => {
+            void queryClient.invalidateQueries({ queryKey: ["founder"] });
+            markSeen();
+            showEvent(payload.new as FounderEvent);
           },
         )
         .on(

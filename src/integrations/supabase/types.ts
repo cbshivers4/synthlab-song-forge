@@ -116,11 +116,47 @@ export type Database = {
         }
         Relationships: []
       }
+      founder_events: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          detail: string
+          email: string
+          id: string
+          kind: string
+          name: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          detail?: string
+          email?: string
+          id?: string
+          kind: string
+          name?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          detail?: string
+          email?: string
+          id?: string
+          kind?: string
+          name?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       founder_notification_prefs: {
         Row: {
           app_opens: boolean
           desktop: boolean
           messages: boolean
+          new_accounts: boolean
+          purchases: boolean
           sign_ins: boolean
           time_spent: boolean
           updated_at: string
@@ -131,6 +167,8 @@ export type Database = {
           app_opens?: boolean
           desktop?: boolean
           messages?: boolean
+          new_accounts?: boolean
+          purchases?: boolean
           sign_ins?: boolean
           time_spent?: boolean
           updated_at?: string
@@ -140,6 +178,8 @@ export type Database = {
           app_opens?: boolean
           desktop?: boolean
           messages?: boolean
+          new_accounts?: boolean
+          purchases?: boolean
           sign_ins?: boolean
           time_spent?: boolean
           updated_at?: string

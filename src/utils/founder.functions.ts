@@ -86,6 +86,17 @@ export const recordSignIn = createServerFn({ method: "POST" })
         plan,
       });
       if (error) console.error("login history insert failed", error);
+      const { recordNewAccount } = await import("@/lib/founder/founder-events.server");
+      await recordNewAccount(
+        supabaseAdmin,
+        {
+          id: me.id,
+          email: me.email,
+          name: displayName(me.meta, me.email),
+          createdAt: account.user?.created_at,
+        },
+        [city, region, country].filter(Boolean).join(", ").slice(0, 200),
+      );
     }
 
     // Keep the email-campaign contact current; only a fresh yes from the sign-up box opts in.
