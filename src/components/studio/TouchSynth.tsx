@@ -671,10 +671,12 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
     if (performance.now() - lastMove.current < 50) return;
     lastMove.current = performance.now();
     if (!s.lane.drums)
-      s.updatePatch(s.track.id, {
-        cutoff: touchCutoff(pos.current.y),
-        resonance: 1 + pos.current.y * 5,
-      });
+      // The pad is already playing its own notes: no edit audition on top.
+      s.updatePatch(
+        s.track.id,
+        { cutoff: touchCutoff(pos.current.y), resonance: 1 + pos.current.y * 5 },
+        false,
+      );
   };
   const startPad = () => {
     if (sounding.current && timer.current) return; // latched: moving the finger just changes the note

@@ -580,7 +580,8 @@ interface StudioApi extends StudioState {
   copyClip: (trackId: string, clipId: string) => void;
   cutClip: (trackId: string, clipId: string) => void;
   pasteClip: (atEnd?: boolean, targetId?: string, destinationStep?: number) => void;
-  updatePatch: (id: string, patch: Partial<SynthPatch>) => void;
+  /** `audition: false` for moves made while the player is already performing (Touch pad). */
+  updatePatch: (id: string, patch: Partial<SynthPatch>, audition?: boolean) => void;
   updatePad: (trackId: string, padId: string, patch: Partial<DrumPad>) => void;
   editAllDrums: (trackId: string, edit: DrumBulkEdit) => void;
   toggleStep: (trackId: string, padId: string, step: number) => void;
@@ -1007,6 +1008,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     window.addEventListener("blur", drop);
     return () => window.removeEventListener("blur", drop);
   }, [endSynthGate]);
+  /** When each channel's held notes were last struck again for a next-note edit. */
+  const restruckRef = useRef(new Map<string, number>());
   /** The note an edit audition is sounding right now. */
   const auditionRef = useRef<{
     trackId: string;
@@ -1030,23 +1033,35 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const t = tracksRef.current.find((x) => x.id === id);
       const tp = transportRef.current;
       if (!t?.patch || !canHold(t) || isExternal(id) || t.muted || t.deviceBypassed) return;
-      if (tp.playing || tp.recording) return;
       const next = { ...t.patch, ...edit };
       const kind = soundEditKind(t.patch, next);
       if (kind === "none") return;
       const engine = getEngine();
       const now = performance.now();
-      const mine = auditionRef.current?.trackId === id ? auditionRef.current : null;
-      if (!mine) {
-        // Notes you already hear (a held key, HOLD, a ringing note) carry the change themselves.
-        const prefix = `${id}:`;
-        if (
-          latchedPitches(id).length > 0 ||
-          [...synthGatesRef.current.keys()].some((key) => key.startsWith(prefix)) ||
-          engine.hasLiveVoices(id)
-        )
+      // Keys held down or latched by HOLD follow knobs by themselves; a switch, wave shape or a
+      // part raised from zero is only built into a new note, so those notes are struck again.
+      const prefix = `${id}:`;
+      const heldKeys = [...synthGatesRef.current.entries()].filter(([key]) =>
+        key.startsWith(prefix),
+      );
+      const latched = latchedPitches(id);
+      if (heldKeys.length > 0 || latched.length > 0) {
+        if (kind !== "retrigger" || now - (restruckRef.current.get(id) ?? 0) < AUDITION_MIN_GAP_MS)
           return;
+        restruckRef.current.set(id, now);
+        const track = previewTrack(t, next);
+        const strike = (midi: number) => {
+          letGoSynth(id, processMidiThroughPlugins(midi + (t.octave ?? 0) * 12, t.plugins));
+          triggerNote(engine, track, midi, HELD_NOTE_SECONDS, 0.9, undefined, GATE_HOLD_SECONDS);
+        };
+        for (const [key] of heldKeys) strike(Number(key.slice(prefix.length)));
+        for (const midi of latched) strike(midi);
+        return;
       }
+      if (tp.playing || tp.recording) return;
+      const mine = auditionRef.current?.trackId === id ? auditionRef.current : null;
+      // A note still ringing carries the change itself.
+      if (!mine && engine.hasLiveVoices(id)) return;
       const age = mine ? now - mine.born : Number.POSITIVE_INFINITY;
       const again =
         !mine || age > AUDITION_REFRESH_MS || (kind === "retrigger" && age > AUDITION_MIN_GAP_MS);
@@ -1075,7 +1090,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         timer: window.setTimeout(endAudition, AUDITION_TAIL_MS),
       };
     },
-    [endAudition],
+    [endAudition, letGoSynth],
   );
   /** notes played live into the current take → audio-clock time they were heard */
   const recordedNoteIdsRef = useRef(new Map<string, number>());
@@ -1632,108 +1647,112 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           if (target.param.startsWith("synth:")) {
             const path = target.param.slice(6).split(":");
             const field = path[0];
-            setTracks((ts) =>
-              ts.map((t) => {
-                if (t.id !== target.id || !t.patch || !field) return t;
-                const patch = t.patch;
-                if (path.length === 1 && synthRanges[field]) {
-                  const [min, max, step] = synthRanges[field];
-                  return liveSound({
-                    ...t,
-                    patch: { ...patch, [field]: ccRange(v, min, max, step) },
-                  });
-                }
-                if (field === "granular" && path[1] && patch.granular) {
-                  const knob = GRANULAR_KNOBS.find((k) => k.id === path[1]);
-                  if (!knob) return t;
-                  return liveSound({
-                    ...t,
-                    patch: {
-                      ...patch,
-                      granular: {
-                        ...patch.granular,
-                        [knob.id]: ccRange(v, knob.min, knob.max, knob.step),
-                      },
+            const editSynth = (t: Track): Track => {
+              if (t.id !== target.id || !t.patch || !field) return t;
+              const patch = t.patch;
+              if (path.length === 1 && synthRanges[field]) {
+                const [min, max, step] = synthRanges[field];
+                return liveSound({
+                  ...t,
+                  patch: { ...patch, [field]: ccRange(v, min, max, step) },
+                });
+              }
+              if (field === "granular" && path[1] && patch.granular) {
+                const knob = GRANULAR_KNOBS.find((k) => k.id === path[1]);
+                if (!knob) return t;
+                return liveSound({
+                  ...t,
+                  patch: {
+                    ...patch,
+                    granular: {
+                      ...patch.granular,
+                      [knob.id]: ccRange(v, knob.min, knob.max, knob.step),
                     },
-                  });
-                }
-                if (field === "macro" && path[1] && /^[0-3]$/.test(path[1])) {
-                  const macros = [...(patch.macros ?? [0, 0, 0, 0])];
-                  macros[Number(path[1])] = v;
-                  return liveSound({ ...t, patch: { ...patch, macros } });
-                }
+                  },
+                });
+              }
+              if (field === "macro" && path[1] && /^[0-3]$/.test(path[1])) {
+                const macros = [...(patch.macros ?? [0, 0, 0, 0])];
+                macros[Number(path[1])] = v;
+                return liveSound({ ...t, patch: { ...patch, macros } });
+              }
+              if (
+                field === "fx" &&
+                path[1] &&
+                Object.hasOwn(patch.fx, path[1]) &&
+                typeof patch.fx[path[1] as keyof typeof patch.fx] === "number"
+              )
+                return liveSound({
+                  ...t,
+                  patch: { ...patch, fx: { ...patch.fx, [path[1]]: v } },
+                });
+              if (
+                ["amp", "filterEnv", "modEnv", "filter2", "unison", "arp"].includes(field) &&
+                path[1]
+              ) {
+                const group =
+                  patch[field as "amp" | "filterEnv" | "modEnv" | "filter2" | "unison" | "arp"];
                 if (
-                  field === "fx" &&
-                  path[1] &&
-                  Object.hasOwn(patch.fx, path[1]) &&
-                  typeof patch.fx[path[1] as keyof typeof patch.fx] === "number"
+                  !group ||
+                  typeof group !== "object" ||
+                  typeof (group as Record<string, unknown>)[path[1]] !== "number"
                 )
-                  return liveSound({
-                    ...t,
-                    patch: { ...patch, fx: { ...patch.fx, [path[1]]: v } },
-                  });
+                  return t;
+                const range = synthRanges[`${field}.${path[1]}`];
+                const max =
+                  field === "amp" || field === "filterEnv" || field === "modEnv"
+                    ? path[1] === "sustain"
+                      ? 1
+                      : 3
+                    : 1;
+                const value = range ? ccRange(v, ...range) : ccRange(v, 0, max);
+                return liveSound({
+                  ...t,
+                  patch: { ...patch, [field]: { ...group, [path[1]]: value } },
+                });
+              }
+              if ((field === "osc" || field === "lfo") && path[1] && path[2]) {
+                const index = Number(path[1]);
+                const property = path[2];
+                const list = field === "osc" ? patch.oscillators : patch.lfos;
+                const item = list[index];
                 if (
-                  ["amp", "filterEnv", "modEnv", "filter2", "unison", "arp"].includes(field) &&
-                  path[1]
-                ) {
-                  const group =
-                    patch[field as "amp" | "filterEnv" | "modEnv" | "filter2" | "unison" | "arp"];
-                  if (
-                    !group ||
-                    typeof group !== "object" ||
-                    typeof (group as Record<string, unknown>)[path[1]] !== "number"
-                  )
-                    return t;
-                  const range = synthRanges[`${field}.${path[1]}`];
-                  const max =
-                    field === "amp" || field === "filterEnv" || field === "modEnv"
-                      ? path[1] === "sustain"
-                        ? 1
-                        : 3
-                      : 1;
-                  const value = range ? ccRange(v, ...range) : ccRange(v, 0, max);
-                  return liveSound({
-                    ...t,
-                    patch: { ...patch, [field]: { ...group, [path[1]]: value } },
-                  });
-                }
-                if ((field === "osc" || field === "lfo") && path[1] && path[2]) {
-                  const index = Number(path[1]);
-                  const property = path[2];
-                  const list = field === "osc" ? patch.oscillators : patch.lfos;
-                  const item = list[index];
-                  if (
-                    !property ||
-                    !item ||
-                    typeof (item as unknown as Record<string, unknown>)[property] !== "number"
-                  )
-                    return t;
-                  const range =
-                    field === "osc"
-                      ? (
-                          {
-                            octave: [-3, 3, 1],
-                            semitone: [-12, 12, 1],
-                            fine: [-50, 50, 1],
-                            detune: [-50, 50, 1],
-                            pulseWidth: [0.05, 0.95],
-                            pan: [-1, 1],
-                          } as Record<string, [number, number, number?]>
-                        )[property]
-                      : property === "rate"
-                        ? ([0.05, 20, 0.05] as [number, number, number?])
-                        : undefined;
-                  const updated = list.map((item, i) =>
-                    i === index ? { ...item, [property]: range ? ccRange(v, ...range) : v } : item,
-                  );
-                  return liveSound({
-                    ...t,
-                    patch: { ...patch, [field === "osc" ? "oscillators" : "lfos"]: updated },
-                  });
-                }
-                return t;
-              }),
-            );
+                  !property ||
+                  !item ||
+                  typeof (item as unknown as Record<string, unknown>)[property] !== "number"
+                )
+                  return t;
+                const range =
+                  field === "osc"
+                    ? (
+                        {
+                          octave: [-3, 3, 1],
+                          semitone: [-12, 12, 1],
+                          fine: [-50, 50, 1],
+                          detune: [-50, 50, 1],
+                          pulseWidth: [0.05, 0.95],
+                          pan: [-1, 1],
+                        } as Record<string, [number, number, number?]>
+                      )[property]
+                    : property === "rate"
+                      ? ([0.05, 20, 0.05] as [number, number, number?])
+                      : undefined;
+                const updated = list.map((item, i) =>
+                  i === index ? { ...item, [property]: range ? ccRange(v, ...range) : v } : item,
+                );
+                return liveSound({
+                  ...t,
+                  patch: { ...patch, [field === "osc" ? "oscillators" : "lfos"]: updated },
+                });
+              }
+              return t;
+            };
+            // A hardware knob is heard like the on-screen one (edit-audition.ts).
+            const current = tracksRef.current.find((t) => t.id === target.id);
+            const edited = current && editSynth(current);
+            if (current && edited?.patch && edited.patch !== current.patch)
+              auditionEdit(current.id, edited.patch);
+            setTracks((ts) => ts.map(editSynth));
             return;
           }
           if (target.param.startsWith("drum-trigger:")) {
@@ -2166,6 +2185,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     finishHeldNote,
     startSynthGate,
     endSynthPitch,
+    auditionEdit,
   ]);
 
   // A synth's HOLD letting go (switched off, or Stop): release its latched voices, arp keys,
@@ -4655,8 +4675,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           description: `At step ${at} — drag it anywhere from there.`,
         });
       },
-      updatePatch: (id, patch) => {
-        auditionEdit(id, patch);
+      updatePatch: (id, patch, audition = true) => {
+        if (audition) auditionEdit(id, patch);
         setTracks((ts) =>
           ts.map((t) =>
             t.id === id && t.patch ? liveSound({ ...t, patch: { ...t.patch, ...patch } }) : t,
