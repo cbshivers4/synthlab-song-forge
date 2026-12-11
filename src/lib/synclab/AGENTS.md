@@ -132,3 +132,5 @@ Precision Equalizer, Studio Compressor, True Peak Limiter, Multiband Saturator, 
 
 Ambience is a studio-pack effect in ambience-fx.ts using independent damped Schroeder combs and allpass diffusion and live AudioParam setters, so room edits preserve tails and live/offline processing share one graph.
 Hand-played notes on built-in synths (typing, screen and MIDI keys) are gated in the store (startSynthGate/endSynthPitch): they trigger with HELD_NOTE_SECONDS, release through engine.releaseHeld on key-up (never sooner than the old tap length, 30 s safety, window blur) and record their held length; edit-audition.ts makes updatePatch sound the edited patch when the song is stopped and nothing on that channel is sounding, never captured; switch-type edits strike held or HOLD-latched notes again, hardware CC synth knobs audition through the same call, and performers that already play their own notes pass audition=false (Touch pad). Keep new synth edits on updatePatch so they are heard.
+
+- Message attachments: private support-attachments bucket, <userId>/<ticketId>/; rules in lib/synclab/support-attachments.ts so only sender/admin read them.
