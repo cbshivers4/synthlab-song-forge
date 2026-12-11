@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { normalizeRecentEffects, pushRecentEffect, recentEffectDefs } from "./recent-effects";
+
+describe("recently used effects", () => {
+  it("keeps the newest choice first without duplicates and retains six devices", () => {
+    expect(pushRecentEffect(["delay", "eq"], "delay")).toEqual(["delay", "eq"]);
+    expect(pushRecentEffect(["a", "b", "c", "d", "e", "f"], "g")).toEqual([
+      "g",
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+    ]);
+  });
+
+  it("drops damaged stored entries, duplicates and empty ids", () => {
+    expect(normalizeRecentEffects(["eq", "eq", 3, "", "delay"])).toEqual(["eq", "delay"]);
+    expect(normalizeRecentEffects({ eq: true })).toEqual([]);
+  });
+
+  it("lists only devices still in the catalog in recent-use order", () => {
+    const effects = [{ id: "eq" }, { id: "delay" }, { id: "filter" }];
+    expect(recentEffectDefs(["delay", "removed", "eq"], effects)).toEqual([
+      { id: "delay" },
+      { id: "eq" },
+    ]);
+  });
+});

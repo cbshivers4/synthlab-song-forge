@@ -12,7 +12,12 @@ import { BypassButton } from "../HardwareBypass";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStudio } from "@/lib/synclab/store";
-import type { PluginInstance, Track } from "@/lib/synclab/types";
+import type { PluginDef, PluginInstance, Track } from "@/lib/synclab/types";
+import {
+  recentEffectDefs,
+  rememberRecentEffect,
+  useRecentEffectIds,
+} from "@/lib/synclab/recent-effects";
 import { cn } from "@/lib/utils";
 import { EffectWorkbench, effectFamily } from "../EffectWorkbench";
 import { ProEq } from "../ProEq";
@@ -46,6 +51,12 @@ export function InsertRack({
   onOpenChange?: (id: string | null) => void;
 }) {
   const { installedPlugins } = useStudio();
+  const effects = availableEffects(installedPlugins);
+  const recent = recentEffectDefs(useRecentEffectIds(), effects);
+  const add = (def: PluginDef) => {
+    rememberRecentEffect(def.id);
+    onAdd(def);
+  };
   const [ownOpen, setOwnOpen] = useState<string | null>(null);
   const open = openId !== undefined ? openId : ownOpen;
   const setOpen = (id: string | null) => {
@@ -54,6 +65,23 @@ export function InsertRack({
   };
   // ProEq/VocoderPanel write through the store by track id; bus/master chains use onParam instead.
   const isTrack = !midiId.includes(":") && midiId !== "master";
+  const effectGroup = (label: string, defs: PluginDef[]) => (
+    <div key={label} role="group" aria-label={label}>
+      <p className="mt-3 font-sans text-[11px] font-bold text-foreground">{label.toUpperCase()}</p>
+      <div className="mt-1 grid grid-cols-2 gap-1.5">
+        {defs.map((d) => (
+          <button
+            key={d.id}
+            onClick={() => add(d)}
+            className="min-h-9 min-w-0 whitespace-normal break-words rounded-md border border-border bg-surface px-2 py-2 text-left font-sans text-xs font-semibold leading-snug text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            title={`${d.vendor} · ${d.format}`}
+          >
+            + {effectBrand(d)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
   return (
     <div className="effect-insert-menu">
       <div className="label-xs mb-1">{title}</div>
@@ -102,25 +130,8 @@ export function InsertRack({
           </div>
         ))}
       </div>
-      {groupByCategory(availableEffects(installedPlugins)).map(([category, defs]) => (
-        <div key={category} role="group" aria-label={category}>
-          <p className="mt-3 font-sans text-[11px] font-bold text-foreground">
-            {category.toUpperCase()}
-          </p>
-          <div className="mt-1 grid grid-cols-2 gap-1.5">
-            {defs.map((d) => (
-              <button
-                key={d.id}
-                onClick={() => onAdd(d)}
-                className="min-h-9 min-w-0 whitespace-normal break-words rounded-md border border-border bg-surface px-2 py-2 text-left font-sans text-xs font-semibold leading-snug text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                title={`${d.vendor} · ${d.format}`}
-              >
-                + {effectBrand(d)}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      {recent.length > 0 && effectGroup("Recently used", recent)}
+      {groupByCategory(effects).map(([category, defs]) => effectGroup(category, defs))}
       <p className="mt-3 font-sans text-[11px] leading-snug text-muted-foreground">
         Add 3rd-party plugins in the PLUGINS panel — they appear here.
       </p>

@@ -1,3 +1,8 @@
+# Dec 11 — Fixed timeline logo and recent effects
+- [x] Desktop timeline watermark stays 360×360 in full timeline, Effects & Scope and docked mixer; its height no longer follows the remaining panel height.
+- [x] Device-local Recently used (six newest, no duplicates) sits above regular categories in EffectPicker, timeline EffectMenuItems and InsertRack, covering desktop/phone channel and insert menus through the existing add actions.
+- [x] Desktop verified logo dimensions, channel ordering, stored ids and insert recent selection. Phone insert checks passed at 740×360 and 360×740, including reorder and reload persistence; phone channel Add effect submenu also passed. No page errors. 16 focused tests pass, changed TypeScript lint/format clean, automatic build OK. Physical phones not tested; saved songs untouched.
+
 # Dec 11 — Mixer menu preset favorites
 - [x] Added channel preset/kit selector with independent stars and Favorites group to desktop channel menu and phone channel/effects controls. InsertRack now shows the shared effect preset selector directly on every inserted device, covering desktop/phone track, bus, aux, send and master menus. Existing effect editor keeps its selector.
 - [x] Rule: mixer preset menus expose the same favorites as instrument/effect menus, without changing a sound when starring. Read desktop ChannelMenu/DeviceSlots, shared InsertRack/EffectPresetMenu, bus FxMenu, phone FX windows and PhoneChannelControls; missing direct menus fixed, existing effect editor already compliant. Favorites stay device-only; preset load uses existing actions and keeps notes/patterns.

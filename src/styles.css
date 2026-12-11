@@ -2180,7 +2180,7 @@ body:has(.payment-test-banner) .phone-console.mobile-studio { height: calc(100dv
 .arrangement-workspace:not(.mobile-studio) .song-lane-controls + div { flex: none; width: var(--desktop-project-lane-width); }
 .arrangement-workspace:not(.mobile-studio) .timeline-lanes { display: flex; position: relative; min-height: 0; flex: 1; }
 .arrangement-workspace:not(.mobile-studio) .desktop-timeline-logo-layer { left: var(--timeline-header-width); display: grid; place-items: center; overflow: hidden; }
-.arrangement-workspace:not(.mobile-studio) .desktop-timeline-logo-layer .pz-timeline-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 60%); max-height: 85%; object-fit: contain; }
+.arrangement-workspace:not(.mobile-studio) .desktop-timeline-logo-layer .pz-timeline-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 60%); height: auto; max-height: none; object-fit: contain; }
 .arrangement-workspace:not(.mobile-studio) .timeline-scrolling-logo { display: none; }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler { height: 16px; flex-shrink: 0; background: var(--arrangement-header); backdrop-filter: none; }
 .arrangement-workspace:not(.mobile-studio) .tl-ruler-head { height: 15px; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; padding-block: 0; background: var(--arrangement-header); }
