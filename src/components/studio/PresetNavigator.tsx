@@ -2,7 +2,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adjacentPreset } from "./preset-navigation";
-import { FavoriteStar } from "./FavoriteStar";
+import { FavoriteStar, starPreset } from "./FavoriteStar";
+import { PresetFavoriteContext } from "@/components/ui/preset-favorite-context";
+import { useStarred } from "@/lib/synclab/starred-presets";
 
 export function PresetNavigator({
   options,
@@ -23,6 +25,7 @@ export function PresetNavigator({
   /** Readable name of a preset id for the star's label (defaults to the id). */
   favName?: ((id: string) => string) | undefined;
 }) {
+  const favorites = useStarred(favScope ?? "");
   // Remember the last arrow choice: some editors derive `current` from sound values,
   // which can map to an earlier preset (or none) and restart the cycle after a few steps.
   const last = useRef<{ chosen: string; seen?: string | undefined; pending: boolean } | null>(null);
@@ -59,7 +62,20 @@ export function PresetNavigator({
       >
         <ChevronLeft />
       </Button>
-      {children}
+      <PresetFavoriteContext.Provider
+        value={
+          favScope
+            ? {
+                ids: options,
+                favorites,
+                name: (id) => favName?.(id) ?? id,
+                toggle: (id) => starPreset(favScope, id),
+              }
+            : null
+        }
+      >
+        {children}
+      </PresetFavoriteContext.Provider>
       <Button
         type="button"
         variant="outline"

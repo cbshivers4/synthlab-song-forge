@@ -62,6 +62,18 @@ import { BlgDiamond, BlgLanePanel, BlgNoteDisplay, BlgStepper } from "./Bassline
 import { savedWhere, useMyPresets, withMyPreset, writeMyPresets } from "@/lib/synclab/my-presets";
 import { SaveNamedButton } from "./SaveNamedButton";
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { PresetFavoriteContext } from "@/components/ui/preset-favorite-context";
+import { FavoriteStar, starPreset } from "./FavoriteStar";
+import { useStarred } from "@/lib/synclab/starred-presets";
+import {
   setGeneratorFavorites,
   toggleGeneratorFavorite,
   useGeneratorFavorites,
@@ -422,6 +434,7 @@ export function BassGenerator() {
   const myPatches = useMyPresets<MyGeneratorPatch>(MY_PATCHES);
   const myPatch = presetIdx < 0 ? myPatches.find((p) => p.name === s.names[s.slot]) : undefined;
   const favorites = useGeneratorFavorites();
+  const chordFavorites = useStarred("generator-chord");
   const factoryPreset = presets[presetIdx];
   // Bass and melody recipes keep separate stars; a saved patch is starred once and listed in both modes.
   const recipeKey = melody ? "melody" : "bass";
@@ -433,9 +446,9 @@ export function BassGenerator() {
   const favorite = favoriteId !== null && favorites.includes(favoriteId);
   const favoriteRecipes = presets.filter((p) => favorites.includes(`${recipeKey}:${p.id}`));
   const favoritePatches = myPatches.filter((p) => favorites.includes(`my:${p.id}`));
-  const toggleFavorite = () => {
-    if (!favoriteId) return;
-    const persisted = setGeneratorFavorites(toggleGeneratorFavorite(favorites, favoriteId));
+  const toggleFavorite = (id = favoriteId) => {
+    if (!id) return;
+    const persisted = setGeneratorFavorites(toggleGeneratorFavorite(favorites, id));
     if (!persisted)
       toast.warning("Favorite kept for this visit only", {
         description: "This device could not store your favorites.",
@@ -704,39 +717,78 @@ export function BassGenerator() {
         </div>
         {harmony.output !== "notes" && (
           <>
-            <label className="blg-lcd">
+            <div className="blg-lcd">
               <span className="blg-label">CHORD PRESET</span>
-              <select
-                className="blg-select"
-                aria-label="Chord preset"
-                value={
-                  chordPreset?.id ??
-                  (builtChord ? (savedChord ? `my:${savedChord.id}` : "build") : "custom")
-                }
-                onChange={(e) => chooseChordPreset(e.target.value)}
+              <PresetFavoriteContext.Provider
+                value={{
+                  ids: [
+                    ...ALL_CHORD_PRESETS.map((p) => p.id),
+                    ...myChords.map((p) => `my:${p.id}`),
+                  ],
+                  favorites: chordFavorites,
+                  name: (id) =>
+                    ALL_CHORD_PRESETS.find((p) => p.id === id)?.label ??
+                    myChords.find((p) => `my:${p.id}` === id)?.name ??
+                    id,
+                  toggle: (id) => starPreset("generator-chord", id),
+                }}
               >
-                <option value="custom">Chord type menu</option>
-                <option value="build">Build my own chord…</option>
-                {myChords.length > 0 && (
-                  <optgroup label="My chords">
-                    {myChords.map((c) => (
-                      <option key={c.id} value={`my:${c.id}`}>
-                        {c.name}
-                      </option>
+                <Select
+                  value={
+                    chordPreset?.id ??
+                    (builtChord ? (savedChord ? `my:${savedChord.id}` : "build") : "custom")
+                  }
+                  onValueChange={(value) =>
+                    chooseChordPreset(value.startsWith("fav:") ? value.slice(4) : value)
+                  }
+                >
+                  <SelectTrigger aria-label="Chord preset" className="blg-select min-w-44 max-w-72">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-80">
+                    <SelectItem value="custom">Chord type menu</SelectItem>
+                    <SelectItem value="build">Build my own chord…</SelectItem>
+                    {chordFavorites.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel>★ Favorites</SelectLabel>
+                        {[
+                          ...ALL_CHORD_PRESETS.map((p) => ({ id: p.id, name: p.label })),
+                          ...myChords.map((p) => ({ id: `my:${p.id}`, name: p.name })),
+                        ]
+                          .filter((p) => chordFavorites.includes(p.id))
+                          .map((p) => (
+                            <SelectItem key={`fav:${p.id}`} value={`fav:${p.id}`}>
+                              {p.name}
+                            </SelectItem>
+                          ))}
+                      </SelectGroup>
+                    )}
+                    {myChords.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel>My chords</SelectLabel>
+                        {myChords.map((c) => (
+                          <SelectItem key={c.id} value={`my:${c.id}`}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
+                    {[...new Set(ALL_CHORD_PRESETS.map((preset) => preset.group))].map((group) => (
+                      <SelectGroup key={group}>
+                        <SelectLabel>{group}</SelectLabel>
+                        {ALL_CHORD_PRESETS.filter((preset) => preset.group === group).map(
+                          (preset) => (
+                            <SelectItem key={preset.id} value={preset.id}>
+                              {preset.label}
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectGroup>
                     ))}
-                  </optgroup>
-                )}
-                {[...new Set(ALL_CHORD_PRESETS.map((preset) => preset.group))].map((group) => (
-                  <optgroup key={group} label={group}>
-                    {ALL_CHORD_PRESETS.filter((preset) => preset.group === group).map((preset) => (
-                      <option key={preset.id} value={preset.id}>
-                        {preset.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+                  </SelectContent>
+                </Select>
+              </PresetFavoriteContext.Provider>
+            </div>
             <label className="blg-lcd">
               <span className="blg-label">CHORD TYPE</span>
               <select
@@ -916,7 +968,7 @@ export function BassGenerator() {
         )}
       </div>
       <div className="blg-lcd-row">
-        <label className="blg-lcd">
+        <div className="blg-lcd">
           <span className="blg-label">PATCH</span>
           <span className="flex items-center gap-1">
             <button
@@ -927,54 +979,77 @@ export function BassGenerator() {
             >
               ◀
             </button>
-            <select
-              aria-label="Pattern recipe"
-              value={
-                presetIdx < 0 ? (myPatch ? `my:${myPatch.id}` : "") : (presets[presetIdx]?.id ?? "")
-              }
-              onChange={(e) =>
-                e.target.value.startsWith("my:")
-                  ? loadMyPatch(e.target.value)
-                  : loadPreset(presets.findIndex((p) => p.id === e.target.value))
-              }
-              className="blg-select min-w-44"
+            <PresetFavoriteContext.Provider
+              value={{
+                ids: [
+                  ...presets.map((p) => `${recipeKey}:${p.id}`),
+                  ...myPatches.map((p) => `my:${p.id}`),
+                ],
+                favorites,
+                name: (id) =>
+                  myPatches.find((p) => `my:${p.id}` === id)?.name ??
+                  presets.find((p) => `${recipeKey}:${p.id}` === id)?.label ??
+                  name,
+                toggle: toggleFavorite,
+              }}
             >
-              {presetIdx < 0 && !myPatch && <option value="">{name}</option>}
-              {(favoriteRecipes.length > 0 || favoritePatches.length > 0) && (
-                <optgroup label="★ Favorites">
-                  {favoriteRecipes.map((p) => (
-                    <option key={`fav:${p.id}`} value={p.id}>
-                      {p.label}
-                    </option>
+              <Select
+                value={favoriteId ?? "custom"}
+                onValueChange={(value) => {
+                  const id = value.startsWith("fav:") ? value.slice(4) : value;
+                  if (id.startsWith("my:")) loadMyPatch(id);
+                  else loadPreset(presets.findIndex((p) => `${recipeKey}:${p.id}` === id));
+                }}
+              >
+                <SelectTrigger aria-label="Pattern recipe" className="blg-select min-w-44 max-w-72">
+                  <SelectValue placeholder={name} />
+                </SelectTrigger>
+                <SelectContent className="max-h-80">
+                  {presetIdx < 0 && !myPatch && (
+                    <SelectItem value="custom" disabled>
+                      {name}
+                    </SelectItem>
+                  )}
+                  {(favoriteRecipes.length > 0 || favoritePatches.length > 0) && (
+                    <SelectGroup>
+                      <SelectLabel>★ Favorites</SelectLabel>
+                      {favoriteRecipes.map((p) => (
+                        <SelectItem key={`fav:${p.id}`} value={`fav:${recipeKey}:${p.id}`}>
+                          {p.label}
+                        </SelectItem>
+                      ))}
+                      {favoritePatches.map((p) => (
+                        <SelectItem key={`fav:my:${p.id}`} value={`fav:my:${p.id}`}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {myPatches.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>My patches</SelectLabel>
+                      {myPatches.map((p) => (
+                        <SelectItem key={p.id} value={`my:${p.id}`}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {genres.map((g) => (
+                    <SelectGroup key={g}>
+                      <SelectLabel>{g}</SelectLabel>
+                      {presets
+                        .filter((p) => p.genre === g)
+                        .map((p) => (
+                          <SelectItem key={p.id} value={`${recipeKey}:${p.id}`}>
+                            {p.label}
+                          </SelectItem>
+                        ))}
+                    </SelectGroup>
                   ))}
-                  {favoritePatches.map((p) => (
-                    <option key={`fav:my:${p.id}`} value={`my:${p.id}`}>
-                      {p.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {myPatches.length > 0 && (
-                <optgroup label="My patches">
-                  {myPatches.map((p) => (
-                    <option key={p.id} value={`my:${p.id}`}>
-                      {p.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {genres.map((g) => (
-                <optgroup key={g} label={g}>
-                  {presets
-                    .filter((p) => p.genre === g)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
+                </SelectContent>
+              </Select>
+            </PresetFavoriteContext.Provider>
             <button
               type="button"
               className="blg-arrow"
@@ -983,8 +1058,10 @@ export function BassGenerator() {
             >
               ▶
             </button>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               className="blg-arrow blg-star"
               disabled={favoriteId === null}
               aria-pressed={favorite}
@@ -1002,9 +1079,9 @@ export function BassGenerator() {
               }}
             >
               <Star className={favorite ? "fill-current" : ""} aria-hidden="true" />
-            </button>
+            </Button>
           </span>
-        </label>
+        </div>
         <div className="blg-lcd">
           <span className="blg-label">MY PATCH</span>
           <SaveNamedButton
@@ -1376,22 +1453,25 @@ export function BassGenerator() {
           aria-label="Bass sound"
         >
           {sounds.map((snd) => (
-            <button
-              key={snd}
-              type="button"
-              role="radio"
-              aria-checked={s.sound === snd}
-              onClick={() => {
-                set({
-                  sound: snd,
-                  synth: "spec4",
-                  previewPatch: generatorSound("spec4", snd, false).patch,
-                });
-              }}
-              className={`min-h-11 rounded-md border px-2 text-left text-sm ${s.sound === snd ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
-            >
-              {snd}
-            </button>
+            <div key={snd} className="flex min-w-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                type="button"
+                role="radio"
+                aria-checked={s.sound === snd}
+                onClick={() => {
+                  set({
+                    sound: snd,
+                    synth: "spec4",
+                    previewPatch: generatorSound("spec4", snd, false).patch,
+                  });
+                }}
+                className={`min-h-11 min-w-0 flex-1 justify-start whitespace-normal rounded-md border px-2 text-left text-sm ${s.sound === snd ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
+              >
+                {snd}
+              </Button>
+              <FavoriteStar scope="synth:spec4" id={snd} name={snd} className="size-9" />
+            </div>
           ))}
         </div>
       </div>

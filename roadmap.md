@@ -1,5 +1,9 @@
 # Roadmap — Source-code audit & DAW repair
 
+## Dec 11 — Stars beside preset names
+- [x] Shared preset menus have independent row stars; Melody Generator PATCH recipes, saved patches, chord presets and all bass-sound tiles have stars, retaining its PATCH-box star.
+- [x] Signed-in temporary song: 54 recipe stars, synchronized device toggle, 31 bass-sound stars, chord star/load, 15 effect stars and reload persistence passed; starring did not select or close menus. 11 storage regressions pass and automatic build OK. Phone verification attempted but generator stayed on Loading; phone layout remains unverified. No saved songs modified.
+
 ## Dec 8 — LFO access on every synth
 - [x] Expose working LFO controls on classic synths, Touch Synth, Granular Synth and Modular Tech without removing controls. Keep the owner-confirmed track dropdown.
 - [x] Signed-in unsaved song: classic LFO edits/audition, Granular settings retained after reopening, Touch switch and Modular add checked with no page errors. Four-size phone sweep includes the direct LFO screen; no overlaps/clipping. 17 regressions pass, targeted lint has 0 errors (3 existing warnings), automatic build OK. Offline Web Audio measured changes for all four Granular destinations; not listened to or tested on physical phones.
