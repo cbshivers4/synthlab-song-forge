@@ -5,6 +5,7 @@ import {
   Check,
   Info,
   LifeBuoy,
+  Inbox,
   Paperclip,
   Search,
   Settings2,
@@ -46,9 +47,12 @@ import {
   type SupportSettings,
 } from "@/lib/synclab/support";
 import { MAX_ATTACHMENTS, addAttachments, formatBytes } from "@/lib/synclab/support-attachments";
+import { MySupportMessages } from "./SupportConversation";
+import { useQueryClient } from "@tanstack/react-query";
+import { myMessagesKey } from "@/lib/synclab/support-messages";
 
 export const HELP_EVENT = "synclab:help";
-export type HelpTab = "help" | "support" | "problem" | "about" | "admin";
+export type HelpTab = "help" | "support" | "problem" | "messages" | "about" | "admin";
 export const openHelp = (tab: HelpTab = "help") =>
   window.dispatchEvent(new CustomEvent(HELP_EVENT, { detail: tab }));
 /** Opens Help with one article expanded (used by the library search). */
@@ -121,6 +125,7 @@ function Chip({
 }
 
 export function HelpCenter() {
+  const qc = useQueryClient();
   const app = useMaybeApp();
   const projectName = app?.project?.name ?? "";
   const [open, setOpen] = useState(false);
@@ -235,8 +240,10 @@ export function HelpCenter() {
       setExpected("");
       setSteps("");
       setFiles([]);
+      void qc.invalidateQueries({ queryKey: myMessagesKey(userId) });
+      setTab("messages");
       toast("Sent to SYNCLAB Support", {
-        description: `Your message is in the SYNCLAB inbox. We'll reply to ${email || "your account email"}.`,
+        description: "You can read our replies in My messages.",
       });
     },
     [
@@ -253,6 +260,7 @@ export function HelpCenter() {
       includeDiag,
       diagnostics,
       files,
+      qc,
     ],
   );
 
@@ -260,6 +268,7 @@ export function HelpCenter() {
     { id: "help", label: "Help Center", icon: <BookOpen className="size-3.5" /> },
     { id: "support", label: "Contact Support", icon: <LifeBuoy className="size-3.5" /> },
     { id: "problem", label: "Report a Problem", icon: <Bug className="size-3.5" /> },
+    { id: "messages", label: "My messages", icon: <Inbox className="size-3.5" /> },
     { id: "about", label: "About", icon: <Info className="size-3.5" /> },
     ...(admin
       ? [
@@ -302,6 +311,7 @@ export function HelpCenter() {
         </div>
 
         <div className="max-h-[58vh] overflow-y-auto pr-1">
+          {tab === "messages" && <MySupportMessages userId={userId} />}
           {tab === "help" && (
             <div className="space-y-3">
               <div className="relative">
@@ -387,7 +397,7 @@ export function HelpCenter() {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Email for the reply</Label>
+                  <Label className="text-xs">Account email</Label>
                   <Input
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}

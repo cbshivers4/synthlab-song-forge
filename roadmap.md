@@ -1,3 +1,8 @@
+# Dec 11 — Inbox replies and deletion
+- [x] Added founder replies, customer My messages in the shared Help Center (Contact Support and Report a Problem), and confirmed permanent deletion with ticket-specific private attachment cleanup.
+- [x] Signed-in temporary account: submitted a message/file, verified regular-account reply denial and zero-row delete, then temporarily granted founder access. Reply persisted and read back in both inboxes; Cancel preserved it, confirmed Delete removed the ticket, replies and file. Removed the temporary role. No existing messages or music changed; no page errors. 13 tests pass, lint has 0 errors/2 existing warnings, automatic build OK. Phone/physical devices not tested.
+- [x] Rule: founders can reply and explicitly delete inbox messages; senders can privately read replies. Read founder inbox/query, both shared customer forms, alerts/catch-up, attachment policies/helpers, account deletion, database reply policies/cascade and both content-route metadata. Inbox previously only opened email and had no deletion; customer forms had no read-back and promised email. Fixed these paths. Alerts already point at this inbox; account deletion already removes tickets (new replies cascade); no other message flow or background job needs changes. Existing statuses/closed messages remain unchanged.
+
 # Roadmap — Source-code audit & DAW repair
 
 ## Dec 11 — Stars beside preset names

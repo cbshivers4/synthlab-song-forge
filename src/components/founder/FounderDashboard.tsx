@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SupportConversation } from "@/components/studio/SupportConversation";
 import { cn } from "@/lib/utils";
 import { ATTACHMENT_BUCKET, formatBytes, readAttachments } from "@/lib/synclab/support-attachments";
 import { syncAllToLoops, type FounderAccount } from "@/utils/founder.functions";
@@ -767,9 +768,10 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
                 m.status === "open" ? "border-primary/50" : "border-border",
               )}
             >
-              <button
+              <Button
                 type="button"
-                className="flex w-full items-start gap-3 p-3 text-left"
+                variant="ghost"
+                className="flex h-auto w-full items-start gap-3 whitespace-normal p-3 text-left"
                 aria-expanded={expanded}
                 onClick={() => {
                   setOpen(expanded ? null : m.id);
@@ -794,7 +796,7 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
                     &lt;{m.email}&gt;
                   </span>
                 </span>
-              </button>
+              </Button>
               {expanded && (
                 <div className="space-y-3 border-t border-border p-3 text-sm">
                   <p className="whitespace-pre-wrap">{m.description}</p>
@@ -823,14 +825,6 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
                     </details>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" asChild>
-                      <a
-                        href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`}
-                      >
-                        <Mail className="size-4" />
-                        Reply by email
-                      </a>
-                    </Button>
                     {m.status !== "closed" ? (
                       <Button
                         size="sm"
@@ -849,6 +843,7 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
                       </Button>
                     )}
                   </div>
+                  <SupportConversation message={m} founder onDeleted={() => setOpen(null)} />
                 </div>
               )}
             </li>
