@@ -5968,6 +5968,32 @@ html:not([data-menu-colors="custom"]) :is(.app-menu:has(.effect-insert-menu), .e
 }
 .effect-insert-menu > .label-xs { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--foreground); }
 
+/* Phone insert controls are menu keys, not black hardware display windows.
+   Use the rack's scoped palette so Appearance overrides still apply. */
+:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button {
+  background: var(--surface);
+  color: var(--foreground);
+  border-color: var(--border);
+  box-shadow: none;
+  text-shadow: none;
+}
+:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .fx-preset-caption {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button svg {
+  color: inherit;
+  opacity: 1;
+}
+
 html[data-menu-colors="custom"] .app-menu {
   --popover: var(--menu-custom-bg) !important;
   --popover-foreground: var(--menu-custom-fg) !important;

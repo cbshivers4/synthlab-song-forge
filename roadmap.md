@@ -1,3 +1,8 @@
+# Dec 12 — Readable phone mixer channel menus
+- [x] Replace black insert-row keys and preset windows with light, high-contrast menu keys on phone channel/effects sheets; keep hardware editors and explicit Appearance colours unchanged.
+- [x] Read the track, master, bus, aux-return and VCA-member insert paths plus the separate phone FX windows; all share the corrected rack. Channel preset selectors already use matching semantic text/surface colours. No audio, saved records, permissions or account functions changed.
+- [x] Temporary signed-in account, unsaved Hip-Hop project: add Ambience, read its name/preset/arrows/star/save/remove controls, toggle bypass and read back its state. Landscape and sideways-phone screenshots verified.
+
 # Dec 12 — Timeline Effects & Scope recent effects
 - [x] Add Recently used as the first category in the device strip's Add effect menu, sharing channel/insert recents and current-chain fallback. Adding from either category updates the same device-local list.
 - [x] Signed-in temporary account, unsaved song: empty category, first-category order, Ambience addition, re-opened recent entry and adding from recents passed; no duplicate recent rows or page errors. Four recent-effects tests and targeted lint pass; preview build OK. Saved songs untouched.

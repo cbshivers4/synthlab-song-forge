@@ -93,7 +93,7 @@ export function InsertRack({
     </div>
   );
   return (
-    <div className="effect-insert-menu">
+    <div className="effect-insert-menu app-menu">
       <div className="label-xs mb-1">{title}</div>
       <div className="space-y-1">
         {list.length === 0 && (
