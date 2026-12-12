@@ -734,7 +734,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "mixer bus send return fader pan mute solo eq routing vca aux gain meters dock studio pro f3 full view effect bus vocal chain template drum bus group",
     body: [
       "Each channel has a GAIN knob (−24 to +24 dB, before the fader — turn it up and the sound gets louder), EQ, sends, pan, mute, solo and a fader. The master has its own GAIN too. Buses group channels, VCAs move several faders at once, and returns hold shared effects.",
-      "On a computer the mixer opens docked under the timeline, like Studio Pro. Drag the bar between them to give the mixer or the timeline more room (double-click the bar to reset it). Press F3 to show or hide the mixer.",
+      "On a computer the mixer opens docked under the timeline, like Studio Pro. Drag the bar between them to give the mixer or the timeline more room (double-click the bar to reset it). Press F3 to show or hide the mixer. Click a name in the Channels list at the left to open that channel's drum machine, synth or sampler.",
       "Full view (at the right end of the mixer's top bar) gives the mixer the whole screen with every row; Dock under timeline in its header puts it back. Your choice and the docked height are remembered on that computer.",
       "On a computer, the up arrow in the Devices bar lets you choose what shows under the timeline: Effects & scope for the selected instrument, or Mixer.",
       "Every channel, bus, aux return, VCA and the master has its own scope; press its corner button to make it big.",

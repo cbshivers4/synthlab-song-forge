@@ -1,4 +1,5 @@
 import { faderTickPosition } from "@/lib/synclab/fader-taper";
+import { editorPanelFor } from "@/lib/synclab/track-editor";
 import {
   dbColor,
   LEVEL_RED,
@@ -438,12 +439,13 @@ export function LabelRail() {
           key={track.id}
           variant="ghost"
           aria-pressed={track.id === selectedId}
+          aria-label={`Open ${track.name}`}
           className="mx-channel-list-item h-7 w-full min-w-0 justify-start gap-2 rounded-none px-2 text-[10px]"
           onClick={() => {
             select(track.id);
-            setPanel("mixer");
+            setPanel(editorPanelFor(track) ?? "mixer");
           }}
-          title={track.name}
+          title={`Open ${track.name}`}
         >
           <span className="w-4 shrink-0 font-mono text-muted-foreground">{index + 1}</span>
           <span
