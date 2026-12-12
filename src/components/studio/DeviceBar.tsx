@@ -27,6 +27,11 @@ import { HardwareBypass } from "./HardwareBypass";
 import { FxLiveMeter } from "./FxMeters";
 import { effectForm } from "@/lib/synclab/effect-catalog";
 import { gearSpec } from "@/lib/synclab/effect-gear";
+import {
+  recentEffectDefs,
+  rememberRecentEffect,
+  useRecentEffectIds,
+} from "@/lib/synclab/recent-effects";
 
 function instrumentModule(track: Track): {
   label: string;
@@ -196,6 +201,7 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
 
 export function DeviceBar() {
   const { selected, tracks, select, setPanel, addPlugin, installedPlugins } = useStudio();
+  const recentIds = useRecentEffectIds();
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem("synclab.devicebar.collapsed") === "1";
@@ -230,6 +236,11 @@ export function DeviceBar() {
     ...BUILT_IN_PLUGINS,
     ...installedPlugins.filter((d) => !BUILT_IN_PLUGINS.some((b) => b.id === d.id)),
   ];
+  const recent = recentEffectDefs(
+    recentIds,
+    addable,
+    plugins.map((plugin) => plugin.kind),
+  );
 
   return (
     <section
@@ -335,31 +346,40 @@ export function DeviceBar() {
                 className="fixed z-50 max-h-64 w-56 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-xl"
                 style={{ left: pickerPos.left, bottom: pickerPos.bottom }}
               >
-                {groupByCategory(addable).map(([category, defs]) => (
-                  <div key={category} role="group" aria-label={category}>
-                    <div className="sticky top-0 bg-popover px-2 py-1 font-mono text-[9px] tracking-widest text-muted-foreground">
-                      {category.toUpperCase()}
+                {[["Recently used", recent] as const, ...groupByCategory(addable)].map(
+                  ([category, defs]) => (
+                    <div key={category} role="group" aria-label={category}>
+                      <div className="sticky top-0 bg-popover px-2 py-1 font-mono text-[9px] tracking-widest text-muted-foreground">
+                        {category.toUpperCase()}
+                      </div>
+                      {defs.length === 0 && (
+                        <p className="px-2 pb-2 font-mono text-[10px] text-muted-foreground">
+                          Add an effect to see it here.
+                        </p>
+                      )}
+                      {defs.map((d) => (
+                        <Button
+                          key={d.id}
+                          variant="ghost"
+                          aria-label={`Add ${d.name}`}
+                          data-device-kind={d.kind}
+                          className="h-auto w-full justify-start gap-2 rounded px-2 py-1.5 text-left text-xs"
+                          onClick={() => {
+                            rememberRecentEffect(d.id);
+                            addPlugin(track.id, d);
+                            setPickerOpen(false);
+                          }}
+                        >
+                          <span className="size-2 shrink-0 rounded-full bg-[color:var(--device-accent)]" />
+                          <span className="min-w-0 flex-1 truncate">{effectBrand(d)}</span>
+                          <span className="shrink-0 text-[9px] text-muted-foreground">
+                            {d.format === "Built-in" ? d.name : d.format}
+                          </span>
+                        </Button>
+                      ))}
                     </div>
-                    {defs.map((d) => (
-                      <button
-                        key={d.id}
-                        type="button"
-                        data-device-kind={d.kind}
-                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-accent"
-                        onClick={() => {
-                          addPlugin(track.id, d);
-                          setPickerOpen(false);
-                        }}
-                      >
-                        <span className="size-2 shrink-0 rounded-full bg-[color:var(--device-accent)]" />
-                        <span className="min-w-0 flex-1 truncate">{effectBrand(d)}</span>
-                        <span className="shrink-0 text-[9px] text-muted-foreground">
-                          {d.format === "Built-in" ? d.name : d.format}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
+                  ),
+                )}
               </div>
             )}
           </div>

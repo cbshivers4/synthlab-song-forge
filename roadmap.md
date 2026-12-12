@@ -1,3 +1,7 @@
+# Dec 12 — Timeline Effects & Scope recent effects
+- [x] Add Recently used as the first category in the device strip's Add effect menu, sharing channel/insert recents and current-chain fallback. Adding from either category updates the same device-local list.
+- [x] Signed-in temporary account, unsaved song: empty category, first-category order, Ambience addition, re-opened recent entry and adding from recents passed; no duplicate recent rows or page errors. Four recent-effects tests and targeted lint pass; preview build OK. Saved songs untouched.
+
 # Dec 12 — Keep the timeline logo still and expose recent effects
 - [x] Anchor the desktop logo vertically to the viewport rather than the changing timeline height; keep its 360 px size when the mixer or Effects & Scope opens.
 - [x] Always show Recently used first in channel, timeline and insert effect menus; include effects already in that chain after stored recents, without duplicates. Empty chains show an explicit empty category.
