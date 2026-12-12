@@ -21,13 +21,17 @@ export function normalizeRecentEffects(raw: unknown): string[] {
   return clean;
 }
 
-/** Resolve stored ids against the current catalog, retaining most-recent-first order. */
+/** Resolve stored ids, then devices already in this chain, against the current catalog. */
 export function recentEffectDefs<T extends { id: string }>(
   ids: readonly string[],
   effects: readonly T[],
+  inUse: readonly string[] = [],
 ): T[] {
   const byId = new Map(effects.map((effect) => [effect.id, effect]));
-  return ids.flatMap((id) => {
+  const seen = new Set<string>();
+  return [...ids, ...inUse].flatMap((id) => {
+    if (seen.has(id)) return [];
+    seen.add(id);
     const effect = byId.get(id);
     return effect ? [effect] : [];
   });

@@ -118,6 +118,7 @@ function MasterChain({ color, className }: { color: string; className?: string }
         <PopoverContent className="w-72" onClick={(event) => event.stopPropagation()}>
           <EffectPicker
             effects={availableEffects(installedPlugins)}
+            usedIds={list.map((plugin) => plugin.kind)}
             onAdd={(def) => addFxPlugin("bus:master", def)}
           />
         </PopoverContent>

@@ -1,3 +1,8 @@
+# Dec 12 — Keep the timeline logo still and expose recent effects
+- [x] Anchor the desktop logo vertically to the viewport rather than the changing timeline height; keep its 360 px size when the mixer or Effects & Scope opens.
+- [x] Always show Recently used first in channel, timeline and insert effect menus; include effects already in that chain after stored recents, without duplicates. Empty chains show an explicit empty category.
+- [x] Signed-in desktop check: logo stayed exactly 360×360 at x=738/y=402 through full timeline, docked mixer, Effects & Scope, collapse and reopen. Empty and populated channel plus insert category ordering passed. Phone insert/channel checks passed at 740×360 and 360×740, including reopen persistence; no page errors. Four recent-effects tests pass, targeted lint has 0 errors (one existing Fast Refresh warning), automatic build OK. Physical phones not tested; saved songs untouched.
+
 # Dec 11 — Analytics number badges and studio-quality exports
 - [x] Founder Analytics button (home, desktop top bar, phone rail) shows one number: messages to read + new sign-ins + new accounts/purchases; dashboard tabs show each count. Opening Sign-ins or Accounts clears that count on every device (seen times stored in the account). Checked as founder: 13 on the button (7 + 6), tab badges, clearing after viewing; no page errors.
 - [x] Export: Studio master (on by default for full mix / one track, style selectable, device-remembered), render at the studio rate + windowed-sinc conversion, true-peak-safe level (hot mixes turned down, never clipped), TPDF dither on 16-bit WAV/AIFF/FLAC/MP3, MP3 default 320 kbps.

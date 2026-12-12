@@ -52,7 +52,11 @@ export function InsertRack({
 }) {
   const { installedPlugins } = useStudio();
   const effects = availableEffects(installedPlugins);
-  const recent = recentEffectDefs(useRecentEffectIds(), effects);
+  const recent = recentEffectDefs(
+    useRecentEffectIds(),
+    effects,
+    list.map((plugin) => plugin.kind),
+  );
   const add = (def: PluginDef) => {
     rememberRecentEffect(def.id);
     onAdd(def);
@@ -68,18 +72,24 @@ export function InsertRack({
   const effectGroup = (label: string, defs: PluginDef[]) => (
     <div key={label} role="group" aria-label={label}>
       <p className="mt-3 font-sans text-[11px] font-bold text-foreground">{label.toUpperCase()}</p>
-      <div className="mt-1 grid grid-cols-2 gap-1.5">
-        {defs.map((d) => (
-          <button
-            key={d.id}
-            onClick={() => add(d)}
-            className="min-h-9 min-w-0 whitespace-normal break-words rounded-md border border-border bg-surface px-2 py-2 text-left font-sans text-xs font-semibold leading-snug text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            title={`${d.vendor} · ${d.format}`}
-          >
-            + {effectBrand(d)}
-          </button>
-        ))}
-      </div>
+      {defs.length === 0 ? (
+        <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+          Add an effect to see it here.
+        </p>
+      ) : (
+        <div className="mt-1 grid grid-cols-2 gap-1.5">
+          {defs.map((d) => (
+            <button
+              key={d.id}
+              onClick={() => add(d)}
+              className="min-h-9 min-w-0 whitespace-normal break-words rounded-md border border-border bg-surface px-2 py-2 text-left font-sans text-xs font-semibold leading-snug text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              title={`${d.vendor} · ${d.format}`}
+            >
+              + {effectBrand(d)}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
   return (
@@ -130,7 +140,7 @@ export function InsertRack({
           </div>
         ))}
       </div>
-      {recent.length > 0 && effectGroup("Recently used", recent)}
+      {effectGroup("Recently used", recent)}
       {groupByCategory(effects).map(([category, defs]) => effectGroup(category, defs))}
       <p className="mt-3 font-sans text-[11px] leading-snug text-muted-foreground">
         Add 3rd-party plugins in the PLUGINS panel — they appear here.

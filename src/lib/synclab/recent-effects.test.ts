@@ -26,4 +26,12 @@ describe("recently used effects", () => {
       { id: "eq" },
     ]);
   });
+
+  it("adds effects already in the channel without duplicating stored recents", () => {
+    const effects = [{ id: "eq" }, { id: "delay" }, { id: "filter" }];
+    expect(recentEffectDefs(["delay"], effects, ["eq", "delay", "removed"])).toEqual([
+      { id: "delay" },
+      { id: "eq" },
+    ]);
+  });
 });

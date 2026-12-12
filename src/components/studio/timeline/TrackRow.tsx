@@ -1176,6 +1176,7 @@ export function TrackRow({
                 <DropdownMenuItem onClick={beginRename}>Rename</DropdownMenuItem>
                 <EffectMenuItems
                   effects={availableEffects(installedPlugins)}
+                  usedIds={(track.plugins ?? []).map((plugin) => plugin.kind)}
                   onAdd={(def) => {
                     addPlugin(track.id, def);
                     toast.success(`${def.name} added to ${track.name}`);

@@ -86,6 +86,7 @@ function ChannelMenu({ t }: { t: Track }) {
         <ChannelPresets track={t} />
         <EffectPicker
           effects={availableEffects(installedPlugins)}
+          usedIds={(t.plugins ?? []).map((plugin) => plugin.kind)}
           onAdd={(def) => addPlugin(t.id, def)}
         />
         <MidiLearnBlock id={t.id} />
