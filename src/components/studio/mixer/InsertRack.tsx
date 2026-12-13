@@ -23,6 +23,7 @@ import { EffectWorkbench, effectFamily } from "../EffectWorkbench";
 import { ProEq } from "../ProEq";
 import { VocoderPanel } from "../VocoderPanel";
 import { EffectPresetMenu } from "../EffectPresetMenu";
+import { EffectScroll } from "../EffectScroll";
 import { FxMenu } from "./BusStrips";
 import { useMovableWindow } from "../use-movable-window";
 import { ROW, SEND_KEYS } from "./shared";
@@ -189,7 +190,7 @@ function EffectWindow({
         data-gear-knob={gear?.knob}
         overlayClassName="bg-black/25"
         style={win.style}
-        className={`fx-editor flex max-h-[86vh] w-[min(97vw,58rem)] max-w-none flex-col overflow-hidden${gear ? " gear-unit" : ""}`}
+        className={`fx-editor phone-strip-dialog flex max-h-[86vh] w-[min(97vw,58rem)] max-w-none flex-col overflow-hidden${gear ? " gear-unit" : ""}`}
       >
         <DialogHeader
           className="fx-editor-header min-h-11 shrink-0 cursor-move touch-none select-none pr-24"
@@ -205,7 +206,7 @@ function EffectWindow({
             </span>
           </DialogTitle>
         </DialogHeader>
-        <div className="min-h-0 overflow-y-auto overscroll-contain">
+        <EffectScroll>
           <EffectPresetMenu plugin={p} onParam={onParam} />
           {p.kind === "paraeq" && isTrack ? (
             <ProEq trackId={midiId} plugin={p} />
@@ -220,7 +221,7 @@ function EffectWindow({
               onParam={onParam}
             />
           )}
-        </div>
+        </EffectScroll>
       </DialogContent>
     </Dialog>
   );

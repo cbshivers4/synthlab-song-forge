@@ -581,3 +581,8 @@
 - [x] Rules in plan-tier + database (AI check), Mastering and Studio master gated to Premium, plan screens, pricing page, help, emails and login screen updated.
 - [x] Checked: login screen (desktop + both phone layouts), pricing page, new-account choice with Premium checkout showing $19.95 (test payments), Pro account blocked from Mastering with an upgrade offer.
 - [ ] Publish so the Premium prices reach live payments. Founder Analytics still labels both paid plans as "Pro".
+
+## Dec 13 — Phone effects scrolling and Close
+- [x] Separate touch scroll bars for mixer channel/effect lists and all shared effect editors; FX Rack and Amps & Pedals use the phone page scroll bar.
+- [x] Gray/white Close stays outside the scrolling controls and overrides rack/pedal skins; sideways effect windows stay inside the phone stage.
+- [x] Browser-checked channel scrolling, Ambience, Pro-EQ 8, Bus Compressor and Overdrive Pedal on both phone layouts: bar dragging preserves parameters, Close is readable and exits; FX Rack bar visible. Shared scroll math tests pass. Real phones not tested.

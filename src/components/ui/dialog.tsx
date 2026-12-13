@@ -48,6 +48,7 @@ const DialogContent = React.forwardRef<
     >
       {children}
       <DialogPrimitive.Close
+        data-visible-close={closeLabel ? "true" : undefined}
         className={cn(
           "absolute right-4 top-4 rounded-sm ring-offset-background cursor-pointer transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none",
           closeLabel

@@ -21,6 +21,7 @@ import { clearClip } from "@/lib/synclab/clip-monitor";
 import { TimelineHScrollbar } from "../timeline/HScrollbar";
 import { VcaAssign } from "./BusStrips";
 import { InsertRack } from "./InsertRack";
+import { EffectScroll } from "../EffectScroll";
 import { ChannelPresets } from "./ChannelPresets";
 import { PhoneChannelControls, type PhoneChannelTarget } from "./PhoneChannelControls";
 import { toast } from "sonner";
@@ -518,9 +519,7 @@ function PhoneFxWindow({
             Add, open, bypass or remove effects for {title}
           </DialogDescription>
         </DialogHeader>
-        <div className="phone-fx-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
-          {children}
-        </div>
+        <EffectScroll>{children}</EffectScroll>
       </DialogContent>
     </Dialog>
   );

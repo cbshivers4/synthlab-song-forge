@@ -633,7 +633,13 @@ function Panels({
           ) : isMobile ? (
             <PhonePages
               name={current.title}
-              scrollbar={panel === "drummer" || panel === "livekeys" || panel === "dj"}
+              scrollbar={
+                panel === "drummer" ||
+                panel === "livekeys" ||
+                panel === "dj" ||
+                panel === "plugins" ||
+                panel === "amprig"
+              }
             >
               <div className="phone-editor-content min-h-0 space-y-3 p-3">
                 {panel === "reel-recorder" && <TapeCdRecorder />}

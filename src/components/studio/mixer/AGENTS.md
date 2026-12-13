@@ -1,0 +1,2 @@
+Phone effect lists, channel panels and effect dialogs use EffectScroll with the shared canvas-aware TimelineVScrollbar; reserve its strip outside controls so scrolling never changes sound parameters. Desktop retains native scrolling.
+Effect dialogs keep a fixed header and visible Close outside their scrolling body; phone Close uses separate gray/white window tokens so device faceplate skins cannot make it unreadable.

@@ -31,6 +31,7 @@ import { TrackStylePicker } from "../TrackStyle";
 import { RenameTrackButton } from "../RenameTrackButton";
 import { EqCurve, useTrackEq } from "./ChannelEq";
 import { InsertRack } from "./InsertRack";
+import { EffectScroll } from "../EffectScroll";
 import { ChannelPresets } from "./ChannelPresets";
 import { useMasterFx } from "./MasterStrip";
 import { BUSES, BUS_COLOR, SEND_KEYS, VCA_IDS, toDb } from "./shared";
@@ -277,12 +278,14 @@ function Tabs<T extends string>({
 
 function Panel({ children }: { children: ReactNode }) {
   return (
-    <div
-      role="tabpanel"
-      className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-2 overflow-y-auto overscroll-contain pr-1"
-    >
-      {children}
-    </div>
+    <EffectScroll>
+      <div
+        role="tabpanel"
+        className="grid auto-rows-min grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-2"
+      >
+        {children}
+      </div>
+    </EffectScroll>
   );
 }
 
