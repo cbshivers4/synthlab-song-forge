@@ -116,6 +116,53 @@ export type Database = {
         }
         Relationships: []
       }
+      dropbox_connections: {
+        Row: {
+          reconnect_required: boolean
+          token_ciphertext: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          reconnect_required?: boolean
+          token_ciphertext: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          reconnect_required?: boolean
+          token_ciphertext?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      dropbox_oauth_requests: {
+        Row: {
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          user_id: string
+          verifier_ciphertext: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          user_id: string
+          verifier_ciphertext: string
+        }
+        Update: {
+          expires_at?: string
+          redirect_uri?: string
+          state_hash?: string
+          user_id?: string
+          verifier_ciphertext?: string
+        }
+        Relationships: []
+      }
       founder_events: {
         Row: {
           created_at: string

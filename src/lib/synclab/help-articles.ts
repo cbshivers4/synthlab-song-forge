@@ -1085,6 +1085,19 @@ export const KNOWLEDGE_BASE: Article[] = [
 
   // ───────────── Files & export ─────────────
   {
+    id: "dropbox",
+    category: "Files & export",
+    title: "Import your own Dropbox audio",
+    tags: "dropbox connect cloud files folders import mp3 wav",
+    body: [
+      "Open My Library and press Connect Dropbox. Sign in to your own Dropbox account and approve read access in the separate window.",
+      "Press Browse Dropbox, open a folder, then Import beside an audio file. Choose CLOUD or THIS COMPUTER and a destination folder in My Library before importing; a copy goes there and the original stays in Dropbox.",
+      "If access expires or is revoked, press Reconnect Dropbox. Disconnect Dropbox removes the connection without deleting your files.",
+    ],
+    can: ["Browse your personal folders and import MP3, WAV, AIFF, FLAC, M4A, OGG, Opus or AAC files.", "Use the same My Library controls on phone and computer."],
+    cant: ["Dropbox application permissions and callback addresses must be configured by the app owner before connecting.", "This connection is read-only; it does not export to, move or delete files in Dropbox.", "Playback depends on the audio formats your browser can decode. Google Drive setup is separate and is not connected yet."],
+  },
+  {
     id: "export",
     category: "Files & export",
     title: "Exporting your song, stems and tracks",

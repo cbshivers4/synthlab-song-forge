@@ -1,3 +1,10 @@
+# Dec 13 — Personal Dropbox connection
+- [x] Add secure, user-scoped Dropbox approval, reconnect and disconnect; credentials encrypted and approval requests single-use.
+- [x] Add folder browsing and audio import to My Library on phone and desktop; originals remain in Dropbox.
+- [x] Seven tests cover isolation, single-use/expired approval, callback hosts, encrypted credentials and audio filters; desktop and 740×360 connection controls checked, unauthenticated download/invalid callback rejected. Build OK. Actual Dropbox browsing/import/reconnect/disconnect not exercised without provider consent.
+- [ ] Owner must register Dropbox callback and permissions; real Dropbox consent/import waits on that setup.
+- [ ] Google Drive remains pending its Google OAuth application client.
+
 # Dec 13 — Clear instrument and effect exits
 - [x] Add a labeled Exit on the phone navigation rail for every open device and a labeled desktop editor exit.
 - [x] Give effect and phone mixer windows readable Close buttons; keep effect headers outside scrolling controls.

@@ -1,3 +1,4 @@
+import { DropboxFiles } from "./DropboxFiles";
 import { SAMPLE_FOLDERS, sampleFolderFor } from "@/lib/synclab/sample-folders";
 import { SampleFolderChips } from "./SaveSampleDialog";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
@@ -443,6 +444,7 @@ export function LibraryPanel() {
           <RefreshCw className="size-4" />
         </Button>
       </div>
+      <DropboxFiles location={location} folder={folder} onImported={(savedFolder) => { setKind("sample"); setOpen((o) => ({ ...o, [savedFolder]: true })); refresh(); }} />
       <div className="grid grid-cols-2 gap-1">
         {(["cloud", "device"] as const).map((l) => (
           <button

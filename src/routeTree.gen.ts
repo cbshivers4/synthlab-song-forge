@@ -21,8 +21,10 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as ApiDropboxDownloadRouteImport } from './routes/api/dropbox/download'
 import { Route as ApiPublicPaddleWebhookRouteImport } from './routes/api/public/paddle-webhook'
 import { Route as ApiPublicVisitEndRouteImport } from './routes/api/public/visit-end'
+import { Route as ApiPublicDropboxCallbackRouteImport } from './routes/api/public/dropbox/callback'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -85,6 +87,11 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDropboxDownloadRoute = ApiDropboxDownloadRouteImport.update({
+  id: '/api/dropbox/download',
+  path: '/api/dropbox/download',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPaddleWebhookRoute = ApiPublicPaddleWebhookRouteImport.update({
   id: '/api/public/paddle-webhook',
   path: '/api/public/paddle-webhook',
@@ -95,6 +102,12 @@ const ApiPublicVisitEndRoute = ApiPublicVisitEndRouteImport.update({
   path: '/api/public/visit-end',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDropboxCallbackRoute =
+  ApiPublicDropboxCallbackRouteImport.update({
+    id: '/api/public/dropbox/callback',
+    path: '/api/public/dropbox/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
@@ -114,8 +127,10 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/dropbox/download': typeof ApiDropboxDownloadRoute
   '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
   '/api/public/visit-end': typeof ApiPublicVisitEndRoute
+  '/api/public/dropbox/callback': typeof ApiPublicDropboxCallbackRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -130,8 +145,10 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/dropbox/download': typeof ApiDropboxDownloadRoute
   '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
   '/api/public/visit-end': typeof ApiPublicVisitEndRoute
+  '/api/public/dropbox/callback': typeof ApiPublicDropboxCallbackRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesById {
@@ -148,8 +165,10 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/dropbox/download': typeof ApiDropboxDownloadRoute
   '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
   '/api/public/visit-end': typeof ApiPublicVisitEndRoute
+  '/api/public/dropbox/callback': typeof ApiPublicDropboxCallbackRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRouteTypes {
@@ -166,8 +185,10 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/.lovable/oauth/consent'
+    | '/api/dropbox/download'
     | '/api/public/paddle-webhook'
     | '/api/public/visit-end'
+    | '/api/public/dropbox/callback'
     | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -182,8 +203,10 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/.lovable/oauth/consent'
+    | '/api/dropbox/download'
     | '/api/public/paddle-webhook'
     | '/api/public/visit-end'
+    | '/api/public/dropbox/callback'
     | '/api/public/payments/webhook'
   id:
     | '__root__'
@@ -199,8 +222,10 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
     | '/.lovable/oauth/consent'
+    | '/api/dropbox/download'
     | '/api/public/paddle-webhook'
     | '/api/public/visit-end'
+    | '/api/public/dropbox/callback'
     | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -216,8 +241,10 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiDropboxDownloadRoute: typeof ApiDropboxDownloadRoute
   ApiPublicPaddleWebhookRoute: typeof ApiPublicPaddleWebhookRoute
   ApiPublicVisitEndRoute: typeof ApiPublicVisitEndRoute
+  ApiPublicDropboxCallbackRoute: typeof ApiPublicDropboxCallbackRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
@@ -307,6 +334,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/dropbox/download': {
+      id: '/api/dropbox/download'
+      path: '/api/dropbox/download'
+      fullPath: '/api/dropbox/download'
+      preLoaderRoute: typeof ApiDropboxDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/paddle-webhook': {
       id: '/api/public/paddle-webhook'
       path: '/api/public/paddle-webhook'
@@ -319,6 +353,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/visit-end'
       fullPath: '/api/public/visit-end'
       preLoaderRoute: typeof ApiPublicVisitEndRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/dropbox/callback': {
+      id: '/api/public/dropbox/callback'
+      path: '/api/public/dropbox/callback'
+      fullPath: '/api/public/dropbox/callback'
+      preLoaderRoute: typeof ApiPublicDropboxCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/payments/webhook': {
@@ -355,8 +396,10 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiDropboxDownloadRoute: ApiDropboxDownloadRoute,
   ApiPublicPaddleWebhookRoute: ApiPublicPaddleWebhookRoute,
   ApiPublicVisitEndRoute: ApiPublicVisitEndRoute,
+  ApiPublicDropboxCallbackRoute: ApiPublicDropboxCallbackRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport
