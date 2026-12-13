@@ -1,17 +1,49 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { TimelineVScrollbar } from "./timeline/VScrollbar";
 
-/** Reserve a phone-only scroll strip, separate from the effect's sound controls. */
-export function EffectScroll({ children, className }: { children: ReactNode; className?: string }) {
+/** Touch screens of any size (tablets included), where browsers hide their own scroll bars. */
+function useTouchScreen(enabled: boolean) {
+  const [touch, setTouch] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    const mql = window.matchMedia("(pointer: coarse)");
+    const onChange = () => setTouch(mql.matches);
+    mql.addEventListener("change", onChange);
+    onChange();
+    return () => mql.removeEventListener("change", onChange);
+  }, [enabled]);
+  return enabled && touch;
+}
+
+/**
+ * Reserve a scroll strip separate from the sound controls. Phones always get it; `touch` also
+ * shows it on tablets, and `fill` lets the content take the full height before it scrolls.
+ */
+export function EffectScroll({
+  children,
+  className,
+  touch = false,
+  fill = false,
+  label = "Scroll effects up and down",
+}: {
+  children: ReactNode;
+  className?: string;
+  touch?: boolean;
+  fill?: boolean;
+  label?: string;
+}) {
   const viewport = useRef<HTMLDivElement>(null);
   const id = useId();
   const phone = useIsMobile();
+  const tablet = useTouchScreen(touch);
+  const bar = phone || tablet;
   return (
     <div
       className="effect-scroll relative flex min-h-0 flex-1 flex-col overflow-hidden"
       data-phone-scroll={phone || undefined}
+      data-touch-scroll={tablet && !phone ? true : undefined}
     >
       <div
         ref={viewport}
@@ -21,11 +53,9 @@ export function EffectScroll({ children, className }: { children: ReactNode; cla
           className,
         )}
       >
-        <div>{children}</div>
+        <div className={fill ? "flex h-full min-w-0 flex-col" : undefined}>{children}</div>
       </div>
-      {phone && (
-        <TimelineVScrollbar scrollRef={viewport} controls={id} label="Scroll effects up and down" />
-      )}
+      {bar && <TimelineVScrollbar scrollRef={viewport} controls={id} label={label} />}
     </div>
   );
 }

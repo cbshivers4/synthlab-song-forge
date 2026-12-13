@@ -56,6 +56,7 @@ import { GRANULAR_PRESET_TYPES, defaultGranular } from "@/lib/synclab/granular";
 import { AcidSequencer } from "./AcidSequencer";
 import { PresetNavigator } from "./PresetNavigator";
 import { HardwareBypass } from "./HardwareBypass";
+import { EffectScroll } from "./EffectScroll";
 import { SynthHoldButton } from "./SynthHoldButton";
 import { FavoritePresetKeys } from "./FavoritePresetKeys";
 import { ARP_NOTE_PATTERNS, ARP_RHYTHMS } from "@/lib/synclab/arp-pattern";
@@ -144,35 +145,37 @@ export function SynthEditor({ track }: { track: Track }) {
   // Computer: the whole synth fits the workspace without scrolling (channel picker sits in the header).
   if (!isMobile) {
     return (
-      <div className="synth-fit flex h-full min-h-[440px] min-w-0 flex-1 flex-col" data-synth-fit>
-        <SynthTrackEditor
-          key={track.id}
-          track={track}
-          fit
-          channels={
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <Select value={track.id} onValueChange={select}>
-                <SelectTrigger
-                  aria-label="Timeline synths"
-                  title="Pick which synth channel to edit"
-                  className="h-8 w-auto min-w-36 max-w-56 gap-1.5 text-xs"
-                >
-                  <Piano className="size-3.5 shrink-0" aria-hidden="true" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {synthTracks.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <SynthModelPicker current={track} synthTracks={synthTracks} compact />
-            </div>
-          }
-        />
-      </div>
+      <EffectScroll touch fill label="Scroll synth up and down">
+        <div className="synth-fit flex h-full min-h-[560px] min-w-0 flex-1 flex-col" data-synth-fit>
+          <SynthTrackEditor
+            key={track.id}
+            track={track}
+            fit
+            channels={
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <Select value={track.id} onValueChange={select}>
+                  <SelectTrigger
+                    aria-label="Timeline synths"
+                    title="Pick which synth channel to edit"
+                    className="h-8 w-auto min-w-36 max-w-56 gap-1.5 text-xs"
+                  >
+                    <Piano className="size-3.5 shrink-0" aria-hidden="true" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {synthTracks.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <SynthModelPicker current={track} synthTracks={synthTracks} compact />
+              </div>
+            }
+          />
+        </div>
+      </EffectScroll>
     );
   }
 

@@ -721,7 +721,7 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
   will-change: transform;
 }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 600px) and (max-width: 1100px) {
-  .spin-logo { width: min(32vw, 245px); }
+  .spin-logo { width: min(28vw, 210px); }
 }
 
 /* ---- Mix console desk finishes ---- */
@@ -796,6 +796,8 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
 }
 .mx-console:not(.mx-phone) .mx-console-toolbar { min-height: 32px; gap: 8px; padding: 3px 8px; box-shadow: none; }
 .mx-console:not(.mx-phone) .mobile-mixer-strips { background: var(--mx-a); align-items: stretch; min-height: 0; overflow-y: auto; }
+/* Short docks (tablets): a strip grows to its own controls so its colour runs to the foot instead of stopping at the dock edge. */
+.mx-console:not(.mx-phone) .mobile-mixer-strips > * { min-height: max-content; }
 .mx-channel-list { width: 150px; background: var(--mx-a); }
 .mx-channel-list-item[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 2px 0 var(--playhead); }
 .mx-channel-swatch { width: 4px; height: 16px; flex-shrink: 0; background: var(--mixer-channel-color); }
@@ -1420,7 +1422,7 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
     max-height: calc(100dvw - 16px) !important;
   }
   .phone-sideways-default .min-h-screen { min-height: 100dvw; }
-  .phone-sideways-default .spin-logo { width: min(25.5dvh, 160px); }
+  .phone-sideways-default .spin-logo { width: min(22dvh, 138px); }
 }
 /* Name editors remain screen-aligned above native keyboards. */
 .name-editor-overlay { z-index: 80; background: var(--background); opacity: 0.9; }
@@ -3519,6 +3521,8 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 /* Processor-specific glass and scope geometry. Signal rendering stays shared. */
 :root { --fx-window-edge: var(--hardware-silver-dark); --fx-window-shadow: var(--hardware-pressed-shadow); }
 .effect-response-window { min-width: 0; }
+/* The display title sits on the device face, so it takes the face's own ink instead of a fixed pale grey. */
+.fx-editor .effect-response-window:not([data-effect-window="delay"]) > .flex > .label-xs { color: var(--foreground); }
 .effect-response-window .response-glass { border: 3px solid var(--fx-window-edge); box-shadow: var(--fx-window-shadow); }
 .effect-response-window .response-readout { padding: 6px 8px; border-top: 1px solid var(--fx-window-edge); background: var(--display-black); color: var(--hardware-silver); line-height: 1.5; }
 .fx-section-display > .effect-response-window { flex: 1; }
@@ -5334,9 +5338,12 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .phone-pages[data-side-scroll] > .timeline-vscroll { width: 30px; z-index: 30; border-radius: 6px; }
 .effect-scroll[data-phone-scroll] > .effect-scroll-body { margin-right: 36px; }
 .effect-scroll[data-phone-scroll] > .timeline-vscroll { width: 30px; z-index: 30; border-radius: 6px; }
+/* Tablets: the strip only takes room while the synth is taller than its window. */
+.effect-scroll[data-touch-scroll]:has(> .timeline-vscroll:not([hidden])) > .effect-scroll-body { margin-right: 36px; }
+.effect-scroll[data-touch-scroll] > .timeline-vscroll { width: 30px; z-index: 30; border-radius: 6px; }
 html.phone-console-active .fx-editor .fx-editor-header { padding-right: 112px; }
 /* Close is window chrome, not part of the effect's light/dark faceplate. */
-html.phone-console-active :is(.fx-editor, .phone-fx-dialog, .phone-channel-controls) > [data-visible-close="true"]:not(#effect-device-close-skin) {
+:is(.fx-editor, .phone-fx-dialog, .phone-channel-controls) > [data-visible-close="true"]:not(#effect-device-close-skin) {
   --phone-close-face: oklch(0.43 0.008 255);
   --phone-close-ink: oklch(0.98 0 0);
   --phone-close-edge: oklch(0.7 0.008 255);
@@ -6017,28 +6024,28 @@ html.phone-console-active:not([data-menu-colors="custom"]) .fx-preset-options {
   border-color: var(--effect-menu-edge);
 }
 
-/* Phone insert controls are menu keys, not black hardware display windows.
+/* Insert controls are menu keys on every device, not black hardware display windows.
    Use the rack's scoped palette so Appearance overrides still apply. */
-:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button {
+.effect-insert-menu .insert-row button {
   background: var(--surface);
   color: var(--foreground);
   border-color: var(--border);
   box-shadow: none;
   text-shadow: none;
 }
-:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button:hover {
+.effect-insert-menu .insert-row button:hover {
   background: var(--accent);
   color: var(--accent-foreground);
 }
-:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button[aria-pressed="true"] {
+.effect-insert-menu .insert-row button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-foreground);
 }
-:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .fx-preset-caption {
+.effect-insert-menu .fx-preset-caption {
   color: var(--muted-foreground);
   font-size: 11px;
 }
-:is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button svg {
+.effect-insert-menu .insert-row button svg {
   color: inherit;
   opacity: 1;
 }
