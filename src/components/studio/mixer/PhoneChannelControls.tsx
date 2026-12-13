@@ -118,7 +118,10 @@ export function PhoneChannelControls({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="app-menu phone-strip-dialog phone-channel-controls flex max-h-[88dvh] w-[min(96vw,760px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
+      <DialogContent
+        closeLabel="Close"
+        className="app-menu phone-strip-dialog phone-channel-controls flex max-h-[88dvh] w-[min(96vw,760px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3"
+      >
         {open && <Body target={target} label={label} startOn={startOn} />}
       </DialogContent>
     </Dialog>
@@ -173,7 +176,7 @@ function Body({
       style={{ "--primary": color } as CSSProperties}
     >
       <DialogHeader className="space-y-0">
-        <div className="flex items-center gap-2 pr-8">
+        <div className="flex min-h-12 items-center gap-2 pr-24">
           <span
             className="size-4 shrink-0 rounded-full border border-black/40"
             style={{ background: color }}

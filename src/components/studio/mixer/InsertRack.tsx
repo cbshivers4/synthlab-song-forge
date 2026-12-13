@@ -178,6 +178,7 @@ function EffectWindow({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
+        closeLabel="Close"
         data-fx-family={gear ? undefined : effectFamily(p)}
         data-fx-skin={gear ? undefined : p.kind}
         data-fx-form={effectForm(p.kind)}
@@ -188,10 +189,10 @@ function EffectWindow({
         data-gear-knob={gear?.knob}
         overlayClassName="bg-black/25"
         style={win.style}
-        className={`fx-editor max-h-[86vh] w-[min(97vw,58rem)] max-w-none overflow-y-auto${gear ? " gear-unit" : ""}`}
+        className={`fx-editor flex max-h-[86vh] w-[min(97vw,58rem)] max-w-none flex-col overflow-hidden${gear ? " gear-unit" : ""}`}
       >
         <DialogHeader
-          className="fx-editor-header cursor-move touch-none select-none"
+          className="fx-editor-header min-h-11 shrink-0 cursor-move touch-none select-none pr-24"
           title="Drag to move · double-click to centre"
           {...win.handle}
         >
@@ -204,20 +205,22 @@ function EffectWindow({
             </span>
           </DialogTitle>
         </DialogHeader>
-        <EffectPresetMenu plugin={p} onParam={onParam} />
-        {p.kind === "paraeq" && isTrack ? (
-          <ProEq trackId={midiId} plugin={p} />
-        ) : p.kind === "vocoder" && isTrack ? (
-          <VocoderPanel trackId={midiId} plugin={p} />
-        ) : (
-          <EffectWorkbench
-            plugin={p}
-            midiId={midiId}
-            midiPrefix={midiPrefix}
-            onBypass={onBypass}
-            onParam={onParam}
-          />
-        )}
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+          <EffectPresetMenu plugin={p} onParam={onParam} />
+          {p.kind === "paraeq" && isTrack ? (
+            <ProEq trackId={midiId} plugin={p} />
+          ) : p.kind === "vocoder" && isTrack ? (
+            <VocoderPanel trackId={midiId} plugin={p} />
+          ) : (
+            <EffectWorkbench
+              plugin={p}
+              midiId={midiId}
+              midiPrefix={midiPrefix}
+              onBypass={onBypass}
+              onParam={onParam}
+            />
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

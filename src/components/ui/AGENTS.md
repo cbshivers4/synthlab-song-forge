@@ -1,0 +1,1 @@
+DialogContent supports an optional visible closeLabel for device windows; keep the default icon-only close on other dialogs so screen exits can be explicit without changing unrelated screens.

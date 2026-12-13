@@ -1,3 +1,8 @@
+# Dec 13 — Clear instrument and effect exits
+- [x] Add a labeled Exit on the phone navigation rail for every open device and a labeled desktop editor exit.
+- [x] Give effect and phone mixer windows readable Close buttons; keep effect headers outside scrolling controls.
+- [x] Test-mode unsaved song: 14 device screens exited on desktop and 740×360 / 500×871 phone layouts; effect Close returns to the mixer and stays fixed while scrolling. Targeted lint and preview build pass, no page errors. Physical phones not tested.
+
 # Dec 13 — Opened effect recents and gray phone mixer menus
 - [x] Remember effects opened in shared channel/insert editors and timeline device windows in the same recently used list as added effects.
 - [x] Use medium gray sheets/keys with white text on phone mixer channel/effect menus, preserving explicit Appearance overrides and desktop colours.

@@ -225,6 +225,19 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
         onMenu={() => setSheet((open) => (open === "menu" ? null : "menu"))}
       />
       <nav aria-label="Studio navigation" className="pz-rail">
+        {panel && (
+          <Button
+            variant="secondary"
+            className="pz-exit"
+            aria-label="Exit to timeline"
+            onClick={() => {
+              setPanel(null);
+              setRoom("edit");
+            }}
+          >
+            <X className="size-4" /> Exit
+          </Button>
+        )}
         <img src={synclabLogo.url} alt="SYNCLAB" className="pz-rail-logo" />
         <FounderAnalyticsShortcut rail />
         {tabs.map(({ id, label, icon: Icon, run }) => (

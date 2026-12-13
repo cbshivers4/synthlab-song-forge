@@ -618,13 +618,13 @@ function Panels({
               )}
               {panel !== "mixer" && <QuickNotes label={!isMobile} className="h-11 sm:h-7" />}
               <Button
-                size="icon"
+                size="sm"
                 variant="secondary"
-                className="size-12 sm:size-7"
+                className="h-12 shrink-0 gap-1 px-3 font-semibold sm:h-8"
                 onClick={() => setPanel(null)}
                 aria-label="Close editor"
               >
-                <X className="size-6 sm:size-4" />
+                <X className="size-5 sm:size-4" /> Exit
               </Button>
             </div>
           </div>
