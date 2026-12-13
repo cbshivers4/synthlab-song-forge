@@ -27,9 +27,11 @@ import {
   LISTEN_ROOMS,
   buildRoomChain,
   roomById,
+  soundLevel,
   type ListenRoom,
   type RoomChain,
 } from "@/lib/synclab/listen-rooms";
+import { RoomScene } from "@/components/studio/mastering/RoomScene";
 
 const ICONS: Record<string, LucideIcon> = {
   studio: Speaker,
@@ -161,6 +163,14 @@ export function ListenRooms({
   const barRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
   const tick = useRef<(() => void) | null>(null);
+  /** picture of the place: its waves follow the real output level */
+  const sceneRef = useRef<SVGSVGElement>(null);
+  const tapRef = useRef<{
+    ctx: BaseAudioContext;
+    node: AnalyserNode;
+    data: Float32Array<ArrayBuffer>;
+  } | null>(null);
+  const shown = useRef(0);
   const loopRef = useRef(loop);
   loopRef.current = loop;
 
@@ -182,6 +192,35 @@ export function ListenRooms({
     const d = duration.current || 1;
     if (barRef.current) barRef.current.style.width = `${(p / d) * 100}%`;
     if (timeRef.current) timeRef.current.textContent = `${clock(p)} / ${clock(duration.current)}`;
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const tap = tapRef.current;
+    let level = 0;
+    if (srcRef.current && tap) {
+      tap.node.getFloatTimeDomainData(tap.data);
+      let sum = 0;
+      for (const v of tap.data) sum += v * v;
+      level = soundLevel(Math.sqrt(sum / tap.data.length));
+    }
+    // rise at once, fall a little slower so the waves don't flicker between drum hits
+    shown.current =
+      !srcRef.current || level >= shown.current ? level : Math.max(level, shown.current - 0.12);
+    // any audible sound is clearly drawn; louder sound is drawn brighter
+    const lvl = shown.current > 0 ? 0.4 + 0.6 * shown.current : 0;
+    scene.style.setProperty("--lvl", lvl.toFixed(2));
+    scene.dataset["playing"] = srcRef.current ? "true" : "false";
+  };
+
+  /** Listens to what leaves the place; silent itself, so it adds nothing to what you hear. */
+  const tapFor = (ctx: AudioContext) => {
+    if (tapRef.current?.ctx === ctx) return tapRef.current.node;
+    const node = ctx.createAnalyser();
+    node.fftSize = 1024;
+    const silent = ctx.createGain();
+    silent.gain.value = 0;
+    node.connect(silent).connect(ctx.destination);
+    tapRef.current = { ctx, node, data: new Float32Array(node.fftSize) };
+    return node;
   };
 
   const makeRoute = (
@@ -194,6 +233,7 @@ export function ListenRooms({
     const fade = ctx.createGain();
     fade.gain.value = startGain;
     chain.output.connect(fade).connect(ctx.destination);
+    fade.connect(tapFor(ctx));
     return { chain, fade };
   };
 
@@ -348,7 +388,15 @@ export function ListenRooms({
         })}
       </div>
 
-      <div className="grid gap-2 md:grid-cols-[1fr_minmax(0,300px)]">
+      <div className="grid gap-2 md:grid-cols-[minmax(0,340px)_1fr]">
+        <div className="mx-auto w-full max-w-[340px] space-y-1 md:mx-0">
+          <RoomScene roomId={room.id} name={room.name} svgRef={sceneRef} />
+          <p className="text-[9px] text-muted-foreground">
+            {playing
+              ? "The waves follow the level coming out of the speakers."
+              : "Press Play to see the sound leave the speakers."}
+          </p>
+        </div>
         <div className="space-y-2">
           <div className="text-[11px] text-foreground">
             <span className="font-semibold">{room.name}:</span>{" "}
@@ -429,10 +477,10 @@ export function ListenRooms({
             </span>
             {!available && <span>Bounce &amp; master first, then pick a place to hear it.</span>}
           </div>
-        </div>
-        <div>
-          <div className="label-xs mb-1">Speaker &amp; room tone</div>
-          <RoomCurve room={room} />
+          <div>
+            <div className="label-xs mb-1">Speaker &amp; room tone</div>
+            <RoomCurve room={room} />
+          </div>
         </div>
       </div>
 

@@ -211,6 +211,13 @@ export const LISTEN_ROOMS: ListenRoom[] = [
   },
 ];
 
+/** How strongly a place's picture shows sound: 0 at −54 dB or quieter, 1 at −12 dB or louder. */
+export function soundLevel(rms: number) {
+  if (!(rms > 0)) return 0;
+  const db = 20 * Math.log10(rms);
+  return Math.max(0, Math.min(1, (db + 54) / 42));
+}
+
 export const roomById = (id: string) => LISTEN_ROOMS.find((r) => r.id === id) ?? LISTEN_ROOMS[0]!;
 
 /** Deterministic PRNG so a room's reverb and noise are the same every time. */

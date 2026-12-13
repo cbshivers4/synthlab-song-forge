@@ -65,3 +65,19 @@ describe("advanced mastering devices", () => {
     expect(-20 * Math.log10(stats.minGain)).toBeCloseTo(20 * Math.log10(2 / 0.9), 1);
   });
 });
+
+describe("Sound Check pictures", () => {
+  it("has a picture for every place", async () => {
+    const { ROOM_SCENE_IDS } = await import("@/components/studio/mastering/RoomScene");
+    for (const room of LISTEN_ROOMS) expect(ROOM_SCENE_IDS).toContain(room.id);
+  });
+
+  it("shows no sound in silence and full waves for a loud mix", async () => {
+    const { soundLevel } = await import("./listen-rooms");
+    expect(soundLevel(0)).toBe(0);
+    expect(soundLevel(0.001)).toBe(0);
+    expect(soundLevel(0.5)).toBe(1);
+    expect(soundLevel(0.03)).toBeGreaterThan(0.4);
+    expect(soundLevel(0.03)).toBeLessThan(0.7);
+  });
+});

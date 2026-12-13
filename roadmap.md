@@ -571,3 +571,7 @@
 - [x] Create own (empty) folders, move files between folders, delete a folder with its files after confirming.
 - [x] Export a folder as a ZIP; import a ZIP, loose files or (where the browser allows) a whole folder, on the account or this device.
 - [x] Checked on desktop and both phone layouts in test mode, and on the account with a temporary test user. Real phones not tested; folders are one level (no folders inside folders).
+
+## Dec 13 — Sound Check pictures
+- [x] Every Sound Check place shows its device in a setting, with waves leaving the speakers in step with the level while it plays.
+- [x] Checked all 12 places playing on desktop and the picture's fit on the phone layout. Real phones not tested.
