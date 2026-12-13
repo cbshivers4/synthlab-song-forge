@@ -1,4 +1,4 @@
-/** Recently added effect devices: device-only, newest first, never project data. */
+/** Recently added or opened effect devices: device-only, newest first, never project data. */
 import { useSyncExternalStore } from "react";
 
 const KEY = "synclab.recentEffects";

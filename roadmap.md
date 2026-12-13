@@ -1,3 +1,8 @@
+# Dec 13 — Opened effect recents and gray phone mixer menus
+- [x] Remember effects opened in shared channel/insert editors and timeline device windows in the same recently used list as added effects.
+- [x] Use medium gray sheets/keys with white text on phone mixer channel/effect menus, preserving explicit Appearance overrides and desktop colours.
+- [x] Test-mode unsaved song: opening an existing effect reordered the phone and desktop insert list, desktop channel picker and timeline Add picker; timeline full-window opening also reordered/persisted recents. Gray/white keys and preset lists passed in landscape and sideways phone layouts, with Appearance overrides retained. Five focused tests, targeted lint and preview build pass; physical phones not tested.
+
 # Dec 12 — Readable phone mixer channel menus
 - [x] Replace black insert-row keys and preset windows with light, high-contrast menu keys on phone channel/effects sheets; keep hardware editors and explicit Appearance colours unchanged.
 - [x] Read the track, master, bus, aux-return and VCA-member insert paths plus the separate phone FX windows; all share the corrected rack. Channel preset selectors already use matching semantic text/surface colours. No audio, saved records, permissions or account functions changed.

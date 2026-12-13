@@ -118,7 +118,7 @@ export function PhoneChannelControls({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="phone-strip-dialog phone-channel-controls flex max-h-[88dvh] w-[min(96vw,760px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
+      <DialogContent className="app-menu phone-strip-dialog phone-channel-controls flex max-h-[88dvh] w-[min(96vw,760px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
         {open && <Body target={target} label={label} startOn={startOn} />}
       </DialogContent>
     </Dialog>

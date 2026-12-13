@@ -19,6 +19,13 @@ describe("recently used effects", () => {
     expect(normalizeRecentEffects({ eq: true })).toEqual([]);
   });
 
+  it("moves a reopened effect to the front of every picker without duplicating it", () => {
+    const effects = [{ id: "eq" }, { id: "delay" }, { id: "filter" }];
+    const reopened = pushRecentEffect(["delay", "filter", "eq"], "eq");
+    expect(reopened).toEqual(["eq", "delay", "filter"]);
+    expect(recentEffectDefs(reopened, effects, ["filter", "eq"])).toEqual(effects);
+  });
+
   it("lists only devices still in the catalog in recent-use order", () => {
     const effects = [{ id: "eq" }, { id: "delay" }, { id: "filter" }];
     expect(recentEffectDefs(["delay", "removed", "eq"], effects)).toEqual([

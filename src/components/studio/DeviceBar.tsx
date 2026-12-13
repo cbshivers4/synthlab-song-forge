@@ -129,7 +129,10 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
         <button
           type="button"
           className="live-device-name"
-          onClick={() => setPanel("plugins")}
+          onClick={() => {
+            rememberRecentEffect(plugin.defId);
+            setPanel("plugins");
+          }}
           title="Open the full effect window"
         >
           {plugin.name}

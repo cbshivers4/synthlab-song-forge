@@ -5968,6 +5968,31 @@ html:not([data-menu-colors="custom"]) :is(.app-menu:has(.effect-insert-menu), .e
 }
 .effect-insert-menu > .label-xs { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--foreground); }
 
+/* Medium gray phone mixer sheets and their portalled preset lists, never black hardware keys.
+   Custom Appearance colours remain authoritative; desktop pickers keep their light palette. */
+html:not([data-menu-colors="custom"]) :is(.phone-channel-controls, .phone-fx-dialog, .phone-channel-controls .effect-insert-menu, .phone-fx-dialog .effect-insert-menu),
+html.phone-console-active:not([data-menu-colors="custom"]) .fx-preset-options {
+  --effect-menu-face: oklch(0.43 0.008 255);
+  --effect-menu-key: oklch(0.49 0.008 255);
+  --effect-menu-ink: #ffffff;
+  --effect-menu-muted: oklch(0.90 0.004 255);
+  --effect-menu-edge: oklch(0.65 0.008 255);
+  --effect-menu-hover: oklch(0.56 0.035 195);
+  --background: var(--effect-menu-face);
+  --popover: var(--effect-menu-face);
+  --popover-foreground: var(--effect-menu-ink);
+  --foreground: var(--effect-menu-ink);
+  --surface: var(--effect-menu-key);
+  --surface-2: var(--effect-menu-key);
+  --muted-foreground: var(--effect-menu-muted);
+  --border: var(--effect-menu-edge);
+  --accent: var(--effect-menu-hover);
+  --accent-foreground: var(--effect-menu-ink);
+  background: var(--effect-menu-face);
+  color: var(--effect-menu-ink);
+  border-color: var(--effect-menu-edge);
+}
+
 /* Phone insert controls are menu keys, not black hardware display windows.
    Use the rack's scoped palette so Appearance overrides still apply. */
 :is(.phone-channel-controls, .phone-fx-dialog) .effect-insert-menu .insert-row button {

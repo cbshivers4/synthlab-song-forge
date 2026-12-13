@@ -5,7 +5,7 @@ import {
   effectForm,
   groupByCategory,
 } from "@/lib/synclab/effect-catalog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GripHorizontal, Power, Settings2, Trash2, Waves } from "lucide-react";
 import { Knob } from "../Knob";
 import { BypassButton } from "../HardwareBypass";
@@ -63,6 +63,10 @@ export function InsertRack({
   };
   const [ownOpen, setOwnOpen] = useState<string | null>(null);
   const open = openId !== undefined ? openId : ownOpen;
+  const openedEffect = list.find((plugin) => plugin.id === open)?.defId;
+  useEffect(() => {
+    if (openedEffect) rememberRecentEffect(openedEffect);
+  }, [open, openedEffect]);
   const setOpen = (id: string | null) => {
     if (onOpenChange) onOpenChange(id);
     else setOwnOpen(id);

@@ -503,7 +503,7 @@ function PhoneFxWindow({
   return (
     <Dialog>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="phone-strip-dialog phone-fx-dialog flex max-h-[88dvh] w-[min(96vw,640px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
+      <DialogContent className="app-menu phone-strip-dialog phone-fx-dialog flex max-h-[88dvh] w-[min(96vw,640px)] max-w-[96vw] flex-col gap-2 overflow-hidden p-3">
         <DialogHeader className="space-y-0">
           <div className="flex items-center gap-2 pr-10">
             <DialogTitle className="min-w-0 flex-1 truncate font-mono text-sm uppercase tracking-wider">
