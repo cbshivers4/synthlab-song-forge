@@ -137,3 +137,4 @@ Hand-played notes on built-in synths (typing, screen and MIDI keys) are gated in
 
 Support replies use support_ticket_replies with founder-only insert RLS and sender/founder reads; shared SupportConversation serves both inboxes. Confirmed ticket deletion cascades replies and then cleans only that ticket’s private files, so other conversations remain untouched.
 - Song exports render at the studio's own rate (renderRateFor), then master → resampleSinc → fitPeak → dithered 16-bit (export-finish.ts): the browser's own rate conversion and plain rounding dull and distort. Browser low/high-pass Q is in dB (Butterworth = -3), never 0.707.
+Paid plans have two levels read from the price id (PLAN_PRICES.level in plan-tier.ts): Pro lacks AI tools and mastering, Premium has everything; gate those with canUseAi/canMaster via requirePremium, and keep the Premium price ids in the database function has_premium_plan in step, because the database is what enforces AI.

@@ -3,8 +3,11 @@ import {
   FREE_ACCESS_DAYS,
   PLAN_PRICES,
   TRIAL_DAYS,
+  canMaster,
   canSave,
   canUseAi,
+  planIdFor,
+  planLevelOf,
   needsStartChoice,
   planTier,
   trialStatusLabel,
@@ -14,9 +17,13 @@ import {
 
 const DAY = 86_400_000;
 const now = new Date(2026, 10, 6, 12, 0, 0).getTime(); // local noon, Nov 6 2026
-const sub = (status: string, endsInDays: number): SubscriptionRow => ({
+const sub = (
+  status: string,
+  endsInDays: number,
+  price_id = "synclab_premium_monthly",
+): SubscriptionRow => ({
   paddle_subscription_id: "sub_1",
-  price_id: "synclab_monthly",
+  price_id,
   status,
   current_period_end: new Date(now + endsInDays * DAY).toISOString(),
   cancel_at_period_end: false,
@@ -27,9 +34,44 @@ const freeAccess = (endsInDays: number): FreeAccessRow => ({
 });
 
 describe("SYNCLAB plan", () => {
-  it("prices are $9.95 a month and $119.40 a year", () => {
-    expect(PLAN_PRICES.monthly.cents).toBe(995);
-    expect(PLAN_PRICES.yearly.cents).toBe(11940);
+  it("Pro is $9.95 a month or $119.40 a year; Premium is $19.95 a month or $239.40 a year", () => {
+    expect(PLAN_PRICES[planIdFor("pro", "monthly")].cents).toBe(995);
+    expect(PLAN_PRICES[planIdFor("pro", "yearly")].cents).toBe(11940);
+    expect(PLAN_PRICES[planIdFor("premium", "monthly")].cents).toBe(1995);
+    expect(PLAN_PRICES[planIdFor("premium", "yearly")].cents).toBe(23940);
+  });
+
+  it("Pro has everything except the AI tools and mastering, paid or in its trial", () => {
+    for (const price of ["synclab_monthly", "synclab_yearly"])
+      for (const status of ["active", "trialing"]) {
+        const r = planTier("a@b.com", sub(status, 10, price), false, now);
+        expect(planLevelOf(sub(status, 10, price))).toBe("pro");
+        expect(canSave(r.tier)).toBe(true);
+        expect(canUseAi(r)).toBe(false);
+        expect(canMaster(r)).toBe(false);
+      }
+  });
+
+  it("Premium has everything, paid or in its trial", () => {
+    for (const price of ["synclab_premium_monthly", "synclab_premium_yearly"])
+      for (const status of ["active", "trialing"]) {
+        const r = planTier("a@b.com", sub(status, 10, price), false, now);
+        expect(canSave(r.tier)).toBe(true);
+        expect(canUseAi(r)).toBe(true);
+        expect(canMaster(r)).toBe(true);
+      }
+  });
+
+  it("right after checkout only a Premium purchase unlocks AI and mastering", () => {
+    expect(canMaster(planTier("a@b.com", null, true, now, null, "premium_yearly"))).toBe(true);
+    expect(canMaster(planTier("a@b.com", null, true, now, null, "monthly"))).toBe(false);
+    expect(canUseAi(planTier("a@b.com", null, true, now))).toBe(false);
+  });
+
+  it("an unknown price never unlocks Premium", () => {
+    expect(canUseAi(planTier("a@b.com", sub("active", 10, "something_else"), false, now))).toBe(
+      false,
+    );
   });
 
   it("the Premium trial and Free Access both last 14 days", () => {
@@ -38,10 +80,11 @@ describe("SYNCLAB plan", () => {
   });
 
   it("without a trial or plan the account is free and cannot save or use AI", () => {
-    const { tier } = planTier("someone@example.com", null, false, now);
-    expect(tier).toBe("free");
-    expect(canSave(tier)).toBe(false);
-    expect(canUseAi(tier)).toBe(false);
+    const r = planTier("someone@example.com", null, false, now);
+    expect(r.tier).toBe("free");
+    expect(canSave(r.tier)).toBe(false);
+    expect(canUseAi(r)).toBe(false);
+    expect(canMaster(r)).toBe(false);
   });
 
   it("Premium trial (card on file) can save, use AI and shows the days left", () => {
@@ -49,15 +92,16 @@ describe("SYNCLAB plan", () => {
     expect(r.tier).toBe("trial");
     expect(r.trialDaysLeft).toBe(10);
     expect(canSave(r.tier)).toBe(true);
-    expect(canUseAi(r.tier)).toBe(true);
+    expect(canUseAi(r)).toBe(true);
   });
 
-  it("Free Access (no card) can save, export and master but not use AI", () => {
+  it("Free Access (no card) can save and export but not use AI or mastering", () => {
     const r = planTier("a@b.com", null, false, now, freeAccess(10));
     expect(r.tier).toBe("free_access");
     expect(r.trialDaysLeft).toBe(10);
     expect(canSave(r.tier)).toBe(true);
-    expect(canUseAi(r.tier)).toBe(false);
+    expect(canUseAi(r)).toBe(false);
+    expect(canMaster(r)).toBe(false);
   });
 
   it("Free Access ends after its 14 days and the account becomes free", () => {
@@ -73,10 +117,10 @@ describe("SYNCLAB plan", () => {
     expect(planTier("a@b.com", sub("canceled", -1), false, now).tier).toBe("free");
   });
 
-  it("a paid plan is Pro with AI", () => {
-    const { tier } = planTier("a@b.com", sub("active", 20), false, now);
-    expect(tier).toBe("pro");
-    expect(canUseAi(tier)).toBe(true);
+  it("a paid Premium plan has AI", () => {
+    const r = planTier("a@b.com", sub("active", 20), false, now);
+    expect(r.tier).toBe("pro");
+    expect(canUseAi(r)).toBe(true);
   });
 
   it("a paused subscription gives no access", () => {
@@ -84,9 +128,10 @@ describe("SYNCLAB plan", () => {
   });
 
   it("the founder account is never locked", () => {
-    const { tier } = planTier("CBShivers@gmail.com", null, false, now);
-    expect(tier).toBe("founder");
-    expect(canUseAi(tier)).toBe(true);
+    const r = planTier("CBShivers@gmail.com", null, false, now);
+    expect(r.tier).toBe("founder");
+    expect(canUseAi(r)).toBe(true);
+    expect(canMaster(r)).toBe(true);
   });
 
   it("only brand-new accounts get the start choice", () => {

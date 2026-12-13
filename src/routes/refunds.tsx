@@ -25,7 +25,7 @@ function RefundsRoute() {
     <LegalPage title="Refund Policy" updated="21 September 2026">
       <p>
         You can try SYNCLAB free for 14 days in two ways. Free Access needs no card and is never
-        charged. The Premium trial needs a card, but nothing is charged during the 14 days — cancel
+        charged. The Pro and Premium trials need a card, but nothing is charged during the 14 days — cancel
         before the trial ends (Settings → Account) and you won't be charged at all.
       </p>
 

@@ -5,12 +5,14 @@ export const NEW_ACCOUNT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type FounderEventKind = "purchase" | "trial" | "new_account";
 
-const planLabel = (priceId: string) =>
-  /year|annual/i.test(priceId)
-    ? "Premium yearly"
+const planLabel = (priceId: string) => {
+  const name = /premium/i.test(priceId) ? "Premium" : "Pro";
+  return /year|annual/i.test(priceId)
+    ? `${name} yearly`
     : /month/i.test(priceId)
-      ? "Premium monthly"
-      : "Premium";
+      ? `${name} monthly`
+      : name;
+};
 
 /**
  * What a subscription change means for the founder: a trial starting, or money arriving

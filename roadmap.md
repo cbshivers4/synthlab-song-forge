@@ -575,3 +575,9 @@
 ## Dec 13 — Sound Check pictures
 - [x] Every Sound Check place shows its device in a setting, with waves leaving the speakers in step with the level while it plays.
 - [x] Checked all 12 places playing on desktop and the picture's fit on the phone layout. Real phones not tested.
+
+## Dec 13 — Two paid plans (Pro and Premium)
+- [x] Pro $9.95/mo or $119.40/yr: everything except AI tools and mastering. Premium $19.95/mo or $239.40/yr: everything. Both have a 14-day card trial.
+- [x] Rules in plan-tier + database (AI check), Mastering and Studio master gated to Premium, plan screens, pricing page, help, emails and login screen updated.
+- [x] Checked: login screen (desktop + both phone layouts), pricing page, new-account choice with Premium checkout showing $19.95 (test payments), Pro account blocked from Mastering with an upgrade offer.
+- [ ] Publish so the Premium prices reach live payments. Founder Analytics still labels both paid plans as "Pro".

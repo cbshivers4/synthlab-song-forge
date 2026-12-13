@@ -121,10 +121,10 @@ function TermsRoute() {
       </p>
       <p>
         <strong>Free Access</strong> lasts 14 days, needs no payment card, can be used once per
-        account and is never charged. The <strong>Premium trial</strong> lasts 14 days and needs a
-        payment card; nothing is charged during the trial. If you do not cancel before the trial
-        ends, the plan you chose renews automatically at the price shown before checkout. You can
-        cancel at any time in Settings → Account.
+        account and is never charged. The <strong>Pro and Premium trials</strong> last 14 days and
+        need a payment card; nothing is charged during the trial. If you do not cancel before the
+        trial ends, the plan you chose renews automatically at the price shown before checkout. You
+        can cancel at any time in Settings → Account.
       </p>
 
       <h2>10. Merchant of Record</h2>

@@ -153,10 +153,10 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
     paragraphs: [
       "Hi there,",
       "The mastering suite makes your mix louder and more polished. Then use Sound Check to hear how it plays in a car, a club, on a Walkman, at home and more.",
-      "Exporting finished WAV and MP3 files and saving mastered files are part of Pro.",
+      "Mastering and Sound Check are part of Premium. Exporting finished WAV and MP3 files is part of Pro and Premium.",
       SIGN_OFF,
     ],
-    cta: { label: "See Pro features", url: PRICING_URL },
+    cta: { label: "See the plans", url: PRICING_URL },
   },
   {
     day: 24,
@@ -178,7 +178,7 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
     paragraphs: [
       "Hi there,",
       "With Pro your projects are saved to your account, so you can start a song on your computer and keep working on your phone or tablet.",
-      `Pro is ${monthly} a month, or ${yearly} a year. Try it free for ${TRIAL_DAYS} days first.`,
+      `Pro is ${monthly} a month, or ${yearly} a year. Premium adds the AI tools and mastering for ${PLAN_PRICES.premium_monthly.label} a month. Try either free for ${TRIAL_DAYS} days first.`,
       SIGN_OFF,
     ],
     cta: { label: "Choose a plan", url: PRICING_URL },
@@ -186,7 +186,7 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
   {
     day: 30,
     subject: "Ready to finish your first song?",
-    preview: `Save, export and master with Pro — ${TRIAL_DAYS} days free.`,
+    preview: `Save and export with Pro, master with Premium — ${TRIAL_DAYS} days free.`,
     heading: "Everything you need to finish",
     paragraphs: [
       "Hi there,",
@@ -197,7 +197,7 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
     bullets: [
       "Save projects to your account and reopen them anywhere",
       "Export finished WAV and MP3 files",
-      "Save mastered files from the mastering suite",
+      "Master your songs and use the AI tools with Premium",
     ],
     cta: { label: `Start your free trial`, url: PRICING_URL },
   },

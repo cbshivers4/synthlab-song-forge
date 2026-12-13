@@ -3,10 +3,12 @@
  * - Founder accounts: everything, free forever.
  * - Free Access: 14 days, no card. Save, export and master — no AI tools. Once per account,
  *   started on the server (free_access_trials), so the device clock can't extend it.
- * - Premium trial: 14 days with a card on file (Paddle price trial); everything, AI included.
- *   Nothing is charged before the trial end date; cancel before then and pay nothing.
- * - Pro: paid monthly or yearly; everything.
- * - Free: the studio works, but projects can't be saved (and no export / mastered files / AI).
+ * - Free Access never includes AI tools or mastering.
+ * - Two paid plans, each monthly or yearly, each starting with a 14-day card trial
+ *   (Paddle price trial; nothing is charged before the trial end date):
+ *   - Pro ($9.95 / $119.40): everything except the AI tools and mastering.
+ *   - Premium ($19.95 / $239.40): everything.
+ * - Free: the studio works, but projects can't be saved (and no export / mastering / AI).
  */
 /**
  * The one founder list in app code. The database keeps its own copy inside
@@ -22,12 +24,40 @@ export const isFounderEmail = (email: string | null | undefined) =>
 export const TRIAL_DAYS = 14;
 export const FREE_ACCESS_DAYS = 14;
 
+export type PlanLevel = "pro" | "premium";
+export type Billing = "monthly" | "yearly";
+
+/** Every price that can be bought. `monthly` / `yearly` are the Pro plan (their ids never change). */
 export const PLAN_PRICES = {
-  monthly: { id: "synclab_monthly", label: "$9.95", cents: 995, per: "month" },
-  yearly: { id: "synclab_yearly", label: "$119.40", cents: 11940, per: "year" },
+  monthly: { id: "synclab_monthly", label: "$9.95", cents: 995, per: "month", level: "pro" },
+  yearly: { id: "synclab_yearly", label: "$119.40", cents: 11940, per: "year", level: "pro" },
+  premium_monthly: {
+    id: "synclab_premium_monthly",
+    label: "$19.95",
+    cents: 1995,
+    per: "month",
+    level: "premium",
+  },
+  premium_yearly: {
+    id: "synclab_premium_yearly",
+    label: "$239.40",
+    cents: 23940,
+    per: "year",
+    level: "premium",
+  },
 } as const;
 
 export type PlanId = keyof typeof PLAN_PRICES;
+
+export const PLAN_NAMES: Record<PlanLevel, string> = { pro: "Pro", premium: "Premium" };
+
+/** The price for a plan level and billing period. */
+export const planIdFor = (level: PlanLevel, billing: Billing): PlanId =>
+  level === "premium" ? `premium_${billing}` : billing;
+
+export const levelOfPlan = (plan: PlanId): PlanLevel => PLAN_PRICES[plan].level;
+export const billingOfPlan = (plan: PlanId): Billing =>
+  PLAN_PRICES[plan].per === "year" ? "yearly" : "monthly";
 
 export type Tier = "founder" | "pro" | "trial" | "free_access" | "free";
 
@@ -76,6 +106,8 @@ export interface PlanResult {
   trialDaysLeft: number;
   /** When the running trial / Free Access ends (ms), or null. */
   trialEndsAt: number | null;
+  /** Premium plan (or founder): the AI tools and mastering are included. */
+  premium: boolean;
 }
 
 export function planTier(
@@ -85,9 +117,13 @@ export function planTier(
   justCheckedOut: boolean,
   now = Date.now(),
   freeAccess: FreeAccessRow | null = null,
+  /** The plan that checkout was opened for (only used while `justCheckedOut`). */
+  checkedOutPlan: PlanId | null = null,
 ): PlanResult {
-  if (isFounderEmail(email)) return { tier: "founder", trialDaysLeft: 0, trialEndsAt: null };
+  if (isFounderEmail(email))
+    return { tier: "founder", trialDaysLeft: 0, trialEndsAt: null, premium: true };
   if (subscriptionIsActive(sub, now)) {
+    const premium = planLevelOf(sub) === "premium";
     if (sub!.status === "trialing") {
       const end = sub!.current_period_end
         ? new Date(sub!.current_period_end).getTime()
@@ -96,21 +132,28 @@ export function planTier(
         tier: "trial",
         trialDaysLeft: Math.max(0, calendarDaysUntil(end, now)),
         trialEndsAt: end,
+        premium,
       };
     }
-    return { tier: "pro", trialDaysLeft: 0, trialEndsAt: null };
+    return { tier: "pro", trialDaysLeft: 0, trialEndsAt: null, premium };
   }
   if (justCheckedOut)
-    return { tier: "trial", trialDaysLeft: TRIAL_DAYS, trialEndsAt: now + TRIAL_DAYS * DAY };
+    return {
+      tier: "trial",
+      trialDaysLeft: TRIAL_DAYS,
+      trialEndsAt: now + TRIAL_DAYS * DAY,
+      premium: !!checkedOutPlan && levelOfPlan(checkedOutPlan) === "premium",
+    };
   if (freeAccess && freeAccessIsActive(freeAccess, now)) {
     const end = new Date(freeAccess.ends_at).getTime();
     return {
       tier: "free_access",
       trialDaysLeft: Math.max(0, calendarDaysUntil(end, now)),
       trialEndsAt: end,
+      premium: false,
     };
   }
-  return { tier: "free", trialDaysLeft: 0, trialEndsAt: null };
+  return { tier: "free", trialDaysLeft: 0, trialEndsAt: null, premium: false };
 }
 
 /** Saving projects (and export / mastered files): everyone except the free version. */
@@ -118,9 +161,14 @@ export function canSave(tier: Tier): boolean {
   return tier !== "free";
 }
 
-/** AI tools are Premium: founder, Premium trial or a paid plan. */
-export function canUseAi(tier: Tier): boolean {
-  return tier === "founder" || tier === "pro" || tier === "trial";
+/** AI tools: the Premium plan (paid or in its trial) or a founder. Never Pro or Free Access. */
+export function canUseAi(plan: Pick<PlanResult, "premium">): boolean {
+  return plan.premium;
+}
+
+/** Mastering (the Mastering tool and the Studio master on export): same as the AI tools. */
+export function canMaster(plan: Pick<PlanResult, "premium">): boolean {
+  return plan.premium;
 }
 
 /** Brand-new accounts that have never started either option get the choice screen. */
@@ -154,7 +202,14 @@ export function formatPlanDate(ms: number): string {
 /** Which plan a subscription row is on. */
 export function planIdOf(sub: SubscriptionRow | null): PlanId | null {
   if (!sub) return null;
-  if (sub.price_id === PLAN_PRICES.yearly.id) return "yearly";
-  if (sub.price_id === PLAN_PRICES.monthly.id) return "monthly";
+  for (const id of Object.keys(PLAN_PRICES) as PlanId[])
+    if (PLAN_PRICES[id].id === sub.price_id) return id;
   return null;
+}
+
+/** Pro or Premium for a subscription row; an unknown price counts as Pro (never unlocks more). */
+export function planLevelOf(sub: SubscriptionRow | null): PlanLevel | null {
+  if (!sub) return null;
+  const id = planIdOf(sub);
+  return id ? levelOfPlan(id) : "pro";
 }

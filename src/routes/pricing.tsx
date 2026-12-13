@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalFooter } from "@/components/legal/LegalPage";
 import { StartChoice } from "@/components/plan/StartChoice";
+import { billingOfPlan, levelOfPlan } from "@/lib/synclab/plan-tier";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -9,13 +10,13 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "Start SYNCLAB free for 14 days: Free Access with no card, or the Premium trial — then $9.95 a month or $119.40 a year. Cancel before the trial ends and pay nothing.",
+          "Start SYNCLAB free for 14 days. Pro is $9.95 a month or $119.40 a year; Premium, with the AI tools and mastering, is $19.95 a month or $239.40 a year.",
       },
       { property: "og:title", content: "Pricing & free trial — SYNCLAB" },
       {
         property: "og:description",
         content:
-          "14 days free with no card, or a 14-day Premium trial, then $9.95/month or $119.40/year.",
+          "14 days free. Pro $9.95/month or $119.40/year; Premium with AI tools and mastering $19.95/month or $239.40/year.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -57,20 +58,23 @@ function PricingRoute() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-12">
+      <main className="mx-auto max-w-6xl px-5 py-12">
         <h1 className="text-4xl font-bold tracking-tight">Try SYNCLAB free for 14 days</h1>
         <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          Two ways to start. Free Access needs no card at all. The Premium trial unlocks everything,
-          including the AI tools, and needs a card — nothing is charged during the 14 days, and if
-          you cancel before the trial ends you pay nothing. Otherwise it continues at $9.95 a month
-          or $119.40 a year.
+          Free Access needs no card at all. <strong>Pro</strong> ($9.95 a month or $119.40 a year)
+          has everything except the AI tools and mastering. <strong>Premium</strong> ($19.95 a month
+          or $239.40 a year) has everything. Both plans start with a 14-day trial that needs a card
+          — nothing is charged during the 14 days, and if you cancel before the trial ends you pay
+          nothing.
         </p>
 
         <div className="mt-10">
           <StartChoice
             freeAvailable
             onStartFree={() => window.location.assign("/?start=free")}
-            onStartPremium={(plan) => window.location.assign(`/?start=premium&plan=${plan}`)}
+            onStartPremium={(plan) =>
+              window.location.assign(`/?start=${levelOfPlan(plan)}&plan=${billingOfPlan(plan)}`)
+            }
           />
           <p className="mt-3 text-center text-xs text-muted-foreground">
             You'll sign in or create your account first. Free Access can be used once per account.
@@ -98,7 +102,9 @@ function PricingRoute() {
               <Check>Settings → Account shows your plan, days remaining and end date</Check>
               <Check>Cancel the trial or plan there in two taps — no emails or calls</Check>
               <Check>Cancel during the trial and you are never charged</Check>
-              <Check>Switch monthly / yearly or update your card any time</Check>
+              <Check>
+                Switch between Pro and Premium, monthly and yearly, or update your card any time
+              </Check>
             </ul>
           </div>
         </section>

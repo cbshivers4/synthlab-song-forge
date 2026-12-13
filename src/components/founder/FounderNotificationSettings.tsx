@@ -43,7 +43,7 @@ const ROWS: { key: Exclude<keyof NotifyPrefs, "desktop">; label: string; hint: s
   {
     key: "purchases",
     label: "Someone buys or starts a trial",
-    hint: "A Premium purchase, or a card trial starting.",
+    hint: "A Pro or Premium purchase, or a card trial starting.",
   },
 ];
 

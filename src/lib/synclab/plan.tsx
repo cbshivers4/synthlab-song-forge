@@ -44,28 +44,44 @@ import {
   keepMyPlan,
 } from "@/utils/payments.functions";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
-import { PREMIUM_FEATURES, StartChoice } from "@/components/plan/StartChoice";
+import {
+  BillingToggle,
+  PREMIUM_FEATURES,
+  PRO_FEATURES,
+  PRO_MISSING,
+  StartChoice,
+} from "@/components/plan/StartChoice";
 import {
   FREE_ACCESS_DAYS,
+  PLAN_NAMES,
   PLAN_PRICES,
   TRIAL_DAYS,
+  billingOfPlan,
+  canMaster,
   canSave,
   canUseAi,
+  levelOfPlan,
+  planIdFor,
+  planLevelOf,
   formatPlanDate,
   needsStartChoice,
   planIdOf,
   planTier,
   subscriptionIsActive,
   trialStatusLabel,
+  type Billing,
   type FreeAccessRow,
   type PlanId,
+  type PlanLevel,
   type SubscriptionRow,
   type Tier,
 } from "./plan-tier";
 
 const PRO_KEY = "synclab.pro"; // optimistic unlock right after checkout, until the payment record lands
 const RECEIPT_MS = 2 * 60 * 60 * 1000;
-/** "free" | "premium:monthly" | "premium:yearly" chosen on the pricing page before signing in. */
+/** Plan the last checkout was opened for, so the optimistic unlock matches what was bought. */
+const PRO_PLAN_KEY = "synclab.pro.plan";
+/** "free" or a plan id ("monthly", "premium_yearly"…) chosen on the pricing page before signing in. */
 const INTENT_KEY = "synclab.startIntent";
 const DAY = 86_400_000;
 
@@ -82,6 +98,10 @@ interface PlanState {
   isPro: boolean;
   /** True when the account may use the AI tools (Premium). */
   canUseAi: boolean;
+  /** True when the account may use mastering (Premium). */
+  canMaster: boolean;
+  /** Pro or Premium while a trial or paid plan is running, otherwise null. */
+  level: PlanLevel | null;
   /** The current trial or paid plan, when one exists. */
   subscription: SubscriptionRow | null;
   /** This account's Free Access record (running or ended), when it was ever started. */
@@ -93,7 +113,7 @@ interface PlanState {
    * screen and returns false. Saving/export: Free Access, Premium trial or a plan.
    */
   requirePro: (featureLabel: string) => boolean;
-  /** Same, for Premium-only features (AI tools). */
+  /** Same, for Premium-only features (AI tools and mastering). */
   requirePremium: (featureLabel: string) => boolean;
   openUpgrade: (featureLabel?: string) => void;
   openStartChoice: () => void;
@@ -123,6 +143,23 @@ export function markProPaid() {
   } catch {
     /* storage unavailable */
   }
+}
+
+function checkedOutPlan(): PlanId | null {
+  try {
+    const v = localStorage.getItem(PRO_PLAN_KEY);
+    return v && v in PLAN_PRICES ? (v as PlanId) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads a plan from the pricing page link: /?start=premium&plan=yearly, /?start=pro. */
+function planFromLink(start: string, plan: string | null): PlanId {
+  return planIdFor(
+    start === "premium" ? "premium" : "pro",
+    plan === "yearly" ? "yearly" : "monthly",
+  );
 }
 
 const SUB_CACHE_KEY = "synclab.plan.lastSeen";
@@ -177,15 +214,15 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // A start option picked on the pricing page (/?start=free, /?start=premium&plan=yearly).
+  // A start option picked on the pricing page (/?start=free, /?start=pro, /?start=premium&plan=yearly).
   useEffect(() => {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     const start = url.searchParams.get("start");
     if (!start) return;
-    const plan = url.searchParams.get("plan") === "yearly" ? "yearly" : "monthly";
+    const plan = planFromLink(start, url.searchParams.get("plan"));
     try {
-      sessionStorage.setItem(INTENT_KEY, start === "free" ? "free" : `premium:${plan}`);
+      sessionStorage.setItem(INTENT_KEY, start === "free" ? "free" : plan);
     } catch {
       /* storage unavailable */
     }
@@ -251,8 +288,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   }, [userId, loadSubscription]);
 
   const premiumStartedToast = useCallback(() => {
-    toast.success(`Your ${TRIAL_DAYS}-day Premium trial has started`, {
-      description: `Everything is unlocked. Nothing is charged before ${formatPlanDate(
+    const bought = checkedOutPlan();
+    const premium = !!bought && levelOfPlan(bought) === "premium";
+    toast.success(`Your ${TRIAL_DAYS}-day ${premium ? "Premium" : "Pro"} trial has started`, {
+      description: `${
+        premium ? "Everything is unlocked." : "Saving and export are unlocked."
+      } Nothing is charged before ${formatPlanDate(
         Date.now() + TRIAL_DAYS * DAY,
       )} — cancel before then in Settings → Account and you pay nothing.`,
     });
@@ -285,13 +326,17 @@ export function PlanProvider({ children }: { children: ReactNode }) {
 
   const subActive = subscriptionIsActive(subscription);
 
-  const { tier, trialDaysLeft, trialEndsAt } = useMemo(
-    () => planTier(email, subscription, receipt, Date.now(), freeAccess),
+  const planNow = useMemo(
+    () => planTier(email, subscription, receipt, Date.now(), freeAccess, checkedOutPlan()),
     [email, subscription, receipt, freeAccess],
   );
+  const { tier, trialDaysLeft, trialEndsAt } = planNow;
 
   const isPro = canSave(tier);
-  const aiOk = canUseAi(tier);
+  const aiOk = canUseAi(planNow);
+  const masterOk = canMaster(planNow);
+  const level: PlanLevel | null =
+    tier === "pro" || tier === "trial" ? (planNow.premium ? "premium" : "pro") : null;
 
   const openUpgrade = useCallback((featureLabel?: string) => {
     setBlocked(featureLabel ? { label: featureLabel, premium: false } : null);
@@ -349,7 +394,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       const ends = new Date(r.ends_at).getTime();
       if (ends <= Date.now()) {
         toast("Free Access was already used on this account", {
-          description: "Start the Premium trial or choose a plan to keep saving and exporting.",
+          description: "Start a Pro or Premium trial to keep saving and exporting.",
         });
         setDialog("upgrade");
         return;
@@ -358,7 +403,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       toast.success(
         r.created ? `Free Access started — ${FREE_ACCESS_DAYS} days` : "Free Access is on",
         {
-          description: `Save, export and master until ${formatPlanDate(ends)}. No card, nothing to cancel.`,
+          description: `Save and export until ${formatPlanDate(ends)}. No card, nothing to cancel.`,
         },
       );
     } catch (e) {
@@ -416,9 +461,14 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         if (!guard.allowed) {
           await loadSubscription(userId);
           toast("You already have a plan", {
-            description: "Switch monthly / yearly or cancel in Settings → Account.",
+            description: "Switch plans or cancel in Settings → Account.",
           });
           return;
+        }
+        try {
+          localStorage.setItem(PRO_PLAN_KEY, plan);
+        } catch {
+          /* storage unavailable */
         }
         await initializePaddle();
         const paddlePriceId = await getPaddlePriceId(priceId);
@@ -458,6 +508,8 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     intentRan.current = true;
     if (tier !== "free") return; // already has access
     if (intent === "free") void startFreeAccess();
+    else if (intent in PLAN_PRICES) void startPremium(intent as PlanId);
+    // links made before there were two plans
     else void startPremium(intent === "premium:yearly" ? "yearly" : "monthly");
   }, [userId, loadedFor, tier, startFreeAccess, startPremium]);
 
@@ -483,7 +535,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       if (userId) await loadSubscription(userId);
       toast.success(wasTrial ? "Trial cancelled — you won't be charged" : "Plan cancelled", {
         description: end
-          ? `Premium stays on until ${end}. No further payments will be taken.`
+          ? `Your plan stays on until ${end}. No further payments will be taken.`
           : "No further payments will be taken.",
       });
     } catch (e) {
@@ -517,6 +569,8 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     trialEndsAt,
     isPro,
     canUseAi: aiOk,
+    canMaster: masterOk,
+    level,
     subscription,
     freeAccess,
     busy,
@@ -539,16 +593,14 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       <PaymentTestModeBanner />
       {children}
       <Dialog open={dialog === "choice"} onOpenChange={(o) => !o && setDialog("none")}>
-        <DialogContent className="max-h-[92dvh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display uppercase tracking-widest">
               Choose how to start
             </DialogTitle>
             <DialogDescription>
-              {blocked && !isPro
-                ? `${blocked.label} needs Free Access, the Premium trial or a plan. `
-                : ""}
-              Two ways to try SYNCLAB for {TRIAL_DAYS} days. You can upgrade any time.
+              {blocked && !isPro ? `${blocked.label} needs Free Access or a plan. ` : ""}
+              Three ways to try SYNCLAB for {TRIAL_DAYS} days. You can upgrade any time.
             </DialogDescription>
           </DialogHeader>
           <StartChoice
@@ -568,17 +620,17 @@ export function PlanProvider({ children }: { children: ReactNode }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-display uppercase tracking-widest">
               <Crown className="size-4 text-primary" />{" "}
-              {subActive ? "Your SYNCLAB plan" : "SYNCLAB Premium"}
+              {subActive ? "Your SYNCLAB plan" : "SYNCLAB plans"}
             </DialogTitle>
             <DialogDescription>
               {blocked?.premium && !aiOk
-                ? `${blocked.label} is part of SYNCLAB Premium. `
+                ? `${blocked.label} is part of SYNCLAB Premium (${PLAN_PRICES.premium_monthly.label} a month). `
                 : blocked && !isPro
-                  ? `${blocked.label} needs Free Access, the Premium trial or a plan. `
+                  ? `${blocked.label} needs Free Access or a plan. `
                   : ""}
               {subActive
-                ? "Switch between monthly and yearly, update your card or cancel below."
-                : `Try every Premium feature free for ${TRIAL_DAYS} days. A card is required; nothing is charged until the trial ends, and you can cancel before then to pay nothing.`}
+                ? "Switch plans, update your card or cancel below."
+                : `Try Pro or Premium free for ${TRIAL_DAYS} days. A card is required; nothing is charged until the trial ends, and you can cancel before then to pay nothing.`}
             </DialogDescription>
           </DialogHeader>
           {subActive ? (
@@ -597,7 +649,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Premium sales screen for people without a running subscription. */
+/** Both plans for people without a running subscription. */
 function UpgradeOffer({
   busy,
   freeAvailable,
@@ -609,50 +661,66 @@ function UpgradeOffer({
   onPremium: (plan: PlanId) => void;
   onFree: () => void;
 }) {
+  const [billing, setBilling] = useState<Billing>("monthly");
   const billDate = formatPlanDate(Date.now() + TRIAL_DAYS * DAY);
   return (
     <div className="space-y-3">
-      <ul className="space-y-1 text-sm">
-        {PREMIUM_FEATURES.map((f) => (
-          <li key={f} className="flex gap-2">
-            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
-            {f}
-          </li>
-        ))}
-      </ul>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(["monthly", "yearly"] as const).map((id) => (
-          <button
-            key={id}
-            disabled={busy}
-            onClick={() => onPremium(id)}
-            className={cn(
-              "rounded-sm border px-3 py-3 text-left transition-colors disabled:opacity-50",
-              id === "yearly"
-                ? "border-primary bg-primary/15 hover:bg-primary/25"
-                : "border-border bg-surface-2 hover:border-primary/60",
-            )}
-          >
-            <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-              {id === "monthly" ? "Monthly" : "Yearly"}
-            </div>
-            <div className="mt-1 font-display text-xl">{PLAN_PRICES[id].label}</div>
-            <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-              per {PLAN_PRICES[id].per} after {TRIAL_DAYS} free days
-            </div>
-          </button>
-        ))}
+      <BillingToggle value={billing} onChange={setBilling} />
+      <div className="grid gap-2">
+        {(["premium", "pro"] as const).map((lvl) => {
+          const price = PLAN_PRICES[planIdFor(lvl, billing)];
+          return (
+            <section
+              key={lvl}
+              aria-label={`${PLAN_NAMES[lvl]} plan`}
+              className={cn(
+                "space-y-2 rounded-sm border px-3 py-3",
+                lvl === "premium" ? "border-primary bg-primary/15" : "border-border bg-surface-2",
+              )}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-display text-lg">{PLAN_NAMES[lvl]}</span>
+                <span className="font-display text-lg">
+                  {price.label}
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {" "}
+                    / {price.per}
+                  </span>
+                </span>
+              </div>
+              <ul className="space-y-0.5 text-xs">
+                {(lvl === "premium" ? PREMIUM_FEATURES : PRO_FEATURES).slice(0, 3).map((f) => (
+                  <li key={f} className="flex gap-1.5">
+                    <Sparkles className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden />
+                    {f}
+                  </li>
+                ))}
+                {lvl === "pro" &&
+                  PRO_MISSING.map((f) => (
+                    <li key={f} className="text-muted-foreground">
+                      Not included: {f}
+                    </li>
+                  ))}
+              </ul>
+              <Button
+                variant={lvl === "premium" ? "default" : "secondary"}
+                onClick={() => onPremium(planIdFor(lvl, billing))}
+                disabled={busy}
+                className="w-full"
+              >
+                Start {TRIAL_DAYS}-day {PLAN_NAMES[lvl]} trial
+              </Button>
+            </section>
+          );
+        })}
       </div>
-      <Button onClick={() => onPremium("monthly")} disabled={busy} className="w-full">
-        <Sparkles className="size-4" /> Start {TRIAL_DAYS}-day Premium trial
-      </Button>
       <p className="text-xs text-muted-foreground">
         Renews automatically: the first charge is on {billDate} unless you cancel before then in
         Settings → Account. Taxes are handled by our payment partner, Paddle.
       </p>
       {freeAvailable && (
         <Button variant="outline" onClick={onFree} disabled={busy} className="w-full">
-          Or start {FREE_ACCESS_DAYS} days Free Access — no card (no AI tools)
+          Or start {FREE_ACCESS_DAYS} days Free Access — no card (no AI tools or mastering)
         </Button>
       )}
     </div>
@@ -681,6 +749,9 @@ export function PlanStatusPanel() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const now = Date.now();
   const planId = planIdOf(subscription);
+  const level = planLevelOf(subscription) ?? "pro";
+  const planName = PLAN_NAMES[level];
+  const billing = planId ? billingOfPlan(planId) : "monthly";
   const periodEnd = subscription?.current_period_end
     ? new Date(subscription.current_period_end).getTime()
     : null;
@@ -693,9 +764,9 @@ export function PlanStatusPanel() {
     tier === "founder"
       ? "Founder — lifetime access"
       : tier === "trial"
-        ? "Premium trial"
+        ? `${planName} trial`
         : tier === "pro"
-          ? `Premium — ${planId === "yearly" ? "Yearly" : "Monthly"}`
+          ? `${planName} — ${billing === "yearly" ? "Yearly" : "Monthly"}`
           : tier === "free_access"
             ? "Free Access"
             : "Free version";
@@ -724,21 +795,28 @@ export function PlanStatusPanel() {
               Free Access ends {formatPlanDate(trialEndsAt)}. No card on file — nothing will be
               charged.
             </p>
-            <p>Saving, export and mastering are on. AI tools need Premium.</p>
+            <p>Saving and export are on. AI tools and mastering need Premium.</p>
           </>
         )}
         {tier === "trial" && periodEnd !== null && (
           <p>
             {cancelling
-              ? `Trial cancelled — you won't be charged. Premium stays on until ${formatPlanDate(periodEnd)}.`
+              ? `Trial cancelled — you won't be charged. ${planName} stays on until ${formatPlanDate(periodEnd)}.`
               : `Trial ends ${formatPlanDate(periodEnd)}. Then ${nextPrice.label} per ${nextPrice.per} is charged automatically unless you cancel before that date.`}
           </p>
         )}
         {tier === "pro" && periodEnd !== null && (
           <p>
             {cancelling || subscription?.status === "canceled"
-              ? `Cancelled — Premium stays on until ${formatPlanDate(periodEnd)}. No further payments.`
+              ? `Cancelled — ${planName} stays on until ${formatPlanDate(periodEnd)}. No further payments.`
               : `${nextPrice.label} per ${nextPrice.per}. Renews ${formatPlanDate(periodEnd)}.`}
+          </p>
+        )}
+        {(tier === "trial" || tier === "pro") && subscription && (
+          <p>
+            {level === "premium"
+              ? "Everything is included, with the AI tools and mastering."
+              : "Everything except the AI tools and mastering, which are part of Premium."}
           </p>
         )}
         {tier === "free" && (
@@ -747,7 +825,7 @@ export function PlanStatusPanel() {
               ? `Free Access ended ${formatPlanDate(new Date(freeAccess!.ends_at).getTime())}. Your songs are still in your account — choose a plan to save and export again.`
               : subscription
                 ? "Your plan has ended. Your songs are still in your account — choose a plan to save and export again."
-                : "You can make music, but saving, export, mastering and AI tools need Free Access, the Premium trial or a plan."}
+                : "You can make music, but saving and export need Free Access or a plan. AI tools and mastering need Premium."}
           </p>
         )}
       </div>
@@ -759,7 +837,7 @@ export function PlanStatusPanel() {
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
           <span>
-            Your last payment didn't go through. Update your card to keep Premium — our payment
+            Your last payment didn't go through. Update your card to keep {planName} — our payment
             partner will try again automatically.
           </span>
         </div>
@@ -777,7 +855,7 @@ export function PlanStatusPanel() {
             variant={tier === "free" && !freeAccess && !subscription ? "secondary" : "default"}
             onClick={() => openUpgrade()}
           >
-            <Crown className="size-4" /> Upgrade to Premium
+            <Crown className="size-4" /> See plans
           </Button>
         )}
         {tier === "free" && !freeAccess && subscription && (
@@ -790,17 +868,38 @@ export function PlanStatusPanel() {
             Start Free Access (no card)
           </Button>
         )}
-        {subRunning && planId && !cancelling && (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void switchPlan(planId === "yearly" ? "monthly" : "yearly")}
-          >
-            Switch to {planId === "yearly" ? "Monthly" : "Yearly"} (
-            {PLAN_PRICES[planId === "yearly" ? "monthly" : "yearly"].label})
-          </Button>
-        )}
+        {subRunning &&
+          planId &&
+          !cancelling &&
+          (() => {
+            const otherLevel: PlanLevel = level === "premium" ? "pro" : "premium";
+            const otherBilling: Billing = billing === "yearly" ? "monthly" : "yearly";
+            const toLevel = planIdFor(otherLevel, billing);
+            const toBilling = planIdFor(level, otherBilling);
+            return (
+              <>
+                <Button
+                  size="sm"
+                  variant={otherLevel === "premium" ? "default" : "secondary"}
+                  disabled={busy}
+                  onClick={() => void switchPlan(toLevel)}
+                >
+                  {otherLevel === "premium" && <Crown className="size-4" />}
+                  {otherLevel === "premium" ? "Upgrade to Premium" : "Change to Pro"} (
+                  {PLAN_PRICES[toLevel].label} / {PLAN_PRICES[toLevel].per})
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => void switchPlan(toBilling)}
+                >
+                  Switch to {otherBilling === "yearly" ? "Yearly" : "Monthly"} (
+                  {PLAN_PRICES[toBilling].label})
+                </Button>
+              </>
+            );
+          })()}
         {subscription && (subRunning || pastDue) && (
           <Button
             size="sm"
@@ -835,12 +934,12 @@ export function PlanStatusPanel() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {tier === "trial"
-                ? `You won't be charged. Premium stays on until ${periodEnd ? formatPlanDate(periodEnd) : "the trial ends"}, then the account goes back to the free version. Your songs stay in your account.`
-                : `No further payments will be taken. Premium stays on until ${periodEnd ? formatPlanDate(periodEnd) : "the paid period ends"}. Your songs stay in your account.`}
+                ? `You won't be charged. ${planName} stays on until ${periodEnd ? formatPlanDate(periodEnd) : "the trial ends"}, then the account goes back to the free version. Your songs stay in your account.`
+                : `No further payments will be taken. ${planName} stays on until ${periodEnd ? formatPlanDate(periodEnd) : "the paid period ends"}. Your songs stay in your account.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep Premium</AlertDialogCancel>
+            <AlertDialogCancel>Keep {planName}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => void cancelPlan()}
@@ -862,7 +961,9 @@ export function usePlan(): PlanState {
 
 /** Small badge for headers/menus: shows trial days left or the plan. */
 export function PlanBadge() {
-  const { tier, trialDaysLeft, openUpgrade, openStartChoice, subscription, freeAccess } = usePlan();
+  const { tier, trialDaysLeft, openUpgrade, openStartChoice, subscription, freeAccess, level } =
+    usePlan();
+  const planName = PLAN_NAMES[level ?? "pro"];
   const needsChoice = needsStartChoice(tier, subscription, freeAccess);
   if (tier === "founder")
     return (
@@ -876,13 +977,13 @@ export function PlanBadge() {
         className="rounded-sm border border-primary/50 bg-primary/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-primary"
         title={
           subscription?.cancel_at_period_end
-            ? "Pro until the current paid period ends"
-            : subscription?.price_id === "synclab_yearly"
-              ? "Pro — yearly plan"
-              : "Pro"
+            ? `${planName} until the current paid period ends`
+            : level === "premium"
+              ? "Premium — everything included"
+              : "Pro — AI tools and mastering are part of Premium"
         }
       >
-        {subscription?.cancel_at_period_end ? "Pro · ends soon" : "Pro"}
+        {subscription?.cancel_at_period_end ? `${planName} · ends soon` : planName}
       </span>
     );
   if (tier === "trial" || tier === "free_access")
@@ -895,10 +996,10 @@ export function PlanBadge() {
             ? "Free Access — no card, nothing will be charged"
             : subscription?.cancel_at_period_end
               ? "Trial cancelled — you won't be charged"
-              : "Premium trial — billing starts when it ends unless you cancel"
+              : `${planName} trial — billing starts when it ends unless you cancel`
         }
       >
-        {tier === "free_access" ? "Free Access" : "Trial"} · {trialDaysLeft}d left
+        {tier === "free_access" ? "Free Access" : `${planName} trial`} · {trialDaysLeft}d left
       </button>
     );
   return (
@@ -930,6 +1031,8 @@ export function TestPlanProvider({ children }: { children: ReactNode }) {
       trialEndsAt: null,
       isPro: true,
       canUseAi: true,
+      canMaster: true,
+      level: "premium",
       subscription: null,
       freeAccess: null,
       busy: false,

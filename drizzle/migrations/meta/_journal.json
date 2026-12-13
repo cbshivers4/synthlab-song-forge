@@ -134,6 +134,13 @@
       "when": 1797129487640,
       "tag": "0018_library_folders_policy_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797130924601,
+      "tag": "0019_premium_plan_ai_gate",
+      "breakpoints": true
     }
   ]
 }

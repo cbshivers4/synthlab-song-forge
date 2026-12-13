@@ -525,7 +525,17 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
               </Button>
             )}
 
-            <p className="login-fine">Free for 14 days, then $9.95/month or $119.40/year.</p>
+            <ul className="login-plans" aria-label="Plans">
+              <li>
+                <strong>PRO</strong> $9.95/month or $119.40/year
+                <span>Everything except AI tools and mastering</span>
+              </li>
+              <li className="login-plan-top">
+                <strong>PREMIUM</strong> $19.95/month or $239.40/year
+                <span>Everything, with AI tools and mastering</span>
+              </li>
+            </ul>
+            <p className="login-fine">Both plans are free for the first 14 days.</p>
             <p className="login-fine">Free version: make music, but projects can’t be saved.</p>
           </div>
         </div>

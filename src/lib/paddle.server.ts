@@ -34,6 +34,8 @@ export async function paddleFetch(env: PaddleEnv, path: string, init: RequestIni
 export const PRICE_CATALOG: Record<string, { interval: "month" | "year"; amount: string; currency: string }> = {
   synclab_monthly: { interval: "month", amount: "995", currency: "USD" },
   synclab_yearly: { interval: "year", amount: "11940", currency: "USD" },
+  synclab_premium_monthly: { interval: "month", amount: "1995", currency: "USD" },
+  synclab_premium_yearly: { interval: "year", amount: "23940", currency: "USD" },
 };
 
 /** Resolve a human-readable price id to the environment-specific internal price id. */

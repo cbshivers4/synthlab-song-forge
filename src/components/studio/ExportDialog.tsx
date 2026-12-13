@@ -145,7 +145,9 @@ export function ExportDialog() {
       /* storage unavailable: the choice lasts for this visit */
     }
   };
-  const studioPreset = MASTER_PRESETS.find((p) => p.id === studio);
+  // Mastering is part of Premium: without it the export is the plain mix.
+  const { canMaster, requirePremium } = usePlan();
+  const studioPreset = canMaster ? MASTER_PRESETS.find((p) => p.id === studio) : undefined;
   const [range, setRange] = useState<Range>("song");
   const [what, setWhat] = useState<What>("mix");
   const [trackId, setTrackId] = useState("");
@@ -873,8 +875,11 @@ export function ExportDialog() {
                 <span className="label-xs">Studio master</span>
                 <Switch
                   aria-label="Studio master"
-                  checked={studio !== "off"}
-                  onCheckedChange={(on) => setStudio(on ? "streaming" : "off")}
+                  checked={canMaster && studio !== "off"}
+                  onCheckedChange={(on) => {
+                    if (on && !requirePremium("Studio master")) return;
+                    setStudio(on ? "streaming" : "off");
+                  }}
                   disabled={busy}
                 />
               </div>

@@ -173,7 +173,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
     cant: [
       "There is no autosave — anything not saved is lost when you close.",
-      "The free version can't save projects. Saving needs Free Access, the Premium trial or a plan.",
+      "The free version can't save projects. Saving needs Free Access or a plan (Pro or Premium).",
     ],
   },
   {
@@ -879,7 +879,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Check how the master holds up on other systems before you release it.",
     ],
     cant: [
-      "Saving the mastered file needs Free Access, the Premium trial or a plan.",
+      "Mastering is part of the Premium plan ($19.95/month or $239.40/year) and its 14-day trial. Pro and Free Access don't include it.",
       "Sound Check places are modelled from typical speakers and rooms, not measured from a real car or club, and they are never saved into your file.",
     ],
   },
@@ -1099,7 +1099,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Keep exported MP3/MP4 files in your account library.",
     ],
     cant: [
-      "Exporting needs Free Access, the Premium trial or a plan.",
+      "Exporting needs Free Access or a plan. The Studio master finish on export is part of Premium.",
       "M4A and OGG depend on what your browser supports.",
       "Studio master polishes a mix; it can't repair one. Stems are never mastered, so they line up when combined.",
     ],
@@ -1196,20 +1196,20 @@ export const KNOWLEDGE_BASE: Article[] = [
   {
     id: "plans",
     category: "Account & billing",
-    title: "Free Access, Premium trial and plans",
+    title: "Free Access, Pro and Premium plans",
     tags: "account billing trial free access premium plan price subscription paddle cancel monthly yearly countdown card payment failed",
     body: [
-      "There are two ways to try SYNCLAB for 14 days. Free Access needs no card: you can save projects, export WAV/MP3 and master your songs. It can be used once per account and is never charged.",
-      "The Premium trial needs a card and unlocks everything, including the AI tools (Co-Producer, Generate Stem, Separate Stems). Nothing is charged during the 14 days. If you don't cancel, it continues at $9.95/month or $119.40/year on the date shown before checkout.",
+      "There are three ways to try SYNCLAB for 14 days. Free Access needs no card: you can save projects and export WAV/MP3, without the AI tools or mastering. It can be used once per account and is never charged.",
+      "There are two paid plans, each with a 14-day trial that needs a card. Pro is $9.95/month or $119.40/year and has everything except the AI tools and mastering. Premium is $19.95/month or $239.40/year and has everything, including the AI tools (Co-Producer, Generate Stem, Separate Stems) and mastering. Nothing is charged during the 14 days. If you don't cancel, the plan you chose continues on the date shown before checkout.",
       'Settings → Account → Plan & trial shows your plan, the days remaining (for example "3 days remaining" or "Trial expires tomorrow") and the exact end date.',
-      "From the same card you can upgrade, switch between monthly and yearly, update your card (Manage payment method) and cancel. Cancelling during the trial means you are never charged; on a paid plan Premium stays on until the paid period ends. Changed your mind? Press Keep my plan.",
-      "If a payment fails, a red notice asks you to update your card. Our payment partner, Paddle, tries again automatically; Premium stays on while it retries.",
+      "From the same card you can move between Pro and Premium, switch between monthly and yearly, update your card (Manage payment method) and cancel. Cancelling during the trial means you are never charged; on a paid plan it stays on until the paid period ends. Changed your mind? Press Keep my plan.",
+      "If a payment fails, a red notice asks you to update your card. Our payment partner, Paddle, tries again automatically; your plan stays on while it retries.",
       "When Free Access or a plan ends, the account goes back to the free version: you can still make music and open your songs, but saving, export, mastering and AI tools need a plan. Nothing in your account is deleted.",
       "In the phone apps, the App Store or Google Play handles billing instead.",
     ],
     can: [
-      "Save, export and master with Free Access, the Premium trial or a plan.",
-      "Use the AI tools with the Premium trial or a plan.",
+      "Save and export with Free Access, Pro or Premium.",
+      "Use the AI tools and mastering with Premium or its trial.",
       "Cancel any time in Settings → Account (website) or your store subscriptions (apps).",
     ],
     cant: [
