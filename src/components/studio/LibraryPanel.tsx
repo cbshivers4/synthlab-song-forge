@@ -7,7 +7,10 @@ import {
   ChevronRight,
   Cloud,
   Download,
+  FolderInput,
   FolderOpen,
+  FolderPlus,
+  FolderUp,
   HardDrive,
   Play,
   Plus,
@@ -20,6 +23,33 @@ import {
 import { Button } from "@/components/ui/button";
 import { retainMedia, selectLibraryVideo } from "@/lib/synclab/media-library";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  createFolder,
+  deleteFolder,
+  exportFolder,
+  importIntoFolder,
+  listFolders,
+  moveToFolder,
+  readImport,
+  type LibraryFolder,
+} from "@/lib/synclab/library-folders";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { getPadBank } from "@/lib/synclab/pad-session";
@@ -73,7 +103,19 @@ export function LibraryPanel() {
     window.setTimeout(() => setArmingDelete((cur) => (cur === item.id ? null : cur)), 4000);
   };
 
+  const [made, setMade] = useState<LibraryFolder[]>([]);
+  const [newFolder, setNewFolder] = useState("");
+  const [doomed, setDoomed] = useState<{ name: string; list: LibraryItem[] } | null>(null);
+  /** Picking a whole folder is a browser feature some phones lack; the ZIP import works everywhere. */
+  const [canPickFolder, setCanPickFolder] = useState(false);
+  useEffect(() => {
+    setCanPickFolder("webkitdirectory" in document.createElement("input"));
+  }, []);
+
   const refresh = () => {
+    listFolders(location)
+      .then(setMade)
+      .catch(() => setMade([]));
     listLibrary(location)
       .then((l) => {
         setItems(l);
@@ -90,9 +132,97 @@ export function LibraryPanel() {
   const ofKind = items.filter((i) => i.kind === kind);
   const folders = useMemo(() => {
     const m = new Map<string, LibraryItem[]>();
+    for (const f of made) if (f.kind === kind) m.set(f.name, []);
     for (const i of ofKind) m.set(i.folder, [...(m.get(i.folder) ?? []), i]);
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [ofKind]);
+  }, [ofKind, made, kind]);
+  const where = location === "cloud" ? "your account" : "this device";
+
+  const addFolder = async () => {
+    try {
+      const name = await createFolder(location, kind, newFolder);
+      setNewFolder("");
+      setOpen((o) => ({ ...o, [name]: true }));
+      toast.success(`Folder "${name}" created`);
+    } catch (e) {
+      toast.error("Could not create the folder", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
+  };
+
+  const importFiles = async (picked: File[]) => {
+    if (!picked.length) return;
+    setBusy(true);
+    try {
+      const read = await readImport(picked);
+      const loose = picked.every((f) => !/\.zip$/i.test(f.name) && !f.webkitRelativePath);
+      const result = await importIntoFolder(
+        location,
+        kind,
+        loose && folder ? folder : read.folder,
+        read.files,
+      );
+      setOpen((o) => ({ ...o, [result.folder]: true }));
+      const left = result.skipped.length;
+      toast.success(
+        `${result.saved} file${result.saved === 1 ? "" : "s"} imported into "${result.folder}"`,
+        left
+          ? {
+              description: `${left} left out (not a sound or SYNCLAB file): ${result.skipped.slice(0, 3).join(", ")}${left > 3 ? "…" : ""}`,
+            }
+          : undefined,
+      );
+    } catch (e) {
+      toast.error("Could not import", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  };
+
+  const exportOne = async (name: string, list: LibraryItem[]) => {
+    if (!list.length) {
+      toast.info(`"${name}" is empty, so there is nothing to export yet.`);
+      return;
+    }
+    setBusy(true);
+    try {
+      const n = await exportFolder(name, list);
+      toast.success(`"${name}" exported`, {
+        description: `${n} file${n === 1 ? "" : "s"} in ${name}.zip, saved to your downloads.`,
+      });
+    } catch (e) {
+      toast.error("Could not export", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeFolder = async () => {
+    if (!doomed) return;
+    const { name, list } = doomed;
+    setDoomed(null);
+    try {
+      await deleteFolder(location, kind, name, list);
+      toast.success(`Folder "${name}" deleted`);
+    } catch (e) {
+      toast.error("Could not delete the folder", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
+  };
+
+  const move = (item: LibraryItem, to: string) => {
+    void moveToFolder(item, to)
+      .then(() => {
+        setOpen((o) => ({ ...o, [to]: true }));
+        toast.success(`Moved "${item.name}" to ${to}`);
+      })
+      .catch((e: unknown) =>
+        toast.error("Could not move", { description: e instanceof Error ? e.message : undefined }),
+      );
+  };
   const allFolders = [...new Set(items.map((i) => i.folder))];
 
   // what can be saved for the current kind
@@ -392,6 +522,76 @@ export function LibraryPanel() {
         </button>
       </div>
 
+      <div className="space-y-1.5 rounded-sm border border-border p-1.5" data-testid="folder-tools">
+        <p className="font-mono text-[9px] text-muted-foreground">
+          FOLDERS IN {KIND_LABEL[kind].toUpperCase()}
+        </p>
+        <form
+          className="flex gap-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void addFolder();
+          }}
+        >
+          <input
+            value={newFolder}
+            onChange={(e) => setNewFolder(e.target.value)}
+            placeholder="New folder name"
+            aria-label="New folder name"
+            maxLength={80}
+            className="min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 py-1 font-mono text-[11px]"
+          />
+          <Button type="submit" size="sm" className="h-8 text-xs" disabled={!newFolder.trim()}>
+            <FolderPlus className="size-4" /> Create
+          </Button>
+        </form>
+        <div className="flex flex-wrap gap-1">
+          {canPickFolder && (
+            <Button asChild variant="outline" size="sm" className="h-8 text-xs" disabled={busy}>
+              <label>
+                <FolderInput className="size-4" /> Import folder
+                <input
+                  type="file"
+                  multiple
+                  className="sr-only"
+                  disabled={busy}
+                  aria-label="Import a folder"
+                  {...{ webkitdirectory: "" }}
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    void importFiles(files);
+                  }}
+                />
+              </label>
+            </Button>
+          )}
+          <Button asChild variant="outline" size="sm" className="h-8 text-xs" disabled={busy}>
+            <label>
+              <Upload className="size-4" /> Import ZIP or files
+              <input
+                type="file"
+                multiple
+                accept=".zip,application/zip,audio/*,video/mp4,.json"
+                className="sr-only"
+                disabled={busy}
+                aria-label="Import a ZIP folder or files"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  void importFiles(files);
+                }}
+              />
+            </label>
+          </Button>
+        </div>
+        <p className="text-[10px] leading-snug text-muted-foreground">
+          Imports go to {where}. A ZIP becomes a folder with the ZIP's name
+          {canPickFolder ? "" : "; this browser can't pick a whole folder, so zip it first"}. Use
+          the arrow on a folder to export it as a ZIP.
+        </p>
+      </div>
+
       {error && <p className="text-[10px] text-destructive">{error}</p>}
       {!error && folders.length === 0 && (
         <p className="text-[10px] text-muted-foreground">
@@ -399,18 +599,49 @@ export function LibraryPanel() {
         </p>
       )}
       {folders.map(([f, list]) => (
-        <div key={f}>
-          <button
-            type="button"
-            onClick={() => setOpen((o) => ({ ...o, [f]: !o[f] }))}
-            className="flex w-full items-center gap-1.5 py-1 text-left font-mono text-[11px] hover:bg-primary/10"
-          >
-            {open[f] ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-            <FolderOpen className="size-3 text-primary" />
-            <span className="flex-1 truncate">{f}</span>
-            <span className="text-[9px] text-muted-foreground">{list.length}</span>
-          </button>
-          {open[f] && (
+        <div key={f} data-testid="library-folder">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 hover:bg-primary/10">
+            <button
+              type="button"
+              aria-expanded={!!open[f]}
+              onClick={() => setOpen((o) => ({ ...o, [f]: !o[f] }))}
+              className="flex min-w-0 items-center gap-1.5 py-1.5 text-left font-mono text-[11px]"
+            >
+              {open[f] ? (
+                <ChevronDown className="size-3 shrink-0" />
+              ) : (
+                <ChevronRight className="size-3 shrink-0" />
+              )}
+              <FolderOpen className="size-3 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1 truncate">{f}</span>
+              <span className="shrink-0 text-[9px] text-muted-foreground">{list.length}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={`Export folder ${f}`}
+              title="Export this folder as a ZIP"
+              disabled={busy}
+              onClick={() => void exportOne(f, list)}
+              className="grid size-7 place-items-center rounded-sm text-muted-foreground hover:text-primary disabled:opacity-50"
+            >
+              <FolderUp className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Delete folder ${f}`}
+              title="Delete this folder"
+              onClick={() => setDoomed({ name: f, list })}
+              className="grid size-7 place-items-center rounded-sm text-muted-foreground hover:text-destructive"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+          {open[f] && list.length === 0 && (
+            <p className="ml-3 border-l border-border/70 px-2 py-1 text-[10px] text-muted-foreground">
+              Empty. Move files here with the folder button on a file, or import into it.
+            </p>
+          )}
+          {open[f] && list.length > 0 && (
             <div className="ml-3 border-l border-border/70">
               {list.map((i) => (
                 <div
@@ -442,6 +673,33 @@ export function LibraryPanel() {
                   >
                     <Plus className="size-3" />
                   </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`Move ${i.name} to another folder`}
+                        title="Move to another folder"
+                        className="text-muted-foreground hover:text-primary"
+                      >
+                        <FolderInput className="size-3" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="app-menu max-h-64 overflow-y-auto">
+                      <DropdownMenuLabel>Move to folder</DropdownMenuLabel>
+                      {folders.filter(([other]) => other !== f).length === 0 && (
+                        <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                          Create another folder first.
+                        </p>
+                      )}
+                      {folders
+                        .filter(([other]) => other !== f)
+                        .map(([other]) => (
+                          <DropdownMenuItem key={other} onSelect={() => move(i, other)}>
+                            {other}
+                          </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <button
                     type="button"
                     aria-label={`Download ${i.name}`}
@@ -470,6 +728,22 @@ export function LibraryPanel() {
           )}
         </div>
       ))}
+      <AlertDialog open={!!doomed} onOpenChange={(o) => !o && setDoomed(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete folder "{doomed?.name}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {doomed?.list.length
+                ? `This permanently deletes the folder and the ${doomed.list.length} file${doomed.list.length === 1 ? "" : "s"} in it from ${where}. Saved songs that already use them keep their own copy. This can't be undone.`
+                : "The folder is empty, so no files are deleted."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void removeFolder()}>Delete folder</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

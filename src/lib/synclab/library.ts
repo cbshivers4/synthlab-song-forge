@@ -19,7 +19,8 @@ export interface LibraryItem {
   audio?: Blob | null;
 }
 
-const BUCKET = "synclab-cloud";
+export const LIBRARY_BUCKET = "synclab-cloud";
+const BUCKET = LIBRARY_BUCKET;
 const DB = "synclab-library";
 const STORE = "items";
 const listeners = new Set<() => void>();
@@ -28,6 +29,7 @@ export const onLibraryChange = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 const emit = () => listeners.forEach((l) => l());
+export const emitLibraryChange = emit;
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -39,7 +41,7 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-async function tx<T>(
+export async function libraryTx<T>(
   mode: IDBTransactionMode,
   run: (s: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
@@ -55,7 +57,7 @@ async function tx<T>(
   });
 }
 
-async function userId() {
+export async function libraryUserId() {
   if (TEST_MODE) throw new Error(TEST_MODE_MESSAGE);
   const { data } = await supabase.auth.getUser();
   if (!data.user) throw new Error("Sign in to save to the cloud.");
@@ -67,7 +69,10 @@ const safe = (s: string) => s.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 60) || 
 export async function listLibrary(location: LibraryLocation): Promise<LibraryItem[]> {
   if (TEST_MODE && location !== "device") return [];
   if (location === "device") {
-    const all = await tx<LibraryItem[]>("readonly", (s) => s.getAll() as IDBRequest<LibraryItem[]>);
+    const all = await libraryTx<LibraryItem[]>(
+      "readonly",
+      (s) => s.getAll() as IDBRequest<LibraryItem[]>,
+    );
     return all.sort((a, b) => b.createdAt - a.createdAt);
   }
   const { data, error } = await supabase
@@ -108,11 +113,11 @@ export async function saveToLibrary(input: {
       location: "device",
       createdAt: Date.now(),
     };
-    await tx("readwrite", (s) => s.put(item));
+    await libraryTx("readwrite", (s) => s.put(item));
     emit();
     return;
   }
-  const uid = await userId();
+  const uid = await libraryUserId();
   let audioPath: string | null = null;
   if (input.audio) {
     audioPath = `${uid}/library/${Date.now()}-${safe(name)}`;
@@ -138,7 +143,7 @@ export async function saveToLibrary(input: {
 
 export async function deleteFromLibrary(item: LibraryItem) {
   if (item.location === "device") {
-    await tx("readwrite", (s) => s.delete(item.id));
+    await libraryTx("readwrite", (s) => s.delete(item.id));
   } else {
     if (item.audioPath) await supabase.storage.from(BUCKET).remove([item.audioPath]);
     const { error } = await supabase.from("library_items").delete().eq("id", item.id);

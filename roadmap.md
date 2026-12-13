@@ -566,3 +566,8 @@
 ## Dec 10 — Ambience effect
 - [x] Add a distinct half-rack Ambience unit with room reflections, diffuse decay, live controls and 14 factory recipes.
 - [x] Verified stable stereo decay, dry/mono modes, live edits and 14 distinct rendered recipes; signed-in unsaved song: imported test tone plays through Ambience, presets/bypass/Decay edit work, all 11 rack controls render; 11 tests, targeted lint and automatic build pass.
+
+## Dec 13 — My Library folders
+- [x] Create own (empty) folders, move files between folders, delete a folder with its files after confirming.
+- [x] Export a folder as a ZIP; import a ZIP, loose files or (where the browser allows) a whole folder, on the account or this device.
+- [x] Checked on desktop and both phone layouts in test mode, and on the account with a temporary test user. Real phones not tested; folders are one level (no folders inside folders).

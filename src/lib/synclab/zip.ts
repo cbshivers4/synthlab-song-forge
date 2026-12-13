@@ -84,3 +84,54 @@ export function downloadBlob(blob: Blob, filename: string) {
   el.click();
   setTimeout(() => URL.revokeObjectURL(el.href), 10_000);
 }
+
+async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data as BlobPart])
+    .stream()
+    .pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/**
+ * Read a ZIP archive: stored and deflated entries (what SYNCLAB, Windows, macOS and phones write).
+ * Folders, hidden files and macOS resource entries are left out.
+ */
+export async function readZip(blob: Blob): Promise<{ name: string; data: Uint8Array }[]> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const view = new DataView(bytes.buffer);
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new Error("That file is not a ZIP folder.");
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  if (count === 0xffff || at === 0xffffffff)
+    throw new Error("That ZIP is too large to open here. Split it into smaller folders.");
+  const utf8 = new TextDecoder();
+  const out: { name: string; data: Uint8Array }[] = [];
+  for (let n = 0; n < count; n++) {
+    if (at + 46 > bytes.length || view.getUint32(at, true) !== 0x02014b50)
+      throw new Error("That ZIP folder is damaged.");
+    const method = view.getUint16(at + 10, true);
+    const packed = view.getUint32(at + 20, true);
+    const nameLen = view.getUint16(at + 28, true);
+    const extraLen = view.getUint16(at + 30, true);
+    const commentLen = view.getUint16(at + 32, true);
+    const local = view.getUint32(at + 42, true);
+    const name = utf8.decode(bytes.subarray(at + 46, at + 46 + nameLen));
+    at += 46 + nameLen + extraLen + commentLen;
+    const base = name.split("/").pop() ?? "";
+    if (!base || base.startsWith(".") || name.startsWith("__MACOSX/")) continue;
+    if (view.getUint32(local, true) !== 0x04034b50) throw new Error("That ZIP folder is damaged.");
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const raw = bytes.subarray(start, start + packed);
+    if (method === 0) out.push({ name, data: raw.slice() });
+    else if (method === 8) out.push({ name, data: await inflateRaw(raw) });
+    else throw new Error(`"${base}" uses a ZIP compression this app can't open.`);
+  }
+  return out;
+}

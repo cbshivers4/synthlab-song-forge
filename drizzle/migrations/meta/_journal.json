@@ -120,6 +120,20 @@
       "when": 1797031444373,
       "tag": "0016_founder_badge_seen_times",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797129285421,
+      "tag": "0017_library_folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797129487640,
+      "tag": "0018_library_folders_policy_speed",
+      "breakpoints": true
     }
   ]
 }

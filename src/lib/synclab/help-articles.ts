@@ -460,6 +460,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Melody Generator: Save patch keeps your pattern, chord/arp settings and sound under PATCH › My patches, in your account. Saved while signed out or offline, it stays on that device and joins your account the next time you are signed in.",
       'Pad Sampler and samples: select a pad that has a sound and press Save to library. Name it and pick a category folder — Drums, Bass, Vocals, Keys & Synths, Guitars, Loops, FX, Recordings, Music or Video — or type your own folder. A folder is suggested from the name ("kick" goes to Drums, "vox" to Vocals). Choose My account to have it on every device you sign in on, or This device only.',
       "MP3 and MP4 files you import are filed into those category folders in your account library automatically, by name; whole songs go to Music. Find everything under Files → My Library → Samples, grouped by folder.",
+      "Your own folders: in My Library, type a name under Folders and press Create to make a folder, even an empty one. Use the folder button on a file to move it to another folder. The arrow on a folder exports it to your phone or computer as one ZIP; the trash deletes the folder and the files in it after you confirm. Import ZIP or files brings a ZIP back in as a folder with the same name, and Import folder picks a whole folder where the browser allows it (zip the folder first on phones that can't).",
     ],
     can: [
       "Name and keep your own effect presets, melody patches, synth presets and drum sound presets.",
