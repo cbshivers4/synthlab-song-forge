@@ -720,6 +720,9 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
   backface-visibility: visible;
   will-change: transform;
 }
+@media (max-width: 767px), (orientation: landscape) and (max-height: 600px) and (max-width: 1100px) {
+  .spin-logo { width: min(32vw, 245px); }
+}
 
 /* ---- Mix console desk finishes ---- */
 .mx-console {
@@ -1417,7 +1420,7 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
     max-height: calc(100dvw - 16px) !important;
   }
   .phone-sideways-default .min-h-screen { min-height: 100dvw; }
-  .phone-sideways-default .spin-logo { width: min(30dvh, 190px); }
+  .phone-sideways-default .spin-logo { width: min(25.5dvh, 160px); }
 }
 /* Name editors remain screen-aligned above native keyboards. */
 .name-editor-overlay { z-index: 80; background: var(--background); opacity: 0.9; }
