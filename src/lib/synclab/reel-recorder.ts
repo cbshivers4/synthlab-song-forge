@@ -200,6 +200,18 @@ class ReelRecorder {
     }
     return this.ctx;
   }
+  /**
+   * Start the sound engine. A phone can hold it back (after a file picker, a call, another app's
+   * sound) and leave resume() waiting forever; PLAY, REW and the input must never freeze on that
+   * without a word, so give up after a moment and report false.
+   */
+  private async wake(ctx: AudioContext) {
+    await Promise.race([
+      ctx.resume().catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 1500)),
+    ]);
+    return ctx.state === "running";
+  }
   private tick() {
     let position = this.state.position;
     if (this.state.mode === "recording" && this.ctx)
@@ -303,7 +315,8 @@ class ReelRecorder {
     this.update({ busy: true, error: null });
     try {
       const ctx = this.context();
-      await ctx.resume();
+      if (!(await this.wake(ctx)))
+        throw new Error("Your device hasn't started the sound yet. Try again.");
       if (!ctx.audioWorklet)
         throw new Error(
           "This browser does not support the recorder. Try current Chrome, Edge or Safari.",
@@ -535,7 +548,11 @@ class ReelRecorder {
     }
     try {
       const ctx = this.context();
-      await ctx.resume();
+      if (!(await this.wake(ctx))) {
+        this.update({ error: "Your device hasn't started the sound yet. Press REW again." });
+        return;
+      }
+      if (!this.capture) return;
       this.stopPlayer();
       if (!this.reversed) {
         const buffer = ctx.createBuffer(2, this.capture.left.length, this.capture.sampleRate);
@@ -608,16 +625,8 @@ class ReelRecorder {
     }
     try {
       const ctx = this.context();
-      // A phone can hold the audio back (after a file picker, a call, another app's sound) and
-      // leave resume() waiting forever; never let that freeze PLAY without a word.
-      await Promise.race([
-        ctx.resume().catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 1500)),
-      ]);
-      if (ctx.state !== "running") {
-        this.update({
-          error: "Your device hasn't started the sound yet. Press PLAY again.",
-        });
+      if (!(await this.wake(ctx))) {
+        this.update({ error: "Your device hasn't started the sound yet. Press PLAY again." });
         return;
       }
       if (!this.capture) return;
