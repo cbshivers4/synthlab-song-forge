@@ -150,7 +150,7 @@ export function Keyboard({
   const playNotes = (notes: number[], holdKey?: string) => {
     if (disabled || (!onPlay && !selected)) return;
     const fitted = [...new Set(notes.map(fitToScale))];
-    setHeld(fitted);
+    setHeld((current) => (holdKey ? [...new Set([...current, ...fitted])] : fitted));
     const first = fitted[0];
     if (holdKey && first !== undefined) {
       if (pressed.current.has(holdKey)) release(holdKey);
@@ -160,13 +160,14 @@ export function Keyboard({
       if (onPlay) onPlay(midi, velocity);
       else if (selected) previewNote(selected.id, midi, undefined, true, undefined, !!holdKey);
     });
-    window.setTimeout(() => setHeld([]), 240);
+    if (!holdKey) window.setTimeout(() => setHeld([]), 240);
   };
   /** Letting go of a held key: Gate sampler sounds stop (other sounds carry on as before). */
   const release = (holdKey: string) => {
     const midi = pressed.current.get(holdKey);
     if (midi === undefined) return;
     pressed.current.delete(holdKey);
+    setHeld((current) => current.filter((note) => note !== midi));
     if (onRelease) onRelease(midi);
     else if (selected && !onPlay) releaseNote(selected.id, midi);
   };
