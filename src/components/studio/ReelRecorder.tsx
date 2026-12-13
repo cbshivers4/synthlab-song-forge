@@ -3,8 +3,14 @@ import { useSkin } from "@/lib/synclab/skins";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import { VuFace } from "./VuFace";
 import { ReelInputChannels } from "./ReelInputChannels";
-import { AutoLevelButton } from "./TapeControls";
-import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import {
+  AutoLevelButton,
+  TapeScrub,
+  useLiveTape,
+  useSteadyTape,
+  useTapeValue,
+} from "./TapeControls";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Circle,
   ArrowUpFromLine,
@@ -217,16 +223,97 @@ export function TapeMeter({
     </div>
   );
 }
+/** Tape counter or length to a tenth of a second, redrawn only when that tenth changes. */
+function ReelClock({ of }: { of: "position" | "duration" }) {
+  return <>{clock(useTapeValue((s) => Math.floor(s[of] * 10)) / 10 + 0.001)}</>;
+}
+
+/** Both VU meters, following the live levels on their own. */
+function LiveTapeMeters() {
+  const recorder = getReelRecorder();
+  const state = useLiveTape();
+  return (
+    <div className="tape-meter-pair grid grid-cols-2 gap-3">
+      <TapeMeter
+        channel="L"
+        level={state.levelL}
+        clipped={state.clipped}
+        reset={recorder.resetClip}
+      />
+      <TapeMeter
+        channel="R"
+        level={state.levelR}
+        clipped={state.clipped}
+        reset={recorder.resetClip}
+      />
+    </div>
+  );
+}
+
+/** The simple look's two level bars. */
+function SimpleLevels() {
+  const state = useLiveTape();
+  return (
+    <div className="flex-1 space-y-1" aria-label="Input level">
+      {[state.levelL, state.levelR].map((l, i) => (
+        <div key={i} className="h-2 overflow-hidden rounded bg-muted">
+          <div
+            className={`h-full ${state.clipped ? "bg-destructive" : "bg-primary"}`}
+            style={{ width: `${Math.min(100, Math.max(0, l * 100))}%` }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The two reels: they wind and turn with the tape position on their own. */
+function ReelPair({
+  type,
+  songSeconds,
+}: {
+  type: ReturnType<typeof reelType>;
+  songSeconds: number;
+}) {
+  const position = useTapeValue((s) => s.position);
+  const duration = useTapeValue((s) => s.duration);
+  const mode = useTapeValue((s) => s.mode);
+  const source = useTapeValue((s) => s.source);
+  const recording = mode === "recording";
+  const rewinding = mode === "rewinding";
+  const active = rewinding || recording || mode === "playing";
+  // While recording, the reels hold the song's length (song master) or a 30-minute reel (mic/line).
+  const reelSeconds = recording
+    ? recordingReelSeconds(source, songSeconds, position, type.minutes * 60)
+    : duration;
+  /** Tape progress 0..1: supply reel starts full and empties as the song/tape plays or records. */
+  const progress = reelTapeProgress({
+    tapePosition: position,
+    tapeDuration: duration,
+    timelinePosition: position,
+    timelineDuration: reelSeconds,
+    master: false,
+    recording,
+    tapeMoving: rewinding || mode === "playing" || mode === "paused",
+  });
+  const angles = reelAngles(progress, reelSeconds || 1);
+  const look = { finish: type.finish, size: type.size, oxide: type.oxide, brand: type.brand };
+  return (
+    <>
+      <Reel moving={active} fill={1 - progress} angle={angles.supply} {...look} />
+      <Reel moving={active} right fill={progress} angle={angles.takeUp} {...look} />
+    </>
+  );
+}
+
 export function ReelRecorder() {
   const skin = useSkin("reel");
   const skinDrop = useImageDrop("reel");
   const skinned = !!(skin.image || skin.color);
   const recorder = getReelRecorder();
-  const state = useSyncExternalStore(
-    recorder.subscribe,
-    recorder.getSnapshot,
-    recorder.getSnapshot,
-  );
+  // Counter, meters, reels and the position slider redraw in their own small pieces.
+  const state = useSteadyTape();
+  const atStart = useTapeValue((s) => s.position <= 0);
   const { transport } = useStudio();
   const media = useTapeMedia();
   const reel = media.reels.find((r) => r.id === media.reelDeck.reelId) ?? null;
@@ -242,27 +329,7 @@ export function ReelRecorder() {
   const active = rewinding || state.mode === "recording" || state.mode === "playing";
   const locked = state.busy || reelMotion !== "idle";
   const recording = state.mode === "recording";
-  /** Tape progress 0..1: supply reel starts full and empties as the song/tape plays or records. */
-  // While recording, the reels hold the song's length (song master) or a 30-minute reel (mic/line).
   const songSeconds = songSteps(transport.bars) * stepSeconds(transport.bpm);
-  const reelSeconds = recording
-    ? recordingReelSeconds(
-        state.source,
-        songSeconds,
-        state.position,
-        rtype ? rtype.minutes * 60 : undefined,
-      )
-    : state.duration;
-  const progress = reelTapeProgress({
-    tapePosition: state.position,
-    tapeDuration: state.duration,
-    timelinePosition: state.position,
-    timelineDuration: reelSeconds,
-    master: false,
-    recording,
-    tapeMoving: rewinding || state.mode === "playing" || state.mode === "paused",
-  });
-  const angles = reelAngles(progress, reelSeconds || 1);
   return (
     <>
       <section
@@ -343,7 +410,7 @@ export function ReelRecorder() {
               aria-label="Recording time"
               className="font-mono text-4xl tabular-nums text-foreground"
             >
-              {clock(state.position)}
+              <ReelClock of="position" />
             </output>
             <div className="flex w-full max-w-md items-center gap-4">
               <button
@@ -359,16 +426,7 @@ export function ReelRecorder() {
                   <span className="size-11 rounded-full bg-destructive" />
                 )}
               </button>
-              <div className="flex-1 space-y-1" aria-label="Input level">
-                {[state.levelL, state.levelR].map((l, i) => (
-                  <div key={i} className="h-2 overflow-hidden rounded bg-muted">
-                    <div
-                      className={`h-full ${state.clipped ? "bg-destructive" : "bg-primary"}`}
-                      style={{ width: `${Math.min(100, Math.max(0, l * 100))}%` }}
-                    />
-                  </div>
-                ))}
-              </div>
+              <SimpleLevels />
               <Button
                 variant="outline"
                 size="icon"
@@ -403,16 +461,10 @@ export function ReelRecorder() {
               </Button>
             )}
             {state.hasTape && !recording && (
-              <input
+              <TapeScrub
                 className="w-full max-w-md accent-primary"
-                type="range"
-                min={0}
-                max={state.duration || 1}
-                step={0.01}
-                value={state.position}
                 disabled={locked}
-                aria-label="Recording position"
-                onChange={(e) => void recorder.seek(Number(e.target.value))}
+                label="Recording position"
               />
             )}
             {state.error && (
@@ -464,27 +516,7 @@ export function ReelRecorder() {
             >
               <div className="tape-reels" data-motion={reelMotion}>
                 {reel && rtype ? (
-                  <>
-                    <Reel
-                      moving={active}
-                      fill={1 - progress}
-                      angle={angles.supply}
-                      finish={rtype.finish}
-                      size={rtype.size}
-                      oxide={rtype.oxide}
-                      brand={rtype.brand}
-                    />
-                    <Reel
-                      moving={active}
-                      right
-                      fill={progress}
-                      angle={angles.takeUp}
-                      finish={rtype.finish}
-                      size={rtype.size}
-                      oxide={rtype.oxide}
-                      brand={rtype.brand}
-                    />
-                  </>
+                  <ReelPair type={rtype} songSeconds={songSeconds} />
                 ) : (
                   <>
                     <Spindle />
@@ -515,33 +547,20 @@ export function ReelRecorder() {
                   {state.source === "song" ? "SONG MASTER" : "MIC / LINE"}
                 </span>
                 <output aria-label="Tape counter" className="font-mono text-2xl text-primary">
-                  {clock(state.position)}
+                  <ReelClock of="position" />
                 </output>
                 <span aria-label="Tape length" className="font-mono text-xs text-muted-foreground">
-                  {clock(state.duration)}
+                  <ReelClock of="duration" />
                 </span>
               </div>
             </div>
             <div className="tape-console">
-              <div className="tape-meter-pair grid grid-cols-2 gap-3">
-                <TapeMeter
-                  channel="L"
-                  level={state.levelL}
-                  clipped={state.clipped}
-                  reset={recorder.resetClip}
-                />
-                <TapeMeter
-                  channel="R"
-                  level={state.levelR}
-                  clipped={state.clipped}
-                  reset={recorder.resetClip}
-                />
-              </div>
+              <LiveTapeMeters />
               <div className="tape-buttons mt-3 grid grid-cols-5 gap-2">
                 <Button
                   variant={rewinding ? "default" : "outline"}
                   className="h-14 flex-col gap-1 text-[10px]"
-                  disabled={locked || recording || !state.hasTape || state.position <= 0}
+                  disabled={locked || recording || !state.hasTape || atStart}
                   onClick={() => void recorder.rewind()}
                   title="Rewind tape — plays the tape backward at high speed"
                   aria-label="Rewind tape"
@@ -573,7 +592,7 @@ export function ReelRecorder() {
                   variant="outline"
                   className="h-14 flex-col gap-1 text-[10px]"
                   disabled={locked || recording || !state.hasTape}
-                  onClick={() => void recorder.seek(state.position + 10)}
+                  onClick={() => void recorder.seek(recorder.getSnapshot().position + 10)}
                   title="Forward ten seconds"
                   aria-label="Forward tape ten seconds"
                 >
@@ -597,16 +616,10 @@ export function ReelRecorder() {
                   the song with the main transport whenever you like.
                 </p>
               )}
-              <input
+              <TapeScrub
                 className="mt-4 w-full accent-primary"
-                type="range"
-                min={0}
-                max={state.duration || 1}
-                step={0.01}
-                value={state.position}
                 disabled={locked || recording || !state.hasTape}
-                aria-label="Tape position"
-                onChange={(e) => void recorder.seek(Number(e.target.value))}
+                label="Tape position"
               />
               <div className="tape-knobs mt-4 grid grid-cols-3 justify-items-center gap-y-4 sm:grid-cols-5">
                 <Knob
@@ -744,11 +757,12 @@ export function TapeExportBar({
   keep?: ReactNode;
 }) {
   const recorder = getReelRecorder();
-  const state = useSyncExternalStore(
-    recorder.subscribe,
-    recorder.getSnapshot,
-    recorder.getSnapshot,
-  );
+  const state = {
+    busy: useTapeValue((s) => s.busy),
+    hasTape: useTapeValue((s) => s.hasTape),
+    mode: useTapeValue((s) => s.mode),
+    name: useTapeValue((s) => s.name),
+  };
   const { addTrack, addClip } = useStudio();
   const fileInput = useRef<HTMLInputElement>(null);
   const [format, setFormat] = useState("wav24");

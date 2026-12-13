@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTapeMedia, useTapeMedia } from "@/lib/synclab/tape-media";
@@ -75,7 +75,7 @@ export function ReelArt({ reel }: { reel: Reel }) {
 }
 
 /** Shelf of reel tapes: pick one to thread on the machine, name it and save it to the account. */
-export function ReelShelf() {
+export const ReelShelf = memo(function ReelShelf() {
   const media = useTapeMedia();
   const m = getTapeMedia();
   const [picked, setPicked] = useState<string | null>(null);
@@ -206,4 +206,4 @@ export function ReelShelf() {
       </div>
     </section>
   );
-}
+});

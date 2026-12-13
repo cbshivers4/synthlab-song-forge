@@ -32,4 +32,24 @@ describe("reel timeline meters", () => {
     expect(recorder.getSnapshot().levelL).toBe(0);
     expect(recorder.getSnapshot().levelR).toBe(0);
   });
+  it("stays quiet while nothing moves, and keeps meter steps out of the steady state", () => {
+    const recorder = getReelRecorder();
+    audio.left.fill(0.5);
+    audio.right.fill(0.5);
+    recorder.setMasterMetering(true);
+    const heard = vi.fn();
+    const off = recorder.subscribe(heard);
+    recorder.setMasterMetering(true);
+    expect(heard).not.toHaveBeenCalled();
+    const steady = recorder.getSteady();
+    audio.left.fill(0.1);
+    recorder.setMasterMetering(true);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(recorder.getSnapshot().levelL).toBeCloseTo(0.1);
+    expect(recorder.getSteady()).toBe(steady);
+    recorder.configure({ loop: true });
+    expect(recorder.getSteady()).not.toBe(steady);
+    recorder.configure({ loop: false });
+    off();
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { CassetteTape, Disc3, DiscAlbum, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { getTapeMedia, useTapeMedia, type Medium } from "@/lib/synclab/tape-medi
 import { ReelRecorder } from "./ReelRecorder";
 import { CassetteDeck } from "./CassetteDeck";
 import { CdBurner } from "./CdBurner";
+import { useTapeValue } from "./TapeControls";
 import "./tape-cd.css";
 
 const MACHINES: { id: Medium; label: string; icon: typeof Disc3 }[] = [
@@ -29,7 +30,11 @@ function scrollToSave() {
 export function TapeCdRecorder() {
   const media = useTapeMedia();
   const recorder = getReelRecorder();
-  const tape = useSyncExternalStore(recorder.subscribe, recorder.getSnapshot, recorder.getSnapshot);
+  const tape = {
+    busy: useTapeValue((s) => s.busy),
+    hasTape: useTapeValue((s) => s.hasTape),
+    source: useTapeValue((s) => s.source),
+  };
   // Leaving the recorder releases the input (keeping every tape, cassette and disc).
   useEffect(
     () => () => {

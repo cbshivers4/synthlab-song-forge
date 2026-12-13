@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { memo, useState } from "react";
 import {
   ArrowUpFromLine,
   Circle,
@@ -30,7 +30,15 @@ import {
 } from "@/lib/synclab/tape-media-model";
 import { Knob } from "./Knob";
 import { TapeExportBar } from "./ReelRecorder";
-import { DeckKey, DeckMeters, TapeSourceControls, tapeClock } from "./TapeControls";
+import {
+  DeckKey,
+  LiveDeckMeters,
+  TapeClock,
+  TapeSourceControls,
+  tapeClock,
+  useSteadyTape,
+  useTapeValue,
+} from "./TapeControls";
 import {
   BrandFilter,
   DeleteFromShelfButton,
@@ -142,15 +150,27 @@ export function CassetteArt({
   );
 }
 
+/** The cassette in the deck: its hubs and tape packs follow the counter by themselves. */
+function DeckCassette({ cassette, side }: { cassette: Cassette; side: CassetteSide }) {
+  const capacity = sideSeconds(cassette.typeId);
+  const position = useTapeValue((s) => s.position);
+  return (
+    <CassetteArt
+      cassette={cassette}
+      side={side}
+      progress={capacity ? Math.min(1, position / capacity) : 0}
+      seconds={capacity}
+    />
+  );
+}
+
 export function CassetteDeck() {
   const media = useTapeMedia();
   const m = getTapeMedia();
   const recorder = getReelRecorder();
-  const state = useSyncExternalStore(
-    recorder.subscribe,
-    recorder.getSnapshot,
-    recorder.getSnapshot,
-  );
+  // Counter, meters and turning hubs redraw in their own small pieces (see TapeControls).
+  const state = useSteadyTape();
+  const atStart = useTapeValue((s) => s.position <= 0);
   const cassette = media.cassettes.find((c) => c.id === media.deck.cassetteId) ?? null;
   const type = cassette ? cassetteType(cassette.typeId) : null;
   const capacity = cassette ? sideSeconds(cassette.typeId) : 0;
@@ -160,7 +180,6 @@ export function CassetteDeck() {
   const locked = state.busy || moving;
   const doorOpen = media.deck.doorOpen;
   const loaded = !!cassette && !moving && !doorOpen;
-  const progress = capacity ? Math.min(1, state.position / capacity) : 0;
   const status = !cassette
     ? "NO TAPE"
     : moving
@@ -171,7 +190,9 @@ export function CassetteDeck() {
           ? "DOOR OPEN"
           : state.full
             ? "END OF SIDE"
-            : state.mode.toUpperCase();
+            : !state.hasTape && state.mode === "stopped"
+              ? "BLANK SIDE"
+              : state.mode.toUpperCase();
   return (
     <section className="cassette-section flex flex-col gap-3" aria-label="Cassette deck">
       <div
@@ -205,12 +226,7 @@ export function CassetteDeck() {
               <div className="deck-bay">
                 {cassette ? (
                   <div className="deck-cassette" data-motion={media.deck.motion}>
-                    <CassetteArt
-                      cassette={cassette}
-                      side={media.deck.side}
-                      progress={progress}
-                      seconds={capacity}
-                    />
+                    <DeckCassette cassette={cassette} side={media.deck.side} />
                   </div>
                 ) : (
                   doorOpen && (
@@ -240,14 +256,16 @@ export function CassetteDeck() {
                 <span data-rec={recording || undefined}>{status}</span>
               </div>
               <output aria-label="Tape counter" className="deck-counter">
-                {tapeClock(state.position)}
+                <TapeClock of="position" />
               </output>
               <div className="deck-lcd-row">
-                <span>REC {tapeClock(state.duration)}</span>
+                <span>
+                  REC <TapeClock of="duration" />
+                </span>
                 <span>SIDE {tapeClock(capacity)}</span>
               </div>
             </div>
-            <DeckMeters state={state} />
+            <LiveDeckMeters />
           </div>
         </div>
         <div className="deck-keys">
@@ -276,7 +294,7 @@ export function CassetteDeck() {
             label="REW"
             icon={<Rewind />}
             active={state.mode === "rewinding"}
-            disabled={!loaded || locked || recording || !state.hasTape || state.position <= 0}
+            disabled={!loaded || locked || recording || !state.hasTape || atStart}
             onClick={() => void recorder.rewind()}
             title="Rewind"
           />
@@ -299,7 +317,7 @@ export function CassetteDeck() {
             label="F.FWD"
             icon={<FastForward />}
             disabled={!loaded || locked || recording || !state.hasTape}
-            onClick={() => void recorder.seek(state.position + 10)}
+            onClick={() => void recorder.seek(recorder.getSnapshot().position + 10)}
             title="Fast forward ten seconds"
           />
           <DeckKey
@@ -312,6 +330,11 @@ export function CassetteDeck() {
             title="Record onto this side from the counter position"
           />
         </div>
+        {state.error && (
+          <p role="alert" className="px-3 text-center text-sm text-destructive">
+            {state.error}
+          </p>
+        )}
         <div className="deck-controls">
           <div className="flex flex-wrap justify-center gap-4">
             <Knob
@@ -355,11 +378,6 @@ export function CassetteDeck() {
           {state.monitor && (
             <p className="text-xs text-amber">Use headphones to avoid microphone feedback.</p>
           )}
-          {state.error && (
-            <p role="alert" className="text-sm text-destructive">
-              {state.error}
-            </p>
-          )}
           <p className="text-[11px] text-muted-foreground">
             OPEN swings the door out with the cassette still in it and CLOSE pushes it shut (you can
             also press the door itself); the deck only plays and records with the door closed. REC
@@ -384,7 +402,7 @@ export function CassetteDeck() {
   );
 }
 
-function CassetteShelf() {
+const CassetteShelf = memo(function CassetteShelf() {
   const media = useTapeMedia();
   const m = getTapeMedia();
   const [picked, setPicked] = useState<string | null>(null);
@@ -515,4 +533,4 @@ function CassetteShelf() {
       </div>
     </section>
   );
-}
+});

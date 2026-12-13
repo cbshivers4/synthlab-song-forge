@@ -1,7 +1,68 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Headphones, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getReelRecorder, type TapeState } from "@/lib/synclab/reel-recorder";
+
+/**
+ * One value of the tape machine (a text, number or switch). The component redraws only when that
+ * value changes, not on every counter and meter step, which keeps phones responsive.
+ */
+export function useTapeValue<T extends string | number | boolean | null>(
+  select: (state: TapeState) => T,
+): T {
+  const recorder = getReelRecorder();
+  const read = () => select(recorder.getSnapshot());
+  return useSyncExternalStore(recorder.subscribe, read, read);
+}
+
+/** The tape machine without its moving counter and meters: read those with the pieces below. */
+export function useSteadyTape(): TapeState {
+  const recorder = getReelRecorder();
+  return useSyncExternalStore(recorder.subscribe, recorder.getSteady, recorder.getSteady);
+}
+
+/** A running clock (counter or recorded length) that redraws once a second. */
+export function TapeClock({ of }: { of: "position" | "duration" }) {
+  return <>{tapeClock(useTapeValue((s) => Math.floor(s[of])))}</>;
+}
+
+/** Everything, counter and meters included: only for small pieces that have to follow them. */
+export function useLiveTape(): TapeState {
+  const recorder = getReelRecorder();
+  return useSyncExternalStore(recorder.subscribe, recorder.getSnapshot, recorder.getSnapshot);
+}
+
+/** Peak meters that follow the live levels on their own. */
+export function LiveDeckMeters() {
+  return <DeckMeters state={useLiveTape()} />;
+}
+
+/** The slider that shows and moves the tape position. */
+export function TapeScrub({
+  className,
+  disabled,
+  label,
+}: {
+  className: string;
+  disabled: boolean;
+  label: string;
+}) {
+  const position = useTapeValue((s) => s.position);
+  const duration = useTapeValue((s) => s.duration);
+  return (
+    <input
+      className={className}
+      type="range"
+      min={0}
+      max={duration || 1}
+      step={0.01}
+      value={position}
+      disabled={disabled}
+      aria-label={label}
+      onChange={(e) => void getReelRecorder().seek(Number(e.target.value))}
+    />
+  );
+}
 
 export const tapeClock = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

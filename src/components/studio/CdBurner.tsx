@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { memo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -47,7 +47,15 @@ import { useStudio } from "@/lib/synclab/store";
 import { useApp } from "@/lib/synclab/app-state";
 import { songSteps } from "@/lib/synclab/timebase";
 import { Knob } from "./Knob";
-import { DeckKey, DeckMeters, TapeSourceControls, tapeClock } from "./TapeControls";
+import {
+  DeckKey,
+  LiveDeckMeters,
+  TapeClock,
+  TapeSourceControls,
+  tapeClock,
+  useSteadyTape,
+  useTapeValue,
+} from "./TapeControls";
 import { TapeExportBar } from "./ReelRecorder";
 import { DeleteFromShelfButton, SaveToAccountButton, TypeOptions } from "./ShelfControls";
 
@@ -117,15 +125,19 @@ export function CdArt({
   );
 }
 
+/** The disc on the tray, turning with the play position on its own. */
+function TrayDisc({ disc, burned }: { disc: Disc; burned: number }) {
+  const position = useTapeValue((s) => s.position);
+  return <CdArt disc={disc} angle={(position * 300) % 360} burned={burned} />;
+}
+
 export function CdBurner() {
   const media = useTapeMedia();
   const m = getTapeMedia();
   const recorder = getReelRecorder();
-  const state = useSyncExternalStore(
-    recorder.subscribe,
-    recorder.getSnapshot,
-    recorder.getSnapshot,
-  );
+  // Counter, meters and the turning disc redraw in their own small pieces.
+  const state = useSteadyTape();
+  const takeSeconds = useTapeValue((s) => (s.mode === "recording" ? Math.floor(s.duration) : 0));
   const { tracks, transport, allBuses, vcas, auxReturns, fxChains } = useStudio();
   const { project } = useApp();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -141,10 +153,9 @@ export function CdBurner() {
   const locked = state.busy || trayMoving || !!media.burn || rendering;
   const lengths = disc ? discTrackSeconds(disc) : [];
   const capacity = (type?.minutes ?? 80) * 60;
-  const liveSeconds = recording ? state.duration + (lengths.length ? CD_TRACK_GAP_SECONDS : 0) : 0;
+  const liveSeconds = recording ? takeSeconds + (lengths.length ? CD_TRACK_GAP_SECONDS : 0) : 0;
   const used = cdUsedSeconds(lengths) + liveSeconds;
   const trackIndex = disc ? disc.tracks.findIndex((t) => t.id === media.trackId) : -1;
-  const angle = (state.position * 300) % 360;
   const status = media.burn
     ? `WRITING ${media.burn.done}/${media.burn.total}`
     : trayMoving
@@ -304,14 +315,14 @@ export function CdBurner() {
                 <span data-rec={recording || !!media.burn || undefined}>{status}</span>
               </div>
               <output aria-label="Disc time" className="deck-counter">
-                {tapeClock(state.position)}
+                <TapeClock of="position" />
               </output>
               <div className="deck-lcd-row">
                 <span>USED {tapeClock(used)}</span>
                 <span>LEFT {tapeClock(Math.max(0, capacity - used))}</span>
               </div>
             </div>
-            <DeckMeters state={state} />
+            <LiveDeckMeters />
           </div>
           <div className="deck-keys">
             <DeckKey
@@ -405,7 +416,7 @@ export function CdBurner() {
           <div className="cd-bay-inner">
             <div className="cd-tray-stage">
               <div className="cd-tray">
-                {disc && <CdArt disc={disc} angle={angle} burned={Math.min(1, used / capacity)} />}
+                {disc && <TrayDisc disc={disc} burned={Math.min(1, used / capacity)} />}
               </div>
             </div>
             <p className="deck-empty">
@@ -641,7 +652,7 @@ export function CdBurner() {
   );
 }
 
-function DiscSpindle() {
+const DiscSpindle = memo(function DiscSpindle() {
   const media = useTapeMedia();
   const m = getTapeMedia();
   const [newType, setNewType] = useState(DISC_TYPES[0]!.id);
@@ -728,4 +739,4 @@ function DiscSpindle() {
       </div>
     </section>
   );
-}
+});

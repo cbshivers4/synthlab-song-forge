@@ -35,6 +35,8 @@ export interface TapeState {
   /** Boost auto level gave the last take, in dB; null before any take. */
   lastBoostDb: number | null;
 }
+/** Fields that change on every counter and meter step while a tape runs. */
+const MOVING: ReadonlySet<keyof TapeState> = new Set(["position", "duration", "levelL", "levelR"]);
 /** Why the tape changed: a finished recording, a loaded file, or a medium swapped in by code. */
 export type TapeChange = "record" | "load" | "set";
 const processorCode = `class TapeCapture extends AudioWorkletProcessor {
@@ -162,8 +164,22 @@ class ReelRecorder {
     this.tapeChanged("set");
     return true;
   };
+  /**
+   * The state as of the last change that was not just the counter or the meters moving. Whole
+   * decks draw from this and leave the moving parts to small pieces of their own, so a playing
+   * tape does not redraw every key and knob 20 times a second.
+   */
+  private steady: TapeState = this.state;
+  getSteady = () => this.steady;
   private update(patch: Partial<TapeState>) {
-    this.state = { ...this.state, ...patch };
+    const before = this.state;
+    this.state = { ...before, ...patch };
+    for (const key of Object.keys(patch) as (keyof TapeState)[]) {
+      if (!MOVING.has(key) && patch[key] !== before[key]) {
+        this.steady = this.state;
+        break;
+      }
+    }
     for (const listener of this.listeners) listener();
   }
   private context() {
@@ -213,20 +229,34 @@ class ReelRecorder {
       if (data) for (const sample of data) peak = Math.max(peak, Math.abs(sample));
       return peak;
     });
-    this.update({
-      position,
-      ...(this.state.mode === "recording"
-        ? {
-            duration: Math.max(
-              position,
-              (this.recordBase?.left.length ?? 0) / (this.ctx?.sampleRate ?? 1),
-            ),
-          }
-        : {}),
-      levelL: levels[0] ?? 0,
-      levelR: levels[1] ?? 0,
-      clipped: this.state.clipped || levels.some((peak) => peak >= 0.985),
-    });
+    const levelL = levels[0] ?? 0;
+    const levelR = levels[1] ?? 0;
+    const clipped = this.state.clipped || levels.some((peak) => peak >= 0.985);
+    // An idle machine publishes nothing: every publish redraws the whole deck, and 20 redraws a
+    // second with nothing moving is enough to make a phone ignore taps.
+    const moved = (now: number, was: number) =>
+      Math.abs(now - was) > 0.001 || (now === 0 && was !== 0);
+    if (
+      this.state.mode === "recording" ||
+      position !== this.state.position ||
+      clipped !== this.state.clipped ||
+      moved(levelL, this.state.levelL) ||
+      moved(levelR, this.state.levelR)
+    )
+      this.update({
+        position,
+        ...(this.state.mode === "recording"
+          ? {
+              duration: Math.max(
+                position,
+                (this.recordBase?.left.length ?? 0) / (this.ctx?.sampleRate ?? 1),
+              ),
+            }
+          : {}),
+        levelL,
+        levelR,
+        clipped,
+      });
     if (
       this.state.mode === "recording" &&
       this.state.limit != null &&
@@ -542,6 +572,18 @@ class ReelRecorder {
       this.update({ error: error instanceof Error ? error.message : "Rewind failed." });
     }
   };
+  /** The tape as a playable buffer, built once per tape: a long song is far too big to copy on every PLAY. */
+  private playBuffers = new WeakMap<Capture, AudioBuffer>();
+  private playBuffer(ctx: AudioContext, capture: Capture) {
+    let buffer = this.playBuffers.get(capture);
+    if (!buffer) {
+      buffer = ctx.createBuffer(2, capture.left.length, capture.sampleRate);
+      buffer.copyToChannel(capture.left as Float32Array<ArrayBuffer>, 0);
+      buffer.copyToChannel(capture.right as Float32Array<ArrayBuffer>, 1);
+      this.playBuffers.set(capture, buffer);
+    }
+    return buffer;
+  }
   private stopPlayer() {
     const player = this.player;
     this.player = null;
@@ -566,11 +608,21 @@ class ReelRecorder {
     }
     try {
       const ctx = this.context();
-      await ctx.resume();
+      // A phone can hold the audio back (after a file picker, a call, another app's sound) and
+      // leave resume() waiting forever; never let that freeze PLAY without a word.
+      await Promise.race([
+        ctx.resume().catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+      if (ctx.state !== "running") {
+        this.update({
+          error: "Your device hasn't started the sound yet. Press PLAY again.",
+        });
+        return;
+      }
+      if (!this.capture) return;
       this.stopPlayer();
-      const buffer = ctx.createBuffer(2, this.capture.left.length, this.capture.sampleRate);
-      buffer.copyToChannel(this.capture.left as Float32Array<ArrayBuffer>, 0);
-      buffer.copyToChannel(this.capture.right as Float32Array<ArrayBuffer>, 1);
+      const buffer = this.playBuffer(ctx, this.capture);
       const player = ctx.createBufferSource();
       player.buffer = buffer;
       player.loop = this.state.loop;
