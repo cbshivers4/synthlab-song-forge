@@ -1,3 +1,8 @@
+# Dec 14 — Song Arranger: bridge and fades
+- [x] Bridge: add after any part (2/4/8 bars), feel suggested from the tracks and neighbouring parts, editable feel, key change (±7), length and per-track boxes; bridges from Build song are editable too.
+- [x] Fade in / fade out for the whole song (bars), heard in playback with Loop off and in every export; shared in Live together.
+- [ ] Not covered: key change moves written synth notes only (not drums, samples, audio or printed synth takes); fades are skipped while Loop is on.
+
 # Dec 14 — Song Arranger
 - [x] One arranger window (SONG strip Arrange button, phone Arrange chip and MENU, desktop File menu): build a whole song from a loop (Full song / Club track / Short beat) and switch each track on or off per part.
 - [x] Part menu: go to, repeat, move earlier/later, longer, shorter, rename, take out of the song; clips, recorded notes and automation move with the part. Timeline shades a track where it is switched off.

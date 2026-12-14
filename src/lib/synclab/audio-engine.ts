@@ -225,9 +225,13 @@ export class SyncLabEngine {
       : (this.busStates["master"]?.volume ?? 1) * clampTrim(this.busStates["master"]?.gain);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
-    master.connect(analyser);
+    // Song Arranger fade in/out: the last level before the meters, speakers and exports.
+    const songFade = ctx.createGain();
+    master.connect(songFade);
+    songFade.connect(analyser);
     analyser.connect(ctx.destination);
     this.analyser = analyser;
+    this.songFade = songFade;
     this.master = master;
     // the master output doubles as a scope source
     this.pluginScopes.set("master", analyser);
@@ -376,9 +380,10 @@ export class SyncLabEngine {
   /** Routes the master through a performance chain before the meters/speakers. */
   setMasterInsert(chain: { input: AudioNode; output: AudioNode } | null) {
     this.init();
-    if (!this.master || !this.analyser) return;
+    const end = this.songFade ?? this.analyser;
+    if (!this.master || !end) return;
     try {
-      this.master.disconnect(this.analyser);
+      this.master.disconnect(end);
     } catch {
       /* not connected */
     }
@@ -389,7 +394,7 @@ export class SyncLabEngine {
         /* */
       }
       try {
-        this.masterInsert.output.disconnect(this.analyser);
+        this.masterInsert.output.disconnect(end);
       } catch {
         /* */
       }
@@ -397,10 +402,35 @@ export class SyncLabEngine {
     this.masterInsert = chain;
     if (chain) {
       this.master.connect(chain.input);
-      chain.output.connect(this.analyser);
+      chain.output.connect(end);
     } else {
-      this.master.connect(this.analyser);
+      this.master.connect(end);
     }
+  }
+
+  /* ---------------- song fade in / fade out ---------------- */
+  private songFade: GainNode | null = null;
+  private songFading = false;
+
+  /** Glides the whole song's level across one step (Song Arranger fades). Idle at full level. */
+  songFadeAt(from: number, to: number, when: number, dur: number) {
+    const gain = this.songFade?.gain;
+    if (!gain) return;
+    const fading = from < 1 || to < 1;
+    if (!fading && !this.songFading) return;
+    this.songFading = fading;
+    gain.setValueAtTime(from, when);
+    gain.linearRampToValueAtTime(to, when + dur);
+  }
+
+  /** Back to full level when the song stops or jumps, so a half-faded song never dulls live playing. */
+  clearSongFade() {
+    const gain = this.songFade?.gain;
+    if (!gain || !this.ctx || !this.songFading) return;
+    this.songFading = false;
+    const now = this.ctx.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(1, now, 0.02);
   }
 
   /** Final signal that reaches the speakers (after live FX). */
@@ -431,7 +461,7 @@ export class SyncLabEngine {
     const proc = ctx.createScriptProcessor(4096, 2, 2);
     const left: Float32Array[] = [];
     const right: Float32Array[] = [];
-    const source = this.outputNode ?? this.master;
+    const source = this.songFade ?? this.outputNode ?? this.master;
     const cap = { proc, source, sink: ctx.createGain(), left, right, frames: 0 };
     proc.onaudioprocess = (e) => {
       const l = e.inputBuffer.getChannelData(0);

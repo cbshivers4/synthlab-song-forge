@@ -15,6 +15,13 @@ import {
   SONG_SHAPES,
   togglePartTrack,
   trackRole,
+  addBridge,
+  bridgeFeelOf,
+  defaultBridgeAfter,
+  isBridge,
+  songFadeLevel,
+  songFadeStep,
+  suggestBridgeRule,
 } from "./song-arranger";
 import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
 import type { SongSection, Track, Transport } from "./types";
@@ -225,5 +232,84 @@ describe("building a song from a loop", () => {
   });
   it("short loops are grouped into four-bar parts", () => {
     expect(shapeLength(SONG_SHAPES[0]!, BAR, BAR)).toBe(13 * 4 * BAR);
+  });
+});
+
+describe("bridge and song fades", () => {
+  const BAR2 = 16;
+  let n = 0;
+  const id = () => `b${++n}`;
+  const mk = (tid: string, kind: Track["kind"], name: string, extra: Partial<Track> = {}): Track =>
+    ({ id: tid, kind, name, steps: 16, ...extra }) as Track;
+  const band2 = () => [
+    mk("d", "drum", "DRUMS"),
+    mk("b", "instrument", "Sub Bass"),
+    mk("k", "instrument", "Keys", { clips: [{ id: "c1", url: "x", start: 16 * 4 } as never] }),
+  ];
+  const parts2 = (): SongSection[] => [
+    { id: "v", name: "VERSE", start: 0, length: 4 * BAR2, color: "red" },
+    { id: "c", name: "CHORUS", start: 4 * BAR2, length: 4 * BAR2, color: "blue" },
+    { id: "o", name: "OUTRO", start: 8 * BAR2, length: 4 * BAR2, color: "green", off: ["k"] },
+  ];
+
+  it("adds a bridge after a part, moves later parts along and repeats the bars before it", () => {
+    const done = addBridge(band2(), parts2(), "c", 4 * BAR2, "break", id)!;
+    expect(done.grow).toBe(4 * BAR2);
+    const bridge = done.sections.find((p) => p.id === done.id)!;
+    expect(bridge).toMatchObject({ name: "BRIDGE", start: 8 * BAR2, length: 4 * BAR2, off: ["d"] });
+    expect(done.sections.find((p) => p.id === "o")!.start).toBe(12 * BAR2);
+    // the chorus recording plays again inside the bridge
+    expect(done.tracks[2]!.clips!.map((c) => c.start)).toEqual([4 * BAR2, 8 * BAR2]);
+    expect(isBridge(bridge)).toBe(true);
+    expect(bridgeFeelOf(band2(), bridge)).toBe("break");
+  });
+  it("names a second bridge BRIDGE 2", () => {
+    const first = addBridge(band2(), parts2(), "c", 2 * BAR2, "break", id)!;
+    const second = addBridge(first.tracks, first.sections, "v", 2 * BAR2, "rhythm", id)!;
+    expect(second.sections.find((p) => p.id === second.id)!.name).toBe("BRIDGE 2");
+  });
+  it("suggests a bridge that differs from the parts around it", () => {
+    // before the outro (keys off = Drums & bass) and after a full chorus: the breakdown
+    expect(suggestBridgeRule(band2(), parts2(), 8 * BAR2)).toBe("break");
+    const drumless = parts2().map((p) => (p.id === "c" ? { ...p, off: ["d"] } : p));
+    expect(suggestBridgeRule(band2(), drumless, 8 * BAR2)).toBe("intro");
+    expect(defaultBridgeAfter(parts2())!.id).toBe("v");
+  });
+  it("moves written synth notes by the bridge key change and nothing else", () => {
+    const played: [string, number][] = [];
+    const engine = new Proxy(
+      { playNote: (tid: string, _p: unknown, pitch: number) => played.push([tid, pitch]) },
+      { get: (o, k) => (k in o ? (o as Record<string | symbol, unknown>)[k] : () => {}) },
+    );
+    const synth = mk("s", "instrument", "Lead", {
+      patch: { arp: { on: false } } as never,
+      notes: [{ id: "n", step: 0, pitch: 60, length: 1, velocity: 1 }] as never,
+    });
+    const tp = { bpm: 120, swing: 0, bars: 2, loop: false } as Transport;
+    setSongParts([{ id: "br", name: "BRIDGE", start: 16, length: 16, color: "x", transpose: 2 }]);
+    scheduleStep(engine as never, [synth], tp, 0, 0, OFFLINE_LIVE);
+    scheduleStep(engine as never, [synth], tp, 16, 1, OFFLINE_LIVE);
+    setSongParts([]);
+    expect(played).toEqual([
+      ["s", 60],
+      ["s", 62],
+    ]);
+  });
+  it("fades the song in and out over the chosen bars, and never while looping", () => {
+    const tp = { fadeInBars: 2, fadeOutBars: 4 };
+    const total = 16 * BAR2;
+    expect(songFadeLevel(tp, 0, total, BAR2)).toBe(0);
+    expect(songFadeLevel(tp, BAR2, total, BAR2)).toBeCloseTo(0.25);
+    expect(songFadeLevel(tp, 2 * BAR2, total, BAR2)).toBe(1);
+    expect(songFadeLevel(tp, 12 * BAR2, total, BAR2)).toBe(1);
+    expect(songFadeLevel(tp, 14 * BAR2, total, BAR2)).toBeCloseTo(0.25);
+    expect(songFadeLevel(tp, total, total, BAR2)).toBe(0);
+    expect(songFadeStep(tp, total - 1, total, BAR2)[1]).toBe(0);
+    expect(songFadeLevel({ ...tp, loop: true }, 0, total, BAR2)).toBe(1);
+    expect(songFadeLevel({}, 0, total, BAR2)).toBe(1);
+    // export flags move where the song starts and ends
+    const flagged = { ...tp, exportStart: 4 * BAR2, exportEnd: 12 * BAR2 };
+    expect(songFadeLevel(flagged, 4 * BAR2, total, BAR2)).toBe(0);
+    expect(songFadeLevel(flagged, 12 * BAR2, total, BAR2)).toBe(0);
   });
 });

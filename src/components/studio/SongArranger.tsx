@@ -1,14 +1,29 @@
 import { useEffect, useMemo, useState } from "react";
-import { ListMusic, Plus, Wand2 } from "lucide-react";
+import { ListMusic, Plus, Shuffle, Volume2, Wand2 } from "lucide-react";
 import { useStudioFields } from "@/lib/synclab/store";
 import { usePlayStep } from "@/lib/synclab/playhead";
 import { stepSeconds, stepsPerBar, songSteps } from "@/lib/synclab/timebase";
 import {
+  BRIDGE_FEELS,
+  bridgeFeelOf,
+  defaultBridgeAfter,
   hasMaterialAfter,
+  isBridge,
+  MAX_KEY_SHIFT,
   resizeUnit,
+  ruleOff,
   shapeLength,
   SONG_SHAPES,
+  suggestBridgeRule,
+  type PartRule,
 } from "@/lib/synclab/song-arranger";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SECTION_NAMES, type SongSection } from "@/lib/synclab/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +49,12 @@ export const ARRANGER_EVENT = "synclab:song-arranger";
 export const openSongArranger = () => window.dispatchEvent(new CustomEvent(ARRANGER_EVENT));
 
 const LOOP_BARS = [1, 2, 4, 8, 16] as const;
+const BRIDGE_BARS = [2, 4, 8] as const;
+const FADE_IN_BARS = [0, 1, 2, 4, 8] as const;
+const FADE_OUT_BARS = [0, 2, 4, 8, 16] as const;
+const PICK =
+  "h-11 min-w-11 rounded-md border border-border bg-background px-2 text-sm font-semibold text-foreground disabled:opacity-40 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground";
+const keyLabel = (n: number) => (n === 0 ? "Same key" : `${n > 0 ? "+" : "−"}${Math.abs(n)}`);
 const FIELDS = [
   "tracks",
   "sections",
@@ -47,6 +68,8 @@ const FIELDS = [
   "deleteSectionBars",
   "resizeSection",
   "buildSong",
+  "addBridge",
+  "setTransport",
 ] as const;
 
 const clock = (seconds: number) =>
@@ -82,7 +105,12 @@ export function SongArranger() {
     deleteSectionBars,
     resizeSection,
     buildSong,
+    addBridge,
+    setTransport,
   } = useStudioFields(FIELDS);
+  const [bridgeAfter, setBridgeAfter] = useState<string | null>(null);
+  const [bridgeBars, setBridgeBars] = useState<number>(4);
+  const [bridgeRule, setBridgeRule] = useState<PartRule | null>(null);
   const [open, setOpen] = useState(false);
   const [shapeId, setShapeId] = useState<string>(SONG_SHAPES[0]!.id);
   const [fromBar, setFromBar] = useState(1);
@@ -119,6 +147,15 @@ export function SongArranger() {
   const replaces =
     parts.some((p) => p.start + p.length > from) || hasMaterialAfter(tracks, from + loopLen);
   const total = songSteps(songBars);
+  const bridges = parts.filter(isBridge);
+  // a new bridge goes before the last full part and the ending unless another spot is picked
+  const afterPart = parts.find((p) => p.id === bridgeAfter) ?? defaultBridgeAfter(parts);
+  const suggested = afterPart
+    ? suggestBridgeRule(rows, parts, afterPart.start + afterPart.length)
+    : "full";
+  const newRule = bridgeRule ?? suggested;
+  const fadeIn = transport.fadeInBars ?? 0;
+  const fadeOut = transport.fadeOutBars ?? 0;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -292,7 +329,8 @@ export function SongArranger() {
                                     <span className="truncate">{p.name}</span>
                                   </span>
                                   <span className="font-mono text-[10px] opacity-80">
-                                    {bars} {bars === 1 ? "bar" : "bars"} ▾
+                                    {bars} {bars === 1 ? "bar" : "bars"}
+                                    {p.transpose ? ` · key ${keyLabel(p.transpose)}` : ""} ▾
                                   </span>
                                 </button>
                               </DropdownMenuTrigger>
@@ -402,6 +440,274 @@ export function SongArranger() {
               </p>
             </>
           )}
+        </section>
+
+        <section aria-label="Bridge" className="rounded-md border border-border p-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <Shuffle className="size-4 text-primary" /> 3. Bridge: change it up
+          </h3>
+          {parts.length === 0 || rows.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Build a song or add a part first, then add a bridge between two parts.
+            </p>
+          ) : (
+            <>
+              {bridges.map((p) => {
+                const feel = bridgeFeelOf(rows, p);
+                const shift = p.transpose ?? 0;
+                const bars = p.length / bar;
+                return (
+                  <div
+                    key={p.id}
+                    role="group"
+                    aria-label={`Edit ${p.name}`}
+                    className="mt-2 rounded-md border p-2"
+                    style={{ borderColor: p.color }}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-sm font-semibold uppercase tracking-wider">
+                        {p.name}
+                      </span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        bar {p.start / bar + 1} · {bars} {bars === 1 ? "bar" : "bars"}
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="ml-auto min-h-11"
+                        onClick={() => gotoSection(p.id)}
+                      >
+                        Go to bridge
+                      </Button>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground" id={`feel-${p.id}`}>
+                      What plays{feel ? "" : " (your own mix of tracks)"}
+                    </p>
+                    <div
+                      role="group"
+                      aria-labelledby={`feel-${p.id}`}
+                      className="mt-1 flex flex-wrap gap-1"
+                    >
+                      {BRIDGE_FEELS.map((f) => (
+                        <button
+                          key={f.rule}
+                          type="button"
+                          aria-pressed={feel === f.rule}
+                          title={f.blurb}
+                          onClick={() => updateSection(p.id, { off: ruleOff(rows, f.rule) })}
+                          className={PICK}
+                        >
+                          {f.name}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-end gap-4">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs text-muted-foreground" id={`key-${p.id}`}>
+                          Key change
+                        </span>
+                        <div
+                          role="group"
+                          aria-labelledby={`key-${p.id}`}
+                          className="flex items-center gap-1"
+                        >
+                          <button
+                            type="button"
+                            aria-label="Key down"
+                            disabled={shift <= -MAX_KEY_SHIFT}
+                            onClick={() => updateSection(p.id, { transpose: shift - 1 })}
+                            className={PICK}
+                          >
+                            −
+                          </button>
+                          <output className="w-20 text-center font-mono text-sm font-semibold">
+                            {keyLabel(shift)}
+                          </output>
+                          <button
+                            type="button"
+                            aria-label="Key up"
+                            disabled={shift >= MAX_KEY_SHIFT}
+                            onClick={() => updateSection(p.id, { transpose: shift + 1 })}
+                            className={PICK}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs text-muted-foreground">Length</span>
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            disabled={resizeUnit(p.length, -1, bar) === 0}
+                            onClick={() => resizeSection(p.id, -1)}
+                            className={PICK}
+                          >
+                            Shorter
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => resizeSection(p.id, 1)}
+                            className={PICK}
+                          >
+                            Longer
+                          </button>
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-11 text-destructive"
+                        onClick={() => deleteSectionBars(p.id)}
+                      >
+                        Remove bridge
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+              {bridges.length > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Fine-tune a bridge with its ON/OFF boxes above. Key change moves notes written on
+                  synth tracks; drums, samples and recorded sound keep their key.
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-xs text-muted-foreground">
+                    {bridges.length ? "Add another bridge after" : "Add a bridge after"}
+                  </span>
+                  <Select
+                    value={afterPart?.id ?? ""}
+                    onValueChange={(id) => {
+                      setBridgeAfter(id);
+                      setBridgeRule(null);
+                    }}
+                  >
+                    <SelectTrigger aria-label="Bridge goes after" className="h-11 w-40">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {parts.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs text-muted-foreground" id="arr-bridge-len">
+                    Bridge length
+                  </span>
+                  <div role="group" aria-labelledby="arr-bridge-len" className="flex gap-1">
+                    {BRIDGE_BARS.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={bridgeBars === n}
+                        onClick={() => setBridgeBars(n)}
+                        className={PICK}
+                      >
+                        {n} bars
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground" id="arr-bridge-feel">
+                What plays in the bridge (picked from your tracks:{" "}
+                {BRIDGE_FEELS.find((f) => f.rule === suggested)?.name})
+              </p>
+              <div
+                role="group"
+                aria-labelledby="arr-bridge-feel"
+                className="mt-1 flex flex-wrap gap-1"
+              >
+                {BRIDGE_FEELS.map((f) => (
+                  <button
+                    key={f.rule}
+                    type="button"
+                    aria-pressed={newRule === f.rule}
+                    title={f.blurb}
+                    onClick={() => setBridgeRule(f.rule)}
+                    className={PICK}
+                  >
+                    {f.name}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button
+                  disabled={!afterPart}
+                  onClick={() => {
+                    if (!afterPart) return;
+                    addBridge(afterPart.id, bridgeBars * bar, newRule);
+                    setBridgeRule(null);
+                    setBridgeAfter(null);
+                  }}
+                  className="min-h-11 font-semibold"
+                >
+                  <Plus className="size-4" /> Add bridge
+                </Button>
+                <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                  The bars before it are repeated into the bridge and later parts move along. Undo
+                  brings it back.
+                </p>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section aria-label="Fade in and fade out" className="rounded-md border border-border p-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <Volume2 className="size-4 text-primary" /> 4. Fade the song in and out
+          </h3>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3 text-sm">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground" id="arr-fade-in">
+                Fade in at the start
+              </span>
+              <div role="group" aria-labelledby="arr-fade-in" className="flex flex-wrap gap-1">
+                {FADE_IN_BARS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={fadeIn === n}
+                    aria-label={n ? `Fade in ${n} ${n === 1 ? "bar" : "bars"}` : "Fade in off"}
+                    onClick={() => setTransport({ fadeInBars: n })}
+                    className={PICK}
+                  >
+                    {n ? `${n} ${n === 1 ? "bar" : "bars"}` : "Off"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground" id="arr-fade-out">
+                Fade out at the end
+              </span>
+              <div role="group" aria-labelledby="arr-fade-out" className="flex flex-wrap gap-1">
+                {FADE_OUT_BARS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={fadeOut === n}
+                    aria-label={n ? `Fade out ${n} bars` : "Fade out off"}
+                    onClick={() => setTransport({ fadeOutBars: n })}
+                    className={PICK}
+                  >
+                    {n ? `${n} bars` : "Off"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            The whole song rises from silence over the first bars and dies away over the last ones
+            {fadeOut ? ` (from bar ${Math.max(1, songBars - fadeOut + 1)})` : ""}. Heard when you
+            play with Loop off and in every export; while Loop is on the song stays at full level.
+          </p>
         </section>
       </DialogContent>
     </Dialog>

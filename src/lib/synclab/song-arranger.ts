@@ -535,3 +535,158 @@ export function buildSong(input: BuildInput): ArrangeResult & { end: number } {
   });
   return { tracks: built, sections: sorted(sections), grow: 0, end };
 }
+
+/* ------------------------------------------------------------------ bridge */
+
+/** A part counts as a bridge by its name, so the bridge a song shape makes is editable too. */
+export const isBridge = (p: Pick<SongSection, "name">) => /^\s*bridge/i.test(p.name);
+
+export interface BridgeFeel {
+  rule: PartRule;
+  name: string;
+  blurb: string;
+}
+
+/** The ways a bridge can change what plays, in the order they are tried for a new bridge. */
+export const BRIDGE_FEELS: readonly BridgeFeel[] = [
+  { rule: "break", name: "Breakdown", blurb: "Drums drop out" },
+  { rule: "rhythm", name: "Drums & bass", blurb: "The music drops out" },
+  { rule: "intro", name: "Music only", blurb: "No drums or bass" },
+  { rule: "drums", name: "Drums only", blurb: "Just the beat" },
+  { rule: "verse", name: "Lighter", blurb: "One layer less" },
+  { rule: "full", name: "Everything", blurb: "All tracks play" },
+];
+
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
+/** The feel whose channels match this part right now, or null after hand edits. */
+export function bridgeFeelOf(tracks: readonly Track[], part: SongSection): PartRule | null {
+  const off = (part.off ?? []).filter((id) => tracks.some((t) => t.id === id));
+  return BRIDGE_FEELS.find((f) => sameIds(ruleOff(tracks, f.rule), off))?.rule ?? null;
+}
+
+/**
+ * Picks a bridge from what is on the timeline: the first feel that really takes something out
+ * and does not sound like the part before or after it, so the bridge is a change.
+ */
+export function suggestBridgeRule(
+  tracks: readonly Track[],
+  parts: readonly SongSection[],
+  at: number,
+): PartRule {
+  const live = (p: SongSection | undefined) =>
+    (p?.off ?? []).filter((id) => tracks.some((t) => t.id === id));
+  const before = live(at > 0 ? partAt(parts, at - 1) : undefined);
+  const after = live(partAt(parts, at));
+  const changes = BRIDGE_FEELS.filter((f) => ruleOff(tracks, f.rule).length > 0);
+  const fresh = changes.find((f) => {
+    const off = ruleOff(tracks, f.rule);
+    return !sameIds(off, before) && !sameIds(off, after);
+  });
+  return (fresh ?? changes[0])?.rule ?? "full";
+}
+
+/** The part a new bridge follows by default: it lands before the last full part and the ending. */
+export function defaultBridgeAfter(parts: readonly SongSection[]): SongSection | undefined {
+  const list = sorted(parts);
+  return list[Math.max(0, list.length - 3)];
+}
+
+/** Open a gap of `len` steps at `from`; everything from there on moves along. */
+export const insertRange = (from: number, len: number): Remap => ({
+  map: (s) => (s >= from ? s + len : s),
+  edge: (s) => (s >= from ? s + len : s),
+});
+
+/**
+ * Adds a bridge right after a part. The bars before it are repeated into the bridge (so
+ * recordings keep playing), later parts move along, and the feel decides which channels play.
+ */
+export function addBridge(
+  tracks: Track[],
+  parts: readonly SongSection[],
+  afterId: string,
+  length: number,
+  rule: PartRule,
+  newId: () => string,
+): (ArrangeResult & { id: string }) | null {
+  const after = parts.find((p) => p.id === afterId);
+  if (!after || length < 1) return null;
+  const at = after.start + after.length;
+  const r = at >= length ? repeatRange(at - length, length) : insertRange(at, length);
+  const taken = new Set(parts.map((p) => p.name.trim().toUpperCase()));
+  let name = "BRIDGE";
+  for (let n = 2; taken.has(name); n++) name = `BRIDGE ${n}`;
+  const off = ruleOff(tracks, rule);
+  const id = newId();
+  return {
+    id,
+    tracks: tracks.map((t) => remapTrack(t, r, newId)),
+    sections: sorted([
+      ...parts.map((p) => (p.start >= at ? { ...p, start: p.start + length } : p)),
+      {
+        id,
+        name,
+        start: at,
+        length,
+        color: SECTION_COLORS[parts.length % SECTION_COLORS.length] as string,
+        ...(off.length ? { off } : {}),
+      },
+    ]),
+    grow: length,
+  };
+}
+
+/** Semitones the part in charge at this step moves written synth notes by. */
+export const keyShiftAt = (parts: readonly SongSection[], step: number): number =>
+  partAt(parts, step)?.transpose ?? 0;
+
+export const MAX_KEY_SHIFT = 7;
+
+/* ------------------------------------------------------------------ song fades */
+
+export interface SongFadeSettings {
+  /** bars the song takes to come up from silence; 0 or unset = no fade in */
+  fadeInBars?: number;
+  /** bars the song takes to die away; 0 or unset = no fade out */
+  fadeOutBars?: number;
+  exportStart?: number | null;
+  exportEnd?: number | null;
+  loop?: boolean;
+}
+
+/** Where the song begins and ends for the fades: the export flags when set, else the whole song. */
+export function fadeRange(tp: SongFadeSettings, total: number): [number, number] {
+  if (tp.exportStart != null && tp.exportEnd != null && tp.exportEnd > tp.exportStart)
+    return [Math.max(0, tp.exportStart), Math.min(total, tp.exportEnd)];
+  return [0, total];
+}
+
+/**
+ * Song level (0…1) at a position in steps. The level follows a squared curve, which the ear hears
+ * as an even rise and fall. A looping transport never fades: the loop would fade on every pass.
+ */
+export function songFadeLevel(tp: SongFadeSettings, pos: number, total: number, bar: number) {
+  if (tp.loop) return 1;
+  const [start, end] = fadeRange(tp, total);
+  if (pos < start || pos > end || end <= start) return 1;
+  const span = end - start;
+  const fin = Math.min(span, Math.max(0, tp.fadeInBars ?? 0) * bar);
+  const fout = Math.min(span, Math.max(0, tp.fadeOutBars ?? 0) * bar);
+  const x = fin > 0 ? Math.min(1, (pos - start) / fin) : 1;
+  const y = fout > 0 ? Math.min(1, (end - pos) / fout) : 1;
+  return x * x * y * y;
+}
+
+/** Level at the start and the end of one step, for the glide the scheduler hands the mixer. */
+export function songFadeStep(
+  tp: SongFadeSettings,
+  step: number,
+  total: number,
+  bar: number,
+): [number, number] {
+  const [, end] = fadeRange(tp, total);
+  if (step >= end) return [1, 1];
+  return [songFadeLevel(tp, step, total, bar), songFadeLevel(tp, step + 1, total, bar)];
+}

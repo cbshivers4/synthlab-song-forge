@@ -32,6 +32,9 @@ export interface SharedSong {
   swing: number;
   bars: number;
   beatsPerBar: number;
+  /** Song Arranger fades, in bars; 0 = off */
+  fadeInBars: number;
+  fadeOutBars: number;
   buses: Record<BusId, BusState>;
   customBuses: CustomBus[];
   vcas: Record<VcaId, BusState>;

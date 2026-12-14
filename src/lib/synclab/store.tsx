@@ -97,6 +97,8 @@ import { manualSwitchPatch, switchEdge, switchStateAt, writeSwitchStep } from ".
 import { scheduleStep as scheduleSongStep, triggerNote } from "./schedule-step";
 import {
   buildSong as buildSongFrom,
+  addBridge as addBridgeAfter,
+  type PartRule,
   movePart,
   removePart,
   repeatPart,
@@ -292,6 +294,7 @@ const BRACED_EDITS = [
   "resizeSection",
   "toggleSectionTrack",
   "buildSong",
+  "addBridge",
 ] as const satisfies readonly (keyof StudioApi)[];
 
 /** Edits to the beat's own steps: a short queue, so the next step edit is heard promptly. */
@@ -549,6 +552,8 @@ interface StudioApi extends StudioState {
   resizeSection: (id: string, dir: -1 | 1) => void;
   /** lay a loop out as a whole song; returns false when there is nothing to build from */
   buildSong: (shapeId: string, from: number, loopLen: number) => boolean;
+  /** add a bridge right after a part; `rule` decides which channels play in it */
+  addBridge: (afterId: string, length: number, rule: PartRule) => void;
   /** track folders shown as collapsible groups on the timeline */
   folders: TrackFolder[];
   addFolder: (name?: string) => string;
@@ -2577,6 +2582,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       cancelAnimationFrame(raf);
       window.clearInterval(interval);
       engine.silenceChannels(tracksRef.current.map((track) => track.id));
+      engine.clearSongFade();
       engine.removeChannel("metronome");
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3027,7 +3033,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const { renderSong } = await import("./song-render");
       const cap = await renderSong({
         tracks: [flat],
-        transport: tp,
+        // a take is printed at full level: the song fades are added once, on the whole mix
+        transport: { ...tp, fadeInBars: 0, fadeOutBars: 0 },
         buses: {},
         vcas: {},
         auxReturns: {},
@@ -3855,6 +3862,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       swing: transport.swing,
       bars: transport.bars,
       beatsPerBar: transport.beatsPerBar ?? 4,
+      fadeInBars: transport.fadeInBars ?? 0,
+      fadeOutBars: transport.fadeOutBars ?? 0,
       buses,
       customBuses,
       vcas,
@@ -3869,6 +3878,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       transport.swing,
       transport.bars,
       transport.beatsPerBar,
+      transport.fadeInBars,
+      transport.fadeOutBars,
       buses,
       customBuses,
       vcas,
@@ -3904,6 +3915,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         if (song.swing !== undefined) tp.swing = song.swing;
         if (song.bars !== undefined) tp.bars = song.bars;
         if (song.beatsPerBar !== undefined) tp.beatsPerBar = song.beatsPerBar;
+        if (song.fadeInBars !== undefined) tp.fadeInBars = song.fadeInBars;
+        if (song.fadeOutBars !== undefined) tp.fadeOutBars = song.fadeOutBars;
         if (Object.keys(tp).length) setTransportState((s) => ({ ...s, ...tp }));
         if (song.buses) setBuses(song.buses);
         if (song.customBuses) setCustomBuses(song.customBuses);
@@ -4177,6 +4190,21 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           description: `${done.sections.filter((p) => p.start >= from).length} parts, ${barsForSteps(done.end - from)} bars. Switch channels on or off in any part.`,
         });
         return true;
+      },
+      addBridge: (afterId, length, rule) => {
+        const done = addBridgeAfter(
+          tracksRef.current,
+          sectionsRef.current,
+          afterId,
+          length,
+          rule,
+          uid,
+        );
+        if (!done) return;
+        applyArrangement(done);
+        toast.success("Bridge added", {
+          description: "Later parts moved along. Change its feel, key or length any time.",
+        });
       },
       gotoSection: (id) => {
         const sec = sectionsRef.current.find((s2) => s2.id === id);

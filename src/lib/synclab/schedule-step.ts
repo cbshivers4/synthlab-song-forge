@@ -10,7 +10,7 @@ import { songSteps, stepSeconds, stepsPerBar, STEPS_PER_BEAT } from "./timebase"
 import { playbackPreferences } from "./preferences";
 import { stopsOnRelease } from "./sampler-gate";
 import { processMidiThroughPlugins } from "./plugins";
-import { isOffAt, nextOffStep, songParts } from "./song-arranger";
+import { isOffAt, keyShiftAt, nextOffStep, songFadeStep, songParts } from "./song-arranger";
 
 type Engine = ReturnType<typeof getEngine>;
 
@@ -142,6 +142,17 @@ export function scheduleStep(
   // Optional: test engines and older stand-ins have no effect clock.
   (engine.syncFxClock as Engine["syncFxClock"] | undefined)?.call(engine, abs, when, tp.bpm);
   const parts = songParts();
+  // Song Arranger fades: the final level glides across this step; live and exports share it.
+  const [fadeFrom, fadeTo] = songFadeStep(tp, abs, totalSteps, stepsPerBar());
+  (engine.songFadeAt as Engine["songFadeAt"] | undefined)?.call(
+    engine,
+    fadeFrom,
+    fadeTo,
+    when,
+    stepDur,
+  );
+  // Song Arranger bridge key change: written synth notes move by this many semitones here.
+  const keyShift = parts.length ? keyShiftAt(parts, abs) : 0;
   for (const t of list) {
     if (t.deviceBypassed || t.frozen) continue;
     if (!live.includeSilenced && (t.muted || (anySolo && !t.solo))) continue;
@@ -275,7 +286,7 @@ export function scheduleStep(
       const mod = laneValueAt(t.modLane, s);
       if (mod != null) engine.setModWheel(t.id, mod, swung);
       if (t.patch.arp.on) {
-        scheduleArpStep(engine, t, n, abs, s, len, when, swung, stepDur, live);
+        scheduleArpStep(engine, t, n, abs, s, len, when, swung, stepDur, live, keyShift);
         continue;
       }
       for (const note of t.notes) {
@@ -287,7 +298,7 @@ export function scheduleStep(
         engine.playNote(
           t.id,
           t.patch,
-          note.pitch + (t.octave ?? 0) * 12,
+          note.pitch + (t.octave ?? 0) * 12 + keyShift,
           note.length * stepDur,
           note.velocity,
           swung + (note.step - step0) * stepDur,
@@ -321,12 +332,13 @@ function scheduleArpStep(
   swung: number,
   stepDur: number,
   live: ScheduleLive,
+  keyShift = 0,
 ) {
   const patch = t.patch as SynthPatch;
   const arp = patch.arp;
   const arpStep = arpStepSeconds(arp, stepDur);
   const perStep = stepDur / arpStep; // arp ticks per song step
-  const octShift = (t.octave ?? 0) * 12;
+  const octShift = (t.octave ?? 0) * 12 + keyShift;
   const first = Math.ceil(n * perStep - 1e-6);
   const last = Math.ceil((n + 1) * perStep - 1e-6);
   for (let k = first; k < last; k++) {

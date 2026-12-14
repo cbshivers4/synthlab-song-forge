@@ -677,6 +677,10 @@ export interface Transport {
   timebase?: "bars" | "seconds";
   /** keep the timeline scrolled to the playhead while it plays */
   follow?: boolean;
+  /** Song Arranger: bars the whole song fades in over at its start; 0/unset = off */
+  fadeInBars?: number;
+  /** Song Arranger: bars the whole song fades out over at its end; 0/unset = off */
+  fadeOutBars?: number;
 }
 
 export interface BusState {
@@ -720,6 +724,8 @@ export interface SongSection {
   color: string;
   /** channel ids the Song Arranger switches off while this part plays; unset = everything plays */
   off?: string[];
+  /** semitones written synth notes move by while this part plays (bridge key change); unset = 0 */
+  transpose?: number;
 }
 
 export const SECTION_NAMES = [
