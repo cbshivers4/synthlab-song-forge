@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { systemAudioSupport, recordingExt, type SystemEnv } from "./sample-sources";
+import {
+  keepIfPresent,
+  lineInConstraints,
+  systemAudioSupport,
+  recordingExt,
+  videoCaptureConstraints,
+  type SystemEnv,
+} from "./sample-sources";
 
 const desktop: SystemEnv = {
   hasDisplayMedia: true,
@@ -30,5 +37,32 @@ describe("computer sound sampling support", () => {
   it("names takes after the recorder's real format", () => {
     expect(recordingExt("audio/webm;codecs=opus")).toBe("webm");
     expect(recordingExt("audio/mp4")).toBe("m4a");
+  });
+});
+
+describe("sampling a turntable, CD player or DVD player", () => {
+  it("records the player as it arrives: no voice clean-up, both channels", () => {
+    const c = lineInConstraints();
+    expect(c.echoCancellation).toBe(false);
+    expect(c.noiseSuppression).toBe(false);
+    expect(c.autoGainControl).toBe(false);
+    expect(c.channelCount).toEqual({ ideal: 2 });
+    expect(c.deviceId).toBeUndefined();
+  });
+  it("opens the input the player is wired to", () => {
+    expect(lineInConstraints("usb-1").deviceId).toEqual({ exact: "usb-1" });
+  });
+  it("takes a DVD player's picture and its sound, untouched, from the chosen inputs", () => {
+    const c = videoCaptureConstraints("cap-video", "cap-audio");
+    expect((c.video as MediaTrackConstraints).deviceId).toEqual({ exact: "cap-video" });
+    const audio = c.audio as MediaTrackConstraints;
+    expect(audio.deviceId).toEqual({ exact: "cap-audio" });
+    expect(audio.autoGainControl).toBe(false);
+    expect(audio.echoCancellation).toBe(false);
+  });
+  it("falls back to the default input when the saved one is unplugged", () => {
+    expect(keepIfPresent("a", ["a", "b"])).toBe("a");
+    expect(keepIfPresent("gone", ["a", "b"])).toBeNull();
+    expect(keepIfPresent(null, ["a"])).toBeNull();
   });
 });

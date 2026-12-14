@@ -663,10 +663,11 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "chopper",
     category: "Samplers & video",
     title: "Pad Sampler: the hardware unit, sampling and chopping",
-    tags: "chop slice transient pads bars divisions mpc pad sampler shift note repeat 16 levels full level tap tempo bank mute loop reverse sequence trim tune filter sound library",
+    tags: "turntable vinyl record player cd player line in live sampling audio interface chop slice transient pads bars divisions mpc pad sampler shift note repeat 16 levels full level tap tempo bank mute loop reverse sequence trim tune filter sound library",
     body: [
       "The Pad Sampler is one hardware-style unit: a screen, three knobs (K1–K3), 16 pads in four rows numbered from the bottom-left like an MPC, and buttons on both sides. Four banks (A–D) give 64 pads. The typing keys 1234 / QWER / ASDF / ZXCV match the four rows from top to bottom.",
-      "Load a sound: hold an empty pad to record into it, drop an audio file on a pad, or press SAMPLE for Starter samples, the Sound library, the record source (microphone, computer sound, SYNCLAB's own mix) and Save pads.",
+      "Load a sound: hold an empty pad to record into it, drop an audio file on a pad, or press SAMPLE for Starter samples, the Sound library, the record source (microphone, Turntable / CD, computer sound, SYNCLAB's own mix) and Save pads.",
+      "Sample a real turntable or CD player live: press SAMPLE and choose Turntable / CD under RECORD FROM. Plug the player into your audio interface's line input (a turntable needs a phono preamp or a DJ mixer first; a CD player plugs straight in), pick that input, and press Connect player. The level bar moves with the music; Listen lets you hear the player through SYNCLAB while you cue it. Then hold an empty pad (or press REC) while the part you want plays and let go to keep it. The sound is taken in stereo with the browser's voice clean-up switched off, so it isn't thinned or pumped. It works on a computer, tablet or phone that has an audio interface connected.",
       "Screen and knobs: tap Trim, Tune or Filter on the screen (or press KNOB PAGE). K1–K3 then set Start / End / Level, Tune / Fine / Pan, or Cutoff / Resonance / Envelope for the selected pad. The fader sets the pad's level and MAIN VOLUME sets the whole unit.",
       "Mode buttons: SAMPLE (record and load), SEQ (16-step pattern), PAD FX (envelope, filter, mute groups and playback), CHOP (chop, trim and time stretch the pad, then send chops to other pads). The same pages are also tabs under the unit.",
       "Pad play buttons: MUTE, LOOP and 16 LEVELS (the selected sound across all pads at different pitches) act on the selected pad. NOTE REPEAT repeats a held pad in time. TAP TEMPO sets the song tempo from your taps. − and + step through the pads; PAD BANK steps through banks.",
@@ -689,9 +690,13 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "video-sampler",
     category: "Samplers & video",
     title: "Video Sampler",
-    tags: "video sampler mp4 mov cuts youtube",
-    body: ["Load a video file, cut it on the grid and play the cuts from pads or MIDI."],
+    tags: "video sampler mp4 mov cuts youtube dvd player vcr camcorder capture adapter hdmi record live",
+    body: [
+      "Load a video file, cut it on the grid and play the cuts from pads or MIDI.",
+      "Sample a DVD player live: under Record video from choose DVD player, connect the player to your computer, tablet or phone through a USB video capture adapter (HDMI, or the yellow/red/white plugs), pick its picture and sound inputs, press Record from DVD player, play the disc and press Stop recording. You see and hear the disc while it records, and its sound is taken in stereo with no voice clean-up. It works the same for a VCR or camcorder.",
+    ],
     can: [
+      "Record live from a DVD player, VCR or camcorder through a USB video capture adapter.",
       "Cut and play video with its sound; save kits with their MIDI notes.",
       "Open saved videos from your media library.",
     ],
@@ -699,6 +704,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "It can't download from YouTube or other sites — that breaks their rules. Use your own video files.",
       "The video picture isn't exported with your song, only the sound.",
       "Which video files play depends on your browser.",
+      "It can't read a disc directly, and copy-protected discs can arrive as a black picture over HDMI. Only sample what you have the right to use.",
     ],
   },
   {

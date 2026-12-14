@@ -4,6 +4,9 @@
  *  - system: sound playing on the computer (YouTube, Spotify, another app), shared through the
  *            browser's screen-share picker. Chrome/Edge on a computer only; phones never allow it.
  *  - studio: SYNCLAB's own main mix (resampling), works everywhere including phones.
+ *  - line:   a turntable, CD player or other player wired into the audio interface. Opened with
+ *            the browser's voice clean-up off and in stereo, so music is recorded as it arrives;
+ *            it stays connected with a live level so a record can be cued before sampling.
  *
  * Computer sound stays connected until the user disconnects or presses the browser's
  * "Stop sharing", so hold-to-record can start instantly without reopening the picker.
@@ -13,10 +16,11 @@ import { useSyncExternalStore } from "react";
 import { isAppleMobile, openMic, preferredRecordingMime, releaseMic } from "./mic";
 import { getEngine } from "./audio-engine";
 
-export type SampleSource = "mic" | "system" | "studio";
+export type SampleSource = "mic" | "line" | "system" | "studio";
 
 export const SOURCE_LABEL: Record<SampleSource, string> = {
   mic: "Mic",
+  line: "Turntable / CD",
   system: "Computer sound",
   studio: "SYNCLAB sound",
 };
@@ -87,6 +91,149 @@ export function deviceSystemSupport(): Support {
   );
 }
 
+/* ---------------- line input: turntable, CD player, DVD player ---------------- */
+
+/**
+ * Pure: how a player's line signal is opened. Browsers treat inputs as a voice call by default
+ * (echo cancelling, noise removal, automatic volume), which pumps and thins music, so all of it
+ * is switched off and both channels are asked for.
+ */
+export function lineInConstraints(deviceId?: string | null): MediaTrackConstraints {
+  return {
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+    channelCount: { ideal: 2 },
+    ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+  };
+}
+
+/** Pure: picture and sound from a video capture adapter (DVD player, VCR, camcorder). */
+export function videoCaptureConstraints(
+  videoId?: string | null,
+  audioId?: string | null,
+): MediaStreamConstraints {
+  return {
+    video: {
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+      ...(videoId ? { deviceId: { exact: videoId } } : {}),
+    },
+    audio: lineInConstraints(audioId),
+  };
+}
+
+/** Pure: the saved input if it is still plugged in, else none (the device's default input). */
+export function keepIfPresent(saved: string | null, ids: readonly string[]): string | null {
+  return saved && ids.includes(saved) ? saved : null;
+}
+
+const LINE_KEY = "synclab.sampler.lineInput";
+export function getLineInput(): string | null {
+  try {
+    return localStorage.getItem(LINE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+function storeLineInput(id: string | null) {
+  try {
+    if (id) localStorage.setItem(LINE_KEY, id);
+    else localStorage.removeItem(LINE_KEY);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+type LineIn = {
+  stream: MediaStream;
+  label: string;
+  node: MediaStreamAudioSourceNode;
+  analyser: AnalyserNode;
+  monitor: GainNode;
+  samples: Float32Array<ArrayBuffer>;
+};
+let line: LineIn | null = null;
+let lineMonitor = false;
+
+export function lineConnected() {
+  return !!line?.stream.active;
+}
+
+export function disconnectLineIn() {
+  if (!line) return;
+  const old = line;
+  line = null;
+  lineMonitor = false;
+  try {
+    old.node.disconnect();
+    old.monitor.disconnect();
+  } catch {
+    /* already detached */
+  }
+  releaseMic(old.stream);
+  emit();
+}
+
+/** Opens the line input and keeps it open (level meter, optional listening) until disconnected. */
+export async function connectLineIn(): Promise<
+  { ok: true; label: string } | { ok: false; error: string; canOpenTab: boolean }
+> {
+  if (lineConnected() && line) return { ok: true, label: line.label };
+  disconnectLineIn();
+  const res = await openMic(lineInConstraints(), "line-in", getLineInput());
+  if ("error" in res) return { ok: false, error: res.error, canOpenTab: res.canOpenTab };
+  const stream = res.stream;
+  const ctx = getEngine().init();
+  void ctx.resume?.();
+  const node = ctx.createMediaStreamSource(stream);
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  const monitor = ctx.createGain();
+  monitor.gain.value = 0;
+  node.connect(analyser);
+  // Listening goes straight to the speakers, past the song mix, so it is never resampled twice.
+  node.connect(monitor).connect(ctx.destination);
+  const label = stream.getAudioTracks()[0]?.label || "Audio input";
+  line = { stream, label, node, analyser, monitor, samples: new Float32Array(analyser.fftSize) };
+  stream.getAudioTracks()[0]?.addEventListener(
+    "ended",
+    () => {
+      if (line?.stream === stream) disconnectLineIn();
+    },
+    { once: true },
+  );
+  emit();
+  return { ok: true, label };
+}
+
+/** Choose which input the player is wired to; a live connection moves to it. */
+export async function setLineInput(id: string | null) {
+  storeLineInput(id);
+  if (!lineConnected()) return emit();
+  disconnectLineIn();
+  await connectLineIn();
+}
+
+/** Hear the player through SYNCLAB while cueing and sampling (off by default: no feedback). */
+export function setLineMonitor(on: boolean) {
+  lineMonitor = on && lineConnected();
+  if (line) line.monitor.gain.value = lineMonitor ? 1 : 0;
+  emit();
+}
+
+/** Live input level 0..1 (peak), for the meter; 0 when nothing is connected. */
+export function lineLevel(): number {
+  if (!line || !lineConnected()) return 0;
+  line.analyser.getFloatTimeDomainData(line.samples);
+  let peak = 0;
+  for (const v of line.samples) {
+    const a = Math.abs(v);
+    if (a > peak) peak = a;
+  }
+  return Math.min(1, peak);
+}
+
 /* ---------------- shared state: chosen source + connected computer sound ---------------- */
 
 const SOURCE_KEY = "synclab.sampler.source";
@@ -94,26 +241,46 @@ let source = "mic" as SampleSource;
 let sourceLoaded = false;
 let system: { display: MediaStream; audio: MediaStream; label: string } | null = null;
 const listeners = new Set<() => void>();
-let snapshot: { source: SampleSource; connected: boolean; label: string } = {
+type SourceSnapshot = {
+  source: SampleSource;
+  connected: boolean;
+  label: string;
+  /** line input (turntable / CD) */
+  lineOn: boolean;
+  lineLabel: string;
+  lineHear: boolean;
+};
+const snap = (): SourceSnapshot => ({
+  source,
+  connected: !!system,
+  label: system?.label ?? "",
+  lineOn: lineConnected(),
+  lineLabel: line?.label ?? "",
+  lineHear: lineMonitor,
+});
+let snapshot: SourceSnapshot = {
   source,
   connected: false,
   label: "",
+  lineOn: false,
+  lineLabel: "",
+  lineHear: false,
 };
-const emit = () => {
-  snapshot = { source, connected: !!system, label: system?.label ?? "" };
+function emit() {
+  snapshot = snap();
   listeners.forEach((l) => l());
-};
+}
 
 function loadSource() {
   if (sourceLoaded) return;
   sourceLoaded = true;
   try {
     const v = localStorage.getItem(SOURCE_KEY);
-    if (v === "mic" || v === "system" || v === "studio") source = v;
+    if (v === "mic" || v === "line" || v === "system" || v === "studio") source = v;
   } catch {
     /* storage blocked */
   }
-  snapshot = { source, connected: !!system, label: system?.label ?? "" };
+  snapshot = snap();
 }
 
 export function setSampleSource(next: SampleSource) {
@@ -126,7 +293,14 @@ export function setSampleSource(next: SampleSource) {
   emit();
 }
 
-const SERVER_SNAPSHOT = { source: "mic" as SampleSource, connected: false, label: "" };
+const SERVER_SNAPSHOT: SourceSnapshot = {
+  source: "mic",
+  connected: false,
+  label: "",
+  lineOn: false,
+  lineLabel: "",
+  lineHear: false,
+};
 export function useSampleSource() {
   return useSyncExternalStore(
     (cb) => {
@@ -247,7 +421,17 @@ export async function openSampleSource(
   which: SampleSource,
   owner: string,
 ): Promise<OpenedSource | SourceError> {
+  if (which === "line") {
+    if (!lineConnected()) {
+      const c = await connectLineIn();
+      if (!c.ok) return { error: c.error, canOpenTab: c.canOpenTab };
+    }
+    // Recording borrows the open input; it stays connected for the next sample.
+    return { stream: line!.stream, release: () => {} };
+  }
   if (which === "mic") {
+    // The microphone takes the input over, so the line connection is closed first.
+    disconnectLineIn();
     const res = await openMic(undefined, owner);
     if ("error" in res) return res;
     return { stream: res.stream, release: () => releaseMic(res.stream) };

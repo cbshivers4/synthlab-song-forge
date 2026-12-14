@@ -3,6 +3,8 @@ import { useSkin } from "@/lib/synclab/skins";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { SampleExportButtons } from "./SampleExportButtons";
+import { VideoCaptureSource, useVideoCapture } from "./VideoCaptureSource";
+import { videoCaptureConstraints } from "@/lib/synclab/sample-sources";
 import { BypassButton } from "./HardwareBypass";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Grid3x3, Piano, Plus, Save, Scissors, Square, Trash2, Upload } from "lucide-react";
@@ -117,6 +119,11 @@ export function VideoSampler() {
   const [editIdx, setEditIdx] = useState(0);
   const [sensitivity, setSensitivity] = useState(0.5);
   const [filming, setFilming] = useState(false);
+  const [capture, setCapture] = useVideoCapture();
+  /** a DVD player is heard while it records; the camera's microphone never is (feedback) */
+  const [hearFilm, setHearFilm] = useState(false);
+  const [filmCount, setFilmCount] = useState(0);
+  const silentFilm = filming && !hearFilm;
   const [active, setActive] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -431,15 +438,33 @@ export function VideoSampler() {
       recorder.current?.stop();
       return;
     }
+    const fromPlayer = capture.source === "player";
+    setError(null);
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      const md = navigator.mediaDevices;
+      let s: MediaStream;
+      if (!fromPlayer) s = await md.getUserMedia({ video: true, audio: true });
+      else
+        try {
+          s = await md.getUserMedia(videoCaptureConstraints(capture.videoId, capture.audioId));
+        } catch (err) {
+          const name = (err as { name?: string })?.name;
+          if (name !== "OverconstrainedError" && name !== "NotFoundError") throw err;
+          // The chosen adapter was unplugged: use whatever video input is there now.
+          s = await md.getUserMedia(videoCaptureConstraints());
+        }
       stream.current = s;
+      setHearFilm(fromPlayer);
+      setFilmCount((n) => n + 1);
       if (video.current) {
         video.current.srcObject = s;
-        video.current.muted = true;
+        video.current.muted = !fromPlayer;
         void video.current.play();
       }
-      const rec = new MediaRecorder(s);
+      const rec = new MediaRecorder(
+        s,
+        fromPlayer ? { audioBitsPerSecond: 256000, videoBitsPerSecond: 5000000 } : undefined,
+      );
       const parts: Blob[] = [];
       rec.ondataavailable = (e) => {
         if (e.data.size) parts.push(e.data);
@@ -456,7 +481,11 @@ export function VideoSampler() {
       rec.start();
       setFilming(true);
     } catch {
-      setError("Camera or microphone access was blocked.");
+      setError(
+        fromPlayer
+          ? "No DVD picture arrived. Connect the player through a USB video capture adapter, allow camera and microphone access, and pick its inputs under Record video from."
+          : "Camera or microphone access was blocked.",
+      );
       release();
     }
   };
@@ -953,7 +982,7 @@ export function VideoSampler() {
         <video
           ref={video}
           src={url ?? undefined}
-          muted={bypassed || filming}
+          muted={bypassed || silentFilm}
           playsInline
           style={{ height: `${videoHeight}px` }}
           className="w-full bg-background object-contain"
@@ -965,7 +994,7 @@ export function VideoSampler() {
           onPlay={(e) => {
             // Pads play their sound through the mixer, so the picture stays silent for them;
             // playing the video yourself with its controls brings its own sound back.
-            if (!padDriven.current) e.currentTarget.muted = bypassed || filming;
+            if (!padDriven.current) e.currentTarget.muted = bypassed || silentFilm;
           }}
           onPause={() => {
             padDriven.current = false;
@@ -1149,6 +1178,12 @@ export function VideoSampler() {
           </div>
         </div>
       )}
+      <VideoCaptureSource
+        capture={capture}
+        onChange={setCapture}
+        disabled={filming}
+        refreshKey={filmCount}
+      />
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -1186,7 +1221,13 @@ export function VideoSampler() {
           onClick={() => void film()}
         >
           {filming ? <Square /> : <Circle className="text-destructive" />}
-          {filming ? "Stop filming" : "Record video"}
+          {filming
+            ? hearFilm
+              ? "Stop recording"
+              : "Stop filming"
+            : capture.source === "player"
+              ? "Record from DVD player"
+              : "Record video"}
         </Button>
         <Button
           variant="outline"

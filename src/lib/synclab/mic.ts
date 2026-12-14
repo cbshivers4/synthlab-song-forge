@@ -229,11 +229,13 @@ function adopt(stream: MediaStream, owner: string) {
 export async function openMic(
   constraints?: MediaTrackConstraints,
   owner = "shared",
+  /** open this input instead of the shared chosen one (the samplers' line input) */
+  device?: string | null,
 ): Promise<MicResult> {
   const blocked = micUnavailableReason();
   if (blocked) return { error: blocked, canOpenTab: inFrame() };
   const base: MediaTrackConstraints = constraints ?? {};
-  const wanted = getPreferredInput();
+  const wanted = device === undefined ? getPreferredInput() : device;
   if (activeStream?.active) {
     if (activeOwner === owner) return { stream: activeStream };
     // Another tool left the input open. Hand it over instead of blocking this one.

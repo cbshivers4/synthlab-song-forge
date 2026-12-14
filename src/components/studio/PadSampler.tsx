@@ -28,6 +28,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { openInOwnTab } from "@/lib/synclab/mic";
 import {
+  connectLineIn,
+  lineConnected,
   openSampleSource,
   recordStream,
   SOURCE_LABEL,
@@ -878,7 +880,14 @@ export function PadSampler() {
     setRecStream(null);
     if (!blob.size) return;
     ensureTrack();
-    const prefix = r.source === "system" ? "PC" : r.source === "studio" ? "MIX" : "REC";
+    const prefix =
+      r.source === "system"
+        ? "PC"
+        : r.source === "studio"
+          ? "MIX"
+          : r.source === "line"
+            ? "LINE"
+            : "REC";
     try {
       const loaded = await getEngine().loadSampleFile(blob, `${prefix} ${r.pad + 1}`);
       setPadBank({ ...getPadBank(), [r.pad]: makePad(loaded) });
@@ -902,6 +911,21 @@ export function PadSampler() {
         });
       else
         toast.error("Computer sound not connected", {
+          description: c.error,
+          duration: 10000,
+          ...(c.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
+        });
+      return;
+    }
+    if (recSource() === "line" && !lineConnected()) {
+      // The permission prompt would interrupt the hold — connect first, then hold again.
+      const c = await connectLineIn();
+      if (c.ok)
+        toast.success("Player connected", {
+          description: "Play the record or CD, then hold a pad to sample it.",
+        });
+      else
+        toast.error("Player not connected", {
           description: c.error,
           duration: 10000,
           ...(c.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
