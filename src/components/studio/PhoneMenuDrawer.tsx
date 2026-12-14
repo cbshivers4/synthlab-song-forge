@@ -65,6 +65,7 @@ export function PhoneMenuDrawer({
         { label: "Open song", run: () => setStage("start"), find: "projects home templates" },
         { label: "Save", run: menu("file:save") },
         { label: "Save as…", run: menu("file:saveas"), find: "copy" },
+        { label: "Exit studio", run: () => setStage("start"), find: "close home projects" },
         {
           label: "Rename song",
           run: () => {

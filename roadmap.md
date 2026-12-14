@@ -1,3 +1,8 @@
+# Dec 14 — Direct instrument access and phone studio exit
+- [x] Label the timeline instrument button and expose it on compact phone track rows.
+- [x] Add Exit studio to the phone’s always-visible top bar and SONG menu, using the existing save-before-close protection.
+- [x] Verified direct drum and synth opening on desktop (1280×1800) and phone (740×360, 360×740), Exit studio Cancel and Don’t save on unsaved phone songs, and phone-layout-check with zero overlaps or clipped controls; saved music untouched.
+
 # Dec 13 — Personal Dropbox connection
 - [x] Add secure, user-scoped Dropbox approval, reconnect and disconnect; credentials encrypted and approval requests single-use.
 - [x] Add folder browsing and audio import to My Library on phone and desktop; originals remain in Dropbox.

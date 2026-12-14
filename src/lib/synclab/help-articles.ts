@@ -37,6 +37,23 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "open-instrument-exit-studio",
+    category: "Getting started",
+    title: "Open an instrument and exit the studio",
+    tags: "phone timeline track open instrument drum synth sampler exit close save home",
+    body: [
+      "Tap Open instrument directly on a timeline track to open its drum machine, synth or sampler without using the track menu. The track name and menu keep their existing actions.",
+      "On a phone, Exit studio stays in the top bar. It returns to Home & projects. You can also find Exit studio under SONG in Menu.",
+      "If the project has unsaved edits, choose Save project, Don’t save or Cancel. A failed or cancelled save keeps the project open.",
+      "Exit inside a device returns to the timeline. Exit studio leaves the studio; to close SYNCLAB itself, close its browser tab or use your phone’s recent-apps screen.",
+    ],
+    can: [
+      "Open a track’s instrument in one tap.",
+      "Leave the studio without losing edits accidentally.",
+    ],
+    cant: ["Exit studio does not close the browser or phone app."],
+  },
+  {
     id: "studio-effects-pack",
     category: "Mixing & effects",
     title: "Precision Equalizer, Studio Compressor, True Peak Limiter and the vintage units",
@@ -1094,8 +1111,15 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Press Browse Dropbox, open a folder, then Import beside an audio file. Choose CLOUD or THIS COMPUTER and a destination folder in My Library before importing; a copy goes there and the original stays in Dropbox.",
       "If access expires or is revoked, press Reconnect Dropbox. Disconnect Dropbox removes the connection without deleting your files.",
     ],
-    can: ["Browse your personal folders and import MP3, WAV, AIFF, FLAC, M4A, OGG, Opus or AAC files.", "Use the same My Library controls on phone and computer."],
-    cant: ["Dropbox application permissions and callback addresses must be configured by the app owner before connecting.", "This connection is read-only; it does not export to, move or delete files in Dropbox.", "Playback depends on the audio formats your browser can decode. Google Drive setup is separate and is not connected yet."],
+    can: [
+      "Browse your personal folders and import MP3, WAV, AIFF, FLAC, M4A, OGG, Opus or AAC files.",
+      "Use the same My Library controls on phone and computer.",
+    ],
+    cant: [
+      "Dropbox application permissions and callback addresses must be configured by the app owner before connecting.",
+      "This connection is read-only; it does not export to, move or delete files in Dropbox.",
+      "Playback depends on the audio formats your browser can decode. Google Drive setup is separate and is not connected yet.",
+    ],
   },
   {
     id: "export",

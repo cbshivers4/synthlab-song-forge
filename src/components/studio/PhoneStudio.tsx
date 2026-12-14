@@ -43,6 +43,7 @@ import { ComputerFiles } from "./ComputerFiles";
 import { Drum, Guitar } from "lucide-react";
 import { recordingPosition } from "@/lib/synclab/recording-display";
 import { usePlayStep } from "@/lib/synclab/playhead";
+import { useApp } from "@/lib/synclab/app-state";
 import synclabLogo from "@/assets/synclab-logo-neon.jpg.asset.json";
 
 const sounds: readonly RoomItem[] = [
@@ -81,6 +82,7 @@ type Room = "edit" | "sounds" | "tools" | "files";
 type Sheet = null | "menu" | "tempo" | "sections" | "addtrack" | "tools";
 
 export function PhoneStudio({ children }: { children: ReactNode }) {
+  const { setStage } = useApp();
   const { panel, setPanel, transport, tracks, addTrack, stop } = useStudio();
   const [room, setRoom] = useState<Room>("edit");
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -223,6 +225,7 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
         menuOpen={sheet === "menu"}
         onTempo={() => setSheet((open) => (open === "tempo" ? null : "tempo"))}
         onMenu={() => setSheet((open) => (open === "menu" ? null : "menu"))}
+        onExit={() => setStage("start")}
       />
       <nav aria-label="Studio navigation" className="pz-rail">
         {panel && (

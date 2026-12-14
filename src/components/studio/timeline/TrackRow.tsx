@@ -761,8 +761,8 @@ export function TrackRow({
         data-track-row={track.id}
         style={{
           height: compact
-            ? 48
-            : Math.max(isMobile ? 132 : 96, (track.height ?? 140) - (isMobile ? 0 : 36)),
+            ? 80
+            : Math.max(isMobile ? 132 : 118, (track.height ?? 140) - (isMobile ? 0 : 22)),
         }}
         onPointerDownCapture={(e) => {
           const target = e.target as HTMLElement;
@@ -941,11 +941,10 @@ export function TrackRow({
                 <Pencil className="size-3.5" />
               </Button>
             )}
-            {editorPanel && (
+            {compact && editorPanel && (
               <Button
-                size="icon"
-                variant="ghost"
-                className={`${isMobile ? "size-8" : "size-6"} shrink-0 touch-manipulation`}
+                variant="secondary"
+                className="timeline-open-instrument h-8 shrink-0 gap-1 px-2 text-[10px] touch-manipulation"
                 aria-label={editorLabel}
                 title={editorLabel}
                 onClick={(e) => {
@@ -962,6 +961,7 @@ export function TrackRow({
                 ) : (
                   <Sliders className="size-3.5" />
                 )}
+                <span>Open instrument</span>
               </Button>
             )}
             <TrackNotes track={track} className="ml-auto" />
@@ -1861,15 +1861,15 @@ export function TrackRow({
               </DropdownMenu>
             }
             {isMobile && <TrackFxMenu track={track} />}
-            {isMobile && editorPanel && (
+            {isMobile && !compact && editorPanel && (
               <Button
                 variant="ghost"
-                size="icon"
-                className="phone-track-editor"
+                className="phone-track-editor gap-1 px-2 text-xs"
                 aria-label={editorLabel}
                 onClick={() => openTrackEditor()}
               >
                 <TrackIcon track={track} className="size-6" />
+                <span>Open instrument</span>
               </Button>
             )}
             {track.vca && (
@@ -1913,6 +1913,30 @@ export function TrackRow({
             />
             {track.vca && <VcaLevel track={track} />}
           </div>
+
+          {!isMobile && editorPanel && (
+            <Button
+              variant="secondary"
+              className="timeline-open-instrument h-6 w-full justify-center gap-1.5 px-2 text-[11px] font-semibold"
+              aria-label={editorLabel}
+              title={editorLabel}
+              onClick={(e) => {
+                e.stopPropagation();
+                openTrackEditor();
+              }}
+            >
+              {track.kind === "drum" ? (
+                <Disc3 className="size-3.5" />
+              ) : track.kind === "sampler" ? (
+                <Music2 className="size-3.5" />
+              ) : track.kind === "ai-vocal" ? (
+                <Mic className="size-3.5" />
+              ) : (
+                <Sliders className="size-3.5" />
+              )}
+              <span>Open instrument</span>
+            </Button>
+          )}
 
           <div
             role="separator"

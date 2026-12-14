@@ -9,6 +9,7 @@ import {
   Redo2,
   Menu,
   Timer,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStudioFields } from "@/lib/synclab/store";
@@ -26,11 +27,13 @@ import { playbackPreferences, setPreferences } from "@/lib/synclab/preferences";
 export function PhonePlayback({
   onTempo,
   onMenu,
+  onExit,
   tempoOpen,
   menuOpen,
 }: {
   onTempo: () => void;
   onMenu: () => void;
+  onExit: () => void;
   tempoOpen: boolean;
   menuOpen: boolean;
 }) {
@@ -156,6 +159,10 @@ export function PhonePlayback({
           <span>REDO</span>
         </Button>
       </div>
+      <Button variant="secondary" className="pz-studio-exit" onClick={onExit}>
+        <LogOut className="size-4" />
+        <span>Exit studio</span>
+      </Button>
       <Button
         variant="ghost"
         className="pz-menu-button"
