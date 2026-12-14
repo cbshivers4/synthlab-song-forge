@@ -1,3 +1,4 @@
+import { ArrangerShade } from "./ArrangerShade";
 import { faderGain, faderPosition } from "@/lib/synclab/fader-taper";
 import { getPlayStep } from "@/lib/synclab/playhead";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
@@ -2092,6 +2093,7 @@ export function TrackRow({
             return;
           }}
         >
+          <ArrangerShade trackId={track.id} />
           {transport.loop &&
             (() => {
               const total = songSteps(transport.bars);

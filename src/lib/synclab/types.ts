@@ -718,6 +718,8 @@ export interface SongSection {
   /** length in steps */
   length: number;
   color: string;
+  /** channel ids the Song Arranger switches off while this part plays; unset = everything plays */
+  off?: string[];
 }
 
 export const SECTION_NAMES = [

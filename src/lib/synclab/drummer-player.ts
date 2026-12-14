@@ -1,6 +1,7 @@
 import { getEngine } from "./audio-engine";
 import { onBrace, scheduleAhead, trackStall } from "./smooth-control";
 import { activeSongClock } from "./song-clock";
+import { isOffAt, songParts } from "./song-arranger";
 import { bandGrid, registerBandMember } from "./live-band";
 import {
   barOptions,
@@ -381,6 +382,8 @@ class DrummerPlayer {
         () => this.emit(),
         Math.max(0, (time - (getEngine().ctx?.currentTime ?? time)) * 1000),
       );
+    // Song Arranger: sit out the song parts that switch this channel off
+    if (follow && isOffAt(songParts(), t.id, step)) return;
     if (t.muted || t.deviceBypassed) return;
     const swung = time + (s % 2 === 1 ? Math.min(0.9, Math.max(0, this.swing)) * 0.5 * dur : 0);
     const engine = getEngine();

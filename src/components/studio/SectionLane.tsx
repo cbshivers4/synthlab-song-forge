@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { songSteps, stepsPerBar } from "@/lib/synclab/timebase";
 import { Copy, LayoutList, Plus, Trash2 } from "lucide-react";
 import { useStudio } from "@/lib/synclab/store";
+import { openSongArranger } from "./SongArranger";
 import { SECTION_COLORS, SECTION_NAMES } from "@/lib/synclab/types";
 import {
   DropdownMenu,
@@ -82,9 +83,17 @@ export function SectionLane() {
         </span>
         <button
           type="button"
+          title="Build a full song and choose which tracks play in each part"
+          onClick={openSongArranger}
+          className="ml-auto flex items-center gap-0.5 rounded-[3px] border border-primary bg-primary px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-primary-foreground"
+        >
+          Arrange
+        </button>
+        <button
+          type="button"
           title="Add a song part at the end of the arrangement"
           onClick={() => addSection()}
-          className="ml-auto flex items-center gap-0.5 rounded-[3px] border border-border bg-background/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted-foreground hover:text-foreground"
+          className="flex items-center gap-0.5 rounded-[3px] border border-border bg-background/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted-foreground hover:text-foreground"
         >
           <Plus className="size-3" /> Part
         </button>

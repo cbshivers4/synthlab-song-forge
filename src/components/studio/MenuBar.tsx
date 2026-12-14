@@ -30,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { openExport } from "@/components/studio/ExportDialog";
+import { openSongArranger } from "@/components/studio/SongArranger";
 import { openHelp } from "@/components/studio/HelpCenter";
 import { saveCloudProject } from "@/lib/synclab/cloud";
 import { usePlan } from "@/lib/synclab/plan";
@@ -434,6 +435,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             <MenubarItem onClick={() => importRef.current?.click()}>Import Audio…</MenubarItem>
             <MenubarItem onClick={() => midiRef.current?.click()}>Import MIDI…</MenubarItem>
             <MenubarItem onClick={() => setAbletonOpen(true)}>Ableton Live handoff…</MenubarItem>
+            <MenubarItem onClick={openSongArranger}>Song Arranger…</MenubarItem>
             <MenubarItem onClick={openExport}>Export / Share (WAV, MP3)</MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={() => setStage("start")}>

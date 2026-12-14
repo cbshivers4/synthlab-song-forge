@@ -10,6 +10,7 @@ import { songSteps, stepSeconds, stepsPerBar, STEPS_PER_BEAT } from "./timebase"
 import { playbackPreferences } from "./preferences";
 import { stopsOnRelease } from "./sampler-gate";
 import { processMidiThroughPlugins } from "./plugins";
+import { isOffAt, nextOffStep, songParts } from "./song-arranger";
 
 type Engine = ReturnType<typeof getEngine>;
 
@@ -140,9 +141,12 @@ export function scheduleStep(
   const abs = n % totalSteps;
   // Optional: test engines and older stand-ins have no effect clock.
   (engine.syncFxClock as Engine["syncFxClock"] | undefined)?.call(engine, abs, when, tp.bpm);
+  const parts = songParts();
   for (const t of list) {
     if (t.deviceBypassed || t.frozen) continue;
     if (!live.includeSilenced && (t.muted || (anySolo && !t.solo))) continue;
+    // Song Arranger: a channel switched off in this song part starts nothing here.
+    if (parts.length && isOffAt(parts, t.id, abs)) continue;
     const len = Math.max(1, t.steps);
     const s = n % len;
     // arrangement clips fire at their own position on the timeline
@@ -153,7 +157,13 @@ export function scheduleStep(
     ) {
       const at = n % totalSteps;
       // after a start or jump (loop wrap), pick up clips already in progress
-      const jumpedAll = live.lastScheduled === null || at !== (live.lastScheduled + 1) % totalSteps;
+      // ...and when the arranger switches this channel back on part-way through a clip
+      const jumpedAll =
+        live.lastScheduled === null ||
+        at !== (live.lastScheduled + 1) % totalSteps ||
+        (parts.length > 0 && at > 0 && isOffAt(parts, t.id, at - 1));
+      // a clip stops where the arranger switches its channel off
+      const offAt = parts.length ? nextOffStep(parts, t.id, at) : null;
       for (const c of t.clips) {
         if (!c.url) continue;
         const jumped = live.pickupClip(c.id) || jumpedAll;
@@ -180,6 +190,8 @@ export function scheduleStep(
             playLen = Math.min(playLen, room);
           }
         }
+        if (offAt !== null)
+          playLen = Math.min(playLen, ((offAt - at) * stepDur - (startWhen - when)) * rate);
         if (playLen < 0.02) continue;
         engine.playClip(
           t.id,

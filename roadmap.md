@@ -1,3 +1,9 @@
+# Dec 14 — Song Arranger
+- [x] One arranger window (SONG strip Arrange button, phone Arrange chip and MENU, desktop File menu): build a whole song from a loop (Full song / Club track / Short beat) and switch each track on or off per part.
+- [x] Part menu: go to, repeat, move earlier/later, longer, shorter, rename, take out of the song; clips, recorded notes and automation move with the part. Timeline shades a track where it is switched off.
+- [x] Playback, export, MIDI files, Live Drummer and Live Keys read the same part switches. 13 rule tests; desktop 1280×1800 and phone 740×360 / 360×740 checked in test mode (build, toggle, part menu, Undo). Not listened to by ear; no real phone.
+- [ ] Not covered: a long note or echo that starts before a switched-off part still rings into it; drum pattern chains are not rearranged when parts move.
+
 # Dec 14 — Direct instrument access and phone studio exit
 - [x] Label the timeline instrument button and expose it on compact phone track rows.
 - [x] Add Exit studio to the phone’s always-visible top bar and SONG menu, using the existing save-before-close protection.

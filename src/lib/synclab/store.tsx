@@ -95,6 +95,17 @@ import { getLooper } from "./live-looper";
 import { getReelRecorder } from "./reel-recorder";
 import { manualSwitchPatch, switchEdge, switchStateAt, writeSwitchStep } from "./switch-automation";
 import { scheduleStep as scheduleSongStep, triggerNote } from "./schedule-step";
+import {
+  buildSong as buildSongFrom,
+  movePart,
+  removePart,
+  repeatPart,
+  resizePart,
+  setSongParts,
+  togglePartTrack,
+  SONG_SHAPES,
+  type ArrangeResult,
+} from "./song-arranger";
 import { shownPassIndex, splitLoopPasses } from "./loop-takes";
 import { getPlayStep, setPlayStep } from "./playhead";
 import {
@@ -276,6 +287,11 @@ const BRACED_EDITS = [
   "addSection",
   "removeSection",
   "duplicateSection",
+  "moveSection",
+  "deleteSectionBars",
+  "resizeSection",
+  "toggleSectionTrack",
+  "buildSong",
 ] as const satisfies readonly (keyof StudioApi)[];
 
 /** Edits to the beat's own steps: a short queue, so the next step edit is heard promptly. */
@@ -523,6 +539,16 @@ interface StudioApi extends StudioState {
   /** move the playhead (and loop, when it is on) to a section */
   gotoSection: (id: string) => void;
   autoSections: () => void;
+  /** Song Arranger: switch one channel on or off inside one part */
+  toggleSectionTrack: (id: string, trackId: string) => void;
+  /** swap a part with its neighbour, material included */
+  moveSection: (id: string, dir: -1 | 1) => void;
+  /** take a part out of the song and close the gap */
+  deleteSectionBars: (id: string) => void;
+  /** make a part longer (repeats its last bars) or shorter (removes them) */
+  resizeSection: (id: string, dir: -1 | 1) => void;
+  /** lay a loop out as a whole song; returns false when there is nothing to build from */
+  buildSong: (shapeId: string, from: number, loopLen: number) => boolean;
   /** track folders shown as collapsible groups on the timeline */
   folders: TrackFolder[];
   addFolder: (name?: string) => string;
@@ -774,6 +800,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   projectNotesRef.current = projectNotes;
   const sectionsRef = useRef<SongSection[]>([]);
   sectionsRef.current = sections;
+  // the scheduler, exports and MIDI files all read the parts from here
+  setSongParts(sections);
   const [folders, setFolders] = useState<TrackFolder[]>([]);
   const foldersRef = useRef<TrackFolder[]>([]);
   foldersRef.current = folders;
@@ -3948,6 +3976,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const api: StudioApi = useMemo(() => {
     const selected = tracks.find((t) => t.id === selectedId) ?? null;
+    /** Lands a Song Arranger edit: moved material, the new parts and the song length together. */
+    const applyArrangement = (done: ArrangeResult) => {
+      setTracks(done.tracks);
+      setSections(done.sections);
+      if (done.grow)
+        setTransportState((t) => ({
+          ...t,
+          bars: Math.max(1, Math.min(512, barsForSteps(songSteps(t.bars) + done.grow))),
+        }));
+    };
     /** Writes a note into the armed recording track without sounding it. */
     const capture = (
       trackId: string,
@@ -4082,69 +4120,63 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           return list.filter((s2) => s2.id !== id);
         }),
       duplicateSection: (id) => {
-        const list = sectionsRef.current;
-        const sec = list.find((s2) => s2.id === id);
-        if (!sec) return;
-        const from = sec.start;
-        const to = sec.start + sec.length;
-        const len = sec.length;
-        let copied = 0;
-        setTracks((ts) =>
-          ts.map((t) => {
-            const next: Partial<Track> = {};
-            if (t.clips?.length) {
-              const clips: AudioClip[] = [];
-              for (const c of t.clips) {
-                const cs = c.start ?? 0;
-                clips.push(cs >= to ? { ...c, start: cs + len } : c);
-                if (cs >= from && cs < to) {
-                  clips.push({ ...c, id: uid(), start: cs + len });
-                  copied++;
-                }
-              }
-              next.clips = clips;
-            }
-            if (t.notes?.length) {
-              const notes: MidiNote[] = [];
-              for (const n of t.notes) {
-                notes.push(n.step >= to ? { ...n, step: n.step + len } : n);
-                if (n.step >= from && n.step < to) {
-                  notes.push({ ...n, id: uid(), step: n.step + len });
-                  copied++;
-                }
-              }
-              next.notes = notes;
-            }
-            if (t.automation?.length) {
-              next.automation = t.automation.map((lane) => ({
-                ...lane,
-                points: [
-                  ...lane.points.map((pt) => (pt.step >= to ? { ...pt, step: pt.step + len } : pt)),
-                  ...lane.points
-                    .filter((pt) => pt.step >= from && pt.step < to)
-                    .map((pt) => ({ ...pt, step: pt.step + len })),
-                ].sort((a, b) => a.step - b.step),
-              }));
-            }
-            return Object.keys(next).length ? { ...t, ...next } : t;
-          }),
+        const sec = sectionsRef.current.find((s2) => s2.id === id);
+        const done = repeatPart(tracksRef.current, sectionsRef.current, id, uid);
+        if (!sec || !done) return;
+        applyArrangement(done);
+        toast.success(`${sec.name} repeated`, {
+          description: "It plays again right after, with the same channels switched on.",
+        });
+      },
+      toggleSectionTrack: (id, trackId) =>
+        setSections((list) => togglePartTrack(list, id, trackId)),
+      moveSection: (id, dir) => {
+        const done = movePart(tracksRef.current, sectionsRef.current, id, dir, uid);
+        if (done) applyArrangement(done);
+      },
+      deleteSectionBars: (id) => {
+        const sec = sectionsRef.current.find((s2) => s2.id === id);
+        const done = removePart(tracksRef.current, sectionsRef.current, id, uid);
+        if (!sec || !done) return;
+        applyArrangement(done);
+        toast(`${sec.name} taken out of the song`, {
+          description: "Everything after it moved up. Undo brings it back.",
+        });
+      },
+      resizeSection: (id, dir) => {
+        const done = resizePart(
+          tracksRef.current,
+          sectionsRef.current,
+          id,
+          dir,
+          stepsPerBar(),
+          uid,
         );
-        setSections((cur) => {
-          const copy: SongSection = { ...sec, id: uid(), start: to };
-          return [
-            ...cur.map((s2) => (s2.start >= to ? { ...s2, start: s2.start + len } : s2)),
-            copy,
-          ].sort((a, b) => a.start - b.start);
+        if (done) applyArrangement(done);
+      },
+      buildSong: (shapeId, from, loopLen) => {
+        const shape = SONG_SHAPES.find((sh) => sh.id === shapeId);
+        if (!shape || loopLen < 1 || !tracksRef.current.length) return false;
+        const done = buildSongFrom({
+          tracks: tracksRef.current,
+          parts: sectionsRef.current,
+          shape,
+          from,
+          loopLen,
+          bar: stepsPerBar(),
+          newId: uid,
         });
-        const neededBars = barsForSteps(to + len);
-        if (neededBars > (transportRef.current.bars ?? 4))
-          setTransportState((t) => ({ ...t, bars: Math.min(512, neededBars) }));
-        toast.success(`${sec.name} duplicated`, {
-          description:
-            copied > 0
-              ? `${copied} clips and notes copied along with it.`
-              : "The marker was copied — that part of the song was empty.",
+        setTracks(done.tracks);
+        setSections(done.sections);
+        setTransportState((t) => ({
+          ...t,
+          bars: Math.min(512, barsForSteps(done.end)),
+          loop: false,
+        }));
+        toast.success(`${shape.name} built`, {
+          description: `${done.sections.filter((p) => p.start >= from).length} parts, ${barsForSteps(done.end - from)} bars. Switch channels on or off in any part.`,
         });
+        return true;
       },
       gotoSection: (id) => {
         const sec = sectionsRef.current.find((s2) => s2.id === id);

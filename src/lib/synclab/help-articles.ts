@@ -1102,6 +1102,30 @@ export const KNOWLEDGE_BASE: Article[] = [
 
   // ───────────── Files & export ─────────────
   {
+    id: "song-arranger",
+    category: "Timeline & editing",
+    title: "Song Arranger: turn a loop into a whole song",
+    tags: "arrange arranger structure song parts intro verse chorus bridge outro build full song loop repeat move tracks on off",
+    body: [
+      "Press Arrange on the SONG strip above the tracks (on the phone: the Arrange chip above the timeline, or MENU, then Song Arranger). On a computer it is also under File.",
+      "1. Build a full song from your loop: choose the bar your loop starts at and how long it is, pick Full song, Club track or Short beat, then press Build song. Your loop is laid out as named parts from start to finish and the song is made long enough to hold them.",
+      "2. Choose what plays in each part: every track has a box under every part. A lit ON box plays; tap it to switch that track off in that part, tap again to bring it back. On the timeline, a track is shaded with stripes wherever it is switched off.",
+      "Tap a part name for Go to this part, Repeat this part, Move earlier, Move later, Longer, Shorter, Rename and Take out of the song. Recordings and recorded notes inside the part move with it.",
+      "Build song replaces the song parts you had and anything placed after your loop. Undo brings it back.",
+    ],
+    can: [
+      "Build a complete song layout from one loop in one press.",
+      "Switch any track on or off per part; playback, exports and MIDI files all follow.",
+      "Repeat, reorder, lengthen, shorten and remove parts on phone and computer.",
+      "Live Drummer and Live Keys also sit out the parts where their track is switched off.",
+    ],
+    cant: [
+      "It does not write new music: every part plays your own loop, with tracks switched on or off.",
+      "A long note or echo that starts before a switched-off part can still ring into it.",
+      "Drum pattern chains are not rearranged when parts are moved.",
+    ],
+  },
+  {
     id: "dropbox",
     category: "Files & export",
     title: "Import your own Dropbox audio",

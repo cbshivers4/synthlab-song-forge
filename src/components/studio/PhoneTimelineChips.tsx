@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/synclab/store";
 import { TRACK_CHOICES } from "./AddTrackMenu";
 import { useWorkflowActions } from "./WorkflowBar";
+import { openSongArranger } from "./SongArranger";
 
 const view = (command: string) => () =>
   window.dispatchEvent(new CustomEvent("synclab:timeline-view", { detail: command }));
@@ -36,6 +37,9 @@ export function PhoneTimelineChips({
       <div className="pz-chip-scroll" role="toolbar" aria-label="Timeline tools">
         <Button className="pz-tl-chip" data-tone="add" onClick={onAddTrack}>
           + Track
+        </Button>
+        <Button className="pz-tl-chip" onClick={openSongArranger}>
+          Arrange
         </Button>
         {away && (
           <Button className="pz-tl-chip" data-tone="add" onClick={view("playhead")}>

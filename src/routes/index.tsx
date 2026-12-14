@@ -79,6 +79,7 @@ import { WelcomeScreen } from "@/components/studio/WelcomeScreen";
 import { StartScreen } from "@/components/studio/StartScreen";
 import { DeviceSetup } from "@/components/studio/DeviceSetup";
 import { ExportDialog } from "@/components/studio/ExportDialog";
+import { SongArranger } from "@/components/studio/SongArranger";
 import { HelpCenter } from "@/components/studio/HelpCenter";
 import { MobileBeat } from "@/components/studio/MobileBeat";
 import { MobileNav } from "@/components/studio/MobileNav";
@@ -1099,6 +1100,7 @@ function StudioWorkspace() {
         <TrackSettingsDialog />
         <DeviceSetup />
         <ExportDialog />
+        <SongArranger />
         <MidiClockFollow />
         <DrummerBridge />
         <CollabBridge />
@@ -1190,6 +1192,7 @@ function StudioWorkspace() {
       <ScopeWindow />
       <DeviceSetup />
       <ExportDialog />
+      <SongArranger />
       {isMobile && beatMode && !panel && <MobileBeat onClose={() => setBeatMode(false)} />}
       <MobileOnboarding enabled={isMobile && !beatMode} />
       <DesktopUpdateBanner />

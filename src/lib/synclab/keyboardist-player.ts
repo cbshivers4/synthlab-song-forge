@@ -1,6 +1,7 @@
 import { getEngine } from "./audio-engine";
 import { onBrace, scheduleAhead, trackStall } from "./smooth-control";
 import { activeSongClock } from "./song-clock";
+import { isOffAt, songParts } from "./song-arranger";
 import { bandGrid, registerBandMember } from "./live-band";
 import {
   chordAt,
@@ -376,6 +377,8 @@ class KeysPlayer {
     const engine = getEngine();
     const ahead = Math.max(0, (time - (engine.ctx?.currentTime ?? time)) * 1000);
     if (bar !== prevBar || s === 0 || landed) setTimeout(() => this.emit(), ahead);
+    // Song Arranger: sit out the song parts that switch this channel off
+    if (follow && isOffAt(songParts(), t.id, step)) return;
     if (t.muted || t.deviceBypassed || !here.length) return;
     const swung = time + (s % 2 === 1 ? Math.min(0.9, Math.max(0, this.swing)) * 0.5 * dur : 0);
     const oct = (t.octave ?? 0) * 12;

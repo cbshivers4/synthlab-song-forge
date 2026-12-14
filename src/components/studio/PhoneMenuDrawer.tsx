@@ -10,6 +10,7 @@ import { MOBILE_TOUR_EVENT } from "@/lib/synclab/mobile-accessibility";
 import { NameEditDialog } from "./NameEditDialog";
 import { ShareSongButton } from "./collab/ShareSong";
 import { openExport } from "./ExportDialog";
+import { openSongArranger } from "./SongArranger";
 import { openHelp } from "./HelpCenter";
 import { requestBluetoothSettings } from "./Settings";
 import { openTrackSettings } from "./TrackSettingsDialog";
@@ -79,6 +80,11 @@ export function PhoneMenuDrawer({
         { label: "Import audio", run: menu("file:import-audio"), find: "file upload" },
         { label: "Import MIDI", run: menu("file:import-midi"), find: "file upload" },
         { label: "Ableton handoff", run: menu("file:ableton") },
+        {
+          label: "Song Arranger",
+          run: openSongArranger,
+          find: "arrange structure build full song intro verse chorus parts",
+        },
         { label: "Song sections", run: () => onSheet("sections"), find: "markers arrangement" },
         { label: "Track notes", run: panel("notes"), find: "lyrics" },
       ],
