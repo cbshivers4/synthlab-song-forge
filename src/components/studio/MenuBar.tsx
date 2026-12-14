@@ -6,8 +6,12 @@ import {
   MenubarMenu,
   MenubarSeparator,
   MenubarShortcut,
+  MenubarSub,
+  MenubarSubContent,
+  MenubarSubTrigger,
   MenubarTrigger,
 } from "@/components/ui/menubar";
+import { DETACHABLE, popOutPanel, useDetached } from "./MixerWindow";
 import { useStudio } from "@/lib/synclab/store";
 import { consumeTakeFailure, TakeNotKeptError } from "@/lib/synclab/take-status";
 import { importAudioToTimeline, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
@@ -45,7 +49,9 @@ import { qwertyEnabled, setQwertyEnabled } from "@/lib/synclab/qwerty";
 import { stepsPerBar } from "@/lib/synclab/timebase";
 /** Desktop top menu bar; `phone` renders the same menus as a compact touch row for the phone studio. */
 export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
+  const detachedIds = useDetached();
   const {
+    panel,
     setPanel,
     addTrack,
     addClip,
@@ -710,9 +716,36 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
           <MenubarTrigger className={trig}>Window</MenubarTrigger>
           <MenubarContent>
             <MenubarItem onClick={() => setPanel("mixer")}>
-              {phone ? "Mixer" : "Mixer (pop out from its header)"}
+              Mixer
             </MenubarItem>
             <MenubarItem onClick={() => setPanel(null)}>Close Editor</MenubarItem>
+            {!phone && (
+              <>
+                <MenubarSeparator />
+                <MenubarSub>
+                  <MenubarSubTrigger>Open on another monitor</MenubarSubTrigger>
+                  <MenubarSubContent className="app-menu max-h-[70vh] overflow-y-auto">
+                    {DETACHABLE.map((d) => (
+                      <MenubarItem
+                        key={d.id}
+                        onClick={() => {
+                          // opened straight from this click, or the browser blocks the window
+                          if (!popOutPanel(d.id))
+                            toast.error("Window blocked", {
+                              description:
+                                "Allow pop-ups for SYNCLAB in your browser, then choose it again.",
+                            });
+                          else if (panel === d.id) setPanel(null);
+                        }}
+                      >
+                        {detachedIds.includes(d.id) ? "✓ " : ""}
+                        {d.label}
+                      </MenubarItem>
+                    ))}
+                  </MenubarSubContent>
+                </MenubarSub>
+              </>
+            )}
           </MenubarContent>
         </MenubarMenu>
 

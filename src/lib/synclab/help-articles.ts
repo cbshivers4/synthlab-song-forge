@@ -166,11 +166,12 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Open, rename and delete cloud projects from the start screen.",
       "Start from starter templates or your own saved templates.",
       "Use Split View to see an editor and the timeline together (on a computer).",
-      "Pop out a panel into its own window and move it to another monitor.",
+      "Use more than one monitor (on a computer): Window menu → Open on another monitor lists the mixer, piano roll / drum roll, drum machine, synth, Pad Sampler, keyboard, effects rack, Mastering, DJ Decks, Tape & CD Recorder, Video Sampler, Live View, Live Looper, Live Drummer, Live Keys, Melody Generator and Amps & Pedals. Pick one and it opens in its own window: drag that window to the other monitor and use S / M / L / FULL to size it. Several can be open at once, they all stay live with the song, and Dock (or closing the window) puts the part back. The same parts also have a Pop out button in their header.",
     ],
     cant: [
       "Projects are not saved by themselves — see “Saving projects”.",
       "Pop-out windows need your browser to allow pop-ups for SYNCLAB.",
+      "The timeline itself stays in the main window, and windows return to the main screen when you reload — the browser does not let SYNCLAB remember which monitor each one was on.",
     ],
   },
   {

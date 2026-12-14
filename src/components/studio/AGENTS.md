@@ -177,3 +177,5 @@ Effect looks: every non-pedal/amp effect is a gear unit described by lib/synclab
 Mixer ChannelPresets shares synth/drum favorite scopes and existing preset/kit load actions; InsertRack renders EffectPresetMenu on each insert row, so desktop/phone channel, bus, return and master menus expose the same stars without opening hardware editors or changing audio on star clicks.
 
 Device-strip and gear-panel screens ask effectHasGraph before mounting EffectDisplay; a kind without a drawn response shows its live Scope instead, so no window is ever blank. Pro EQ's compact display and full editor share lib/synclab/proeq-response.ts.
+
+Pop-out windows: MixerWindow.tsx DETACHABLE is the one list of panels that can open in their own window (header Pop out button and Window → Open on another monitor both read it); DetachedWindow sets PortalHostProvider (components/ui/portal-host.ts) so shared menus, selects, popovers and dialogs draw in that window instead of the main page, and forwards pointermove/up/cancel plus typing keys to the main document so page-wide drag listeners keep working. Keep portal-host a .ts file: a hook-only .tsx breaks dev fast refresh.

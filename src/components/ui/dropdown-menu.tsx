@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePortalHost } from "./portal-host";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
@@ -149,7 +150,7 @@ const DropdownMenuContent = React.forwardRef<
   });
   const { ref, handlers } = useGhostTapGuard(placed, props);
   return (
-    <DropdownMenuPrimitive.Portal>
+    <DropdownMenuPrimitive.Portal container={usePortalHost()}>
       <DropdownMenuPrimitive.Content
         ref={ref}
         sideOffset={sideOffset}

@@ -46,6 +46,7 @@ import { Timeline } from "@/components/studio/Timeline";
 import { Mixer } from "@/components/studio/Mixer";
 import {
   DetachedWindow,
+  isDetachable,
   popOutPanel,
   setDetached,
   useDetached,
@@ -273,6 +274,8 @@ function DetachedPanels() {
     selected?.patch && selected.kind !== "sampler"
       ? selected
       : tracks.find((t) => t.patch && t.kind !== "sampler");
+  const pianoTrack = selected?.patch ? selected : tracks.find((t) => t.patch);
+  const rollDrum = selected?.kind === "drum" ? selected : drumTrack;
   const meta: Record<DetachId, { title: string; icon: React.ReactNode; body: React.ReactNode }> = {
     mixer: { title: "MIXER", icon: <SlidersHorizontal className="size-4" />, body: <Mixer /> },
     keys: { title: "KEYBOARD", icon: <KeyboardMusic className="size-4" />, body: <Keyboard /> },
@@ -299,6 +302,42 @@ function DetachedPanels() {
     live: { title: "LIVE VIEW", icon: <Radio className="size-4" />, body: <LiveView /> },
     looper: { title: "LIVE LOOPER", icon: <Disc3 className="size-4" />, body: <LiveLooperView /> },
     pads: { title: "PAD SAMPLER", icon: <Grid2x2 className="size-4" />, body: <PadSampler /> },
+    piano: {
+      title: "PIANO ROLL",
+      icon: <Piano className="size-4" />,
+      // a drum track has no melodic notes, so it shows the drum roll instead
+      body:
+        rollDrum && (selected?.kind === "drum" || !pianoTrack) ? (
+          <DrumRoll track={rollDrum} />
+        ) : pianoTrack ? (
+          <PianoRoll track={pianoTrack} openTrackMenu={false} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Select an instrument, MIDI or drum track to edit its notes.
+          </p>
+        ),
+    },
+    plugins: { title: "FX RACK", icon: <Cpu className="size-4" />, body: <PluginRack /> },
+    mastering: { title: "MASTERING", icon: <Gauge className="size-4" />, body: <Mastering /> },
+    dj: { title: "DJ DECKS", icon: <Disc3 className="size-4" />, body: <DjDecks /> },
+    "reel-recorder": {
+      title: "TAPE & CD RECORDER",
+      icon: <Disc3 className="size-4" />,
+      body: <TapeCdRecorder />,
+    },
+    "video-sampler": {
+      title: "VIDEO SAMPLER",
+      icon: <Film className="size-4" />,
+      body: <VideoSampler />,
+    },
+    drummer: { title: "LIVE DRUMMER", icon: <Disc3 className="size-4" />, body: <LiveDrummer /> },
+    livekeys: { title: "LIVE KEYS", icon: <Piano className="size-4" />, body: <LiveKeys /> },
+    bassgen: {
+      title: "MELODY GENERATOR",
+      icon: <AudioLines className="size-4" />,
+      body: <BassGenerator />,
+    },
+    amprig: { title: "AMPS & PEDALS", icon: <Guitar className="size-4" />, body: <AmpRoom /> },
   };
   return (
     <>
@@ -333,7 +372,9 @@ function DetachedPanels() {
                   : "overflow-y-auto"
               }`}
             >
-              {meta[id].body}
+              <ToolErrorBoundary name={meta[id].title} onClose={() => setDetached(id, false)}>
+                {meta[id].body}
+              </ToolErrorBoundary>
             </div>
           </div>
         </DetachedWindow>
@@ -560,9 +601,7 @@ function Panels({
                       : "Hardware panel"}
                   </Button>
                 )}
-              {(
-                ["mixer", "drums", "keys", "synth", "live", "looper", "pads"] as PanelId[]
-              ).includes(panel) &&
+              {isDetachable(panel) &&
                 (!isMobile ||
                   (typeof window !== "undefined" &&
                     window.matchMedia("(pointer: fine)").matches)) && (

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { usePortalHost } from "./portal-host";
 import * as MenubarPrimitive from "@radix-ui/react-menubar";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
@@ -101,7 +102,7 @@ const MenubarContent = React.forwardRef<
   const placed = useSidewaysPopper(forwardedRef, { side: props.side, align, sideOffset });
   const { ref, handlers } = useGhostTapGuard(placed, props);
   return (
-    <MenubarPrimitive.Portal>
+    <MenubarPrimitive.Portal container={usePortalHost()}>
       <MenubarPrimitive.Content
         ref={ref}
         align={align}

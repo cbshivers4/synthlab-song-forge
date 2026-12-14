@@ -1,4 +1,5 @@
 import * as React from "react";
+import { usePortalHost } from "./portal-host";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ const PopoverContent = React.forwardRef<
 >(({ className, align = "center", sideOffset = 4, ...props }, forwardedRef) => {
   const ref = useSidewaysPopper(forwardedRef, { side: props.side, align, sideOffset });
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={usePortalHost()}>
       <PopoverPrimitive.Content
         ref={ref}
         align={align}

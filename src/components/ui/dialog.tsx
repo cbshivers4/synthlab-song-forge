@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePortalHost } from "./portal-host";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
@@ -10,7 +11,9 @@ const Dialog = DialogPrimitive.Root;
 
 const DialogTrigger = DialogPrimitive.Trigger;
 
-const DialogPortal = DialogPrimitive.Portal;
+function DialogPortal(props: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+  return <DialogPrimitive.Portal container={usePortalHost()} {...props} />;
+}
 
 const DialogClose = DialogPrimitive.Close;
 

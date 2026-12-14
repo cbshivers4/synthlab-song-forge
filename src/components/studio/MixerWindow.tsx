@@ -1,9 +1,31 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { startControlColors } from "@/lib/synclab/control-colors";
+import { PortalHostProvider } from "@/components/ui/portal-host";
 
-/** Panels that can be popped out into their own window (e.g. a second monitor). */
-export type DetachId = "mixer" | "drums" | "keys" | "synth" | "live" | "looper" | "pads";
+/** Panels that can be popped out into their own window (e.g. a second monitor), in menu order. */
+export const DETACHABLE = [
+  { id: "mixer", label: "Mixer", size: "width=1320,height=560" },
+  { id: "piano", label: "Piano roll / drum roll", size: "width=1280,height=760" },
+  { id: "drums", label: "Drum Machine", size: "width=1200,height=720" },
+  { id: "synth", label: "Synth", size: "width=1100,height=760" },
+  { id: "pads", label: "Pad Sampler", size: "width=1100,height=780" },
+  { id: "keys", label: "Keyboard", size: "width=1200,height=380" },
+  { id: "plugins", label: "Effects rack", size: "width=1200,height=760" },
+  { id: "mastering", label: "Mastering", size: "width=1200,height=800" },
+  { id: "dj", label: "DJ Decks", size: "width=1320,height=860" },
+  { id: "reel-recorder", label: "Tape & CD Recorder", size: "width=1200,height=820" },
+  { id: "video-sampler", label: "Video Sampler", size: "width=1200,height=820" },
+  { id: "live", label: "Live View", size: "width=1200,height=800" },
+  { id: "looper", label: "Live Looper", size: "width=920,height=780" },
+  { id: "drummer", label: "Live Drummer", size: "width=1100,height=800" },
+  { id: "livekeys", label: "Live Keys", size: "width=1100,height=800" },
+  { id: "bassgen", label: "Melody Generator", size: "width=1100,height=800" },
+  { id: "amprig", label: "Amps & Pedals", size: "width=1200,height=800" },
+] as const;
+export type DetachId = (typeof DETACHABLE)[number]["id"];
+export const isDetachable = (id: string | null): id is DetachId =>
+  DETACHABLE.some((d) => d.id === id);
 
 let detached: DetachId[] = [];
 const pendingWindows = new Map<DetachId, Window>();
@@ -23,7 +45,11 @@ export function popOutPanel(id: DetachId): boolean {
     pendingWindows.get(id)?.focus();
     return true;
   }
-  const opened = window.open("", `synclab-${id}`, SIZES[id]);
+  const opened = window.open(
+    "",
+    `synclab-${id}`,
+    `${DETACHABLE.find((d) => d.id === id)!.size},resizable=yes`,
+  );
   if (!opened) return false;
   setDetached(id, true, opened);
   return true;
@@ -39,16 +65,6 @@ export function useDetached() {
     () => EMPTY,
   );
 }
-
-const SIZES: Record<DetachId, string> = {
-  mixer: "width=1320,height=560,resizable=yes",
-  drums: "width=1200,height=720,resizable=yes",
-  keys: "width=1200,height=380,resizable=yes",
-  synth: "width=1100,height=760,resizable=yes",
-  live: "width=1200,height=800,resizable=yes",
-  looper: "width=920,height=780,resizable=yes",
-  pads: "width=1100,height=780,resizable=yes",
-};
 
 /** Preset window sizes (percent of the screen) offered in the popup header. */
 const PRESETS = [
@@ -123,6 +139,11 @@ export function DetachedWindow({
     };
     win.addEventListener("keydown", forward);
     win.addEventListener("keyup", forward);
+    // Drags that finish on a page-wide listener (note editors, rulers) must hear moves and
+    // releases made in this window; positions are already relative to this window's content.
+    const forwardPointer = (e: PointerEvent) => document.dispatchEvent(new PointerEvent(e.type, e));
+    for (const type of ["pointermove", "pointerup", "pointercancel"] as const)
+      win.addEventListener(type, forwardPointer);
 
     const poll = window.setInterval(() => {
       if (win.closed) {
@@ -159,25 +180,29 @@ export function DetachedWindow({
 
   return container
     ? createPortal(
-        <div className="flex h-full flex-col">
-          <div className="detached-window-handle flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1">
-            <span className="mr-auto text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              {title}
-            </span>
-            <span className="text-[9px] uppercase tracking-wider text-muted-foreground">Size</span>
-            {PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                className="detached-window-control rounded border border-border px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
-                onClick={() => resizeTo(p.w, p.h)}
-              >
-                {p.label}
-              </button>
-            ))}
+        <PortalHostProvider value={container.ownerDocument.body}>
+          <div className="flex h-full flex-col">
+            <div className="detached-window-handle flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1">
+              <span className="mr-auto text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                {title}
+              </span>
+              <span className="text-[9px] uppercase tracking-wider text-muted-foreground">
+                Size
+              </span>
+              {PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className="detached-window-control rounded border border-border px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
+                  onClick={() => resizeTo(p.w, p.h)}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto">{children}</div>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto">{children}</div>
-        </div>,
+        </PortalHostProvider>,
         container,
       )
     : null;

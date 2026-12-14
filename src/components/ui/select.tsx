@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePortalHost } from "./portal-host";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp, Star } from "lucide-react";
 
@@ -72,7 +73,7 @@ const SelectContent = React.forwardRef<
     sideOffset: props.sideOffset ?? 4,
   });
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={usePortalHost()}>
       <SelectPrimitive.Content
         ref={ref}
         className={cn(
