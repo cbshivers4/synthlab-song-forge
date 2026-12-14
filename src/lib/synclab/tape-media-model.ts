@@ -812,3 +812,16 @@ export const tapeNameOf = (fileName: string) =>
   editName(fileName.replace(/\.[^.]+$/, "").trim()) || "Loaded audio";
 /** Where a file from the device can go. */
 export type TapeFileTarget = "reel" | "cassette" | "cd" | "quicktime";
+
+/** CDs that have something to play, for picking a track elsewhere (DJ Decks). */
+export function playableDiscs(discs: readonly Disc[]) {
+  return discs
+    .map((d) => ({
+      id: d.id,
+      title: shownName(d.title, "My CD"),
+      // a saved CD not opened yet knows its track count from the account
+      tracks: isStoredOnly(d) ? (d.store?.parts.length ?? 0) : d.tracks.length,
+      waiting: isStoredOnly(d),
+    }))
+    .filter((d) => d.tracks > 0);
+}

@@ -4632,6 +4632,7 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .dj-deck-controls { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
 .dj-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .dj-btn { min-height: 40px; padding-inline: 10px; font-weight: 700; }
+.dj-btn.dj-halve { padding-inline: 6px; }
 .dj-play { min-width: 64px; background: var(--dj-a); color: oklch(0.12 0 0); }
 .dj-deck[data-deck="B"] .dj-play { background: var(--dj-b); }
 .dj-play[aria-pressed="true"] { box-shadow: 0 0 14px var(--dj-a); }

@@ -38,6 +38,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getTapeMedia } from "@/lib/synclab/tape-media";
+import { DjCdLoader } from "./DjCdLoader";
 import { Slider } from "@/components/ui/slider";
 import { Knob } from "./Knob";
 import { useStudio } from "@/lib/synclab/store";
@@ -497,6 +498,7 @@ function DeckPanel({ id }: { id: DeckId }) {
         <Music2 className="size-4" />
         <span className="dj-btn-text">This song</span>
       </Button>
+      <DjCdLoader deckId={id} onLoad={(blob, name) => deck.load(blob, name)} />
       {s.bpm > 0 && (
         <>
           <Button

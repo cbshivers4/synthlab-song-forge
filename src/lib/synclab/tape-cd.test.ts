@@ -138,3 +138,18 @@ describe("loading an audio file from the device", () => {
     expect(tapeNameOf(".mp3")).toBe("Loaded audio");
   });
 });
+
+describe("picking a CD track for a DJ deck", () => {
+  it("offers only CDs that have tracks, under their name", async () => {
+    const { newDisc, playableDiscs } = await import("./tape-media-model");
+    const cap = { left: new Float32Array(10), right: new Float32Array(10), sampleRate: 10 };
+    const empty = newDisc("silver-80", "Blank", "a");
+    const full = {
+      ...newDisc("silver-80", "", "b"),
+      tracks: [{ id: "t", title: "One", capture: cap }],
+    };
+    expect(playableDiscs([empty, full])).toEqual([
+      { id: "b", title: "My CD", tracks: 1, waiting: false },
+    ]);
+  });
+});

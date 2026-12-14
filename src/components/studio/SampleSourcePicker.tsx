@@ -167,7 +167,7 @@ function LineMeter() {
 }
 
 /** Turntable / CD player: choose the input, connect it, watch its level and listen while cueing. */
-function LineInControls({
+export function LineInControls({
   disabled,
   on,
   label,

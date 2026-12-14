@@ -643,6 +643,12 @@ class TapeMedia {
     return kind === "reel" ? (item as Reel).capture : (item as Cassette).sides[key as CassetteSide];
   };
 
+  /** A CD's tracks with their sound, read from the account first if needed (DJ Decks loading). */
+  discTracks = async (id: string) => {
+    if (!(await this.ensureLoaded("cd", id))) return null;
+    return this.state.discs.find((d) => d.id === id)?.tracks ?? null;
+  };
+
   /** Save a reel, cassette or CD (name and recordings) to the account. */
   saveItem = async (kind: ShelfKind, id: string): Promise<boolean> => {
     if (this.state.shelf.saving) return false;
