@@ -44,6 +44,8 @@ import { uid } from "@/lib/synclab/presets";
 import { Knob } from "./Knob";
 import { REEL_DESIGNS, reelDesign, setReelDesign, useReelDesign } from "@/lib/synclab/reel-designs";
 import { getTapeMedia, useTapeMedia } from "@/lib/synclab/tape-media";
+import { TAPE_AUDIO_ACCEPT, type TapeFileTarget } from "@/lib/synclab/tape-media-model";
+import { loadTapeFile } from "./TapeFileLoader";
 import { reelSizeLabel, reelType, shownName } from "@/lib/synclab/tape-media-model";
 import { ReelShelf } from "./ReelShelf";
 import { SaveToAccountButton } from "./ShelfControls";
@@ -319,7 +321,8 @@ export function ReelRecorder() {
   const reel = media.reels.find((r) => r.id === media.reelDeck.reelId) ?? null;
   const rtype = reel ? reelType(reel.typeId) : null;
   const reelMotion = media.reelDeck.motion;
-  const [look, setLook] = useState<"reel" | "simple">("reel");
+  const look = media.reelLook;
+  const setLook = getTapeMedia().setReelLook;
   const designId = useReelDesign();
   const design = reelDesign(designId);
   // The deck is always an independent tape machine; "Song master" is only an audio source.
@@ -737,6 +740,7 @@ export function ReelRecorder() {
         <TapeExportBar
           nameLabel={null}
           canLoad={!!reel}
+          loadAs={look === "simple" ? "quicktime" : "reel"}
           keep={reel ? <SaveToAccountButton kind="reel" item={reel} disabled={recording} /> : null}
         />
       </section>
@@ -749,8 +753,11 @@ export function ReelRecorder() {
 export function TapeExportBar({
   nameLabel = "Tape name",
   canLoad = true,
+  loadAs,
   keep,
 }: {
+  /** with nothing in the machine, Load audio puts the file on a new medium of this kind */
+  loadAs?: TapeFileTarget;
   nameLabel?: string | null;
   canLoad?: boolean;
   /** Save-to-account button for the reel, cassette or CD in the machine */
@@ -862,7 +869,7 @@ export function TapeExportBar({
       <Button
         variant="outline"
         className="h-11"
-        disabled={locked || recording || !canLoad}
+        disabled={locked || recording || (!canLoad && !loadAs)}
         onClick={() => fileInput.current?.click()}
       >
         <Upload />
@@ -872,10 +879,10 @@ export function TapeExportBar({
         ref={fileInput}
         hidden
         type="file"
-        accept="audio/*,.wav,.mp3,.flac,.aiff,.aif,.m4a"
+        accept={TAPE_AUDIO_ACCEPT}
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) void recorder.load(file);
+          if (file) void (canLoad || !loadAs ? recorder.load(file) : loadTapeFile(file, loadAs));
           e.target.value = "";
         }}
       />

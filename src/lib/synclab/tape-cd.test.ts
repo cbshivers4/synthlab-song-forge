@@ -121,3 +121,20 @@ describe("zip", () => {
     expect(view.getUint16(zip.length - 12, true)).toBe(1);
   });
 });
+
+describe("loading an audio file from the device", () => {
+  it("takes MP3, WAV and the other audio files, even when the phone gives no file type", async () => {
+    const { isTapeAudioFile } = await import("./tape-media-model");
+    expect(isTapeAudioFile({ name: "song.mp3", type: "audio/mpeg" })).toBe(true);
+    expect(isTapeAudioFile({ name: "Take 1.WAV", type: "" })).toBe(true);
+    expect(isTapeAudioFile({ name: "mix.m4a", type: "" })).toBe(true);
+    expect(isTapeAudioFile({ name: "voice", type: "audio/ogg" })).toBe(true);
+    expect(isTapeAudioFile({ name: "cover.jpg", type: "image/jpeg" })).toBe(false);
+    expect(isTapeAudioFile({ name: "notes.txt", type: "" })).toBe(false);
+  });
+  it("names the tape after the file", async () => {
+    const { tapeNameOf } = await import("./tape-media-model");
+    expect(tapeNameOf("my-aux-mind.mp3")).toBe("my-aux-mind");
+    expect(tapeNameOf(".mp3")).toBe("Loaded audio");
+  });
+});

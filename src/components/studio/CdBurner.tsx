@@ -57,6 +57,8 @@ import {
   useTapeValue,
 } from "./TapeControls";
 import { TapeExportBar } from "./ReelRecorder";
+import { loadTapeFile } from "./TapeFileLoader";
+import { TAPE_AUDIO_ACCEPT } from "@/lib/synclab/tape-media-model";
 import { DeleteFromShelfButton, SaveToAccountButton, TypeOptions } from "./ShelfControls";
 
 /** A CD-R drawn as SVG; the darker ring is the part of the disc already written. */
@@ -571,7 +573,7 @@ export function CdBurner() {
             <Button
               variant="outline"
               className="h-11"
-              disabled={!ready || locked || recording}
+              disabled={locked || recording}
               onClick={() => fileInput.current?.click()}
             >
               <Upload />
@@ -581,10 +583,10 @@ export function CdBurner() {
               ref={fileInput}
               hidden
               type="file"
-              accept="audio/*,.wav,.mp3,.flac,.aiff,.aif,.m4a"
+              accept={TAPE_AUDIO_ACCEPT}
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) void recorder.load(file);
+                if (file) void (ready ? recorder.load(file) : loadTapeFile(file, "cd"));
                 e.target.value = "";
               }}
             />

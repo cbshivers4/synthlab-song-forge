@@ -391,6 +391,7 @@ export function CassetteDeck() {
       <TapeExportBar
         nameLabel={null}
         canLoad={!!cassette}
+        loadAs="cassette"
         keep={
           cassette ? (
             <SaveToAccountButton kind="cassette" item={cassette} disabled={recording || moving} />

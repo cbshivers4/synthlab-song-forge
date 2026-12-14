@@ -3,6 +3,7 @@ import { openMic, releaseMic, getInputChannel } from "./mic";
 import type { Capture } from "./bounce";
 import { clampTapePosition, joinTapeChunks, punchTape, tapeCurve } from "./reel-audio";
 import { decodeAudioFile } from "./aiff-decode";
+import { tapeNameOf } from "./tape-media-model";
 import { autoLevelTake } from "./tape-level";
 
 export type TapeMode = "stopped" | "recording" | "playing" | "paused" | "rewinding";
@@ -671,8 +672,9 @@ class ReelRecorder {
     });
     if (playing) await this.play();
   };
-  load = async (file: File) => {
-    if (this.state.busy || this.state.mode === "recording") return;
+  /** Read an audio file into a recording without putting it on the tape; null when it can't be read. */
+  decodeFile = async (file: File): Promise<Capture | null> => {
+    if (this.state.busy || this.state.mode === "recording") return null;
     void import("./media-library").then(({ retainMediaInBackground }) =>
       retainMediaInBackground(file, file.name),
     );
@@ -680,29 +682,35 @@ class ReelRecorder {
     this.stopPlayer();
     try {
       const buffer = await decodeAudioFile(this.context(), await file.arrayBuffer());
-      this.capture = {
+      return {
         left: buffer.getChannelData(0).slice(),
         right: buffer.getChannelData(buffer.numberOfChannels > 1 ? 1 : 0).slice(),
         sampleRate: buffer.sampleRate,
       };
-      this.reversed = null;
-      this.update({
-        name: file.name.replace(/\.[^.]+$/, ""),
-        mode: "stopped",
-        position: 0,
-        duration: buffer.duration,
-        hasTape: true,
-        clipped: false,
-      });
-      this.tapeChanged("load");
     } catch {
       this.update({
         mode: "stopped",
         error: "This audio file cannot be decoded in your browser. Try WAV or MP3.",
       });
+      return null;
     } finally {
       this.update({ busy: false });
     }
+  };
+  load = async (file: File) => {
+    const capture = await this.decodeFile(file);
+    if (!capture) return;
+    this.capture = capture;
+    this.reversed = null;
+    this.update({
+      name: tapeNameOf(file.name),
+      mode: "stopped",
+      position: 0,
+      duration: capture.left.length / capture.sampleRate,
+      hasTape: true,
+      clipped: false,
+    });
+    this.tapeChanged("load");
   };
   getCapture = () => this.capture;
   /** Apply playback speed and output gain to exports and timeline transfers, without reapplying input processing. */

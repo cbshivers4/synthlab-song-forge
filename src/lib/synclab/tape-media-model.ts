@@ -800,3 +800,15 @@ export function shelfTag(item: { store?: StoredInfo }): "SAVED" | "UNSAVED" | nu
   if (!item.store) return null;
   return item.store.dirty ? "UNSAVED" : "SAVED";
 }
+
+/** Audio files the tape machines take from the device (phone, tablet or computer). */
+export const TAPE_AUDIO_ACCEPT = "audio/*,.mp3,.wav,.aiff,.aif,.m4a,.aac,.ogg,.flac";
+const TAPE_AUDIO_EXT = /\.(mp3|wav|wave|aiff?|m4a|aac|ogg|oga|flac)$/i;
+/** Phones often hand over files with no type, so the file name counts too. */
+export const isTapeAudioFile = (file: { name: string; type: string }) =>
+  file.type.startsWith("audio/") || TAPE_AUDIO_EXT.test(file.name);
+/** A loaded file names its tape after itself, without the extension. */
+export const tapeNameOf = (fileName: string) =>
+  editName(fileName.replace(/\.[^.]+$/, "").trim()) || "Loaded audio";
+/** Where a file from the device can go. */
+export type TapeFileTarget = "reel" | "cassette" | "cd" | "quicktime";

@@ -59,6 +59,9 @@ import {
   type Reel,
   type SavedMeta,
   type ShelfKind,
+  type TapeFileTarget,
+  isTapeAudioFile,
+  tapeNameOf,
 } from "./tape-media-model";
 
 export type Medium = "reel" | "cassette" | "cd";
@@ -71,6 +74,8 @@ export interface MediaState {
   reels: Reel[];
   /** the reel threaded on the reel-to-reel */
   reelDeck: { reelId: string | null; motion: ReelMotion };
+  /** the reel machine's face: turning reels, or the plain QuickTime-style player */
+  reelLook: "reel" | "simple";
   cassettes: Cassette[];
   deck: { cassetteId: string | null; side: CassetteSide; motion: DeckMotion; doorOpen: boolean };
   discs: Disc[];
@@ -110,6 +115,7 @@ class TapeMedia {
     medium: "reel",
     reels: startReels,
     reelDeck: { reelId: startReels[0]!.id, motion: "idle" },
+    reelLook: "reel",
     cassettes: seedCassettes(makeId),
     deck: { cassetteId: null, side: "A", motion: "idle", doorOpen: true },
     discs: seedDiscs(makeId),
@@ -525,6 +531,46 @@ class TapeMedia {
       return `Track 1 on a new blank CD-R 80.`;
     }
     return `Added as track ${this.trayDisc()?.tracks.length ?? 1} on the CD in the tray.`;
+  };
+  setReelLook = (reelLook: MediaState["reelLook"]) => this.update({ reelLook });
+  /**
+   * Load an audio file from the device as a new reel, cassette or CD track, or into the
+   * QuickTime-style player. Nothing has to be in the machine first: a medium long enough is made.
+   */
+  loadFileAs = async (
+    file: File,
+    target: TapeFileTarget,
+  ): Promise<{ ok: true; message: string } | { ok: false; message: string }> => {
+    if (!isTapeAudioFile(file))
+      return {
+        ok: false,
+        message: "That isn't an audio file. Try MP3, WAV, AIFF, M4A, FLAC or OGG.",
+      };
+    if (this.state.burn) return { ok: false, message: "Wait for the CD to finish writing." };
+    await this.settle();
+    const capture = await this.rec.decodeFile(file);
+    if (!capture)
+      return {
+        ok: false,
+        message: this.rec.getSnapshot().error ?? "The recorder is busy. Try again in a moment.",
+      };
+    const name = tapeNameOf(file.name);
+    try {
+      if (target === "cassette")
+        return { ok: true, message: await this.sendToCassette(capture, name) };
+      if (target === "cd") return { ok: true, message: await this.sendToCd(capture, name) };
+      const message = await this.sendToReel(capture, name);
+      this.setReelLook(target === "quicktime" ? "simple" : "reel");
+      return {
+        ok: true,
+        message:
+          target === "quicktime"
+            ? message.replace(/on the reel-to-reel\.$/, "in the QuickTime-style player.")
+            : message,
+      };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : "Couldn't load it." };
+    }
   };
   /** Ready the deck for a fresh live recording (no CD track loaded, limit = room left). */
   readyLiveTake = () => {

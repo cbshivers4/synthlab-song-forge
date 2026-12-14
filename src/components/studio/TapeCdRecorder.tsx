@@ -8,6 +8,7 @@ import { ReelRecorder } from "./ReelRecorder";
 import { CassetteDeck } from "./CassetteDeck";
 import { CdBurner } from "./CdBurner";
 import { useTapeValue } from "./TapeControls";
+import { TapeFileLoader } from "./TapeFileLoader";
 import "./tape-cd.css";
 
 const MACHINES: { id: Medium; label: string; icon: typeof Disc3 }[] = [
@@ -34,6 +35,7 @@ export function TapeCdRecorder() {
     busy: useTapeValue((s) => s.busy),
     hasTape: useTapeValue((s) => s.hasTape),
     source: useTapeValue((s) => s.source),
+    recording: useTapeValue((s) => s.mode === "recording"),
   };
   // Leaving the recorder releases the input (keeping every tape, cassette and disc).
   useEffect(
@@ -92,6 +94,22 @@ export function TapeCdRecorder() {
         <Download />
         {media.medium === "cd" ? "Save this CD track" : "Save recording"}
       </Button>
+      <TapeFileLoader
+        disabled={
+          busy ||
+          tape.recording ||
+          media.reelDeck.motion !== "idle" ||
+          media.deck.motion !== "idle" ||
+          media.tray.motion !== "idle"
+        }
+        current={
+          media.medium === "reel"
+            ? media.reelLook === "simple"
+              ? "quicktime"
+              : "reel"
+            : media.medium
+        }
+      />
       {media.medium === "reel" && <ReelRecorder />}
       {media.medium === "cassette" && <CassetteDeck />}
       {media.medium === "cd" && <CdBurner />}
