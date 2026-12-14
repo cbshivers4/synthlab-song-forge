@@ -1385,6 +1385,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
     can: [
       "Change the colour theme, every panel's wallpaper and key colours, and the mixer desk finish in one go.",
+      "Pick the Tron theme for glowing cyan light-lines, an orange second colour and a faint grid on near-black. It is optional: choose any other theme to switch it off.",
     ],
     cant: [
       "Add new devices, panels or code — look packs only change how things look, so a downloaded file can't do anything harmful.",

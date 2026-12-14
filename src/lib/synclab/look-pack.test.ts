@@ -72,3 +72,11 @@ describe("look packs", () => {
     expect(safeColor("url(x)")).toBeUndefined();
   });
 });
+
+describe("Tron theme", () => {
+  it("is offered as a choice without replacing the default look", () => {
+    expect(THEMES[0]!.id).toBe("synclab-dark");
+    expect(THEMES.some((t) => t.id === "tron" && t.name === "Tron")).toBe(true);
+  });
+});
+

@@ -48,6 +48,9 @@ const t = (
   },
 });
 
+/** The one built-in theme that also adds light-line glow and a floor grid (styles.css). */
+export const TRON_THEME_ID = "tron";
+
 export const THEMES: Theme[] = [
   t("SYNCLAB Dark", "synclab-dark", {
     background: "oklch(0.145 0.008 255)",
@@ -169,6 +172,22 @@ export const THEMES: Theme[] = [
     primary: "oklch(0.92 0.2 105)",
     primaryFg: "oklch(0.06 0 0)",
     accent: "oklch(0.85 0.2 200)",
+  }),
+  // Glowing light-lines on near-black: electric cyan with an orange rival colour.
+  t("Tron", TRON_THEME_ID, {
+    background: "oklch(0.09 0.02 235)",
+    surface: "oklch(0.125 0.028 235)",
+    surface2: "oklch(0.165 0.035 232)",
+    foreground: "oklch(0.95 0.035 205)",
+    muted: "oklch(0.72 0.07 215)",
+    border: "oklch(0.42 0.1 212)",
+    primary: "oklch(0.87 0.15 205)",
+    primaryFg: "oklch(0.1 0.03 235)",
+    accent: "oklch(0.76 0.18 55)",
+    clipAudio: "oklch(0.8 0.14 200)",
+    clipMidi: "oklch(0.76 0.17 55)",
+    clipDrum: "oklch(0.93 0.04 205)",
+    meter: "oklch(0.87 0.15 205)",
   }),
 ];
 

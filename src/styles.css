@@ -7360,3 +7360,25 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .song-arranger .arr-cell[aria-pressed="false"] { background: transparent; border-color: var(--border); border-style: dashed; color: var(--muted-foreground); }
 /* Timeline: a track's lane is shaded where the Song Arranger switches it off. */
 .arr-off-shade { position: absolute; top: 0; bottom: 0; z-index: 6; pointer-events: none; background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--background) 78%, transparent) 0 6px, color-mix(in oklab, var(--background) 58%, transparent) 6px 12px); }
+
+/* Tron theme finish: only while the Tron theme is chosen. Colours come from the theme tokens;
+   this adds the light-line glow and the floor grid. */
+html[data-app-theme="tron"] body {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+html[data-app-theme="tron"] :is(.panel, .rack) {
+  border-color: color-mix(in oklab, var(--primary) 55%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--primary) 18%, transparent),
+    0 0 14px -4px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+html[data-app-theme="tron"] :is(h1, h2, .font-display) {
+  text-shadow: 0 0 10px color-mix(in oklab, var(--primary) 65%, transparent);
+}
+html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-visible {
+  box-shadow: 0 0 0 1px var(--primary), 0 0 12px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+

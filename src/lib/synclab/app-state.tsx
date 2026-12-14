@@ -126,6 +126,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyThemeVars(activeTheme.vars);
+    // lets a theme add its own finish (Tron's glowing lines and grid) on top of its colours
+    document.documentElement.dataset["appTheme"] = activeTheme.id;
   }, [activeTheme]);
 
   // Entry screens and portalled controls share the phone studio palette.
