@@ -137,18 +137,64 @@ export function barChords(mel: Melody, key: SongKey, barSteps: number): number[]
 /** Lowest pitch at or above `floor` with pitch class `pc`. */
 const above = (pc: number, floor: number) => floor + ((((pc - floor) % 12) + 12) % 12);
 
-/** Long held chords, one per bar. */
-export function padChords(mel: Melody, key: SongKey, barSteps: number): MatchNote[] {
+export const CHORD_STYLES = [
+  "Long chords",
+  "Wide chords",
+  "Off-beat stabs",
+  "Pushed chords",
+  "Seventh chords",
+  "Pulsing chords",
+] as const;
+/** Where each chord style strikes in a bar: [step, length]; lengths are capped at the bar. */
+const CHORD_HITS: [number, number][][] = [
+  [[0, 16]],
+  [[0, 16]],
+  [
+    [2, 2],
+    [6, 2],
+    [10, 2],
+    [14, 2],
+  ],
+  [
+    [0, 6],
+    [6, 4],
+    [10, 6],
+  ],
+  [[0, 16]],
+  [
+    [0, 3],
+    [4, 3],
+    [8, 3],
+    [12, 3],
+  ],
+];
+export const chordStyleName = (seed = 0) => CHORD_STYLES[seed % CHORD_STYLES.length]!;
+
+/** One chord per bar; every seed plays it another way (held, wide, stabs, pushed, sevenths, pulse). */
+export function padChords(mel: Melody, key: SongKey, barSteps: number, seed = 0): MatchNote[] {
+  const style = seed % CHORD_STYLES.length;
+  const scale = scaleOf(key);
   return barChords(mel, key, barSteps).flatMap((tri, b) => {
     const root = above(tri[0]!, 48);
     const third = above(tri[1]!, root);
     const fifth = above(tri[2]!, third);
-    return [root, third, fifth].map((pitch) => ({
-      step: b * barSteps,
-      length: barSteps,
-      pitch,
-      velocity: 0.55,
-    }));
+    let pitches = [root, third, fifth];
+    // Wide: the middle note moves up an octave and the root is doubled below.
+    if (style === 1) pitches = [root - 12, root, fifth, third + 12];
+    // Sevenths: the scale note a seventh above the chord's root joins in.
+    if (style === 4) {
+      const at = scale.indexOf(tri[0]!);
+      if (at >= 0) pitches.push(above(scale[(at + 6) % 7]!, fifth));
+    }
+    const short = style === 2 || style === 5;
+    return CHORD_HITS[style]!.filter(([s]) => s < barSteps).flatMap(([s, len]) =>
+      pitches.map((pitch) => ({
+        step: b * barSteps + s,
+        length: Math.max(1, Math.min(len === 16 ? barSteps : len, barSteps - s)),
+        pitch,
+        velocity: short ? 0.7 : 0.55,
+      })),
+    );
   });
 }
 
@@ -249,6 +295,17 @@ export const DRUM_STYLES = [
   { id: "house", label: "House" },
   { id: "breaks", label: "Breakbeat" },
   { id: "halftime", label: "Half-time" },
+  { id: "techno", label: "Techno" },
+  { id: "miamibass", label: "Miami bass" },
+  { id: "juke", label: "Juke / footwork" },
+  { id: "boombap", label: "Boom bap" },
+  { id: "trap", label: "Trap" },
+  { id: "funk", label: "Funk" },
+  { id: "disco", label: "Disco" },
+  { id: "dnb", label: "Drum & bass" },
+  { id: "garage", label: "UK garage" },
+  { id: "reggaeton", label: "Reggaeton" },
+  { id: "afrobeat", label: "Afrobeat" },
 ] as const;
 export type DrumStyleId = (typeof DRUM_STYLES)[number]["id"];
 
@@ -283,6 +340,78 @@ const BEATS: Record<DrumStyleId, Record<string, string[]>> = {
     snare: ["........x.......", "........x.....x."],
     hat: ["x.x.x.x.x.x.xxxx", "xxx.x.x.xxx.x.xx"],
     openhat: ["....x...........", "............x..."],
+  },
+  techno: {
+    kick: ["x...x...x...x...", "x...x...x...x.x."],
+    clap: ["....x.......x..."],
+    hat: ["..xx..xx..xx..xx", "x.x.x.x.x.x.x.x."],
+    openhat: ["..x...x...x...x."],
+    ride: ["................", "x.x.x.x.x.x.x.x."],
+    perc: ["..x..x....x..x..", "................"],
+  },
+  miamibass: {
+    kick: ["x.....x...x.....", "x..x..x.....x...", "x.....x..x..x..."],
+    snare: ["....x.......x..."],
+    clap: ["....x.......x...", "....x.......x.xx"],
+    hat: ["xxxxxxxxxxxxxxxx", "x.xxx.xxx.xxx.xx"],
+    perc: ["..x...x...x...x.", "................"],
+  },
+  juke: {
+    kick: ["x..x..x.x..x..x.", "x..x..x...x..x..", "x.x..x..x.x..x.."],
+    clap: ["....x.......x...", "..........x....."],
+    hat: ["..x...x...x...x.", "x.x.x.x.x.x.x.x."],
+    perc: ["...x.....x.x....", "................"],
+  },
+  boombap: {
+    kick: ["x.....x...x.....", "x......x..x.....", "x..x......xx...."],
+    snare: ["....x.......x...", "....x..x....x..."],
+    hat: ["x.x.x.x.x.x.x.x.", "x.x.x.xxx.x.x.x."],
+    openhat: ["................", "......x........."],
+  },
+  trap: {
+    kick: ["x.........x.....", "x......x..x.....", "x.....x......x.."],
+    clap: ["........x......."],
+    hat: ["x.x.x.x.x.xxx.x.", "x.xxx.x.x.x.xxxx", "xxx.x.x.xxxxx.x."],
+    openhat: ["......x.........", "..............x."],
+  },
+  funk: {
+    kick: ["x..x......x..x..", "x.....x..xx.....", "x..x...x..x....."],
+    snare: ["....x.......x...", "....x..x.x..x...", "....x.......x..x"],
+    hat: ["xxxxxxxxxxxxxxxx", "x.x.x.x.x.x.x.x."],
+    openhat: ["......x.......x.", "..............x."],
+  },
+  disco: {
+    kick: ["x...x...x...x..."],
+    snare: ["....x.......x...", "....x.......x.xx"],
+    clap: ["....x.......x..."],
+    hat: ["x.x.x.x.x.x.x.x.", "xx.xxx.xxx.xxx.x"],
+    openhat: ["..x...x...x...x."],
+  },
+  dnb: {
+    kick: ["x.........x.....", "x.....x...x.....", "x........xx....."],
+    snare: ["....x.......x...", "....x..x....x...", "....x.....x.x..."],
+    hat: ["x.xxx.x.x.xxx.x.", "x.x.x.x.x.x.x.x."],
+    ride: ["................", "x...x...x...x..."],
+  },
+  garage: {
+    kick: ["x.........x.....", "x......x..x.....", "x.....x...x..x.."],
+    snare: ["....x.......x...", "....x.......x..x"],
+    hat: ["..x...x...x...x.", "x.xx..x.x.xx..x."],
+    openhat: ["..x.......x.....", "................"],
+    perc: ["...x.....x......", "................"],
+  },
+  reggaeton: {
+    kick: ["x...x...x...x..."],
+    snare: ["...x..x....x..x.", "...x..x....x..xx"],
+    hat: ["x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx"],
+    perc: ["................", "..x.......x....."],
+  },
+  afrobeat: {
+    kick: ["x.....x...x.....", "x..x..x...x..x..", "x.....x.x.x....."],
+    clap: ["....x.......x...", "......x.......x."],
+    hat: ["x.xxx.xxx.xxx.xx", "x.x.x.x.x.x.x.x."],
+    perc: ["x..x..x...x.x...", "..x..x....x..x.."],
+    openhat: ["......x.......x.", "................"],
   },
 };
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PHRASE_VOICES, PHRASE_VOICE_IDS, directedPhrase } from "./phrase-voices";
 import {
+  CHORD_STYLES,
+  DRUM_STYLES,
   arpeggio,
   barChords,
   chopPattern,
@@ -133,5 +136,51 @@ describe("robot voice", () => {
     const t = trimSilence(d, 1000);
     expect(t.length).toBeLessThan(260);
     expect(t.length).toBeGreaterThanOrEqual(200);
+  });
+});
+
+describe("melody match additions", () => {
+  it("gives chords another version on each seed, always in key", () => {
+    const versions = [0, 1, 2, 3, 4, 5].map((s) => padChords(mel, key, 16, s));
+    expect(versions[0]).toEqual(padChords(mel, key, 16));
+    expect(new Set(versions.map((v) => JSON.stringify(v))).size).toBe(6);
+    for (const v of versions) {
+      expect(v.length).toBeGreaterThan(0);
+      for (const c of v) {
+        expect(inKey(c.pitch)).toBe(true);
+        expect(c.step + c.length).toBeLessThanOrEqual(mel.steps);
+      }
+    }
+    expect(CHORD_STYLES).toHaveLength(6);
+  });
+
+  it("offers sixteen drum styles, each with its own beat and a kick", () => {
+    expect(DRUM_STYLES).toHaveLength(16);
+    const lanes = (id: (typeof DRUM_STYLES)[number]["id"]) =>
+      JSON.stringify(
+        drumPattern({ notes: [], steps: 16 }, 16, id).filter((h) =>
+          ["kick", "snare", "clap", "hat"].includes(h.kind),
+        ),
+      );
+    expect(new Set(DRUM_STYLES.map((s) => lanes(s.id))).size).toBe(16);
+    for (const s of DRUM_STYLES)
+      expect(drumPattern(mel, 16, s.id).some((h) => h.kind === "kick")).toBe(true);
+    // Techno and disco keep the kick on every beat; reggaeton plays its off-beat snare.
+    for (const id of ["techno", "disco"] as const)
+      for (const step of [0, 4, 8, 12])
+        expect(drumPattern(mel, 16, id).some((h) => h.kind === "kick" && h.step === step)).toBe(
+          true,
+        );
+    expect(drumPattern(mel, 16, "reggaeton").some((h) => h.kind === "snare" && h.step === 3)).toBe(
+      true,
+    );
+  });
+
+  it("sends an accent as a direction and offers only listed voices", () => {
+    expect(directedPhrase("Work it")).toBe("Work it");
+    expect(directedPhrase("Work it", "Jamaican")).toBe("[strong Jamaican accent] Work it");
+    expect(new Set(PHRASE_VOICE_IDS).size).toBe(PHRASE_VOICES.length);
+    expect(PHRASE_VOICES.filter((v) => v.group === "Women")).toHaveLength(10);
+    expect(PHRASE_VOICES.filter((v) => v.group === "Men")).toHaveLength(12);
   });
 });

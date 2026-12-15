@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { refundAiUse, reserveAiUse } from "@/lib/ai-quota";
+import { PHRASE_ACCENTS, PHRASE_VOICE_IDS } from "@/lib/synclab/phrase-voices";
 
 /** Speaks a short phrase for Melody Match's vocal sample. One AI use per phrase. */
 export const speakPhraseFn = createServerFn({ method: "POST" })
@@ -15,7 +16,8 @@ export const speakPhraseFn = createServerFn({ method: "POST" })
           .min(1)
           .max(80)
           .regex(/^[\p{L}\p{N} .,!?'’-]+$/u, "Use letters, numbers and simple punctuation only."),
-        voice: z.enum(["woman", "man"]),
+        voice: z.enum(PHRASE_VOICE_IDS),
+        accent: z.enum(PHRASE_ACCENTS).nullish(),
       })
       .parse(d),
   )
@@ -26,7 +28,7 @@ export const speakPhraseFn = createServerFn({ method: "POST" })
     try {
       return {
         ok: true as const,
-        mp3: await speakPhrase(data.text, data.voice),
+        mp3: await speakPhrase(data.text, data.voice, data.accent),
         remaining: use.remaining,
       };
     } catch (e) {

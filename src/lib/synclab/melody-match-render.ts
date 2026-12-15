@@ -36,18 +36,38 @@ function levelled(buf: AudioBuffer, target = 0.8): AudioBuffer {
   return buf;
 }
 
+export interface VoiceControls {
+  /** whole octaves up or down */
+  octave: number;
+  /** 0..1 tone: 1 is fully open, lower is darker */
+  bright: number;
+  /** 0..1 pitch wobble of the singer (0.5 is the natural amount) */
+  vibrato: number;
+  /** 0..1 air in the singer's voice (0.5 is the natural amount) */
+  breath: number;
+}
+export const VOICE_DEFAULTS: VoiceControls = { octave: 0, bright: 1, vibrato: 0.5, breath: 0.5 };
+/** Tone control in Hz: 500 Hz when fully dark, 18 kHz when open. */
+export const voiceToneHz = (bright: number) => 500 * Math.pow(36, Math.min(1, Math.max(0, bright)));
+
 /** The synthetic singer or robot singing `line`, exactly `steps` long so it repeats in time. */
 export async function renderVoice(
   line: MatchNote[],
   bpm: number,
   steps: number,
   style: VoiceStyleId,
+  controls: VoiceControls = VOICE_DEFAULTS,
 ): Promise<AudioBuffer> {
   const sec = stepSec(bpm);
   const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(steps * sec * SR)), SR);
   const out = ctx.createGain();
   out.gain.value = 0.5;
-  out.connect(ctx.destination);
+  const tone = ctx.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.Q.value = 0.5;
+  tone.frequency.value = voiceToneHz(controls.bright);
+  out.connect(tone).connect(ctx.destination);
+  const up = 12 * Math.round(controls.octave);
   const vowel = VOICE_STYLES.find((v) => v.id === style)?.vowel ?? "a";
   line.forEach((n, i) => {
     const t = n.step * sec;
@@ -56,7 +76,7 @@ export async function renderVoice(
       sing(ctx, out, {
         t,
         dur,
-        f0: m2f(n.pitch - 12),
+        f0: m2f(n.pitch - 12 + up),
         path: i % 2 ? ["o", "i"] : ["i", "o"],
         wave: "square",
         vib: 0,
@@ -68,10 +88,11 @@ export async function renderVoice(
       sing(ctx, out, {
         t,
         dur,
-        f0: m2f(n.pitch),
+        f0: m2f(n.pitch + up),
+        vib: 0.024 * controls.vibrato,
         // Long notes open up like a singer does; short ones stay on the vowel.
         path: dur > 0.45 && vowel !== "a" ? [vowel, "a", vowel] : [vowel],
-        breath: 0.02,
+        breath: 0.04 * controls.breath,
         a: Math.min(0.03, dur / 4),
         r: Math.min(0.12, dur / 3),
       });

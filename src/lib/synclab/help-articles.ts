@@ -1030,9 +1030,11 @@ export const KNOWLEDGE_BASE: Article[] = [
     body: [
       "Melody Match adds parts written to fit a melody already in your song. Open it from the tools list, pick the melody to match, press Preview with song to hear a part, then Add to song.",
       "Voice on your melody: a singer (Ah, Oh, Oo, Ee) or a robot sings your melody's notes with no words, so you don't have to sing or write anything.",
-      "Repeated vocal sample: pick a phrase idea or type a few words, choose a woman's or man's voice (and Robot if you like), and press Make the voice. The phrase is repeated and stuttered on the beat, ghetto-tech style. Another one gives a different rhythm.",
-      "Drums for your melody: pick a style (Ghetto tech, Electro, House, Breakbeat, Half-time). The beat marks your melody's off-beat notes and answers where it rests. Another one gives a different beat.",
-      "More synths: Chords, an Answer melody and an Arpeggio in your melody's key, each on its own channel with notes you can edit and a sound you can change.",
+      "Voice controls: OCTAVE moves the singer or robot up or down, BRIGHT makes it darker or more open, and VIBRATO and BREATH shape the singer.",
+      "Repeated vocal sample: pick a phrase idea or type a few words, choose one of 22 women's and men's voices, add an accent if you like (Jamaican, Nigerian, French, Japanese and more) and Robot if you want, then press Make the voice. The phrase is repeated and stuttered on the beat, ghetto-tech style. Another one gives a different rhythm.",
+      "Save words keeps what you typed in My phrases, in your account, so it is there on every phone and computer you sign in on. Tap a saved phrase to use it again, or the X to delete it.",
+      "Drums for your melody: pick a style — Ghetto tech, Electro, House, Breakbeat, Half-time, Techno, Miami bass, Juke / footwork, Boom bap, Trap, Funk, Disco, Drum & bass, UK garage, Reggaeton or Afrobeat. The beat marks your melody's off-beat notes and answers where it rests. Another one gives a different beat.",
+      "More synths: Chords, an Answer melody and an Arpeggio in your melody's key. Each has its own sound list and OCTAVE, BRIGHT, ATTACK and RELEASE knobs, and Another one for a different version (chords change between long, wide, off-beat stabs, pushed, sevenths and pulsing).",
     ],
     can: [
       "Work out the key and a chord for every bar from your melody's notes.",
@@ -1040,6 +1042,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
     cant: [
       "The singer and robot are voices made by the app, not recorded people, and they sing vowels, not words.",
+      "The spoken voices are AI voices described by how they sound; none is identified by race or background. An accent is the same AI voice speaking with that accent, not a person from that country.",
       "The spoken phrase needs sign-in, Premium and an internet connection, and counts as 1 of your 25 AI uses a day.",
       "Voices land as audio at the current tempo and key: if you change the tempo, add them again. They do not follow a bridge octave change.",
     ],

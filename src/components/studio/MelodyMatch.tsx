@@ -1,17 +1,32 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bot, Drum, Mic2, Music2, Play, RefreshCw, Sparkles, Square, Wand2 } from "lucide-react";
+import {
+  Bot,
+  Drum,
+  Mic2,
+  Music2,
+  Play,
+  RefreshCw,
+  Save,
+  Sparkles,
+  Square,
+  Wand2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { AiUsesLeft, announceAiUse } from "./AiUsesLeft";
 import { GeneratedWaveform } from "./GeneratedWaveform";
+import { Knob } from "./Knob";
 import { PatternWaveform } from "./PatternWaveform";
 import { PreviewButtons } from "./PreviewButtons";
 import { useStudio } from "@/lib/synclab/store";
@@ -21,11 +36,21 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { songContentBars } from "@/lib/synclab/bass-fit";
 import { stepSeconds, stepsPerBar } from "@/lib/synclab/timebase";
 import { TEST_MODE } from "@/lib/synclab/test-mode";
+import { SYNTH_PRESETS, applyPreset } from "@/lib/synclab/presets";
+import { savedWhere, useMyPresets, withMyPreset, writeMyPresets } from "@/lib/synclab/my-presets";
+import {
+  DEFAULT_PHRASE_VOICE,
+  PHRASE_ACCENTS,
+  PHRASE_VOICES,
+  type PhraseAccent,
+  type PhraseVoiceId,
+} from "@/lib/synclab/phrase-voices";
 import {
   CHANT_IDEAS,
   DRUM_STYLES,
   arpeggio,
   chopPattern,
+  chordStyleName,
   counterMelody,
   detectKey,
   drumPattern,
@@ -40,13 +65,16 @@ import {
   type MatchNote,
 } from "@/lib/synclab/melody-match";
 import {
+  VOICE_DEFAULTS,
   VOICE_STYLES,
   clipSource,
   decodeSpoken,
   renderChop,
   renderVoice,
   robotSample,
+  voiceToneHz,
   type SpokenSample,
+  type VoiceControls,
   type VoiceStyleId,
 } from "@/lib/synclab/melody-match-render";
 import { speakPhraseFn } from "@/utils/vocal-phrase.functions";
@@ -56,11 +84,44 @@ type ClipSource = ReturnType<typeof clipSource>;
 /** Makes the part as a channel with the given name and returns its id. */
 type Builder = (trackName: string) => string;
 
-const SYNTH_SOUNDS: Record<"chords" | "answer" | "arp", string> = {
-  chords: "Warehouse Pad",
-  answer: "Bell Pluck",
-  arp: "Metro Pluck",
+type SynthPart = "chords" | "answer" | "arp";
+/** The sound and shape of one added synth part; the knobs start from the chosen sound's own values. */
+interface SynthSet {
+  sound: string;
+  octave: number;
+  /** filter cutoff in Hz */
+  cutoff: number;
+  attack: number;
+  release: number;
+}
+const SOUND_GROUPS: Record<SynthPart, string[]> = {
+  chords: ["Pad", "Strings", "Keyboard", "Piano", "Organ", "Stabs", "Brass"],
+  answer: ["Lead", "Pluck", "Plucks", "Bells", "Keyboard", "Woodwind", "Synth"],
+  arp: ["Arpeggio", "Sequence", "Pluck", "Plucks", "Bells", "Percussive"],
 };
+const soundsFor = (part: SynthPart) =>
+  SOUND_GROUPS[part].map((category) => ({
+    category,
+    names: SYNTH_PRESETS.filter((p) => p.category === category).map((p) => p.name),
+  }));
+const synthSet = (sound: string): SynthSet => {
+  const p = applyPreset(sound);
+  return {
+    sound,
+    octave: 0,
+    cutoff: Math.min(18000, Math.max(60, p.cutoff)),
+    attack: Math.min(2, p.amp.attack),
+    release: Math.min(4, Math.max(0.02, p.amp.release)),
+  };
+};
+// Brightness knob position 0..1 for 60 Hz..18 kHz.
+const cutoffPos = (hz: number) => Math.log(hz / 60) / Math.log(300);
+const cutoffHz = (pos: number) => 60 * Math.pow(300, pos);
+const hzText = (hz: number) => (hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`);
+const secText = (v: number) => (v < 1 ? `${Math.round(v * 1000)}ms` : `${v.toFixed(1)}s`);
+const octText = (v: number) => (v > 0 ? `+${v}` : `${v}`);
+const pctText = (v: number) => `${Math.round(v * 100)}%`;
+const PHRASE_SCOPE = "melody-match-phrases";
 
 function Card({
   icon,
@@ -123,7 +184,18 @@ export function MelodyMatch() {
   const [voice, setVoice] = useState<VoiceStyleId>("ah");
   const [drumStyle, setDrumStyle] = useState<DrumStyleId>("ghettotech");
   const [phrase, setPhrase] = useState("");
-  const [speaker, setSpeaker] = useState<"woman" | "man">("woman");
+  const [speaker, setSpeaker] = useState<PhraseVoiceId>(DEFAULT_PHRASE_VOICE);
+  const [accent, setAccent] = useState<PhraseAccent | null>(null);
+  const myPhrases = useMyPresets<string>(PHRASE_SCOPE);
+  const [voiceCtl, setVoiceCtl] = useState<VoiceControls>(VOICE_DEFAULTS);
+  const [synths, setSynths] = useState<Record<SynthPart, SynthSet>>(() => ({
+    chords: synthSet("Warehouse Pad"),
+    answer: synthSet("Bell Pluck"),
+    arp: synthSet("Metro Pluck"),
+  }));
+  // The newest control values, so a preview restarted as a knob is released uses them.
+  const live = useRef({ voiceCtl, synths });
+  live.current = { voiceCtl, synths };
   const [robot, setRobot] = useState(false);
   const [spoken, setSpoken] = useState<{ sample: SpokenSample; text: string } | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -149,12 +221,22 @@ export function MelodyMatch() {
   }, [tracks, updateTrack]);
 
   const notesBuilder =
-    (notes: MatchNote[], steps: number, sound: string): Builder =>
+    (notes: MatchNote[], steps: number, set: SynthSet): Builder =>
     (trackName) => {
-      const id = addTrack("instrument", trackName, sound, { keepPanel: true });
+      const id = addTrack("instrument", trackName, set.sound, { keepPanel: true });
+      const patch = applyPreset(set.sound);
       updateTrack(id, {
         steps,
-        notes: notes.map((n, k) => ({ ...n, id: `mm-${Date.now()}-${k}` })),
+        patch: {
+          ...patch,
+          cutoff: set.cutoff,
+          amp: { ...patch.amp, attack: set.attack, release: set.release },
+        },
+        notes: notes.map((n, k) => ({
+          ...n,
+          pitch: Math.min(120, Math.max(12, n.pitch + 12 * set.octave)),
+          id: `mm-${Date.now()}-${k}`,
+        })),
       });
       return id;
     };
@@ -215,7 +297,13 @@ export function MelodyMatch() {
   const prepare = async (part: PartKey, s = seed[part]): Promise<Builder | null> => {
     if (!mel || !key) return null;
     if (part === "voice") {
-      const buf = await renderVoice(vocalLine(mel), transport.bpm, mel.steps, voice);
+      const buf = await renderVoice(
+        vocalLine(mel),
+        transport.bpm,
+        mel.steps,
+        voice,
+        live.current.voiceCtl,
+      );
       return clipBuilder(await ready(buf), mel.steps, names.voice);
     }
     if (part === "chop") {
@@ -230,11 +318,12 @@ export function MelodyMatch() {
       return clipBuilder(await ready(buf), mel.steps, spoken?.text ?? names.chop);
     }
     if (part === "drums") return drumsBuilder(drumPattern(mel, barSteps, drumStyle, s), mel.steps);
+    const sets = live.current.synths;
     if (part === "chords")
-      return notesBuilder(padChords(mel, key, barSteps), mel.steps, SYNTH_SOUNDS.chords);
+      return notesBuilder(padChords(mel, key, barSteps, s), mel.steps, sets.chords);
     if (part === "answer")
-      return notesBuilder(counterMelody(mel, key, barSteps, s), mel.steps, SYNTH_SOUNDS.answer);
-    return notesBuilder(arpeggio(mel, key, barSteps, s), mel.steps, SYNTH_SOUNDS.arp);
+      return notesBuilder(counterMelody(mel, key, barSteps, s), mel.steps, sets.answer);
+    return notesBuilder(arpeggio(mel, key, barSteps, s), mel.steps, sets.arp);
   };
 
   const preview = async (part: PartKey, s = seed[part]) => {
@@ -281,6 +370,40 @@ export function MelodyMatch() {
     setActive(null);
   };
 
+  /** A control changed: a part that is playing is made again with the new setting. */
+  const refresh = (part: PartKey) => {
+    if (active === part && pv.previewing) void preview(part);
+  };
+  const setSynth = (part: SynthPart, change: Partial<SynthSet>) => {
+    const next = { ...live.current.synths, [part]: { ...live.current.synths[part], ...change } };
+    live.current.synths = next;
+    setSynths(next);
+  };
+  const setVoiceControl = (change: Partial<VoiceControls>) => {
+    const next = { ...live.current.voiceCtl, ...change };
+    live.current.voiceCtl = next;
+    setVoiceCtl(next);
+  };
+
+  const savePhrase = async () => {
+    const text = phrase.trim();
+    if (!text) return;
+    if (myPhrases.some((p) => p.data.toLowerCase() === text.toLowerCase())) {
+      toast.message("Those words are already in My phrases");
+      return;
+    }
+    const where = await writeMyPresets(
+      PHRASE_SCOPE,
+      withMyPreset(myPhrases, text, text, crypto.randomUUID()),
+    );
+    toast.success("Words saved to My phrases", { description: savedWhere(where) });
+  };
+  const removePhrase = (id: string) =>
+    void writeMyPresets(
+      PHRASE_SCOPE,
+      myPhrases.filter((p) => p.id !== id),
+    );
+
   const buttons = (part: PartKey, variations = true) => (
     <div className="mt-auto flex flex-wrap items-center gap-2">
       <PreviewButtons
@@ -307,7 +430,7 @@ export function MelodyMatch() {
     if (!text || speaking || !requirePremium("Spoken vocal samples")) return;
     setSpeaking(true);
     try {
-      const res = await speak({ data: { text, voice: speaker } });
+      const res = await speak({ data: { text, voice: speaker, accent } });
       announceAiUse();
       if (!res.ok) {
         toast.error(res.error);
@@ -428,6 +551,64 @@ export function MelodyMatch() {
                   </Button>
                 ))}
               </div>
+              <div
+                className="flex flex-wrap items-start gap-4"
+                role="group"
+                aria-label="Voice controls"
+              >
+                <Knob
+                  label="OCTAVE"
+                  value={voiceCtl.octave}
+                  min={-1}
+                  max={1}
+                  step={1}
+                  defaultValue={0}
+                  format={octText}
+                  ariaLabel="Voice octave"
+                  onChange={(v) => setVoiceControl({ octave: v })}
+                  onCommit={() => refresh("voice")}
+                />
+                <Knob
+                  label="BRIGHT"
+                  value={voiceCtl.bright}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  defaultValue={1}
+                  format={(v) => hzText(voiceToneHz(v))}
+                  ariaLabel="Voice brightness"
+                  onChange={(v) => setVoiceControl({ bright: v })}
+                  onCommit={() => refresh("voice")}
+                />
+                {voice !== "robot" && (
+                  <>
+                    <Knob
+                      label="VIBRATO"
+                      value={voiceCtl.vibrato}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      defaultValue={0.5}
+                      format={pctText}
+                      ariaLabel="Voice vibrato"
+                      onChange={(v) => setVoiceControl({ vibrato: v })}
+                      onCommit={() => refresh("voice")}
+                    />
+                    <Knob
+                      label="BREATH"
+                      value={voiceCtl.breath}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      defaultValue={0.5}
+                      format={pctText}
+                      ariaLabel="Voice breath"
+                      onChange={(v) => setVoiceControl({ breath: v })}
+                      onCommit={() => refresh("voice")}
+                    />
+                  </>
+                )}
+              </div>
               {buttons("voice", false)}
             </Card>
 
@@ -449,27 +630,89 @@ export function MelodyMatch() {
                   </button>
                 ))}
               </div>
-              <input
-                value={phrase}
-                onChange={(e) => setPhrase(e.target.value)}
-                maxLength={80}
-                aria-label="Words to say"
-                placeholder="Words to say (a few words work best)"
-                className="min-h-11 rounded-md border border-border bg-surface-1 px-3 text-sm"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  value={phrase}
+                  onChange={(e) => setPhrase(e.target.value)}
+                  maxLength={80}
+                  aria-label="Words to say"
+                  placeholder="Words to say (a few words work best)"
+                  className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-surface-1 px-3 text-sm"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11 shrink-0"
+                  disabled={!phrase.trim()}
+                  onClick={() => void savePhrase()}
+                >
+                  <Save className="size-4" /> Save words
+                </Button>
+              </div>
+              {myPhrases.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold text-muted-foreground">My phrases</p>
+                  <ul className="flex flex-wrap gap-1.5" aria-label="My phrases">
+                    {myPhrases.map((p) => (
+                      <li
+                        key={p.id}
+                        className={`flex min-w-0 items-center rounded-md border ${phrase === p.data ? "border-primary" : "border-border"}`}
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={phrase === p.data}
+                          onClick={() => setPhrase(p.data)}
+                          className="min-h-9 min-w-0 truncate px-2.5 text-left text-xs"
+                        >
+                          {p.data}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete saved words: ${p.data}`}
+                          onClick={() => removePhrase(p.id)}
+                          className="grid min-h-9 w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
-                {(["woman", "man"] as const).map((who) => (
-                  <Button
-                    key={who}
-                    size="sm"
-                    variant={speaker === who ? "default" : "outline"}
-                    aria-pressed={speaker === who}
-                    className="min-h-9"
-                    onClick={() => setSpeaker(who)}
-                  >
-                    {who === "woman" ? "Woman's voice" : "Man's voice"}
-                  </Button>
-                ))}
+                <Select value={speaker} onValueChange={(v) => setSpeaker(v as PhraseVoiceId)}>
+                  <SelectTrigger aria-label="Speaking voice" className="min-h-11 w-56">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(["Women", "Men"] as const).map((group) => (
+                      <SelectGroup key={group}>
+                        <SelectLabel>{group}</SelectLabel>
+                        {PHRASE_VOICES.filter((v) => v.group === group).map((v) => (
+                          <SelectItem key={v.id} value={v.id}>
+                            {v.name} · {v.about}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={accent ?? "none"}
+                  onValueChange={(v) => setAccent(v === "none" ? null : (v as PhraseAccent))}
+                >
+                  <SelectTrigger aria-label="Accent" className="min-h-11 w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Own accent</SelectItem>
+                    {PHRASE_ACCENTS.map((a) => (
+                      <SelectItem key={a} value={a}>
+                        {a} accent
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button
                   size="sm"
                   variant={robot ? "default" : "outline"}
@@ -483,6 +726,10 @@ export function MelodyMatch() {
                   <Bot className="size-4" /> Robot
                 </Button>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                These are AI voices described by how they sound. An accent is the same AI voice
+                speaking with that accent, not a person from that country.
+              </p>
               {TEST_MODE ? (
                 <p className="text-xs text-muted-foreground">
                   The spoken voice is switched off in test mode — nothing is sent.
@@ -568,25 +815,103 @@ export function MelodyMatch() {
             <Card
               icon={<Music2 className="size-4" />}
               title="MORE SYNTHS"
-              about="Extra synth parts in your melody's key, each on its own channel so you can change the sound or the notes afterwards."
+              about="Extra synth parts in your melody's key. Pick each part's sound and shape it with the knobs; every part lands on its own channel with notes you can still edit."
             >
               {(
                 [
-                  ["chords", "Chords", "Long chords under the melody", false],
-                  ["answer", "Answer melody", "A second line in the melody's gaps", true],
-                  ["arp", "Arpeggio", "Fast broken chords", true],
+                  ["chords", "Chords", chordStyleName(seed.chords)],
+                  ["answer", "Answer melody", "A second line in the melody's gaps"],
+                  ["arp", "Arpeggio", "Fast broken chords"],
                 ] as const
-              ).map(([part, label, hint, variations]) => (
-                <div key={part} className="space-y-1.5 border-t border-border pt-2 first:border-0">
-                  <p className="text-xs">
-                    <span className="font-semibold">{label}</span>{" "}
-                    <span className="text-muted-foreground">
-                      · {hint} · {SYNTH_SOUNDS[part]}
-                    </span>
-                  </p>
-                  {buttons(part, variations)}
-                </div>
-              ))}
+              ).map(([part, label, hint]) => {
+                const set = synths[part];
+                return (
+                  <div
+                    key={part}
+                    className="space-y-2 border-t border-border pt-2 first:border-0"
+                    role="group"
+                    aria-label={label}
+                  >
+                    <p className="text-xs">
+                      <span className="font-semibold">{label}</span>{" "}
+                      <span className="text-muted-foreground" data-testid={`${part}-hint`}>
+                        · {hint}
+                      </span>
+                    </p>
+                    <Select
+                      value={set.sound}
+                      onValueChange={(sound) => {
+                        setSynth(part, { ...synthSet(sound), octave: set.octave });
+                        refresh(part);
+                      }}
+                    >
+                      <SelectTrigger aria-label={`${label} sound`} className="min-h-11 w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {soundsFor(part).map((g) => (
+                          <SelectGroup key={g.category}>
+                            <SelectLabel>{g.category}</SelectLabel>
+                            {g.names.map((name) => (
+                              <SelectItem key={name} value={name}>
+                                {name}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <div className="flex flex-wrap items-start gap-4">
+                      <Knob
+                        label="OCTAVE"
+                        value={set.octave}
+                        min={-2}
+                        max={2}
+                        step={1}
+                        defaultValue={0}
+                        format={octText}
+                        ariaLabel={`${label} octave`}
+                        onChange={(v) => setSynth(part, { octave: v })}
+                        onCommit={() => refresh(part)}
+                      />
+                      <Knob
+                        label="BRIGHT"
+                        value={cutoffPos(set.cutoff)}
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        format={(v) => hzText(cutoffHz(v))}
+                        ariaLabel={`${label} brightness`}
+                        onChange={(v) => setSynth(part, { cutoff: cutoffHz(v) })}
+                        onCommit={() => refresh(part)}
+                      />
+                      <Knob
+                        label="ATTACK"
+                        value={set.attack}
+                        min={0}
+                        max={2}
+                        step={0.005}
+                        format={secText}
+                        ariaLabel={`${label} attack`}
+                        onChange={(v) => setSynth(part, { attack: v })}
+                        onCommit={() => refresh(part)}
+                      />
+                      <Knob
+                        label="RELEASE"
+                        value={set.release}
+                        min={0.02}
+                        max={4}
+                        step={0.01}
+                        format={secText}
+                        ariaLabel={`${label} release`}
+                        onChange={(v) => setSynth(part, { release: v })}
+                        onCommit={() => refresh(part)}
+                      />
+                    </div>
+                    {buttons(part)}
+                  </div>
+                );
+              })}
             </Card>
           </div>
           <p className="text-xs text-muted-foreground">
