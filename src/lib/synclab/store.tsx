@@ -2555,7 +2555,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         lastScheduled = step % total;
         queue.push({ step: step % total, time: nextTime });
         lastStepRef.current = { step: step % total, time: nextTime, dur: stepDur };
-        setSongClock(lastStepRef.current);
+        setSongClock({
+          ...lastStepRef.current,
+          ...(tp.loop ? { loopRange: loopRegion(tp) } : {}),
+        });
         if (engine.ctx) sendClockForStep(engine.ctx, nextTime, stepDur);
         nextTime += stepDur;
         step = nextPlayStep(step, tp);

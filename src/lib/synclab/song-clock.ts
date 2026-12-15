@@ -6,6 +6,8 @@ export interface SongClock {
   step: number;
   time: number;
   dur: number;
+  /** Active song loop bounds, for previews scheduling across its next wrap. */
+  loopRange?: readonly [number, number];
 }
 let clock: SongClock | null = null;
 

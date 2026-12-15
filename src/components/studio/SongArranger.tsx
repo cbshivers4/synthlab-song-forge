@@ -595,7 +595,8 @@ export function SongArranger() {
               {bridges.length > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Fine-tune a bridge with its ON/OFF boxes above. Key change moves notes written on
-                  synth tracks, including recorded synth takes that still have their notes. An
+                  synth tracks and Melody Generator parts, including recorded synth takes that
+                  still have their notes. Run pattern follows the change while the song plays. An
                   octave is 12 steps of key change; drums, samples and audio-only recordings keep
                   their key.
                 </p>

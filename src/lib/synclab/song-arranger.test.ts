@@ -26,6 +26,9 @@ import {
 } from "./song-arranger";
 import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
 import { collectSongNotes } from "./midi-export";
+import { blgNotes, defaultBlgPattern } from "./bassline-player";
+import { defaultGeneratorHarmony, generatorHarmonyNotes } from "./melody-generator";
+import { fitBassline } from "./bass-fit";
 import type { SongSection, Track, Transport } from "./types";
 
 const BAR = 16;
@@ -82,6 +85,24 @@ describe("which channels play in a part", () => {
 describe("playback follows the arranger", () => {
   afterEach(() => setSongParts([]));
   const tp = { bpm: 120, swing: 0, bars: 8, loop: false, metronome: false } as Transport;
+  it.each(["notes", "chords", "arp"] as const)("Melody Generator %s follow the bridge octave in timeline playback and MIDI export", (output) => {
+    const baseNotes = blgNotes(defaultBlgPattern(), { bars: 1, barSteps: 16, octave: 3 });
+    const notes = generatorHarmonyNotes(baseNotes, { ...defaultGeneratorHarmony(), output }, [0], 16, 3, 16);
+    const melody = track("melody", {
+      name: "Melody Generator",
+      patch: { arp: { on: false } } as never,
+      ...fitBassline(notes, 16, 3, 8, 16),
+    });
+    setSongParts([]);
+    const original = collectSongNotes([melody], tp, 0, 48)[0]?.events ?? [];
+    expect(original.length).toBeGreaterThan(0);
+    setSongParts([{ ...part("bridge", 16, 16), transpose: 12 }]);
+    const shifted = collectSongNotes([melody], tp, 0, 48)[0]?.events;
+    expect(shifted).toEqual(original.map((event) => ({
+      ...event,
+      pitch: event.pitch + (event.start >= 2 && event.start < 4 ? 12 : 0),
+    })));
+  });
   it.each([-12, 12])("plays a recorded synth bridge %i semitones away without doubling its audio", (shift) => {
     expect(MAX_KEY_SHIFT).toBeGreaterThanOrEqual(Math.abs(shift));
     const synth = track("lead", {

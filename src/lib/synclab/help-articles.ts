@@ -1122,6 +1122,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Tap a part name for Go to this part, Repeat this part, Move earlier, Move later, Longer, Shorter, Rename and Take out of the song. Recordings and recorded notes inside the part move with it.",
       "Build song replaces the song parts you had and anything placed after your loop. Undo brings it back.",
       "3. Bridge: choose the part the bridge follows and how long it is, then press Add bridge. SYNCLAB looks at your tracks and the parts around that spot and picks a change that stands out (for example Breakdown, where the drums drop out). Edit it any time: pick another feel (Breakdown, Drums & bass, Music only, Drums only, Lighter, Everything), move the key up or down, make it longer or shorter, or switch single tracks with the ON/OFF boxes. A bridge made by Build song can be edited the same way.",
+      "Octave up / Octave down in the bridge changes synths and Melody Generator parts together. Generated single notes, chords and arps on the timeline follow it, as does Run pattern while the song is playing. Running the generator alone keeps its chosen octave. Drums, samples and audio-only recordings stay at their original pitch.",
       "4. Fade the song in and out: pick how many bars the song takes to rise from silence at the start and to die away at the end, or Off. You hear the fades when you play with Loop off, and every export has them. With export flags set, the fades follow the flags.",
     ],
     can: [

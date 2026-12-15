@@ -5,11 +5,26 @@ import type { GeneratedPattern } from "./generated-pattern";
 import { loopNotesInWindow } from "./loop-window";
 import { activeSongClock } from "./song-clock";
 import { onBrace, scheduleAhead, trackStall } from "./smooth-control";
+import { keyShiftAt, songParts } from "./song-arranger";
 
 /** How far ahead notes are handed to the audio engine; edits are heard within this time. */
 const AHEAD = 0.1;
 const TICK_MS = 25;
 const VOICE = "bassgen-run";
+
+/** Use the song position at the note's audio time, not the unwrapped preview loop. */
+function arrangedPitch(pitch: number, when: number, now: number): number {
+  const song = activeSongClock(now);
+  if (!song) return pitch;
+  let step = Math.floor(song.step + (when - song.time) / song.dur + 1e-6);
+  if (song.loopRange) {
+    const [lo, hi] = song.loopRange;
+    const length = hi - lo;
+    if (length > 0 && (step >= hi || step < lo))
+      step = lo + (((step - lo) % length) + length) % length;
+  }
+  return pitch + keyShiftAt(songParts(), step);
+}
 
 /**
  * Plays a generated pattern on its own, looped — the song on the timeline is not started,
@@ -55,13 +70,14 @@ export function useLoopPreview() {
     if (!(to > c.pos)) return;
     const patch = pattern.patch ?? applyPreset(pattern.instrument ?? "Init Saw");
     for (const { note, at } of loopNotesInWindow(pattern.notes ?? [], pattern.steps, c.pos, to)) {
+      const when = c.time + (at - c.pos) * stepSec + 0.002;
       engine.playNote(
         VOICE,
         patch,
-        note.pitch,
+        arrangedPitch(note.pitch, when, now),
         Math.max(0.01, note.length * stepSec),
         note.velocity,
-        c.time + (at - c.pos) * stepSec + 0.002,
+        when,
       );
     }
     c.time += (to - c.pos) * stepSec;
@@ -112,7 +128,7 @@ export function useLoopPreview() {
               engine.playNote(
                 VOICE,
                 patch,
-                note.pitch,
+                arrangedPitch(note.pitch, now + 0.002, now),
                 remaining * nextStepSec,
                 note.velocity,
                 now + 0.002,
