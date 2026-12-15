@@ -27,6 +27,17 @@ import {
 import { AiUsesLeft, announceAiUse } from "./AiUsesLeft";
 import { GeneratedWaveform } from "./GeneratedWaveform";
 import { Knob } from "./Knob";
+import { MatchPresetMenu } from "./MatchPresetMenu";
+import {
+  DRUM_MATCH_PRESETS,
+  SYNTH_MATCH_PRESETS,
+  VOICE_MATCH_PRESETS,
+  synthSet,
+  type DrumSet,
+  type SynthPart,
+  type SynthSet,
+  type VoiceSet,
+} from "@/lib/synclab/melody-match-presets";
 import { PatternWaveform } from "./PatternWaveform";
 import { PreviewButtons } from "./PreviewButtons";
 import { useStudio } from "@/lib/synclab/store";
@@ -84,16 +95,6 @@ type ClipSource = ReturnType<typeof clipSource>;
 /** Makes the part as a channel with the given name and returns its id. */
 type Builder = (trackName: string) => string;
 
-type SynthPart = "chords" | "answer" | "arp";
-/** The sound and shape of one added synth part; the knobs start from the chosen sound's own values. */
-interface SynthSet {
-  sound: string;
-  octave: number;
-  /** filter cutoff in Hz */
-  cutoff: number;
-  attack: number;
-  release: number;
-}
 const SOUND_GROUPS: Record<SynthPart, string[]> = {
   chords: ["Pad", "Strings", "Keyboard", "Piano", "Organ", "Stabs", "Brass"],
   answer: ["Lead", "Pluck", "Plucks", "Bells", "Keyboard", "Woodwind", "Synth"],
@@ -104,16 +105,6 @@ const soundsFor = (part: SynthPart) =>
     category,
     names: SYNTH_PRESETS.filter((p) => p.category === category).map((p) => p.name),
   }));
-const synthSet = (sound: string): SynthSet => {
-  const p = applyPreset(sound);
-  return {
-    sound,
-    octave: 0,
-    cutoff: Math.min(18000, Math.max(60, p.cutoff)),
-    attack: Math.min(2, p.amp.attack),
-    release: Math.min(4, Math.max(0.02, p.amp.release)),
-  };
-};
 // Brightness knob position 0..1 for 60 Hz..18 kHz.
 const cutoffPos = (hz: number) => Math.log(hz / 60) / Math.log(300);
 const cutoffHz = (pos: number) => 60 * Math.pow(300, pos);
@@ -534,6 +525,17 @@ export function MelodyMatch() {
               title="VOICE ON YOUR MELODY"
               about="A singer or a robot sings your melody's notes — no words, so there is nothing to write or sing. It is a voice made by the app, not a recorded person."
             >
+              <MatchPresetMenu<VoiceSet>
+                scope="melody-match:voice"
+                label="Voice"
+                factory={VOICE_MATCH_PRESETS}
+                value={{ voice, ...voiceCtl }}
+                onLoad={({ voice: style, ...controls }) => {
+                  setVoice(style);
+                  setVoiceControl(controls);
+                  if (active === "voice") stopPreview();
+                }}
+              />
               <div className="flex flex-wrap gap-2" role="group" aria-label="Voice">
                 {VOICE_STYLES.map((v) => (
                   <Button
@@ -784,6 +786,17 @@ export function MelodyMatch() {
               title="DRUMS FOR YOUR MELODY"
               about="A new beat that plays around your melody: it marks the melody's off-beat notes, answers where the melody rests and rolls into the repeat."
             >
+              <MatchPresetMenu<DrumSet>
+                scope="melody-match:drums"
+                label="Drum"
+                factory={DRUM_MATCH_PRESETS}
+                value={{ style: drumStyle, seed: seed.drums }}
+                onLoad={(d) => {
+                  setDrumStyle(d.style);
+                  setSeed((x) => ({ ...x, drums: d.seed }));
+                  if (active === "drums") stopPreview();
+                }}
+              />
               <div className="flex flex-wrap gap-2" role="group" aria-label="Drum style">
                 {DRUM_STYLES.map((s) => (
                   <Button
@@ -838,6 +851,16 @@ export function MelodyMatch() {
                         · {hint}
                       </span>
                     </p>
+                    <MatchPresetMenu<SynthSet>
+                      scope={`melody-match:${part}`}
+                      label={label}
+                      factory={SYNTH_MATCH_PRESETS[part]}
+                      value={set}
+                      onLoad={(d) => {
+                        setSynth(part, d);
+                        refresh(part);
+                      }}
+                    />
                     <Select
                       value={set.sound}
                       onValueChange={(sound) => {

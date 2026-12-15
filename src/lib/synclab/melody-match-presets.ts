@@ -1,0 +1,188 @@
+/**
+ * Ready-made settings for Melody Match's preset menus (pure, tested). A preset only sets the
+ * controls already on the panel, so loading one and turning the knobs are the same thing.
+ */
+import type { DrumStyleId } from "./melody-match";
+import type { VoiceControls, VoiceStyleId } from "./melody-match-render";
+import { applyPreset } from "./presets";
+
+export interface MatchPreset<T> {
+  id: string;
+  name: string;
+  data: T;
+}
+export type SynthPart = "chords" | "answer" | "arp";
+/** The sound and shape of one added synth part. */
+export interface SynthSet {
+  sound: string;
+  octave: number;
+  /** filter cutoff in Hz */
+  cutoff: number;
+  attack: number;
+  release: number;
+}
+export type VoiceSet = VoiceControls & { voice: VoiceStyleId };
+export interface DrumSet {
+  style: DrumStyleId;
+  /** which version of the style's beat ("Another one" count) */
+  seed: number;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** A sound exactly as it was made: the knobs start from the sound's own values. */
+export function synthSet(sound: string): SynthSet {
+  const p = applyPreset(sound);
+  return {
+    sound,
+    octave: 0,
+    cutoff: clamp(p.cutoff, 60, 18000),
+    attack: clamp(p.amp.attack, 0, 2),
+    release: clamp(p.amp.release, 0.02, 4),
+  };
+}
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+type SynthRow = [
+  name: string,
+  sound: string,
+  octave?: number,
+  bright?: number,
+  attack?: number,
+  release?: number,
+];
+/** bright multiplies the sound's own brightness; attack/release replace its own when given. */
+const synths = (rows: SynthRow[]): MatchPreset<SynthSet>[] =>
+  rows.map(([name, sound, octave = 0, bright = 1, attack, release]) => {
+    const base = synthSet(sound);
+    return {
+      id: slug(name),
+      name,
+      data: {
+        ...base,
+        octave,
+        cutoff: clamp(base.cutoff * bright, 60, 18000),
+        ...(attack !== undefined ? { attack } : {}),
+        ...(release !== undefined ? { release } : {}),
+      },
+    };
+  });
+
+export const SYNTH_MATCH_PRESETS: Record<SynthPart, MatchPreset<SynthSet>[]> = {
+  chords: synths([
+    ["Warehouse Pad", "Warehouse Pad"],
+    ["Detroit Chord Stab", "SYNCE 4 Detroit Chord Stab"],
+    ["Motor City Strings", "SYNCE 4 Motor City Strings"],
+    ["Slow Glass Swell", "Glass Pad", 0, 0.8, 0.6, 2.5],
+    ["Dark Low Drone", "Dark Drone", -1, 0.6],
+    ["Rhodes Soul Chords", "Rhodes Soul"],
+    ["Gospel Organ", "Gospel Organ"],
+    ["Dub Echo Stab", "SYNCE 4 Dub Echo Stab"],
+    ["Juno Chorus Pad", "Juno Style Chorus Pad"],
+    ["Bright Horn Section", "Horn Section", 1, 1.3],
+    ["Muted House Stab", "SYNCE 4 Muted House Stab", 0, 0.7],
+    ["Choir Air", "Choir Air", 0, 1, 0.3, 2],
+  ]),
+  answer: synths([
+    ["Bell Pluck", "Bell Pluck"],
+    ["Whistle Lead", "Whistle Lead", 1],
+    ["Glide Mono Lead", "Mono Glide Lead"],
+    ["Soft Flute", "Breathy Flute"],
+    ["Low Square Caller", "Square Caller", -1, 0.8],
+    ["Kalimba", "Kalimba"],
+    ["Music Box High", "Music Box", 1],
+    ["Vocal Lead", "Vocal Lead"],
+    ["Funk Lead", "ARP Odyssey Style Funk Lead"],
+    ["Soft Sax", "Soft Sax", -1],
+    ["Dark Mono Lead", "Dark Mono Lead", 0, 0.7],
+    ["Clav Funk", "Clav Funk"],
+  ]),
+  arp: synths([
+    ["Metro Pluck", "Metro Pluck"],
+    ["Night Arp", "Night Arp"],
+    ["Motor City Sequence", "Motor City Sequence"],
+    ["Sparkle High", "Sparkle Arp", 1, 1.3],
+    ["Low Driving 16ths", "Driving 16ths", -1],
+    ["Glass Arp", "Glass Arp"],
+    ["Chip Arp", "Chip Arp"],
+    ["Bubble Arp", "Bubble Arp"],
+    ["Short Marimba", "Marimba Pluck", 0, 1, 0.001, 0.12],
+    ["Berlin School", "Berlin School"],
+    ["Metallic Ping", "Metallic Ping", 1],
+    ["Muted Stepper", "Cass Corridor Stepper", 0, 0.6],
+  ]),
+};
+
+const voices = (
+  rows: [
+    name: string,
+    voice: VoiceStyleId,
+    octave: number,
+    bright: number,
+    vibrato: number,
+    breath: number,
+  ][],
+): MatchPreset<VoiceSet>[] =>
+  rows.map(([name, voice, octave, bright, vibrato, breath]) => ({
+    id: slug(name),
+    name,
+    data: { voice, octave, bright, vibrato, breath },
+  }));
+export const VOICE_MATCH_PRESETS = voices([
+  ["Clear Singer", "ah", 0, 1, 0.5, 0.5],
+  ["Soft Choir Oo", "oo", 0, 0.7, 0.3, 0.8],
+  ["High Soprano", "ee", 1, 1, 0.7, 0.3],
+  ["Low Tenor", "oh", -1, 0.8, 0.4, 0.4],
+  ["Dark Hum", "oo", -1, 0.45, 0.2, 0.6],
+  ["Shaky Diva", "ah", 0, 0.9, 1, 0.5],
+  ["Airy Whisper", "ah", 0, 0.75, 0.1, 1],
+  ["Straight Tone", "ee", 0, 0.85, 0, 0.2],
+  ["Robot", "robot", 0, 1, 0.5, 0.5],
+  ["Deep Robot", "robot", -1, 0.7, 0.5, 0.5],
+  ["Tin Robot", "robot", 1, 0.55, 0.5, 0.5],
+  ["Muffled Robot", "robot", 0, 0.35, 0.5, 0.5],
+]);
+
+const drums = (rows: [name: string, style: DrumStyleId, seed: number][]): MatchPreset<DrumSet>[] =>
+  rows.map(([name, style, seed]) => ({ id: slug(name), name, data: { style, seed } }));
+export const DRUM_MATCH_PRESETS = drums([
+  ["Detroit Booty", "ghettotech", 0],
+  ["Booty Roll", "ghettotech", 1],
+  ["Fast Hands", "ghettotech", 2],
+  ["Electro Strut", "electro", 0],
+  ["Robot Break", "electro", 1],
+  ["Deep House", "house", 0],
+  ["Jacking House", "house", 1],
+  ["Warehouse Techno", "techno", 0],
+  ["Ride Out Techno", "techno", 1],
+  ["Bass Boom", "miamibass", 0],
+  ["Footwork Skip", "juke", 0],
+  ["Footwork Stutter", "juke", 2],
+  ["Dusty Boom Bap", "boombap", 0],
+  ["Swung Boom Bap", "boombap", 1],
+  ["Trap Hats", "trap", 0],
+  ["Trap Rolls", "trap", 1],
+  ["Tight Funk", "funk", 0],
+  ["Ghost Note Funk", "funk", 1],
+  ["Mirror Ball", "disco", 0],
+  ["Jungle Roller", "dnb", 0],
+  ["2-Step Skip", "garage", 0],
+  ["Dembow", "reggaeton", 0],
+  ["Lagos Groove", "afrobeat", 0],
+  ["Broken Beat", "breaks", 0],
+  ["Slow Motion", "halftime", 0],
+]);
+
+/** Whether two settings are the same (numbers within a hair, so knob rounding doesn't matter). */
+export function sameSettings(a: object, b: object): boolean {
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  const keys = Object.keys(x);
+  if (keys.length !== Object.keys(y).length) return false;
+  return keys.every((k) => {
+    const p = x[k];
+    const q = y[k];
+    if (typeof p === "number" && typeof q === "number")
+      return Math.abs(p - q) <= 1e-6 * Math.max(1, Math.abs(p), Math.abs(q));
+    return p === q;
+  });
+}
