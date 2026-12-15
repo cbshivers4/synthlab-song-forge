@@ -1,9 +1,5 @@
 import { generateSpeech } from "@lovable.dev/ai-gateway";
-import {
-  directedPhrase,
-  type PhraseAccent,
-  type PhraseVoiceId,
-} from "@/lib/synclab/phrase-voices";
+import { directedPhrase, type PhraseAccent, type PhraseVoiceId } from "@/lib/synclab/phrase-voices";
 
 /** Speaks a short phrase with one of the licensed voices and returns the MP3 as base64. */
 export async function speakPhrase(
