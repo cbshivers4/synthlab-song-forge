@@ -4,6 +4,7 @@ import {
   ArrowUp,
   ArrowUpFromLine,
   Circle,
+  Disc3,
   Flame,
   Music2,
   Pause,
@@ -335,6 +336,13 @@ export function CdBurner() {
               title={media.tray.open ? "Close the tray" : "Open the tray"}
             />
             <DeckKey
+              label="REMOVE CD"
+              icon={<Disc3 />}
+              disabled={!disc || locked || recording}
+              onClick={() => void m.removeDiscFromTray()}
+              title="Take the CD out of the player (it goes back to the spindle)"
+            />
+            <DeckKey
               label="PREV"
               icon={<SkipBack />}
               disabled={!ready || locked || recording || !disc?.tracks.length}
@@ -423,7 +431,7 @@ export function CdBurner() {
             </div>
             <p className="deck-empty">
               {disc
-                ? "Press CLOSE to load the disc. Pick another CD below to swap it."
+                ? "Press CLOSE to load the disc, REMOVE CD to take it out, or pick another CD below to swap it."
                 : "The tray is empty — pick a blank CD from the spindle below."}
             </p>
           </div>
@@ -727,6 +735,17 @@ const DiscSpindle = memo(function DiscSpindle() {
                   </span>
                 )}
               </button>
+              {onTray && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9"
+                  disabled={busy}
+                  onClick={() => void m.removeDiscFromTray()}
+                >
+                  Remove from player
+                </Button>
+              )}
               {!onTray && (
                 <DeleteFromShelfButton
                   kind="cd"

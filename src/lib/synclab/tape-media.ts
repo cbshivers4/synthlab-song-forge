@@ -400,15 +400,22 @@ class TapeMedia {
     await wait(250);
     await this.closeTray();
   };
+  /** Take the CD out: the tray slides open, the disc goes back to the spindle, the tray closes empty. */
   removeDiscFromTray = async () => {
-    if (!this.state.tray.open) await this.openTray();
+    if (this.state.burn || this.state.tray.motion !== "idle") return;
     const id = this.state.tray.discId;
+    if (!id) return;
+    if (!this.state.tray.open) await this.openTray();
+    if (!this.state.tray.open) return;
+    await wait(250);
     this.update({
       tray: { ...this.state.tray, discId: null },
       trackId: null,
       discs: this.state.discs.map((d) => (d.id === id ? releaseAudio(d) : d)),
     });
     this.loadDisc();
+    await wait(400);
+    await this.closeTray();
   };
   addDisc = (typeId: string, title: string) => {
     const d = newDisc(typeId, title.trim() ? title : "My CD", makeId());

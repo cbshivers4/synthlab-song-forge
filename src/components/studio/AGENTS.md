@@ -179,3 +179,5 @@ Mixer ChannelPresets shares synth/drum favorite scopes and existing preset/kit l
 Device-strip and gear-panel screens ask effectHasGraph before mounting EffectDisplay; a kind without a drawn response shows its live Scope instead, so no window is ever blank. Pro EQ's compact display and full editor share lib/synclab/proeq-response.ts.
 
 Pop-out windows: MixerWindow.tsx DETACHABLE is the one list of panels that can open in their own window (header Pop out button and Window → Open on another monitor both read it); DetachedWindow sets PortalHostProvider (components/ui/portal-host.ts) so shared menus, selects, popovers and dialogs draw in that window instead of the main page, and forwards pointermove/up/cancel plus typing keys to the main document so page-wide drag listeners keep working. Keep portal-host a .ts file: a hook-only .tsx breaks dev fast refresh.
+
+Pad Sampler LOOP latches for hand-pressed pads (press starts, next press or STOP ends; loopingRef + engine.hasVoiceKey); a loop needs an explicit hold duration in playSample or it plays once. Sequenced/Note Repeat hits stay finite. REMOVE CD uses removeDiscFromTray (open, lift, close empty).

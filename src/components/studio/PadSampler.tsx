@@ -73,7 +73,10 @@ import {
 import { qwertyEnabled } from "@/lib/synclab/qwerty";
 import { NoteRepeatBar } from "./NoteRepeatBar";
 import { PadSoundEditor } from "./PadSoundEditor";
-import { stopsOnRelease } from "@/lib/synclab/sampler-gate";
+import { GATE_HOLD_SECONDS, stopsOnRelease } from "@/lib/synclab/sampler-gate";
+
+/** How long a latched pad loop may keep going round before it ends by itself. */
+const LOOP_HOLD_SECONDS = 3600;
 import {
   DEFAULT_NOTE_REPEAT,
   PAD_SOUND_RANGES,
@@ -501,9 +504,27 @@ export function PadSampler() {
     h.silent = true;
     h.at = 0;
     getEngine().stopSamples(voiceTrackRef.current ?? undefined);
+    loopingRef.current.clear();
     setPadBank(target);
   };
   const stepRef = useRef(0);
+  /** Pads whose LOOP is latched on: they keep going round until pressed again. */
+  const loopingRef = useRef<Set<number>>(new Set());
+  const [looping, setLooping] = useState<number[]>([]);
+  const setLoopLatch = useCallback(
+    (i: number | null, on: boolean) => {
+      const set = loopingRef.current;
+      if (i === null) {
+        if (!set.size) return;
+        for (const id of set) endSweep(id);
+        set.clear();
+      } else if (on) set.add(i);
+      else if (set.delete(i)) endSweep(i);
+      else return;
+      setLooping([...set]);
+    },
+    [endSweep],
+  );
   const liveRef = useRef(liveRec);
   liveRef.current = liveRec;
   useEffect(
@@ -561,6 +582,8 @@ export function PadSampler() {
       region?: { start: number; end: number },
       /** own voice for keyboard notes, so letting go of one key leaves the others */
       voice?: string,
+      /** how long a looping sound may keep going round (without it a loop plays just once) */
+      hold?: number,
     ) => {
       const pad = padsRef.current[i];
       if (!pad) return;
@@ -582,7 +605,7 @@ export function PadSampler() {
           ...padSoundOptions(pad),
         },
         midi,
-        undefined,
+        hold,
         velocity,
         when,
         voice ?? padVoiceKey(i, pad),
@@ -682,11 +705,36 @@ export function PadSampler() {
     });
   useEffect(() => () => repeaterRef.current?.releaseAll(), []);
   /** Press a pad (absolute pad id): one hit, or repeating hits while Note Repeat is on. */
-  const pressPad = (i: number, hitVelocity = 1) => {
+  const pressPad = (i: number, hitVelocity = 1): boolean => {
     // Full Level: every hit plays at full strength, however softly the pad was struck.
     const velocity = fullLevelRef.current ? 1 : hitVelocity;
+    const pad = padsRef.current[i];
+    if (pad?.loop && !pad.mute && !repeatRef.current.on) {
+      // LOOP latches: the first press starts the sound going round, the next press stops it.
+      const id = voiceTrackRef.current ?? trackId;
+      const engine = getEngine();
+      const keys = [
+        pad.choke ? `choke${pad.choke}` : `pad${i}`,
+        ...(polyKeysRef.current.get(i) ?? []),
+      ];
+      if (loopingRef.current.has(i) && id && keys.some((k) => engine.hasVoiceKey(id, k))) {
+        for (const k of keys) engine.releaseVoiceKey(id, k);
+        polyKeysRef.current.delete(i);
+        setLoopLatch(i, false);
+        return false;
+      }
+      // A pad in the same mute group is cut off by this one, so it is no longer looping.
+      if (pad.choke)
+        for (const other of [...loopingRef.current])
+          if (other !== i && padsRef.current[other]?.choke === pad.choke)
+            setLoopLatch(other, false);
+      setLoopLatch(i, true);
+      trigger(i, velocity, undefined, 60, undefined, undefined, LOOP_HOLD_SECONDS);
+      return true;
+    }
     if (repeatRef.current.on) repeaterRef.current?.press(`pad:${i}`, velocity);
     else trigger(i, velocity);
+    return true;
   };
   const pressMulti = (pad: number, hitVelocity = 1) => {
     const velocity = fullLevelRef.current ? 1 : hitVelocity;
@@ -794,12 +842,15 @@ export function PadSampler() {
       for (const key of polyKeysRef.current.get(i) ?? []) getEngine().stopVoiceKey(id, key);
       polyKeysRef.current.delete(i);
       if (pad.choke) getEngine().stopVoiceKey(id, `choke${pad.choke}`);
+      setLoopLatch(i, false);
     },
-    [trackId],
+    [trackId, setLoopLatch],
   );
   /** Letting go of a pad: Note Repeat stops, and Gate (or looping) pads fade out through their release. */
   const releasePad = (i: number) => {
     repeaterRef.current?.release(`pad:${i}`);
+    // A latched loop keeps going round after you let go; pressing the pad again stops it.
+    if (loopingRef.current.has(i)) return;
     const pad = padsRef.current[i];
     const id = voiceTrackRef.current ?? trackId;
     if (!pad || !id || !stopsOnRelease(pad)) return;
@@ -1483,12 +1534,12 @@ export function PadSampler() {
                     const i = slotPad(slot);
                     const id = index(i);
                     const pad = pads[id];
-                    const active = hit === id || playing === id;
+                    const active = hit === id || playing === id || looping.includes(id);
                     const c = skin.padColor ?? padColor(bank, i);
                     const recording = recPad === id;
                     const sp = sweep[id];
                     const release = () => {
-                      endSweep(id);
+                      if (!loopingRef.current.has(id)) endSweep(id);
                       if (holdRef.current?.pad === id || recRef.current?.pad === id) {
                         endHold();
                         return;
@@ -1528,9 +1579,10 @@ export function PadSampler() {
                             } catch {
                               /* pointer capture is unavailable in a few mobile webviews */
                             }
-                            pressPad(id);
-                            setPlaying(id);
-                            startSweep(id);
+                            if (pressPad(id)) {
+                              setPlaying(id);
+                              startSweep(id);
+                            }
                           }
                         }}
                         onPointerUp={release}
@@ -1757,7 +1809,7 @@ export function PadSampler() {
                 tone="blue"
                 lit={Boolean(selPad?.loop)}
                 pressed={Boolean(selPad?.loop)}
-                title="Loop the selected pad while held · SHIFT: play it backwards"
+                title="Loop the selected pad: press the pad to start it going round, press it again to stop · SHIFT: play it backwards"
                 onClick={withShift(
                   needPad((pad) => {
                     stopPad(sel);
@@ -1879,6 +1931,7 @@ export function PadSampler() {
                   setSeqOn(false);
                   setLiveRec(false);
                   getEngine().stopSamples();
+                  setLoopLatch(null, false);
                 }}
               >
                 <Square className="mx-auto size-4" />
@@ -2306,7 +2359,16 @@ export function PadSampler() {
             onPlay={(midi, velocity) =>
               multiRef.current.mode !== "off"
                 ? playPitches(`mpkey${midi}`, notePitches(midi - 60, multiRef.current), velocity)
-                : trigger(sel, velocity, undefined, midi, undefined, `padkey${midi}`)
+                : trigger(
+                    sel,
+                    velocity,
+                    undefined,
+                    midi,
+                    undefined,
+                    `padkey${midi}`,
+                    // a looping sound goes round for as long as the key is held
+                    padsRef.current[sel]?.loop ? GATE_HOLD_SECONDS : undefined,
+                  )
             }
             onRelease={releaseKey}
           />

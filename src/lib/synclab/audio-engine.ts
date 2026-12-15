@@ -3699,6 +3699,11 @@ export class SyncLabEngine {
     return true;
   }
 
+  /** True while a voice started with this voice key is still sounding. */
+  hasVoiceKey(trackId: string, voiceKey: string) {
+    return (this.keyedSamples.get(`${trackId}|${voiceKey}`)?.length ?? 0) > 0;
+  }
+
   /** Stops only the voices started with this voice key (pad choke groups). */
   stopVoiceKey(trackId: string, voiceKey: string) {
     const kk = `${trackId}|${voiceKey}`;
