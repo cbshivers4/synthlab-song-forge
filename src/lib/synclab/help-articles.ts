@@ -1026,7 +1026,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "melody-match",
     category: "AI & smart tools",
     title: "Melody Match",
-    tags: "melody match vocals voice singer robot vocal sample ghetto tech chant repeat drums chords arpeggio arp counter melody answer synth add parts",
+    tags: "melody match vocals voice singer robot vocal sample ghetto tech chant repeat drums chords arpeggio arp counter melody answer synth stabs fx sound effects riser downlifter add parts",
     body: [
       "Melody Match adds parts written to fit a melody already in your song. Open it from the tools list, pick the melody to match, press Preview with song to hear a part, then Add to song.",
       "Voice on your melody: a singer (Ah, Oh, Oo, Ee) or a robot sings your melody's notes with no words, so you don't have to sing or write anything.",
@@ -1035,7 +1035,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Preset menus: the voice, the drums and each synth part have a PRESET menu with ready-made presets. The arrows step through them, the star adds one to Favorites, and the save button names and keeps your own settings in your account. Moving a knob afterwards shows Custom.",
       "Save words keeps what you typed in My phrases, in your account, so it is there on every phone and computer you sign in on. Tap a saved phrase to use it again, or the X to delete it.",
       "Drums for your melody: pick a style — Ghetto tech, Electro, House, Breakbeat, Half-time, Techno, Miami bass, Juke / footwork, Boom bap, Trap, Funk, Disco, Drum & bass, UK garage, Reggaeton or Afrobeat. The beat marks your melody's off-beat notes and answers where it rests. Another one gives a different beat.",
-      "More synths: Chords, an Answer melody and an Arpeggio in your melody's key. Each has its own sound list and OCTAVE, BRIGHT, ATTACK and RELEASE knobs, and Another one for a different version (chords change between long, wide, off-beat stabs, pushed, sevenths and pulsing).",
+      "More synths: Chords, an Answer melody, an Arpeggio, Stabs and FX sounds in your melody's key. Stabs are short syncopated chord hits; FX adds rises, falls, sparks and end-of-loop sweeps using sounds such as Riser FX, Downlifter, Noise Wash and Siren Alarm. Each part has its own sound list and OCTAVE, BRIGHT, ATTACK and RELEASE knobs, and Another one for a different version (chords change between long, wide, off-beat stabs, pushed, sevenths and pulsing).",
     ],
     can: [
       "Work out the key and a chord for every bar from your melody's notes.",

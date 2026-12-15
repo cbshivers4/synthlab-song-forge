@@ -65,11 +65,15 @@ import {
   counterMelody,
   detectKey,
   drumPattern,
+  fxPattern,
+  fxStyleName,
   keyName,
   melodyCandidates,
   melodyOf,
   padChords,
   pickMelodyTrack,
+  stabs,
+  stabStyleName,
   vocalLine,
   type DrumStyleId,
   type MatchHit,
@@ -90,7 +94,7 @@ import {
 } from "@/lib/synclab/melody-match-render";
 import { speakPhraseFn } from "@/utils/vocal-phrase.functions";
 
-type PartKey = "voice" | "chop" | "drums" | "chords" | "answer" | "arp";
+type PartKey = "voice" | "chop" | "drums" | SynthPart;
 type ClipSource = ReturnType<typeof clipSource>;
 /** Makes the part as a channel with the given name and returns its id. */
 type Builder = (trackName: string) => string;
@@ -99,6 +103,8 @@ const SOUND_GROUPS: Record<SynthPart, string[]> = {
   chords: ["Pad", "Strings", "Keyboard", "Piano", "Organ", "Stabs", "Brass"],
   answer: ["Lead", "Pluck", "Plucks", "Bells", "Keyboard", "Woodwind", "Synth"],
   arp: ["Arpeggio", "Sequence", "Pluck", "Plucks", "Bells", "Percussive"],
+  stabs: ["Stabs", "Brass", "Rave", "Dub", "Detroit Techno", "Poly Synth", "Acid Bass"],
+  fx: ["FX", "Industrial", "Robotic", "Rave", "Retro", "Detroit Techno", "Detroit Electro"],
 };
 const soundsFor = (part: SynthPart) =>
   SOUND_GROUPS[part].map((category) => ({
@@ -169,6 +175,8 @@ export function MelodyMatch() {
     chords: 0,
     answer: 0,
     arp: 0,
+    stabs: 0,
+    fx: 0,
   });
   const [active, setActive] = useState<PartKey | null>(null);
   const [working, setWorking] = useState<PartKey | null>(null);
@@ -183,6 +191,8 @@ export function MelodyMatch() {
     chords: synthSet("Warehouse Pad"),
     answer: synthSet("Bell Pluck"),
     arp: synthSet("Metro Pluck"),
+    stabs: synthSet("SYNCE 4 Detroit Chord Stab"),
+    fx: synthSet("Riser FX"),
   }));
   // The newest control values, so a preview restarted as a knob is released uses them.
   const live = useRef({ voiceCtl, synths });
@@ -269,6 +279,8 @@ export function MelodyMatch() {
     chords: "MATCH CHORDS",
     answer: "ANSWER MELODY",
     arp: "MATCH ARPEGGIO",
+    stabs: "MATCH STABS",
+    fx: "MATCH FX",
   };
 
   const chopSample = () => {
@@ -314,7 +326,9 @@ export function MelodyMatch() {
       return notesBuilder(padChords(mel, key, barSteps, s), mel.steps, sets.chords);
     if (part === "answer")
       return notesBuilder(counterMelody(mel, key, barSteps, s), mel.steps, sets.answer);
-    return notesBuilder(arpeggio(mel, key, barSteps, s), mel.steps, sets.arp);
+    if (part === "arp") return notesBuilder(arpeggio(mel, key, barSteps, s), mel.steps, sets.arp);
+    if (part === "stabs") return notesBuilder(stabs(mel, key, barSteps, s), mel.steps, sets.stabs);
+    return notesBuilder(fxPattern(mel, key, barSteps, s), mel.steps, sets.fx);
   };
 
   const preview = async (part: PartKey, s = seed[part]) => {
@@ -486,8 +500,8 @@ export function MelodyMatch() {
           <h2 className="font-mono text-sm font-bold tracking-[0.18em]">MELODY MATCH</h2>
           <p className="text-xs text-muted-foreground">
             Adds parts written to fit a melody already in your song: a voice, a repeated vocal
-            sample, drums, chords, an answering melody and an arpeggio. Listen with the song first,
-            then add what you like. Each part lands on its own channel.
+            sample, drums, chords, an answering melody, an arpeggio, stabs and FX sounds. Listen
+            with the song first, then add what you like. Each part lands on its own channel.
           </p>
         </div>
       </header>
@@ -835,6 +849,8 @@ export function MelodyMatch() {
                   ["chords", "Chords", chordStyleName(seed.chords)],
                   ["answer", "Answer melody", "A second line in the melody's gaps"],
                   ["arp", "Arpeggio", "Fast broken chords"],
+                  ["stabs", "Stabs", stabStyleName(seed.stabs)],
+                  ["fx", "FX sounds", fxStyleName(seed.fx)],
                 ] as const
               ).map(([part, label, hint]) => {
                 const set = synths[part];

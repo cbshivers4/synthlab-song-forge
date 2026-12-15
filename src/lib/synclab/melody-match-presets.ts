@@ -11,7 +11,7 @@ export interface MatchPreset<T> {
   name: string;
   data: T;
 }
-export type SynthPart = "chords" | "answer" | "arp";
+export type SynthPart = "chords" | "answer" | "arp" | "stabs" | "fx";
 /** The sound and shape of one added synth part. */
 export interface SynthSet {
   sound: string;
@@ -109,6 +109,34 @@ export const SYNTH_MATCH_PRESETS: Record<SynthPart, MatchPreset<SynthSet>[]> = {
     ["Berlin School", "Berlin School"],
     ["Metallic Ping", "Metallic Ping", 1],
     ["Muted Stepper", "Cass Corridor Stepper", 0, 0.6],
+  ]),
+  stabs: synths([
+    ["Detroit Chord Stab", "SYNCE 4 Detroit Chord Stab"],
+    ["Warehouse Stab", "SYNCE 4 Warehouse Stab"],
+    ["Brass Punch", "SYNCE 4 Brass Punch Stab"],
+    ["Electro Needle", "SYNCE 4 Electro Needle Stab"],
+    ["Muted House Stab", "SYNCE 4 Muted House Stab"],
+    ["Dub Echo Stab", "SYNCE 4 Dub Echo Stab"],
+    ["Detroit Stab", "Detroit Stab"],
+    ["Brass Stab", "Brass Stab"],
+    ["Rave Stab", "Rave Stab"],
+    ["Poly Synth Stab", "Poly Synth Stab"],
+    ["Acid Stab", "TD-3 Stab"],
+    ["Hoover Hit", "Hoover Rave", 0, 0.9, 0.001, 0.18],
+  ]),
+  fx: synths([
+    ["Riser FX", "Riser FX"],
+    ["Downlifter", "Downlifter"],
+    ["Sci-Fi Sweep", "Sci-Fi Sweep"],
+    ["Noise Wash", "Noise Wash"],
+    ["Siren Alarm", "Siren Alarm"],
+    ["Factory Impact", "Assembly Line", 0, 0.7, 0.001, 0.12],
+    ["Robot Zap", "Vocoder Bot", 1, 1.4, 0.001, 0.12],
+    ["Hoover Sweep", "Hoover Rave", 0, 0.8, 0.8, 1.8],
+    ["Rave Impact", "Rave Stab", 0, 1.2],
+    ["Digital Drop", "Chiptune Blip", -1, 0.7, 0.001, 0.4],
+    ["Electro Bleep", "Electro Bleep", 1],
+    ["Submerged Atmosphere", "Submerge Pad", -1, 0.7, 1.5, 3],
   ]),
 };
 

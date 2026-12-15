@@ -3,16 +3,20 @@ import { PHRASE_VOICES, PHRASE_VOICE_IDS, directedPhrase } from "./phrase-voices
 import {
   CHORD_STYLES,
   DRUM_STYLES,
+  FX_STYLES,
+  STAB_STYLES,
   arpeggio,
   barChords,
   chopPattern,
   counterMelody,
   detectKey,
   drumPattern,
+  fxPattern,
   melodyOf,
   padChords,
   pickMelodyTrack,
   scaleOf,
+  stabs,
   vocalLine,
   type Melody,
 } from "./melody-match";
@@ -52,6 +56,8 @@ describe("melody match", () => {
         padChords(mel, key, 16),
         arpeggio(mel, key, 16, seed),
         counterMelody(mel, key, 16, seed),
+        stabs(mel, key, 16, seed),
+        fxPattern(mel, key, 16, seed),
       ];
       for (const part of parts) {
         expect(part.length).toBeGreaterThan(0);
@@ -67,6 +73,12 @@ describe("melody match", () => {
   it("gives a different arpeggio and a different beat each time", () => {
     const sig = (x: unknown) => JSON.stringify(x);
     expect(sig(arpeggio(mel, key, 16, 0))).not.toBe(sig(arpeggio(mel, key, 16, 1)));
+    expect(new Set([0, 1, 2, 3, 4, 5].map((s) => sig(stabs(mel, key, 16, s)))).size).toBe(6);
+    expect(new Set([0, 1, 2, 3, 4, 5].map((s) => sig(fxPattern(mel, key, 16, s)))).size).toBe(6);
+    expect(STAB_STYLES).toHaveLength(6);
+    expect(FX_STYLES).toHaveLength(6);
+    expect(stabs(mel, key, 16, 0).every((note) => note.length <= 2)).toBe(true);
+    expect(fxPattern(mel, key, 16, 0).some((note) => note.length === 16)).toBe(true);
     expect(sig(drumPattern(mel, 16, "ghettotech", 0))).not.toBe(
       sig(drumPattern(mel, 16, "ghettotech", 1)),
     );

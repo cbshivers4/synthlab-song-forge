@@ -244,6 +244,94 @@ function busySteps(mel: Melody): boolean[] {
   return busy;
 }
 
+export const STAB_STYLES = [
+  "Off-beat answers",
+  "Pushed stabs",
+  "Electro needles",
+  "Backbeat chops",
+  "Broken hits",
+  "Turnaround stabs",
+] as const;
+const STAB_HITS = [
+  [2, 6, 10, 14],
+  [3, 7, 11, 15],
+  [1, 5, 9, 13],
+  [4, 12, 14],
+  [2, 4, 10, 12],
+  [6, 8, 14, 15],
+];
+export const stabStyleName = (seed = 0) => STAB_STYLES[seed % STAB_STYLES.length]!;
+
+/** Short chord hits, favouring the spaces around the melody rather than holding under it. */
+export function stabs(mel: Melody, key: SongKey, barSteps: number, seed = 0): MatchNote[] {
+  const style = seed % STAB_STYLES.length;
+  const busy = busySteps(mel);
+  return barChords(mel, key, barSteps).flatMap((tri, b) => {
+    const root = above(tri[0]!, 60);
+    const third = above(tri[1]!, root);
+    const fifth = above(tri[2]!, third);
+    const slots = STAB_HITS[style]!.filter((s) => s < barSteps);
+    const answers = slots.filter((s) => !busy[b * barSteps + s]);
+    const hits = answers.length >= 2 ? answers : slots;
+    return hits.flatMap((s, i) =>
+      [root, third, fifth].map((pitch) => ({
+        step: b * barSteps + s,
+        length: Math.min(style === 2 ? 1 : 2, barSteps - s),
+        pitch: style === 5 && i === hits.length - 1 ? pitch + 12 : pitch,
+        velocity: s % 4 === 0 ? 0.8 : 0.68,
+      })),
+    );
+  });
+}
+
+export const FX_STYLES = [
+  "Bar-long rise",
+  "Fall into the repeat",
+  "Off-beat sparks",
+  "Call and response",
+  "End-of-loop sweep",
+  "Long atmosphere",
+] as const;
+export const fxStyleName = (seed = 0) => FX_STYLES[seed % FX_STYLES.length]!;
+
+/** Long gestures and short sound-effect hits placed around the melody's bars. */
+export function fxPattern(mel: Melody, key: SongKey, barSteps: number, seed = 0): MatchNote[] {
+  const style = seed % FX_STYLES.length;
+  const chords = barChords(mel, key, barSteps);
+  if (style === 5)
+    return [
+      {
+        step: 0,
+        length: mel.steps,
+        pitch: above(chords[0]![0]!, 48),
+        velocity: 0.45,
+      },
+    ];
+  return chords.flatMap((tri, b) => {
+    const start = b * barSteps;
+    const root = above(tri[0]!, 60);
+    const fifth = above(tri[2]!, root);
+    if (style === 0) return [{ step: start, length: barSteps, pitch: root, velocity: 0.55 }];
+    if (style === 1) {
+      const at = Math.floor(barSteps / 2);
+      return [{ step: start + at, length: barSteps - at, pitch: fifth + 12, velocity: 0.6 }];
+    }
+    if (style === 4) {
+      if (b !== chords.length - 1) return [];
+      const at = Math.floor(barSteps / 2);
+      return [{ step: start + at, length: barSteps - at, pitch: root + 12, velocity: 0.65 }];
+    }
+    const slots = style === 2 ? [3, 11] : [2, 10];
+    return slots
+      .filter((s) => s < barSteps)
+      .flatMap((s, i) => {
+        const length = Math.min(2, barSteps - s);
+        const pitch = i ? fifth + 12 : root + 12;
+        return [{ step: start + s, length, pitch, velocity: i ? 0.6 : 0.72 }];
+      });
+  });
+}
+
 /** A second line that answers in the melody's gaps, in another register, using each bar's chord. */
 export function counterMelody(mel: Melody, key: SongKey, barSteps: number, seed = 0): MatchNote[] {
   const busy = busySteps(mel);

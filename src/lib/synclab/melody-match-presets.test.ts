@@ -33,8 +33,17 @@ describe("melody match presets", () => {
         expect(data.release).toBeLessThanOrEqual(4);
       }
     }
+    expect(Object.keys(SYNTH_MATCH_PRESETS).sort()).toEqual([
+      "answer",
+      "arp",
+      "chords",
+      "fx",
+      "stabs",
+    ]);
     // The first preset of each part is the sound exactly as it was made.
     expect(SYNTH_MATCH_PRESETS.chords[0]!.data).toEqual(synthSet("Warehouse Pad"));
+    expect(SYNTH_MATCH_PRESETS.stabs[0]!.data).toEqual(synthSet("SYNCE 4 Detroit Chord Stab"));
+    expect(SYNTH_MATCH_PRESETS.fx[0]!.data).toEqual(synthSet("Riser FX"));
   });
 
   it("voice presets pick a real voice and differ from each other", () => {
