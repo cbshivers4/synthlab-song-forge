@@ -30,6 +30,7 @@ export const LIBRARY_PANELS: { id: Exclude<PanelId, null>; label: string }[] = [
   { id: "voice", label: "Convert Voice" },
   { id: "genstem", label: "Generate Stem" },
   { id: "bassgen", label: "Melody Generator" },
+  { id: "melodymatch", label: "Melody Match" },
   { id: "drummer", label: "Live Drummer" },
   { id: "livekeys", label: "Live Keys (keyboard player)" },
   { id: "dj", label: "DJ Decks" },

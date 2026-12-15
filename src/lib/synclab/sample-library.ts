@@ -155,7 +155,7 @@ const VOWELS: Record<string, [number, number, number]> = {
   o: [570, 840, 2410],
   u: [300, 870, 2240],
 };
-interface SingOpts {
+export interface SingOpts {
   t?: number;
   dur: number;
   f0: number;
@@ -169,7 +169,7 @@ interface SingOpts {
   wave?: OscillatorType;
   vib?: number;
 }
-function sing(c: Ctx, out: AudioNode, o: SingOpts) {
+export function sing(c: Ctx, out: AudioNode, o: SingOpts) {
   const t = o.t ?? 0;
   const env = shape(c, t, o.dur, o.gain ?? 0.7, o.a ?? 0.03, o.r ?? 0.1);
   env.connect(out);

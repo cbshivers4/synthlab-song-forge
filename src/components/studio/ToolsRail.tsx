@@ -165,6 +165,12 @@ const TOOLS: Tool[] = [
   { id: "voice", label: "Convert Voice", icon: <Waves className="size-4" />, panel: "voice" },
   { id: "genstem", label: "Generate Stem", icon: <Music2 className="size-4" />, panel: "genstem" },
   {
+    id: "melodymatch",
+    label: "Melody Match",
+    icon: <Music2 className="size-4" />,
+    panel: "melodymatch",
+  },
+  {
     id: "bassgen",
     label: "Melody Generator",
     icon: <Music2 className="size-4" />,
@@ -208,7 +214,7 @@ const SECTIONS: Section[] = [
   {
     id: "instruments",
     label: "Instruments",
-    tools: ["coproducer", "genstem", "bassgen", "drummer", "livekeys", "drums", "beat"].map(tool),
+    tools: ["coproducer", "genstem", "bassgen", "melodymatch", "drummer", "livekeys", "drums", "beat"].map(tool),
   },
   { id: "mix", label: "Mix & Master", tools: ["mixer", "master", "stems", "voice"].map(tool) },
   { id: "amps", label: "Amps & Pedals", tools: ["amprig"].map(tool) },

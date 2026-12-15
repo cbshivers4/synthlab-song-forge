@@ -1022,6 +1022,28 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
+    id: "melody-match",
+    category: "AI & smart tools",
+    title: "Melody Match",
+    tags: "melody match vocals voice singer robot vocal sample ghetto tech chant repeat drums chords arpeggio arp counter melody answer synth add parts",
+    body: [
+      "Melody Match adds parts written to fit a melody already in your song. Open it from the tools list, pick the melody to match, press Preview with song to hear a part, then Add to song.",
+      "Voice on your melody: a singer (Ah, Oh, Oo, Ee) or a robot sings your melody's notes with no words, so you don't have to sing or write anything.",
+      "Repeated vocal sample: pick a phrase idea or type a few words, choose a woman's or man's voice (and Robot if you like), and press Make the voice. The phrase is repeated and stuttered on the beat, ghetto-tech style. Another one gives a different rhythm.",
+      "Drums for your melody: pick a style (Ghetto tech, Electro, House, Breakbeat, Half-time). The beat marks your melody's off-beat notes and answers where it rests. Another one gives a different beat.",
+      "More synths: Chords, an Answer melody and an Arpeggio in your melody's key, each on its own channel with notes you can edit and a sound you can change.",
+    ],
+    can: [
+      "Work out the key and a chord for every bar from your melody's notes.",
+      "Make the singer, robot, drums and synth parts on your device with no AI use.",
+    ],
+    cant: [
+      "The singer and robot are voices made by the app, not recorded people, and they sing vowels, not words.",
+      "The spoken phrase needs sign-in, Premium and an internet connection, and counts as 1 of your 25 AI uses a day.",
+      "Voices land as audio at the current tempo and key: if you change the tempo, add them again. They do not follow a bridge octave change.",
+    ],
+  },
+  {
     id: "generate-stem",
     category: "AI & smart tools",
     title: "Generate Stem",

@@ -87,6 +87,7 @@ export function MobileNav({
     { label: "Convert Voice", icon: <Mic />, panel: "voice" },
     { label: "Generate Stem", icon: <Sparkles />, panel: "genstem" },
     { label: "Melody Generator", icon: <Music />, panel: "bassgen" },
+    { label: "Melody Match", icon: <Sparkles />, panel: "melodymatch" },
   ];
   const more: Item[] = [
     { label: "Studio View", icon: <Home />, panel: "studio-view" },
@@ -96,6 +97,7 @@ export function MobileNav({
     { label: "Hum to Beat", icon: <Mic />, panel: "humbeat" },
     { label: "AI Co-Producer", icon: <Bot />, panel: "coproducer" },
     { label: "Melody Generator", icon: <Music />, panel: "bassgen" },
+    { label: "Melody Match", icon: <Sparkles />, panel: "melodymatch" },
     { label: "Convert Voice", icon: <Mic />, panel: "voice" },
     { label: "Generate Stem", icon: <Sparkles />, panel: "genstem" },
     { label: "Piano Roll", icon: <Music />, panel: "piano" },

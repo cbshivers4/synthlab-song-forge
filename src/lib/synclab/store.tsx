@@ -462,6 +462,7 @@ export type PanelId =
   | "voice"
   | "audio-converter"
   | "genstem"
+  | "melodymatch"
   | "bassgen"
   | "drummer"
   | "livekeys"

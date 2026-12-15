@@ -68,6 +68,7 @@ const tools: readonly RoomItem[] = [
   { label: "Hum to Beat", icon: Mic, panel: "humbeat" },
   { label: "AI Co-Producer", icon: Bot, panel: "coproducer" },
   { label: "Melody Generator", icon: Music2, panel: "bassgen" },
+  { label: "Melody Match", icon: Sparkles, panel: "melodymatch" },
   { label: "Convert Voice", icon: Mic, panel: "voice" },
   { label: "Audio Converter", icon: AudioLines, panel: "audio-converter" },
   { label: "Tape & CD", icon: Disc3, panel: "reel-recorder" },

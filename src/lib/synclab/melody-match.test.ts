@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import {
+  arpeggio,
+  barChords,
+  chopPattern,
+  counterMelody,
+  detectKey,
+  drumPattern,
+  melodyOf,
+  padChords,
+  pickMelodyTrack,
+  scaleOf,
+  vocalLine,
+  type Melody,
+} from "./melody-match";
+import { robotize, trimSilence } from "./robot-voice";
+import type { Track } from "./types";
+
+const n = (step: number, pitch: number, length = 2) => ({ step, length, pitch, velocity: 0.8 });
+// A minor: bar 1 outlines A-C-E, bar 2 outlines F-A-C.
+const mel: Melody = {
+  steps: 32,
+  notes: [n(0, 69, 4), n(4, 72), n(8, 76, 4), n(14, 72), n(16, 77, 4), n(20, 72), n(24, 69, 4)],
+};
+const key = detectKey(mel.notes);
+const inKey = (pitch: number) => scaleOf(key).includes(pitch % 12);
+
+describe("melody match", () => {
+  it("finds the key and a fitting chord for each bar", () => {
+    expect(key).toEqual({ root: 9, minor: true });
+    expect(barChords(mel, key, 16)).toEqual([
+      [9, 0, 4],
+      [5, 9, 0],
+    ]);
+  });
+
+  it("matches the selected synth, otherwise the highest-playing one", () => {
+    const t = (id: string, pitch: number, kind = "instrument") =>
+      ({ id, name: id, kind, steps: 16, notes: [{ id, ...n(0, pitch) }] }) as unknown as Track;
+    const tracks = [t("bass", 36), t("lead", 72), t("drum", 90, "drum")];
+    expect(pickMelodyTrack(tracks, "bass")?.id).toBe("bass");
+    expect(pickMelodyTrack(tracks, "drum")?.id).toBe("lead");
+    expect(melodyOf({ steps: 16, notes: [{ id: "a", ...n(20, 60) }] }, 16).steps).toBe(32);
+  });
+
+  it("keeps every synth part inside the key and the loop", () => {
+    for (const seed of [0, 1, 2, 3, 4, 5]) {
+      const parts = [
+        padChords(mel, key, 16),
+        arpeggio(mel, key, 16, seed),
+        counterMelody(mel, key, 16, seed),
+      ];
+      for (const part of parts) {
+        expect(part.length).toBeGreaterThan(0);
+        for (const note of part) {
+          expect(inKey(note.pitch)).toBe(true);
+          expect(note.step).toBeGreaterThanOrEqual(0);
+          expect(note.step + note.length).toBeLessThanOrEqual(mel.steps);
+        }
+      }
+    }
+  });
+
+  it("gives a different arpeggio and a different beat each time", () => {
+    const sig = (x: unknown) => JSON.stringify(x);
+    expect(sig(arpeggio(mel, key, 16, 0))).not.toBe(sig(arpeggio(mel, key, 16, 1)));
+    expect(sig(drumPattern(mel, 16, "ghettotech", 0))).not.toBe(
+      sig(drumPattern(mel, 16, "ghettotech", 1)),
+    );
+    expect(sig(drumPattern(mel, 16, "electro", 0))).not.toBe(
+      sig(drumPattern(mel, 16, "ghettotech", 0)),
+    );
+  });
+
+  it("ghetto tech drums keep the kick on every beat and stay inside the loop", () => {
+    const hits = drumPattern(mel, 16, "ghettotech", 0);
+    for (const beat of [0, 4, 8, 12, 16, 20, 24, 28])
+      expect(hits.some((h) => h.kind === "kick" && h.step === beat)).toBe(true);
+    expect(hits.every((h) => h.step >= 0 && h.step < mel.steps)).toBe(true);
+    expect(new Set(hits.map((h) => `${h.step}:${h.kind}`)).size).toBe(hits.length);
+  });
+
+  it("turns the melody into one singable line", () => {
+    const chordal: Melody = { steps: 16, notes: [n(0, 84, 1), n(0, 88, 1), n(1, 91, 1), n(8, 86)] };
+    const line = vocalLine(chordal);
+    expect(line.map((x) => x.step)).toEqual([0, 1, 8]);
+    for (const note of line) {
+      expect(note.pitch).toBeGreaterThanOrEqual(48);
+      expect(note.pitch).toBeLessThanOrEqual(67);
+    }
+    // Same note names as the melody's top line, never overlapping the next note.
+    expect(line.map((x) => x.pitch % 12)).toEqual([88 % 12, 91 % 12, 86 % 12]);
+    expect(line[0]!.length).toBe(1);
+    expect(line[1]!.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("repeats the vocal sample with each hit cut by the next", () => {
+    const hits = chopPattern(32, 16, 0);
+    expect(hits[0]!.step).toBe(0);
+    expect(hits.length).toBeGreaterThan(8);
+    hits.forEach((h, i) => expect(h.step + h.length).toBe(hits[i + 1]?.step ?? 32));
+    expect(JSON.stringify(chopPattern(32, 16, 1))).not.toBe(JSON.stringify(hits));
+  });
+});
+
+describe("robot voice", () => {
+  it("puts any sound on one steady note", () => {
+    const sr = 22050;
+    const hz = 110.25; // 200 samples per cycle
+    let seed = 1;
+    const noise = Float32Array.from({ length: sr }, () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed / 2147483647) * 2 - 1;
+    });
+    const out = robotize(noise, sr, hz);
+    expect(out.length).toBe(noise.length);
+    const corr = (lag: number) => {
+      let a = 0;
+      let e = 0;
+      for (let i = 4000; i < 16000; i++) {
+        a += out[i]! * out[i + lag]!;
+        e += out[i]! * out[i]!;
+      }
+      return a / e;
+    };
+    expect(corr(200)).toBeGreaterThan(0.6);
+    expect(corr(137)).toBeLessThan(0.3);
+  });
+
+  it("cuts the silence around the words", () => {
+    const d = new Float32Array(1000);
+    for (let i = 400; i < 600; i++) d[i] = 0.5;
+    const t = trimSilence(d, 1000);
+    expect(t.length).toBeLessThan(260);
+    expect(t.length).toBeGreaterThanOrEqual(200);
+  });
+});
