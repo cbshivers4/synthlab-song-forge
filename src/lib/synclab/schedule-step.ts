@@ -153,6 +153,7 @@ export function scheduleStep(
   );
   // Song Arranger bridge key change: written synth notes move by this many semitones here.
   const keyShift = parts.length ? keyShiftAt(parts, abs) : 0;
+  const hasKeyChange = parts.some((part) => (part.transpose ?? 0) !== 0);
   for (const t of list) {
     if (t.deviceBypassed || t.frozen) continue;
     if (!live.includeSilenced && (t.muted || (anySolo && !t.solo))) continue;
@@ -160,10 +161,19 @@ export function scheduleStep(
     if (parts.length && isOffAt(parts, t.id, abs)) continue;
     const len = Math.max(1, t.steps);
     const s = n % len;
+    // A printed synth take contains the old pitch. Use its retained notes throughout
+    // a transposed song so a long audio clip cannot overlap the shifted bridge.
+    // Keep the original take intact; audio-only takes and drums remain unchanged.
+    const replaySynthTake =
+      hasKeyChange &&
+      (t.kind === "instrument" || t.kind === "midi") &&
+      !!t.patch &&
+      (t.notes?.length ?? 0) > 0;
     // arrangement clips fire at their own position on the timeline
     if (
       t.clips?.length &&
       !t.recording &&
+      !replaySynthTake &&
       (!["instrument", "midi", "drum"].includes(t.kind) || t.printedAudio)
     ) {
       const at = n % totalSteps;
@@ -222,7 +232,7 @@ export function scheduleStep(
         );
       }
     }
-    if (t.printedAudio && t.clips?.length && !t.recording) continue;
+    if (t.printedAudio && t.clips?.length && !t.recording && !replaySynthTake) continue;
     if (t.kind === "drum" && t.pads) {
       // A pattern chain decides which pattern plays at this bar; otherwise the pads loop as usual.
       const chained = chainedPads(t, n, stepsPerBar());

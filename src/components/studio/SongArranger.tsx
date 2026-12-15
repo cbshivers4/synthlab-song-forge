@@ -533,6 +533,32 @@ export function SongArranger() {
                             +
                           </button>
                         </div>
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            aria-pressed={shift === -12}
+                            onClick={() => updateSection(p.id, { transpose: -12 })}
+                            className={PICK}
+                          >
+                            Octave down
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={shift === 0}
+                            onClick={() => updateSection(p.id, { transpose: 0 })}
+                            className={PICK}
+                          >
+                            Same key
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={shift === 12}
+                            onClick={() => updateSection(p.id, { transpose: 12 })}
+                            className={PICK}
+                          >
+                            Octave up
+                          </button>
+                        </div>
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="text-xs text-muted-foreground">Length</span>
@@ -569,7 +595,9 @@ export function SongArranger() {
               {bridges.length > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Fine-tune a bridge with its ON/OFF boxes above. Key change moves notes written on
-                  synth tracks; drums, samples and recorded sound keep their key.
+                  synth tracks, including recorded synth takes that still have their notes. An
+                  octave is 12 steps of key change; drums, samples and audio-only recordings keep
+                  their key.
                 </p>
               )}
               <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">

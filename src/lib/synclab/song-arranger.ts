@@ -642,7 +642,7 @@ export function addBridge(
 export const keyShiftAt = (parts: readonly SongSection[], step: number): number =>
   partAt(parts, step)?.transpose ?? 0;
 
-export const MAX_KEY_SHIFT = 7;
+export const MAX_KEY_SHIFT = 12;
 
 /* ------------------------------------------------------------------ song fades */
 

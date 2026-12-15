@@ -22,8 +22,10 @@ import {
   songFadeLevel,
   songFadeStep,
   suggestBridgeRule,
+  MAX_KEY_SHIFT,
 } from "./song-arranger";
 import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
+import { collectSongNotes } from "./midi-export";
 import type { SongSection, Track, Transport } from "./types";
 
 const BAR = 16;
@@ -80,6 +82,33 @@ describe("which channels play in a part", () => {
 describe("playback follows the arranger", () => {
   afterEach(() => setSongParts([]));
   const tp = { bpm: 120, swing: 0, bars: 8, loop: false, metronome: false } as Transport;
+  it.each([-12, 12])("plays a recorded synth bridge %i semitones away without doubling its audio", (shift) => {
+    expect(MAX_KEY_SHIFT).toBeGreaterThanOrEqual(Math.abs(shift));
+    const synth = track("lead", {
+      printedAudio: true,
+      patch: { arp: { on: false } } as never,
+      notes: [0, 16, 32].map((step) => ({ id: `n${step}`, step, length: 1, pitch: 60, velocity: 1, recordedEnd: 48 })),
+      clips: [{ ...clip("take", 0), duration: 6, url: "blob:take" }],
+    });
+    const engine = { playNote: vi.fn(), playClip: vi.fn(), setPitchBend: vi.fn(), setModWheel: vi.fn(), tempo: 0 };
+    setSongParts([{ ...part("bridge", 16, 16), transpose: shift }]);
+    for (let s = 0; s < 48; s++)
+      scheduleStep(engine as never, [synth], tp, s, s, { ...OFFLINE_LIVE, lastScheduled: s - 1 });
+    expect(engine.playNote.mock.calls.map((args: unknown[]) => args[2])).toEqual([60, 60 + shift, 60]);
+    expect(engine.playClip).not.toHaveBeenCalled();
+    expect(synth.printedAudio).toBe(true);
+    expect(collectSongNotes([synth], tp, 0, 48)[0]?.events.map((event) => event.pitch)).toEqual([60, 60 + shift, 60]);
+  });
+  it("keeps audio-only recordings and printed drums at their original pitch", () => {
+    const tracks = [track("audio", { kind: "audio" }), track("drums", { kind: "drum" })].map((t) => ({
+      ...t, printedAudio: true, clips: [{ ...clip(t.id, 16), duration: 1, url: `blob:${t.id}` }],
+    }));
+    setSongParts([{ ...part("bridge", 16, 16), transpose: 12 }]);
+    const engine = { playClip: vi.fn(), tempo: 0 };
+    scheduleStep(engine as never, tracks, tp, 16, 0, OFFLINE_LIVE);
+    expect(engine.playClip).toHaveBeenCalledTimes(2);
+    expect(engine.playClip.mock.calls.map((args: unknown[]) => (args[1] as { rate: number }).rate)).toEqual([1, 1]);
+  });
   it("a switched-off channel plays no notes in that part and plays again after it", () => {
     const synth = track("lead", {
       patch: { arp: { on: false } } as never,

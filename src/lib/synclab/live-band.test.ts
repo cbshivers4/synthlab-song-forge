@@ -23,6 +23,8 @@ import { joinBandPreview, stopBandPreview } from "./live-band";
 import { defaultDrummer } from "./drummer";
 import { defaultKeys, keysPatch } from "./keyboardist";
 import type { Track } from "./types";
+import { getEngine } from "./audio-engine";
+import { setSongParts } from "./song-arranger";
 
 const drumTrack = { id: "drums", drummer: defaultDrummer() } as unknown as Track;
 const keysTrack = {
@@ -32,6 +34,30 @@ const keysTrack = {
 } as unknown as Track;
 
 describe("Live Drummer + Live Keys preview together", () => {
+  it("Live Keys follows the bridge octave only when playing with the song", () => {
+    vi.useFakeTimers();
+    try {
+      const keys = getKeysPlayer();
+      keys.sync(keysTrack, 120, 0, 16);
+      const play = keys as unknown as { play: (step: number, time: number, dur: number, follow: boolean) => void };
+      const note = vi.mocked(getEngine().playNote);
+      const pitches = () => note.mock.calls.map((call) => call[2]);
+      const playBar = (follow: boolean) => {
+        note.mockClear();
+        for (let s = 0; s < 16; s++) play.play(s, 10 + s / 8, 0.125, follow);
+        return pitches();
+      };
+      setSongParts([]);
+      const original = playBar(true);
+      expect(original.length).toBeGreaterThan(0);
+      setSongParts([{ id: "bridge", name: "BRIDGE", start: 0, length: 16, color: "grey", transpose: 12 }]);
+      expect(playBar(true)).toEqual(original.map((pitch) => pitch + 12));
+      expect(playBar(false)).toEqual(original);
+    } finally {
+      setSongParts([]);
+      vi.useRealTimers();
+    }
+  });
   it("Preview on the drummer starts the keys on the same step grid, and Stop stops both", () => {
     vi.useFakeTimers();
     const drums = getDrummer();

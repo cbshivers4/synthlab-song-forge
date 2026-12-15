@@ -1,7 +1,7 @@
 import { getEngine } from "./audio-engine";
 import { onBrace, scheduleAhead, trackStall } from "./smooth-control";
 import { activeSongClock } from "./song-clock";
-import { isOffAt, songParts } from "./song-arranger";
+import { isOffAt, keyShiftAt, songParts } from "./song-arranger";
 import { bandGrid, registerBandMember } from "./live-band";
 import {
   chordAt,
@@ -381,13 +381,13 @@ class KeysPlayer {
     if (follow && isOffAt(songParts(), t.id, step)) return;
     if (t.muted || t.deviceBypassed || !here.length) return;
     const swung = time + (s % 2 === 1 ? Math.min(0.9, Math.max(0, this.swing)) * 0.5 * dur : 0);
-    const oct = (t.octave ?? 0) * 12;
+    const oct = (t.octave ?? 0) * 12 + (follow ? keyShiftAt(songParts(), step) : 0);
     for (const n of here) {
       const when = swung + (n.step - s) * dur;
       const seconds = Math.max(0.05, n.length * dur * 0.96);
       engine.playNote(t.id, t.patch, n.pitch + oct, seconds, n.vel, when);
       if (this.noteListeners.size) {
-        const pitch = n.pitch,
+        const pitch = n.pitch + oct,
           vel = n.vel;
         setTimeout(
           () => this.noteListeners.forEach((l) => l(pitch, vel, seconds)),
