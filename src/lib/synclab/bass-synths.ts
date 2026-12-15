@@ -16,6 +16,15 @@ export const BASS_SYNTHS = [
 ] as const;
 export type BassSynthId = (typeof BASS_SYNTHS)[number]["id"];
 
+/** Sync 4 electro "tech bass" sounds: cleaned like every bass but keeping their quick filter snap. */
+export const TECH_BASS_SOUNDS = new Set([
+  "Electro Tech Bass",
+  "Techno City Bass",
+  "Robot Funk Bass",
+  "Machine Sub Pluck",
+  "Cyber Glide Bass",
+]);
+
 const cache = new Map<BassSynthId, string[]>();
 
 /** Sounds offered for a synth: its bass sounds when it has some, otherwise every sound it owns. */
@@ -53,7 +62,7 @@ export function bassSynthOfSound(sound: string): BassSynthId {
  */
 export function bassPatchFor(synth: BassSynthId, sound: string): SynthPatch {
   const patch = applyPreset(sound);
-  return synth === "spec4" ? cleanBassPatch(patch) : patch;
+  return synth === "spec4" ? cleanBassPatch(patch, TECH_BASS_SOUNDS.has(sound)) : patch;
 }
 
 export const bassTrackName = (synth: BassSynthId, label: string) =>

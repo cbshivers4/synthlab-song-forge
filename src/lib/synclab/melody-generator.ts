@@ -1,4 +1,5 @@
 import {
+  phraseLine,
   currentLine,
   defaultBlgPattern,
   fitTies,
@@ -757,28 +758,7 @@ export const MELODY_PRESETS: BlgPreset[] = [
   };
 });
 
-/** One step per token: "." rests, a number is semitones above the root, "7_4" holds for 4 steps. */
-export function phraseLine(text: string): (BlgCell | null)[] {
-  const line: (BlgCell | null)[] = [];
-  for (const token of text.trim().split(/\s+/)) {
-    if (token === ".") {
-      line.push(null);
-      continue;
-    }
-    const [iv, len] = token.split("_").map(Number);
-    const steps = Math.max(1, len ?? 1);
-    const start = line.length;
-    line.push({
-      iv: iv ?? 0,
-      vel: start % 4 === 0 ? 0.9 : 0.72,
-      len: steps,
-      lane: start % 4 === 0 ? "on" : "off",
-      tie: false,
-    });
-    for (let i = 1; i < steps; i++) line.push(null);
-  }
-  return line;
-}
+export { phraseLine };
 
 /**
  * Original two-bar phrases written in the Detroit electro, techno and ghetto tech idioms:

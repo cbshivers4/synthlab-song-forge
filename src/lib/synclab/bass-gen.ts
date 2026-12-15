@@ -399,7 +399,11 @@ export function generateBass(
  *  preset oscillators pitched 1-2 octaves below the written note (C1 notes sounding at 8-16 Hz,
  *  which speakers can only reproduce as distorted harmonics), drive/distortion/bitcrush,
  *  hot resonance, stacked unison voices and instant attacks/releases that click. */
-export function cleanBassPatch(p: import("./types").SynthPatch): import("./types").SynthPatch {
+export function cleanBassPatch(
+  p: import("./types").SynthPatch,
+  /** Tech basses keep their quick filter snap (the electro "zap"); everything else stays as clean. */
+  tech = false,
+): import("./types").SynthPatch {
   const q: import("./types").SynthPatch = JSON.parse(JSON.stringify(p));
   q.clean = true;
   q.drive = 0;
@@ -410,7 +414,15 @@ export function cleanBassPatch(p: import("./types").SynthPatch): import("./types
   // and stop the filter envelope or LFOs from sweeping it back open.
   const bright = q.oscillators.some((o) => o.on && (o.wave === "sawtooth" || o.wave === "square"));
   q.cutoff = Math.min(q.cutoff, bright ? 650 : 1200);
-  q.filterEnv = { ...q.filterEnv, amount: Math.min(q.filterEnv.amount, bright ? 300 : 600) }; // Hz of sweep
+  q.filterEnv = tech
+    ? // A short sweep that is closed again within a quarter second: punch without lasting buzz.
+      {
+        ...q.filterEnv,
+        amount: Math.min(q.filterEnv.amount, 1700),
+        decay: Math.min(q.filterEnv.decay, 0.25),
+        sustain: Math.min(q.filterEnv.sustain, 0.15),
+      }
+    : { ...q.filterEnv, amount: Math.min(q.filterEnv.amount, bright ? 300 : 600) }; // Hz of sweep
   q.lfos = q.lfos.map((l) =>
     l.destination === "pitch" || l.destination === "filter" ? { ...l, amount: l.amount * 0.3 } : l,
   );

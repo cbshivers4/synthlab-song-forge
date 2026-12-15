@@ -260,6 +260,73 @@ export const SPEC4_LIBRARY: Bank = {
     ],
   ],
   Bass: [
+    // Tech basses: tight electro plucks with a quick filter snap, kept clean (no drive).
+    [
+      "Electro Tech Bass",
+      {
+        o: [
+          ["square", -1],
+          ["sawtooth", -1, 0, 0, 0.4],
+        ],
+        c: 520,
+        q: 2,
+        a: [0.002, 0.18, 0.35, 0.08],
+        f: [0.001, 0.09, 0, 0.08, 1500],
+        m: "mono",
+      },
+    ],
+    [
+      "Techno City Bass",
+      {
+        o: [
+          ["sawtooth", -1],
+          ["square", -2, 0, 0, 0.5],
+        ],
+        c: 600,
+        q: 1.5,
+        a: [0.003, 0.25, 0.6, 0.1],
+        f: [0.001, 0.14, 0.1, 0.1, 1100],
+        m: "mono",
+      },
+    ],
+    [
+      "Robot Funk Bass",
+      {
+        o: [["pulse", -1]],
+        c: 480,
+        q: 2,
+        a: [0.002, 0.12, 0.2, 0.06],
+        f: [0.001, 0.06, 0, 0.06, 1700],
+        m: "mono",
+        g: 0.02,
+      },
+    ],
+    [
+      "Machine Sub Pluck",
+      {
+        o: [
+          ["triangle", -1],
+          ["sine", -2, 0, 0, 0.6],
+        ],
+        c: 800,
+        q: 1,
+        a: [0.002, 0.2, 0.4, 0.1],
+        f: [0.001, 0.1, 0, 0.1, 900],
+        m: "mono",
+      },
+    ],
+    [
+      "Cyber Glide Bass",
+      {
+        o: [["sawtooth", -1]],
+        c: 450,
+        q: 2,
+        a: [0.003, 0.3, 0.7, 0.12],
+        f: [0.001, 0.22, 0.1, 0.1, 1300],
+        m: "mono",
+        g: 0.06,
+      },
+    ],
     [
       "Analog Mono Bass",
       {

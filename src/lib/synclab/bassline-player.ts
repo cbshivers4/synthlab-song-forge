@@ -424,6 +424,118 @@ const P = (
   },
 });
 
+/** One step per token: "." rests, a number is semitones above the root, "7_4" holds for 4 steps. */
+export function phraseLine(text: string): (BlgCell | null)[] {
+  const line: (BlgCell | null)[] = [];
+  for (const token of text.trim().split(/\s+/)) {
+    if (token === ".") {
+      line.push(null);
+      continue;
+    }
+    const [iv, len] = token.split("_").map(Number);
+    const steps = Math.max(1, len ?? 1);
+    const start = line.length;
+    line.push({
+      iv: iv ?? 0,
+      vel: start % 4 === 0 ? 0.9 : 0.72,
+      len: steps,
+      lane: start % 4 === 0 ? "on" : "off",
+      tie: false,
+    });
+    for (let i = 1; i < steps; i++) line.push(null);
+  }
+  return line;
+}
+
+/**
+ * Original two-bar basslines in the Detroit electro-funk idiom (the machine funk of the city's
+ * electro pioneers): syncopated 16ths, octave pops, minor and phrygian turns and plenty of rests.
+ * Written here, never transcribed from a record; they load as editable notes.
+ */
+const ELECTRO_FUNK_BASS: [string, string, string, number, number, string][] = [
+  [
+    "motor-funk",
+    "Motor Funk",
+    "Electro Tech Bass",
+    126,
+    9,
+    "0 . . 0 . 12 . 0 . . 10 . 12 . 7 . 0 . . 0 . 12 . 0 . 3 . 5 . 7 10 .",
+  ],
+  [
+    "robot-boogie",
+    "Robot Boogie",
+    "Robot Funk Bass",
+    128,
+    4,
+    "0 0 . 12 . . 0 . 1 . 0 . 12 . 10 . 0 0 . 12 . . 0 . 5 . 3 . 1 . 0 .",
+  ],
+  [
+    "technocrat-strut",
+    "Technocrat Strut",
+    "Techno City Bass",
+    124,
+    2,
+    "0_2 . 0 . 7 . 10 12 . 0 . . 10 . 7 0_2 . 0 . 7 . 10 12 . 15 . 12 . 10 7",
+  ],
+  [
+    "direct-drive",
+    "Direct Drive",
+    "Electro Tech Bass",
+    132,
+    7,
+    "0 . 12 . 0 . 12 0 . 0 12 . 0 . 10 12 0 . 12 . 0 . 12 0 . 3 15 . 5 . 17 7",
+  ],
+  [
+    "machine-soul",
+    "Machine Soul",
+    "Cyber Glide Bass",
+    120,
+    0,
+    "0_3 . 3 . 5 0_2 . 7 . 5 3 . . 0_3 . 3 . 5 7_2 . 10 12 . 10 7 .",
+  ],
+  [
+    "aquatic-pulse",
+    "Aquatic Pulse",
+    "Machine Sub Pluck",
+    130,
+    5,
+    "0 . 0 . . 0 . 3 0 . 0 . . 12 . 10 0 . 0 . . 0 . 3 5 . 5 . . 8 . 7",
+  ],
+  [
+    "cyber-hop",
+    "Cyber Hop",
+    "Robot Funk Bass",
+    134,
+    11,
+    "0 . . 12 0 . . 12 0 . 10 . . 12 . . 0 . . 12 0 . . 12 3 . 1 . . 0 . 10",
+  ],
+  [
+    "freeway-bounce",
+    "Freeway Bounce",
+    "Techno City Bass",
+    136,
+    9,
+    "0 12 . 0 . 12 0 . . 0 12 . 7 . 10 . 0 12 . 0 . 12 0 . . 5 17 . 3 15 0 .",
+  ],
+  [
+    "night-signal",
+    "Night Signal",
+    "Cyber Glide Bass",
+    125,
+    6,
+    "0_2 . . . 0 . 7 . 8 . 7 . . 0 . 0_2 . . . 0 . 7 . 8 . 10 12_2 7 .",
+  ],
+  [
+    "voltage-funk",
+    "Voltage Funk",
+    "Machine Sub Pluck",
+    122,
+    2,
+    "0 . 3 . 0 . . 5 . 0 . 7 . 5 3 . 0 . 3 . 0 . . 5 . 7 . 10 . 12 . 10",
+  ],
+];
+export const ELECTRO_FUNK_GENRE = "Detroit Electro Funk";
+
 export const BLG_PRESETS: BlgPreset[] = [
   P(
     "techno-roller",
@@ -802,6 +914,23 @@ export const BLG_PRESETS: BlgPreset[] = [
     ["B", 58, 0.8, 0.5, "square4", -0.2],
     { minorness: 2, range: 0.6, steps: 32 },
   ),
+  ...ELECTRO_FUNK_BASS.map(([id, label, sound, bpm, root, text]): BlgPreset => ({
+    ...P(
+      `electro-funk-${id}`,
+      label,
+      ELECTRO_FUNK_GENRE,
+      sound,
+      bpm,
+      root,
+      ["A", 0, 0.9, 0.5],
+      ["A", 0, 0.75, 0.5],
+      {
+        steps: 32,
+        minorness: 3,
+      },
+    ),
+    line: phraseLine(text),
+  })),
 ];
 
 export const BLG_GENRES = [...new Set(BLG_PRESETS.map((p) => p.genre))];
