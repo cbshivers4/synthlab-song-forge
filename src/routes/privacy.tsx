@@ -60,6 +60,14 @@ function PrivacyRoute() {
           understand how SYNCLAB is used. Legal basis: legitimate interests.
         </li>
         <li>
+          <strong>Promotional pages and QR codes</strong> — when you open one of our promotional
+          pages we count the visit using a random code kept in your browser and your approximate
+          location (city, region and country worked out from your internet connection), so we can
+          see which campaigns work and whether a new account came from one. We do not collect GPS
+          positions, we do not track your movements, and we never send messages to nearby phones.
+          Legal basis: legitimate interests.
+        </li>
+        <li>
           <strong>Marketing emails</strong> — only if you tick “Email me SYNCLAB tips, tutorials and
           offers” or turn it on in Settings → Account. We then share your name, email and plan
           status with our email provider, Loops, to send them. Legal basis: consent, withdrawable at

@@ -641,3 +641,11 @@
 - [x] Separate touch scroll bars for mixer channel/effect lists and all shared effect editors; FX Rack and Amps & Pedals use the phone page scroll bar.
 - [x] Gray/white Close stays outside the scrolling controls and overrides rack/pedal skins; sideways effect windows stay inside the phone stage.
 - [x] Browser-checked channel scrolling, Ambience, Pro-EQ 8, Bus Compressor and Overdrive Pedal on both phone layouts: bar dragging preserves parameters, Close is readable and exits; FX Rack bar visible. Shared scroll math tests pass. Real phones not tested.
+
+## Dec 16 — SyncLab Geo Marketing
+- [x] Audit: TanStack Start + Lovable Cloud, admin role in user_roles/has_role, founder dashboard at /admin, Paddle subscriptions, free_access_trials. Storage added (campaigns, activity, beacons, report), all admin-only.
+- [x] Phase 1: founder-only dashboard at /geo-marketing, campaigns and zones (place search or coordinates, 1/3/5/10 mi), QR codes (PNG/SVG), promo pages per audience with real screenshots (/go/<code>, /for/<audience>), tracking, analytics with date filters and comparison, report and zone export.
+- [x] Checked signed in as the founder: create, activate, QR downloads, two counted visits and a button tap, export, edit, pause (no counting), beacon register/remove, delete; signed-out visitors are sent to sign in; promo page at desktop and phone width. 8 rule tests pass.
+- [x] Store buttons hidden until the apps exist (owner: not yet).
+- [ ] Not checked with a real new account: crediting a sign-up, trial or paid plan to a campaign (rule is unit-tested only).
+- [ ] Phase 2 needs a Google Ads or Meta ad account (zones export and ?s=ad links are ready). Phase 3 needs a native iOS/Android app and beacon hardware (contract in src/lib/geo/proximity.ts and docs/geo-marketing-native.md). Publish so synclabsapp.com/go links work.

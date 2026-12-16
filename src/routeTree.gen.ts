@@ -20,6 +20,9 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedGeoMarketingRouteImport } from './routes/_authenticated/geo-marketing'
+import { Route as ForAudienceRouteImport } from './routes/for.$audience'
+import { Route as GoSlugRouteImport } from './routes/go.$slug'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiDropboxDownloadRouteImport } from './routes/api/dropbox/download'
 import { Route as ApiPublicPaddleWebhookRouteImport } from './routes/api/public/paddle-webhook'
@@ -82,6 +85,22 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGeoMarketingRoute =
+  AuthenticatedGeoMarketingRouteImport.update({
+    id: '/geo-marketing',
+    path: '/geo-marketing',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ForAudienceRoute = ForAudienceRouteImport.update({
+  id: '/for/$audience',
+  path: '/for/$audience',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoSlugRoute = GoSlugRouteImport.update({
+  id: '/go/$slug',
+  path: '/go/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -126,6 +145,9 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/geo-marketing': typeof AuthenticatedGeoMarketingRoute
+  '/for/$audience': typeof ForAudienceRoute
+  '/go/$slug': typeof GoSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/dropbox/download': typeof ApiDropboxDownloadRoute
   '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
@@ -144,6 +166,9 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/geo-marketing': typeof AuthenticatedGeoMarketingRoute
+  '/for/$audience': typeof ForAudienceRoute
+  '/go/$slug': typeof GoSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/dropbox/download': typeof ApiDropboxDownloadRoute
   '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
@@ -164,6 +189,9 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/geo-marketing': typeof AuthenticatedGeoMarketingRoute
+  '/for/$audience': typeof ForAudienceRoute
+  '/go/$slug': typeof GoSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/dropbox/download': typeof ApiDropboxDownloadRoute
   '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
@@ -184,6 +212,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/.well-known/oauth-protected-resource'
     | '/admin'
+    | '/geo-marketing'
+    | '/for/$audience'
+    | '/go/$slug'
     | '/.lovable/oauth/consent'
     | '/api/dropbox/download'
     | '/api/public/paddle-webhook'
@@ -202,6 +233,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/.well-known/oauth-protected-resource'
     | '/admin'
+    | '/geo-marketing'
+    | '/for/$audience'
+    | '/go/$slug'
     | '/.lovable/oauth/consent'
     | '/api/dropbox/download'
     | '/api/public/paddle-webhook'
@@ -221,6 +255,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
+    | '/_authenticated/geo-marketing'
+    | '/for/$audience'
+    | '/go/$slug'
     | '/.lovable/oauth/consent'
     | '/api/dropbox/download'
     | '/api/public/paddle-webhook'
@@ -240,6 +277,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ForAudienceRoute: typeof ForAudienceRoute
+  GoSlugRoute: typeof GoSlugRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiDropboxDownloadRoute: typeof ApiDropboxDownloadRoute
   ApiPublicPaddleWebhookRoute: typeof ApiPublicPaddleWebhookRoute
@@ -327,6 +366,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/geo-marketing': {
+      id: '/_authenticated/geo-marketing'
+      path: '/geo-marketing'
+      fullPath: '/geo-marketing'
+      preLoaderRoute: typeof AuthenticatedGeoMarketingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/for/$audience': {
+      id: '/for/$audience'
+      path: '/for/$audience'
+      fullPath: '/for/$audience'
+      preLoaderRoute: typeof ForAudienceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/go/$slug': {
+      id: '/go/$slug'
+      path: '/go/$slug'
+      fullPath: '/go/$slug'
+      preLoaderRoute: typeof GoSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -374,10 +434,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedGeoMarketingRoute: typeof AuthenticatedGeoMarketingRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedGeoMarketingRoute: AuthenticatedGeoMarketingRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -395,6 +457,8 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ForAudienceRoute: ForAudienceRoute,
+  GoSlugRoute: GoSlugRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiDropboxDownloadRoute: ApiDropboxDownloadRoute,
   ApiPublicPaddleWebhookRoute: ApiPublicPaddleWebhookRoute,

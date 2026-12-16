@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
@@ -173,7 +174,10 @@ export function FounderDashboard({
               SYNCLAB <span className="text-primary">Founder Analytics</span>
             </h1>
             <p className="text-xs text-muted-foreground">
-              Private — only your founder account can see this page.
+              Private — only your founder account can see this page.{" "}
+              <Link to="/geo-marketing" className="text-primary underline">
+                Geo Marketing
+              </Link>
             </p>
           </div>
           <nav className="flex flex-wrap gap-1" aria-label="Dashboard sections">

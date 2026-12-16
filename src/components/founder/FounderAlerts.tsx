@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { recordSignIn } from "@/utils/founder.functions";
+import { claimPendingPromo } from "@/lib/geo/attribution";
 import { isSupportAdmin } from "@/lib/synclab/support";
 import { TEST_MODE } from "@/lib/synclab/test-mode";
 import { MARKETING_OPT_IN_KEY, formatPlace } from "@/lib/founder/insights";
@@ -243,6 +244,8 @@ export function FounderAlerts() {
       recordSignIn({ data: { timezone, ...(optIn ? { marketingOptIn: true } : {}) } })
         .then(() => {
           if (optIn) localStorage.removeItem(MARKETING_OPT_IN_KEY);
+          // A new account that arrived through a promo page is credited to that campaign.
+          void claimPendingPromo();
         })
         .catch((err: unknown) => {
           recorded.current = null;

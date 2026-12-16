@@ -262,6 +262,191 @@ export type Database = {
         }
         Relationships: []
       }
+      geo_beacons: {
+        Row: {
+          active: boolean
+          beacon_uuid: string
+          campaign_id: string | null
+          created_at: string
+          id: string
+          major: number
+          minor: number
+          name: string
+          notes: string
+          place_name: string
+          place_type: string
+          protocol: string
+          proximity: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          beacon_uuid: string
+          campaign_id?: string | null
+          created_at?: string
+          id?: string
+          major?: number
+          minor?: number
+          name: string
+          notes?: string
+          place_name?: string
+          place_type?: string
+          protocol?: string
+          proximity?: string
+        }
+        Update: {
+          active?: boolean
+          beacon_uuid?: string
+          campaign_id?: string | null
+          created_at?: string
+          id?: string
+          major?: number
+          minor?: number
+          name?: string
+          notes?: string
+          place_name?: string
+          place_type?: string
+          protocol?: string
+          proximity?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_beacons_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "geo_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      geo_campaign_events: {
+        Row: {
+          beacon_id: string | null
+          campaign_id: string | null
+          city: string
+          country: string
+          created_at: string
+          dedupe_key: string
+          id: number
+          kind: string
+          page: string
+          region: string
+          source: string
+          user_id: string | null
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          beacon_id?: string | null
+          campaign_id?: string | null
+          city?: string
+          country?: string
+          created_at?: string
+          dedupe_key: string
+          id?: never
+          kind: string
+          page?: string
+          region?: string
+          source?: string
+          user_id?: string | null
+          visitor_id?: string
+        }
+        Update: {
+          beacon_id?: string | null
+          campaign_id?: string | null
+          city?: string
+          country?: string
+          created_at?: string
+          dedupe_key?: string
+          id?: never
+          kind?: string
+          page?: string
+          region?: string
+          source?: string
+          user_id?: string | null
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_campaign_events_beacon_id_fkey"
+            columns: ["beacon_id"]
+            isOneToOne: false
+            referencedRelation: "geo_beacons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "geo_campaign_events_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "geo_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      geo_campaigns: {
+        Row: {
+          audience: string
+          budget_cents: number
+          created_at: string
+          created_by: string
+          ends_on: string | null
+          goal_kind: string
+          goal_target: number
+          headline: string
+          id: string
+          name: string
+          notes: string
+          place_types: string[]
+          slug: string
+          starts_on: string | null
+          status: string
+          subheadline: string
+          updated_at: string
+          zones: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string
+          budget_cents?: number
+          created_at?: string
+          created_by?: string
+          ends_on?: string | null
+          goal_kind?: string
+          goal_target?: number
+          headline?: string
+          id?: string
+          name: string
+          notes?: string
+          place_types?: string[]
+          slug: string
+          starts_on?: string | null
+          status?: string
+          subheadline?: string
+          updated_at?: string
+          zones?: NonNullable<Json>
+        }
+        Update: {
+          audience?: string
+          budget_cents?: number
+          created_at?: string
+          created_by?: string
+          ends_on?: string | null
+          goal_kind?: string
+          goal_target?: number
+          headline?: string
+          id?: string
+          name?: string
+          notes?: string
+          place_types?: string[]
+          slug?: string
+          starts_on?: string | null
+          status?: string
+          subheadline?: string
+          updated_at?: string
+          zones?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       library_folders: {
         Row: {
           created_at: string
@@ -817,6 +1002,10 @@ export type Database = {
       can_use_ai_tools: { Args: Record<PropertyKey, never>; Returns: boolean }
       consume_ai_use: {
         Args: { _daily_limit?: number; _tool: string }
+        Returns: Json
+      }
+      geo_marketing_report: {
+        Args: { _from: string; _to: string; _tz?: string }
         Returns: Json
       }
       has_active_subscription: {
