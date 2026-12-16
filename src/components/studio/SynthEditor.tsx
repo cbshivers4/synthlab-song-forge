@@ -332,9 +332,7 @@ function SynthTrackEditor({
   const { updatePatch, updateTrack, setPanel, savePreset, loadPreset, userPresets, previewNote } =
     useStudio();
   const [presetName, setPresetName] = useState("");
-  const [screen, setScreen] = useState<PhoneSynthScreen>(() =>
-    !track.patch?.granular && !track.patch?.modular ? "sound" : "play",
-  );
+  const [screen, setScreen] = useState<PhoneSynthScreen>("play");
   const [showKeyboard, setShowKeyboard] = useState(true);
   // Computer layout: each knob's own MIDI LEARN button shows on demand (assigned ones always show).
   const [learnButtons, setLearnButtons] = useState(false);
