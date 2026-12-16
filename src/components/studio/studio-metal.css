@@ -83,6 +83,43 @@
     inset 0 1px 0 var(--tool-metal-lo),
     inset 0 -2px 0 var(--tool-metal-screen);
 }
+/* Dark DJ inserts need their own ink, not the silver chassis' dark lettering. */
+.studio-metal[data-metal-tool="dj"]
+  :is(.dj-deck, .dj-mixer, .dj-fx, .dj-pads, .dj-browser, .dj-playlist, .dj-replay-banner) {
+  --foreground: var(--tool-metal-screen-ink);
+  --muted-foreground: var(--tool-metal-screen-ink);
+  --primary: var(--tool-metal-led);
+  --primary-foreground: var(--tool-metal-screen);
+  --accent: var(--tool-metal-mid);
+  --accent-foreground: var(--tool-metal-ink);
+  --secondary: var(--tool-metal-mid);
+  --secondary-foreground: var(--tool-metal-ink);
+  color: var(--tool-metal-screen-ink);
+}
+.studio-metal[data-metal-tool="dj"]
+  :is(.dj-fx-btn, .dj-fx-on, .dj-pad, .dj-browser-btn, .dj-hw-btn, .dj-pl-saved-item) {
+  color: var(--tool-metal-screen-ink);
+}
+.studio-metal[data-metal-tool="dj"]
+  :is(.dj-fx-btn[aria-checked="true"], .dj-fx-on[aria-pressed="true"]) {
+  color: var(--tool-metal-ink);
+}
+.studio-metal[data-metal-tool="dj"] .djm-cue {
+  color: var(--tool-metal-screen-ink);
+}
+.studio-metal[data-metal-tool="dj"] .djm-cue[aria-pressed="true"] {
+  color: var(--tool-metal-ink);
+}
+.studio-metal[data-metal-tool="dj"]
+  :is(.dj-label, .dj-fx-hint, .dj-pad-num, .dj-hw-status, .dj-hw-note, .hardware-knob-label, .hardware-knob-value) {
+  font-weight: 700;
+}
+.studio-metal[data-metal-tool="dj"] :is(.dj-fx-btn:disabled, .dj-pad:disabled) {
+  opacity: 0.75;
+}
+.studio-metal[data-metal-tool="dj"] .dj-mixer.is-phone .dj-phone-strip .hardware-knob-label {
+  color: var(--tool-metal-screen-ink);
+}
 /* The room remains a room. Only its surrounding chassis and toolbar are metal. */
 .studio-metal[data-metal-tool="studio-view"] {
   padding: 3px;

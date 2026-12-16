@@ -190,3 +190,4 @@ Melody Match metal faces use melody-match.css scoped to .melody-match-gear and .
 Mastering finish lives in mastering/mastering-gold.css under .mastering-gold/.master-gold-plate with material tokens in styles.css; preserve shared dark knobs, user skins, processing and Sound Check scenes so the gold chassis remains presentation-only.
 
 Studio tool metal finishes share studio-metal.css under .studio-metal and data-metal-tool, with material tokens in styles.css; scope room changes to chrome/equipment and preserve dark live surfaces, custom skins and all audio/video state so presentation never restarts playback.
+DJ metal inserts (decks, mixer, effects, pads, browser/controller and playlist) set light semantic ink locally; silver keys retain dark ink and illuminated controls retain contrasting selected ink so chassis colours never hide labels.
