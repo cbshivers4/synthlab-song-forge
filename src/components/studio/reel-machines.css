@@ -172,3 +172,19 @@
   opacity: 0.5;
   stroke-width: 0.45;
 }
+/* Real openings, not a dark disc painted behind the flange. */
+.reel-recorder .tape-reel .reel-shadow {
+  fill: none;
+  stroke: var(--hardware-shade);
+  stroke-width: 5;
+}
+.tape-reel[data-material="plastic"] .reel-rim {
+  opacity: 0.82;
+}
+.tape-reel[data-material="plastic"] .reel-glint {
+  stroke-width: 3;
+  opacity: 0.45;
+}
+.reel-art[data-material="plastic"] .ra-flange {
+  opacity: 0.82;
+}

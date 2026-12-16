@@ -21,6 +21,7 @@ import {
   SaveToAccountButton,
   TypeOptions,
 } from "./ShelfControls";
+import { reelFlange } from "./reel-artwork";
 
 const HUB = 34;
 const PACK = 96;
@@ -32,12 +33,7 @@ export function ReelArt({ reel }: { reel: Reel }) {
   const pack = PACK;
   const recorded = Math.sqrt(HUB ** 2 + fill * (PACK ** 2 - HUB ** 2));
   const name = shownName(reel.name, type.name);
-  const windows = [0, 120, 240].map((a) => {
-    const t = (a * Math.PI) / 180;
-    const p = (r: number, ang: number) => `${120 + r * Math.sin(ang)} ${120 - r * Math.cos(ang)}`;
-    const s = 0.62;
-    return `M${p(44, t - s * 0.9)} L${p(100, t - s)} A100 100 0 0 1 ${p(100, t + s)} L${p(44, t + s * 0.9)} A44 44 0 0 0 ${p(44, t - s * 0.9)}Z`;
-  });
+  const flange = reelFlange(type.finish, type.size);
   return (
     <svg
       viewBox="0 0 240 240"
@@ -46,20 +42,17 @@ export function ReelArt({ reel }: { reel: Reel }) {
       data-oxide={type.oxide}
       data-size={type.size}
       data-brand={type.brand?.toLowerCase()}
+      data-material={flange.plastic ? "plastic" : "metal"}
       role="img"
       aria-label={`${name}, ${type.name}`}
     >
       <circle cx="120" cy="124" r="114" className="ra-depth" />
       <circle cx="120" cy="120" r={pack} className="ra-pack" />
       {fill > 0 && <circle cx="120" cy="120" r={recorded} className="ra-recorded" />}
-      <path
-        className="ra-flange"
-        fillRule="evenodd"
-        d={`M120 6a114 114 0 1 0 0.01 0Z ${windows.join(" ")}`}
-      />
+      <path className="ra-flange" fillRule="evenodd" d={flange.path} />
       <circle cx="120" cy="120" r="112" className="ra-edge" />
       <circle cx="120" cy="120" r="105" className="ra-edge ra-inner" />
-      {[0, 120, 240].map((a) => (
+      {Array.from({ length: flange.count }, (_, i) => (i * 360) / flange.count).map((a) => (
         <circle
           key={a}
           cx={120 + 74 * Math.sin(((a + 60) * Math.PI) / 180)}

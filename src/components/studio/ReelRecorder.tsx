@@ -50,6 +50,7 @@ import { reelSizeLabel, reelType, shownName } from "@/lib/synclab/tape-media-mod
 import { ReelShelf } from "./ReelShelf";
 import { SaveToAccountButton } from "./ShelfControls";
 import "./reel-machines.css";
+import { reelFlange, reelThreadPath } from "./reel-artwork";
 
 const clock = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;
@@ -73,6 +74,7 @@ function Reel({
   brand?: string | undefined;
 }) {
   const radius = reelTapeRadius(fill);
+  const flange = reelFlange(finish, size);
   const id = right ? "r" : "l";
   return (
     <div
@@ -82,6 +84,7 @@ function Reel({
       data-size={size}
       data-oxide={oxide}
       data-brand={brand?.toLowerCase()}
+      data-material={flange.plastic ? "plastic" : "metal"}
       aria-label={`${right ? "Take-up" : "Supply"} reel ${moving ? "moving" : "stopped"}`}
     >
       <svg
@@ -112,19 +115,9 @@ function Reel({
             fill={`url(#reel-metal-${id})`}
             fillRule="evenodd"
             className="reel-rim"
-            d={`M120 6a114 114 0 1 0 0.01 0Z ${[0, 120, 240]
-              .map((a) => {
-                const r1 = 44,
-                  r2 = 100,
-                  s = 0.62;
-                const p = (rr: number, ang: number) =>
-                  `${120 + rr * Math.sin(ang)} ${120 - rr * Math.cos(ang)}`;
-                const t = (a * Math.PI) / 180;
-                return `M${p(r1, t - s * 0.9)} L${p(r2, t - s)} A${r2} ${r2} 0 0 1 ${p(r2, t + s)} L${p(r1, t + s * 0.9)} A${r1} ${r1} 0 0 0 ${p(r1, t - s * 0.9)}Z`;
-              })
-              .join(" ")}`}
+            d={flange.path}
           />
-          {[0, 120, 240].map((a) => (
+          {Array.from({ length: flange.count }, (_, i) => (i * 360) / flange.count).map((a) => (
             <circle
               key={a}
               cx={120 + 72 * Math.sin(((a + 60) * Math.PI) / 180)}
@@ -139,7 +132,7 @@ function Reel({
             {brand?.toUpperCase() ?? "SYNCLAB"}
           </text>
           <text x="120" y="214" textAnchor="middle" className="reel-engraving">
-            PRECISION • MASTER TAPE
+            {flange.plastic ? "LONG PLAY • PRECISION MOULDED" : "PRECISION • MASTER TAPE"}
           </text>
         </g>
         <circle cx="120" cy="120" r="37" fill={`url(#reel-metal-${id})`} className="reel-hub" />
@@ -308,16 +301,7 @@ function ReelPair({
   });
   const angles = reelAngles(progress, reelSeconds || 1);
   const look = { finish: type.finish, size: type.size, oxide: type.oxide, brand: type.brand };
-  // Both spindles and the threaded tape share a 600 × 350 coordinate plane.
-  // The free tape is tangent to each changing pack, not attached to the flange.
-  const tangent = (fill: number, right: boolean) => {
-    const radius = reelTapeRadius(fill) * 1.15;
-    const dx = 63,
-      dy = 158;
-    const angle = Math.atan2(dy, dx) - Math.acos(radius / Math.hypot(dx, dy));
-    return `${right ? 456 - radius * Math.cos(angle) : 144 + radius * Math.cos(angle)} ${138 + radius * Math.sin(angle)}`;
-  };
-  const path = `M${tangent(1 - progress, false)} L207 296 Q207 308 195 308 H405 Q393 308 393 296 L${tangent(progress, true)}`;
+  const path = reelThreadPath(progress);
   return (
     <>
       <svg
@@ -329,7 +313,7 @@ function ReelPair({
         <path d={path} className="thread-shadow" />
         <path d={path} className="thread-oxide" />
         <path d={path} className="thread-edge" />
-        {[195, 405].map((x) => (
+        {[176, 424].map((x) => (
           <g key={x}>
             <circle cx={x} cy="296" r="12" className="thread-roller" />
             <circle cx={x} cy="296" r="5" className="thread-pin" />
@@ -338,8 +322,8 @@ function ReelPair({
         <rect x="270" y="286" width="60" height="22" rx="3" className="thread-roller" />
         <path d="M285 290V308 M300 290V308 M315 290V308" className="thread-heads" />
       </svg>
-      <Reel moving={active} fill={1 - progress} angle={angles.supply} {...look} />
-      <Reel moving={active} right fill={progress} angle={angles.takeUp} {...look} />
+      <Reel moving={active} fill={1 - progress} angle={-angles.supply} {...look} />
+      <Reel moving={active} right fill={progress} angle={-angles.takeUp} {...look} />
     </>
   );
 }
