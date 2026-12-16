@@ -14,6 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import consentDefaults from "../lib/consent-defaults.js?raw";
 import { CookieConsent } from "@/components/privacy/CookieConsent";
+import { canTrack, onConsentChange } from "@/lib/consent";
 import { Toaster } from "@/components/ui/sonner";
 import { StudioProvider } from "@/lib/synclab/store";
 import { AppProvider } from "@/lib/synclab/app-state";
@@ -173,15 +174,33 @@ function RootComponent() {
     installSidewaysKeyboard();
   }, []);
   useEffect(() => {
-    // Load only in the browser: test visits must never send analytics requests.
-    if (TEST_MODE || document.getElementById("saas-toolkit-analytics")) return;
-    const script = document.createElement("script");
-    script.id = "saas-toolkit-analytics";
-    script.src = "https://saastoolkit.ai/saas-analytics-loader.js";
-    script.dataset["trackingId"] = "e7db2a9f8a4353244382d17b6079993a";
-    script.async = true;
-    document.head.appendChild(script);
-    // Keep the loader across route changes so it initializes only once per visit.
+    // This provider does not read Consent Mode: load only while analytics is permitted.
+    if (TEST_MODE) return;
+    let active = true;
+    const sync = () => {
+      void canTrack("analytics").then((allowed) => {
+        if (!active) return;
+        const existing = document.getElementById("saas-toolkit-analytics");
+        if (!allowed) {
+          existing?.remove();
+          return;
+        }
+        if (existing) return;
+        const script = document.createElement("script");
+        script.id = "saas-toolkit-analytics";
+        script.src = "https://saastoolkit.ai/saas-analytics-loader.js";
+        script.dataset["trackingId"] = "e7db2a9f8a4353244382d17b6079993a";
+        script.async = true;
+        document.head.appendChild(script);
+      });
+    };
+    sync();
+    const unsubscribe = onConsentChange(sync);
+    return () => {
+      active = false;
+      unsubscribe();
+      document.getElementById("saas-toolkit-analytics")?.remove();
+    };
   }, []);
   // Phone: messages sit small under the top bar, never over the bottom row of tiles, pads or faders.
   const phone = useIsLandscapePhone();

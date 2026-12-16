@@ -1,6 +1,6 @@
 # Dec 16 — Google Ads paid-subscription measurement
-- [ ] Regional privacy choice, separate analytics/advertising controls and consent-gated base tag; verify accept/reject/withdrawal, privacy page and phone layouts.
-- [ ] Paid conversion reporting waits on the purchase event snippet; never count free-trial checkout as a purchase.
+- [x] Regional privacy choice, separate analytics/advertising controls and consent-gated base tag; nine browser checks cover accept/reject/withdrawal, privacy and missing pages, browser privacy signals, outside-region opt-out and 579×942 layout. Seven rule tests pass; startup hydration warning removed. Simulated tag response only, not provider receipt.
+- [ ] Paid conversion reporting waits on the purchase event snippet; never count free-trial checkout as a purchase. The Google Ads connection currently returns no accounts, so destination ownership and a conversion label remain unverified.
 
 # Dec 16 — Ten-second messages
 - [x] Set regular pop-ups and private founder alerts to ten seconds; keep loading messages tied to task completion.

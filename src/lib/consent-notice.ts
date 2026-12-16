@@ -16,7 +16,7 @@ export function saveNoticeChoices(analytics: Choice, advertising: Choice): void 
       notice: CONSENT_NOTICE,
       analytics,
       advertising,
-      recipients: { analytics: "Lovable", advertising: "Google Ads" },
+      recipients: { analytics: "Lovable and SaaS Toolkit", advertising: "Google Ads" },
     });
     localStorage.setItem("synclab-consent-evidence", JSON.stringify(history));
   } catch {

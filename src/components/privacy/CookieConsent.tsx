@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useRouterState } from "@tanstack/react-router";
-import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { needsAnswer, onConsentChange, readChoice } from "@/lib/consent";
@@ -18,6 +17,7 @@ export function CookieConsent() {
   const [gpc, setGpc] = useState(false);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const modal = useRef<HTMLDialogElement>(null);
   const policy = path === "/privacy";
 
   useEffect(() => {
@@ -52,9 +52,22 @@ export function CookieConsent() {
     const content = document.getElementById("synclab-page-content");
     if (!content) return;
     const wasInert = content.inert;
+    const previousOverflow = document.body.style.overflow;
     content.inert = true;
+    document.body.style.overflow = "hidden";
     return () => {
       content.inert = wasInert;
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, policy]);
+
+  useEffect(() => {
+    const node = modal.current;
+    if (!open || policy || !node || node.open) return;
+    // Native modal focus/inert handling avoids Radix rewriting lazy SSR routes during hydration.
+    node.showModal();
+    return () => {
+      if (node.open) node.close();
     };
   }, [open, policy]);
 
@@ -106,7 +119,9 @@ export function CookieConsent() {
             <span className="text-xs">Always on</span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="cookie-analytics">Analytics, provided by Lovable</label>
+            <label htmlFor="cookie-analytics">
+              Analytics, provided by Lovable and SaaS Toolkit
+            </label>
             <Switch
               id="cookie-analytics"
               checked={analytics}
@@ -173,26 +188,25 @@ export function CookieConsent() {
           <h2 className="text-lg font-semibold">Your privacy choices</h2>
           {choices}
         </div>
-      ) : (
-        <Dialog.Root open={open} modal onOpenChange={() => {}}>
-          <Dialog.Portal container={host}>
-            <Dialog.Overlay className="fixed inset-0 z-[1000] bg-black/75" />
-            <Dialog.Content
-              aria-describedby="cookie-description"
-              className={`${style} fixed left-1/2 top-1/2 z-[1001] -translate-x-1/2 -translate-y-1/2`}
-              onEscapeKeyDown={(e) => e.preventDefault()}
-              onPointerDownOutside={(e) => e.preventDefault()}
-            >
-              <Dialog.Title className="text-lg font-semibold">Your privacy choices</Dialog.Title>
-              <Dialog.Description id="cookie-description" className="sr-only">
-                Choose analytics and advertising permissions. You can change them at any time in
-                Cookie settings.
-              </Dialog.Description>
-              {choices}
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
-      )}
+      ) : open ? (
+        <dialog
+          ref={modal}
+          aria-modal="true"
+          aria-labelledby="cookie-title"
+          aria-describedby="cookie-description"
+          className={`${style} fixed left-1/2 top-1/2 z-[1001] m-0 -translate-x-1/2 -translate-y-1/2 backdrop:bg-black/75`}
+          onCancel={(e) => e.preventDefault()}
+        >
+          <h2 id="cookie-title" className="text-lg font-semibold">
+            Your privacy choices
+          </h2>
+          <p id="cookie-description" className="sr-only">
+            Choose analytics and advertising permissions. You can change them at any time in Cookie
+            settings.
+          </p>
+          {choices}
+        </dialog>
+      ) : null}
     </>,
     host,
   );

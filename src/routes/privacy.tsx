@@ -94,6 +94,10 @@ function PrivacyRoute() {
           who said yes to them.
         </li>
         <li>
+          <strong>SaaS Toolkit</strong>, our website analytics provider, when analytics is permitted
+          by your choices and region.
+        </li>
+        <li>
           <strong>Professional advisers</strong> (legal, accounting) where necessary.
         </li>
         <li>
@@ -154,8 +158,9 @@ function PrivacyRoute() {
       </p>
       <p>
         Cookie settings is available on every page. Analytics and advertising have separate choices.
-        You can withdraw either choice there. We keep your choices, their time and the version of
-        this notice on your device; refusal lasts 183 days and acceptance 365 days. Withdrawing
+        Optional analytics loads only when permitted; withdrawing analytics removes its loader. You
+        can withdraw either choice there. We keep your choices, their time and the version of this
+        notice on your device; refusal lasts 183 days and acceptance 365 days. Withdrawing
         advertising permission stops new app-reported advertising events and updates Google’s
         consent signals; it does not erase information already sent. Google may process data in
         other countries. See{" "}

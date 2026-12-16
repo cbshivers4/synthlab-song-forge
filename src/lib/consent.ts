@@ -104,7 +104,11 @@ export function applySignals(purpose: Purpose, choice: Choice) {
   if (!isPurpose(purpose)) return;
   if (globalPrivacyControl()) choice = "denied";
   if (purpose === "advertising" && choice === "denied") gtag("set", "user_data", null);
-  gtag("consent", "update", Object.fromEntries(PURPOSES[purpose].map((signal) => [signal, choice])));
+  gtag(
+    "consent",
+    "update",
+    Object.fromEntries(PURPOSES[purpose].map((signal) => [signal, choice])),
+  );
 }
 
 function restoreChoices(purposes: Purpose[]) {
@@ -128,7 +132,8 @@ export function saveChoices(choices: Partial<Record<Purpose, Choice>>) {
     try {
       localStorage.setItem(keyOf(purpose), JSON.stringify({ choice, at: Date.now() }));
       // Code from before the per-purpose answers still reads the legacy key, so a refusal reaches it too.
-      if (choice === "denied" && localStorage.getItem(LEGACY_KEY) !== null) localStorage.setItem(LEGACY_KEY, "denied");
+      if (choice === "denied" && localStorage.getItem(LEGACY_KEY) !== null)
+        localStorage.setItem(LEGACY_KEY, "denied");
       delete unsaved[purpose];
     } catch {
       unsaved[purpose] = choice;
@@ -140,7 +145,11 @@ export function saveChoices(choices: Partial<Record<Purpose, Choice>>) {
 
 export async function needsAnswer(purposes: Purpose[]): Promise<boolean> {
   const required = await isConsentRequiredRegion();
-  return required && !globalPrivacyControl() && purposes.some((purpose) => storedAnswer(purpose)?.stale ?? true);
+  return (
+    required &&
+    !globalPrivacyControl() &&
+    purposes.some((purpose) => storedAnswer(purpose)?.stale ?? true)
+  );
 }
 
 /** Fires on changes from this tab and from other tabs. */
