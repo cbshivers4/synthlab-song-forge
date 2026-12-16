@@ -64,6 +64,7 @@ import {
 import { openInOwnTab } from "./mic";
 import { TRACK_COLORS, applyPreset, defaultPads, defaultPatch, uid } from "./presets";
 import {
+  moveClipBetweenTracks,
   moveClipToNewIn,
   movePartBetweenTracks,
   moveTrackToIndexIn,
@@ -253,6 +254,7 @@ const BRACED_EDITS = [
   "moveTrack",
   "moveTrackToIndex",
   "movePartToTrack",
+  "moveClipToTrack",
   "moveTrackToNew",
   "moveClipToNew",
   "cutTrack",
@@ -601,6 +603,7 @@ interface StudioApi extends StudioState {
   ) => { unmatched: number } | null;
   moveTrackToNew: (id: string) => void;
   moveClipToNew: (trackId: string, clipId: string, sourceStart: number) => void;
+  moveClipToTrack: (srcId: string, destId: string, clipId: string, sourceStart: number) => boolean;
   clipboardName: string | null;
   copyTrack: (id: string) => void;
   cutTrack: (id: string) => void;
@@ -4577,6 +4580,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           return result.tracks;
         });
       },
+      moveClipToTrack: (srcId, destId, clipId, sourceStart) => {
+        const next = moveClipBetweenTracks(
+          tracksRef.current,
+          srcId,
+          destId,
+          clipId,
+          sourceStart,
+          stepSeconds(transportRef.current.bpm),
+        );
+        if (!next) return false;
+        tracksRef.current = next;
+        setTracks(next);
+        setSelectedId(destId);
+        setSelectedIds([destId]);
+        return true;
+      },
       moveTrackToNew: (id) =>
         setTracks((ts) => {
           const { tracks: next, movedId } = moveTrackToNewIn(ts, id);
@@ -4726,6 +4745,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                   ...t,
                   clips: [...(t.clips ?? []), clip],
                   activeClipId: clip.id,
+                  clipView: "wave",
                   ...(isNotes ? { printedAudio: true } : {}),
                 }
               : t,

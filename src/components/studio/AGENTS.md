@@ -191,3 +191,5 @@ Mastering finish lives in mastering/mastering-gold.css under .mastering-gold/.ma
 
 Studio tool metal finishes share studio-metal.css under .studio-metal and data-metal-tool, with material tokens in styles.css; scope room changes to chrome/equipment and preserve dark live surfaces, custom skins and all audio/video state so presentation never restarts playback.
 DJ metal inserts (decks, mixer, effects, pads, browser/controller and playlist) set light semantic ink locally; silver keys retain dark ink and illuminated controls retain contrasting selected ink so chassis colours never hide labels.
+
+Audio clip lane drops and up/down menu moves share moveClipBetweenTracks through the store, clearing only covered source material atomically and forcing the destination waveform view so transferred clips remain visible. End-paste menus use the store atEnd flag so single and grouped copies share destination math.

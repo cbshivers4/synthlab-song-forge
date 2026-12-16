@@ -1,3 +1,7 @@
+# Dec 16 — Timeline copy and vertical moves
+- [x] Keep pasted/moved audio visible and expose audio clip up/down menu moves.
+- [x] Disposable test songs at 1280×1800 and 579×942: repeated end pastes, audio and synth up/down menus, and computer audio drag passed; 46 focused tests pass, saved music untouched.
+
 # Dec 16 — Metal studio tool faceplates
 - [x] Add metal faces to all twelve requested tools without changing sound or video logic.
 - [x] All twelve real panels checked in an unsaved signed-in studio at 1280×1800 and 579×942; metal layers visible, no page errors. No AI requests, recordings or existing songs changed.

@@ -27,6 +27,22 @@ const track: Track = {
   clips: [{ id: "clip", name: "Take", duration: 2, length: 2, peaks: [1], start: 0 }],
 };
 describe("arrangement paste", () => {
+  it("shows pasted audio even when the destination was displaying notes", () => {
+    const next = pasteTrackContent(
+      { ...track, kind: "instrument", clipView: "notes" },
+      track,
+      16,
+      0.125,
+    );
+    expect(next.clipView).toBe("wave");
+    expect(next.printedAudio).toBe(true);
+    expect(next.clips?.[1]?.start).toBe(16);
+  });
+  it("repeated end pastes append rather than covering the earlier copy", () => {
+    const first = pasteTrackContent(track, track, pasteEndStep(track, 0.125), 0.125);
+    const next = pasteTrackContent(first, track, pasteEndStep(first, 0.125), 0.125);
+    expect(next.clips?.map((c) => c.start)).toEqual([0, 16, 32]);
+  });
   it("pastes at the clicked location without substituting the playhead", () => {
     expect(timelinePasteStep(8, 32)).toBe(32);
     expect(pasteTrackContent(track, track, timelinePasteStep(8, 32), 0.125).clips?.[1]?.start).toBe(

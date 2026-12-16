@@ -4,7 +4,6 @@ import { getPlayStep } from "@/lib/synclab/playhead";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/synclab/workflow";
 import { loopRegion } from "@/lib/synclab/recording-region";
-import { pasteEndStep } from "@/lib/synclab/arrangement-edit";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { stepsPerBar, songSteps, stepSeconds, positionLabel } from "@/lib/synclab/timebase";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -1090,17 +1089,7 @@ export function TrackRow({
                   disabled={!hasClipboard}
                   onClick={() => {
                     if (clipClipboardName) pasteClip(true, track.id);
-                    else
-                      pasteTrack(
-                        track.id,
-                        pasteEndStep(
-                          track,
-                          stepSeconds(fileStudio.transport.bpm),
-                          fileStudio.transport.loop
-                            ? loopRegion(fileStudio.transport)[1]
-                            : songSteps(fileStudio.transport.bars),
-                        ),
-                      );
+                    else pasteTrack(track.id, undefined, true);
                   }}
                 >
                   <ClipboardPaste className="size-4" /> Paste at end
@@ -1129,6 +1118,38 @@ export function TrackRow({
                 >
                   <Trash2 className="size-4" /> Delete selected part
                 </DropdownMenuItem>
+                {activeClip &&
+                  ([-1, 1] as const).map((dir) => {
+                    const index = allTracks.findIndex((t) => t.id === track.id);
+                    const dest = allTracks
+                      .slice(dir < 0 ? 0 : index + 1, dir < 0 ? index : undefined)
+                      .filter((t) => !t.hidden)
+                      .at(dir < 0 ? -1 : 0);
+                    if (!dest) return null;
+                    return (
+                      <DropdownMenuItem
+                        key={dir}
+                        onClick={() => {
+                          if (
+                            fileStudio.moveClipToTrack(
+                              track.id,
+                              dest.id,
+                              activeClip.id,
+                              activeClip.start ?? 0,
+                            )
+                          )
+                            toast.success(`${activeClip.name} moved to ${dest.name}`);
+                        }}
+                      >
+                        {dir < 0 ? (
+                          <ArrowUp className="size-4" />
+                        ) : (
+                          <ArrowDown className="size-4" />
+                        )}
+                        Move part to {dest.name}
+                      </DropdownMenuItem>
+                    );
+                  })}
                 {!activeClip &&
                   (() => {
                     const part = selectedPartBounds(
@@ -1314,20 +1335,7 @@ export function TrackRow({
                       <ClipboardPaste className="size-4" /> Paste track
                       {clipboardName ? ` (${clipboardName})` : ""}
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        pasteTrack(
-                          track.id,
-                          pasteEndStep(
-                            track,
-                            stepSeconds(fileStudio.transport.bpm),
-                            fileStudio.transport.loop
-                              ? loopRegion(fileStudio.transport)[1]
-                              : songSteps(fileStudio.transport.bars),
-                          ),
-                        )
-                      }
-                    >
+                    <DropdownMenuItem onClick={() => pasteTrack(track.id, undefined, true)}>
                       <ClipboardPaste className="size-4" /> Paste track at end
                     </DropdownMenuItem>
                     <DropdownMenuItem

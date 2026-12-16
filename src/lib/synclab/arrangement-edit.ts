@@ -193,6 +193,7 @@ export function pasteTrackContent(
     patternRegion,
     cuts,
     activeClipId: clips[0]?.id ?? target.activeClipId,
+    ...(clips.length ? { clipView: "wave" as const } : {}),
     ...(clips.length && ["instrument", "midi", "drum", "sampler"].includes(target.kind)
       ? { printedAudio: true }
       : {}),

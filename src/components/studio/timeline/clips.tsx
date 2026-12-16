@@ -117,6 +117,7 @@ export function Waveform({ track }: { track: Track }) {
     setActiveClip,
     updateTrack,
     moveClipToNew,
+    moveClipToTrack,
     stretchClip,
     setTransport,
     transport,
@@ -309,40 +310,8 @@ export function Waveform({ track }: { track: Track }) {
       const src = all.find((t) => t.id === track.id);
       const moved = src?.clips?.find((c) => c.id === clip.id);
       if (!dest || !src || !moved) return;
-      const destIsNotes =
-        dest.kind === "drum" ||
-        dest.kind === "instrument" ||
-        dest.kind === "midi" ||
-        dest.kind === "sampler";
-      // The take leaves nothing behind: notes and drum hits recorded under it go too.
-      const a = orig.start;
-      const b = a + clipSeconds(moved) / stepDur;
-      const leftClips = (src.clips ?? []).filter((c) => c.id !== clip.id);
-      updateTrack(src.id, {
-        clips: leftClips,
-        activeClipId: undefined,
-        ...(src.notes?.length ? { notes: deleteRegion(src.notes, [a, b]) } : {}),
-        ...(src.kind === "drum" && src.pads
-          ? {
-              pads: src.pads.map((pad) => ({
-                ...pad,
-                steps: pad.steps.map((v, i) => {
-                  const len = Math.max(1, pad.steps.length);
-                  const first = i + Math.max(0, Math.ceil((a - i) / len)) * len;
-                  return first < b ? 0 : v;
-                }),
-              })),
-            }
-          : {}),
-        ...(leftClips.length ? {} : { printedAudio: false }),
-      });
-      // Note tracks switch to WAVE so the moved audio actually plays there.
-      updateTrack(dest.id, {
-        clips: [...(dest.clips ?? []), moved],
-        activeClipId: moved.id,
-        ...(destIsNotes ? { printedAudio: true } : {}),
-      });
-      setActiveClip(dest.id, moved.id);
+      // The same atomic action backs menu moves and pointer drops.
+      if (!moveClipToTrack(src.id, dest.id, moved.id, orig.start)) return;
       toast.success(`${moved.name} moved to ${dest.name}`);
     };
 

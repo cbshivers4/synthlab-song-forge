@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { moveClipToNewIn, moveTrackToIndexIn, moveTrackToNewIn } from "./track-move";
+import {
+  moveClipBetweenTracks,
+  moveClipToNewIn,
+  moveTrackToIndexIn,
+  moveTrackToNewIn,
+} from "./track-move";
 import type { Track } from "./types";
 
 const track = (id: string, extra: Partial<Track> = {}): Track => ({
@@ -235,4 +240,41 @@ describe("moving one block to another track", () => {
     expect(neighbourPartTarget(tracks, "a", 1)?.id).toBe("c");
     expect(neighbourPartTarget(tracks, "a", -1)).toBeNull();
   });
+});
+
+describe("moveClipBetweenTracks", () => {
+  it.each([true, false])(
+    "moves an audio block %s direction while preserving other takes and destination sound",
+    (down) => {
+      const src = track("src", {
+        clips: [
+          { id: "one", name: "One", start: 16, length: 2, duration: 2, peaks: [] },
+          { id: "two", name: "Two", start: 48, length: 2, duration: 2, peaks: [] },
+        ],
+        printedAudio: true,
+        notes: [
+          { id: "n1", step: 16, length: 4, pitch: 60, velocity: 1, recordedEnd: 32 },
+          { id: "n2", step: 48, length: 4, pitch: 62, velocity: 1, recordedEnd: 64 },
+        ],
+      });
+      const dest = track("dest", { clipView: "notes", volume: 0.3, pan: -0.4 });
+      const next = moveClipBetweenTracks(
+        down ? [src, dest] : [dest, src],
+        "src",
+        "dest",
+        "one",
+        16,
+        0.125,
+      )!;
+      const left = next.find((t) => t.id === "src")!;
+      const moved = next.find((t) => t.id === "dest")!;
+      expect(left.clips?.map((c) => c.id)).toEqual(["two"]);
+      expect(left.notes?.map((n) => n.id)).toEqual(["n2"]);
+      expect(moved.clips?.[0]?.start).toBe(16);
+      expect(moved.clipView).toBe("wave");
+      expect(moved.printedAudio).toBe(true);
+      expect(moved.volume).toBe(0.3);
+      expect(moved.pan).toBe(-0.4);
+    },
+  );
 });

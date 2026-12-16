@@ -123,6 +123,52 @@ export function moveClipToNewIn(
 
 const NOTE_KINDS: Track["kind"][] = ["instrument", "midi", "sampler"];
 
+/** Transfer one audio block atomically; keep sibling takes and destination channel settings. */
+export function moveClipBetweenTracks(
+  tracks: Track[],
+  srcId: string,
+  destId: string,
+  clipId: string,
+  sourceStart: number,
+  stepDuration: number,
+): Track[] | null {
+  const src = tracks.find((t) => t.id === srcId);
+  const dest = tracks.find((t) => t.id === destId);
+  const clip = src?.clips?.find((c) => c.id === clipId);
+  if (!src || !dest || !clip || srcId === destId || stepDuration <= 0) return null;
+  const end = sourceStart + clipSeconds(clip) / stepDuration;
+  const left = (src.clips ?? []).filter((c) => c.id !== clipId);
+  return tracks.map((t) => {
+    if (t.id === srcId)
+      return {
+        ...t,
+        clips: left,
+        activeClipId: undefined,
+        notes: t.notes ? deleteRegion(t.notes, [sourceStart, end]) : undefined,
+        pads: t.pads?.map((pad) => ({
+          ...pad,
+          steps: pad.steps.map((v, i) => {
+            const len = Math.max(1, pad.steps.length);
+            const first = i + Math.max(0, Math.ceil((sourceStart - i) / len)) * len;
+            return first < end ? 0 : v;
+          }),
+        })),
+        printedAudio: left.length > 0 && !!t.printedAudio,
+      };
+    if (t.id === destId)
+      return {
+        ...t,
+        clips: [...(t.clips ?? []), clip],
+        activeClipId: clip.id,
+        clipView: "wave",
+        ...(["instrument", "midi", "sampler", "drum"].includes(t.kind)
+          ? { printedAudio: true }
+          : {}),
+      };
+    return t;
+  });
+}
+
 /** Which part family a lane is showing: note blocks, beat parts, or audio/other (not movable here). */
 export function partFamily(
   track: Pick<Track, "kind" | "clips" | "printedAudio" | "clipView">,
