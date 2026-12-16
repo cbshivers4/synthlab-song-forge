@@ -21,7 +21,7 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyRoute() {
   return (
-    <LegalPage title="Privacy Notice" updated="22 November 2026">
+    <LegalPage title="Privacy Notice" updated="16 December 2026">
       <p>
         SYNCLAB is based in Detroit, Michigan, USA. We are the <strong>data controller</strong> for
         the personal data described here, which means we decide why and how it is used. Contact:{" "}
@@ -136,9 +136,33 @@ function PrivacyRoute() {
       <h2>Cookies</h2>
       <p>
         We use <strong>essential</strong> cookies and local storage to keep you signed in, remember
-        your studio settings and your saved microphone and MIDI devices, and to run checkout. We do
-        not use advertising cookies. You can clear or block cookies in your browser settings, but
-        sign-in and saving will stop working.
+        your studio settings and your saved microphone and MIDI devices, and to run checkout. We use
+        advertising cookies only when Google Ads is permitted by your choices and region. You can
+        clear or block cookies in your browser settings, but sign-in and saving will stop working.
+      </p>
+
+      <h2>Advertising and privacy choices</h2>
+      <p>
+        Google Ads may receive page URLs, browser and device information, internet addresses and
+        advertising identifiers to measure our advertising and improve which ads are shown. The
+        Google Ads base tag is enabled only after advertising permission in regions requiring
+        consent, and may run elsewhere unless you opt out. Global Privacy Control disables it.
+        Purchase conversion reporting is not enabled yet. Once enabled, only confirmed paid
+        subscriptions will be reported with a transaction identifier, actual amount and currency;
+        free trials and pricing-page visits are not purchases. We do not send your music, email
+        address or payment-card details to Google Ads.
+      </p>
+      <p>
+        Cookie settings is available on every page. Analytics and advertising have separate choices.
+        You can withdraw either choice there. We keep your choices, their time and the version of
+        this notice on your device; refusal lasts 183 days and acceptance 365 days. Withdrawing
+        advertising permission stops new app-reported advertising events and updates Google’s
+        consent signals; it does not erase information already sent. Google may process data in
+        other countries. See{" "}
+        <a href="https://business.safety.google/privacy/" target="_blank" rel="noreferrer">
+          Google’s privacy information
+        </a>
+        .
       </p>
 
       <h2>Children</h2>

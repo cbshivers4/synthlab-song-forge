@@ -12,6 +12,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import consentDefaults from "../lib/consent-defaults.js?raw";
+import { CookieConsent } from "@/components/privacy/CookieConsent";
 import { Toaster } from "@/components/ui/sonner";
 import { StudioProvider } from "@/lib/synclab/store";
 import { AppProvider } from "@/lib/synclab/app-state";
@@ -139,7 +141,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/app-icon-192.png" },
     ],
-    scripts: [{ src: "https://appbuild.diy/snippets/appbuild-wrapper-sdk.js", defer: true }],
+    scripts: [
+      { children: consentDefaults },
+      { src: "https://appbuild.diy/snippets/appbuild-wrapper-sdk.js", defer: true },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -183,36 +188,41 @@ function RootComponent() {
   const phoneToastTop = "calc(56px + var(--banner-h, 0px))";
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AppProvider>
-        <StudioProvider>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          {phone ? (
-            <Toaster
-              className="toaster group pz-toasts"
-              position="top-right"
-              offset={{ top: phoneToastTop, right: 8 }}
-              mobileOffset={{ top: phoneToastTop, right: 8 }}
-            />
-          ) : (
-            <Toaster position="bottom-right" />
-          )}
-          {/* Founder alerts: near the top, expire after ten seconds or close with × */}
-          <Toaster
-            id={FOUNDER_TOASTER_ID}
-            position="top-center"
-            expand
-            visibleToasts={6}
-            offset={{ top: 64 }}
-            mobileOffset={{ top: 56 }}
-            toastOptions={{ closeButtonAriaLabel: "Delete notification" }}
-          />
-          <FounderAlerts />
-          <SidewaysSelectPicker />
-          <VisitTracker />
-        </StudioProvider>
-      </AppProvider>
-    </QueryClientProvider>
+    <>
+      <div id="synclab-page-content">
+        <QueryClientProvider client={queryClient}>
+          <AppProvider>
+            <StudioProvider>
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+              {phone ? (
+                <Toaster
+                  className="toaster group pz-toasts"
+                  position="top-right"
+                  offset={{ top: phoneToastTop, right: 8 }}
+                  mobileOffset={{ top: phoneToastTop, right: 8 }}
+                />
+              ) : (
+                <Toaster position="bottom-right" />
+              )}
+              {/* Founder alerts: near the top, expire after ten seconds or close with × */}
+              <Toaster
+                id={FOUNDER_TOASTER_ID}
+                position="top-center"
+                expand
+                visibleToasts={6}
+                offset={{ top: 64 }}
+                mobileOffset={{ top: 56 }}
+                toastOptions={{ closeButtonAriaLabel: "Delete notification" }}
+              />
+              <FounderAlerts />
+              <SidewaysSelectPicker />
+              <VisitTracker />
+            </StudioProvider>
+          </AppProvider>
+        </QueryClientProvider>
+      </div>
+      <CookieConsent />
+    </>
   );
 }

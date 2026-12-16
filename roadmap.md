@@ -1,3 +1,7 @@
+# Dec 16 — Google Ads paid-subscription measurement
+- [ ] Regional privacy choice, separate analytics/advertising controls and consent-gated base tag; verify accept/reject/withdrawal, privacy page and phone layouts.
+- [ ] Paid conversion reporting waits on the purchase event snippet; never count free-trial checkout as a purchase.
+
 # Dec 16 — Ten-second messages
 - [x] Set regular pop-ups and private founder alerts to ten seconds; keep loading messages tied to task completion.
 - [x] Real menu messages remain visible at 9.5 seconds and disappear after 10 seconds at 1280×1800 and 360×740 in disposable test songs; automatic build passes. Live founder events not triggered.
