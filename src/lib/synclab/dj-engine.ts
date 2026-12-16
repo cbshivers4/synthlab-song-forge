@@ -5,6 +5,7 @@ import {
   bandWave,
   beatPhase,
   crossfade,
+  clampDjGain,
   detectBpm,
   eqDb,
   filterFor,
@@ -506,8 +507,9 @@ class Deck {
   }
 
   setGain(v: number) {
-    this.state = { ...this.state, gain: v };
-    this.trim.gain.setTargetAtTime(v, this.ctx.currentTime, 0.01);
+    const gain = clampDjGain(v);
+    this.state = { ...this.state, gain };
+    this.trim.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.01);
     this.onChange();
   }
   setEq(band: "high" | "mid" | "low", v: number) {

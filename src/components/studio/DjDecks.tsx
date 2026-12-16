@@ -45,7 +45,7 @@ import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { getDj, type DeckId } from "@/lib/synclab/dj-engine";
-import { clock, djSilenceReason, scrubTo } from "@/lib/synclab/dj";
+import { clock, DJ_GAIN_MAX, djGainLabel, djSilenceReason, scrubTo } from "@/lib/synclab/dj";
 import { getLocalFile } from "@/lib/synclab/local-files";
 import { borrowActiveMic, getOutputDevice } from "@/lib/synclab/mic";
 import { renderSong } from "@/lib/synclab/song-render";
@@ -1027,16 +1027,16 @@ function MixerPanel({
       return (
         <>
           <Knob
-            label="TRIM"
+            label="GAIN"
             value={s.gain}
             min={0}
-            max={2}
+            max={DJ_GAIN_MAX}
             onChange={(v) => deck.setGain(v)}
             defaultValue={1}
             size={34}
             className="djm-knob is-trim"
-            format={(v) => `${(20 * Math.log10(Math.max(0.01, v))).toFixed(1)}dB`}
-            ariaLabel={`Deck ${id} trim`}
+            format={djGainLabel}
+            ariaLabel={`Deck ${id} gain`}
           />
           <div className="djm-eq">
             <Knob
@@ -1086,11 +1086,11 @@ function MixerPanel({
           label="GAIN"
           value={s.gain}
           min={0}
-          max={2}
+          max={DJ_GAIN_MAX}
           onChange={(v) => deck.setGain(v)}
           defaultValue={1}
           {...k}
-          format={(v) => `${(20 * Math.log10(Math.max(0.01, v))).toFixed(1)}dB`}
+          format={djGainLabel}
           ariaLabel={`Deck ${id} gain`}
         />
         <Knob

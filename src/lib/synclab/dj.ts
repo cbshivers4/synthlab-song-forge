@@ -3,6 +3,18 @@
  * three-band waveform the decks draw (lows red, mids green, highs blue, Serato-style).
  */
 
+/** Pre-fader deck gain: unity by default, up to +12 dB of real boost. */
+export const DJ_GAIN_MAX = 4;
+export function clampDjGain(value: number) {
+  return Number.isFinite(value) ? Math.max(0, Math.min(DJ_GAIN_MAX, value)) : 1;
+}
+export function djGainFromControl(value: number) {
+  return clampDjGain(value * DJ_GAIN_MAX);
+}
+export function djGainLabel(value: number) {
+  return value <= 0 ? "−∞ dB" : `${(20 * Math.log10(value)).toFixed(1)} dB`;
+}
+
 export interface BpmResult {
   bpm: number;
   firstBeat: number;

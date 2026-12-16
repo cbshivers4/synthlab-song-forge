@@ -1,5 +1,6 @@
 import { claimControllerMidi, getMidiAccess, type RawMidi } from "./midi";
 import { peekDj, type DeckId } from "./dj-engine";
+import { djGainFromControl } from "./dj";
 import { getPlaylists } from "./dj-playlist-store";
 import {
   djActionKind,
@@ -234,7 +235,7 @@ class DjMidiController {
         if (press && arg) deck.loop(Number(arg));
         return;
       case "gain":
-        deck.setGain(v * 2);
+        deck.setGain(djGainFromControl(v));
         return;
       case "eqHigh":
         deck.setEq("high", v);
