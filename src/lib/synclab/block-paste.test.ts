@@ -119,3 +119,55 @@ describe("copying only the boxed blocks", () => {
     expect(track.notes!.map((n) => n.pitch)).toEqual([62]);
   });
 });
+
+describe("studio tool outputs paste as independent blocks", () => {
+  const noteTrack = (name: string, kind: Track["kind"], absolute: boolean): Track => ({
+    ...base, name, kind, pads: undefined, steps: 16,
+    notes: [0, 4, 8, 12].map((step) => ({
+      id: `${name}-${step}`, step, length: 1, pitch: 60, velocity: 0.8,
+      ...(absolute ? { recordedEnd: 16 } : {}),
+    })),
+  });
+  it.each([
+    ["Melody Match synth", "instrument", false],
+    ["Live Keys", "instrument", true],
+    ["Pad Sampler notes", "sampler", true],
+  ] as const)("%s keeps repeated end pastes in separate note blocks", (name, kind, absolute) => {
+    const source = noteTrack(name, kind, absolute);
+    const copy = noteCopy(source, [0, 16]);
+    const copied = { ...source, notes: copy?.notes ?? source.notes };
+    const opts = { origin: 0, length: 16, shownEnd: 16 };
+    const first = pasteTrackContent(source, copied, pasteEndStep(source, 0.125), 0.125, opts);
+    const next = pasteTrackContent(first, copied, pasteEndStep(first, 0.125), 0.125, opts);
+    expect(regionsOf(next.cuts, next.steps)
+      .filter((region) => notesInRegion(next.notes ?? [], region).length))
+      .toEqual([[0, 16], [16, 32], [32, 48]]);
+    expect(next.notes).toHaveLength(12);
+  });
+  it.each(["Melody Match drums", "Live Drummer"])(
+    "%s keeps repeated end pastes in separate drum blocks", (name) => {
+      const source: Track = { ...base, name, patternRegion: [0, 16] };
+      const first = pasteTrackContent(source, source, pasteEndStep(source, 0.125), 0.125);
+      const next = pasteTrackContent(first, source, pasteEndStep(first, 0.125), 0.125);
+      expect(next.cuts?.filter((c) => c > 0)).toEqual([16, 32, 48]);
+      expect(next.pads?.[0]?.steps.filter((v) => v > 0)).toHaveLength(12);
+    },
+  );
+  it.each([
+    ["Melody Match vocal", "audio"],
+    ["Pad Sampler audio take", "sampler"],
+    ["Generate Stem", "audio"],
+  ] as const)("%s keeps copied audio as independent clips", (name, kind) => {
+    const source: Track = {
+      ...base, name, kind, pads: undefined,
+      clips: [{ id: "tool-audio", name, start: 0, duration: 2, length: 2, peaks: [0.5] }],
+      ...(kind === "sampler" ? { printedAudio: true } : {}),
+    };
+    const first = pasteTrackContent(source, source, pasteEndStep(source, 0.125), 0.125);
+    const next = pasteTrackContent(first, source, pasteEndStep(first, 0.125), 0.125);
+    expect(next.clips?.map((c) => c.start)).toEqual([0, 16, 32]);
+    expect(new Set(next.clips?.map((c) => c.id)).size).toBe(3);
+    expect(next.clips?.map((c) => c.length)).toEqual([2, 2, 2]);
+    expect(next.clipView).toBe("wave");
+  });
+});

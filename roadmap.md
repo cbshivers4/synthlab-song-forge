@@ -1,3 +1,6 @@
+# Dec 16 — Separate pasted studio-tool parts
+- [x] The shared paste fix covers all five tools. Eight representative note/drum/audio outputs checked through real Copy → Paste at end menus at 1280×1800 and 579×942; each repeated paste stays separate and nonoverlapping. 44 focused tests pass; no paid generation or saved songs touched.
+
 # Dec 16 — Separate pasted melody blocks
 - [x] Every pasted melody has independent block edges; Paste at end respects the full generator part, including its trailing silence. Repeated pastes and uncut melodies checked through timeline menus at 1280×1800 and 579×942; 41 focused tests pass. Saved songs untouched.
 
