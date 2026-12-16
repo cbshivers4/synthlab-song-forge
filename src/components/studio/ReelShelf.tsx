@@ -49,6 +49,7 @@ export function ReelArt({ reel }: { reel: Reel }) {
       role="img"
       aria-label={`${name}, ${type.name}`}
     >
+      <circle cx="120" cy="124" r="114" className="ra-depth" />
       <circle cx="120" cy="120" r={pack} className="ra-pack" />
       {fill > 0 && <circle cx="120" cy="120" r={recorded} className="ra-recorded" />}
       <path
@@ -57,6 +58,16 @@ export function ReelArt({ reel }: { reel: Reel }) {
         d={`M120 6a114 114 0 1 0 0.01 0Z ${windows.join(" ")}`}
       />
       <circle cx="120" cy="120" r="112" className="ra-edge" />
+      <circle cx="120" cy="120" r="105" className="ra-edge ra-inner" />
+      {[0, 120, 240].map((a) => (
+        <circle
+          key={a}
+          cx={120 + 74 * Math.sin(((a + 60) * Math.PI) / 180)}
+          cy={120 - 74 * Math.cos(((a + 60) * Math.PI) / 180)}
+          r="3"
+          className="reel-rivet"
+        />
+      ))}
       <circle cx="120" cy="120" r="38" className="ra-hub" />
       {type.brand && (
         <>

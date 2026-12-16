@@ -1321,3 +1321,131 @@
   background: var(--primary);
   color: var(--primary-foreground);
 }
+
+/* Redrawn clear moulded shells: the complete packs are visible between separate
+   paper label bands rather than through a small painted window. */
+.cassette-art {
+  filter: drop-shadow(0 4px 3px var(--hardware-shade));
+}
+.cassette-art .cs-shell {
+  fill: color-mix(in oklab, var(--cs-shell) 23%, var(--media-plastic-body));
+  stroke: var(--media-plastic-edge);
+  stroke-width: 2.5;
+}
+.cs-shell-depth {
+  fill: var(--hardware-rubber);
+  stroke: var(--hardware-black);
+  stroke-width: 2;
+}
+/* Leave the back shell translucent too: a dark opaque back would hide the clear finish. */
+.cassette-art .cs-shell-depth {
+  fill: var(--media-plastic-body);
+}
+.cs-mould {
+  fill: none;
+  stroke: var(--media-plastic-edge);
+  stroke-width: 1.6;
+}
+.cs-reel-well {
+  fill: var(--media-pack-well);
+  stroke: var(--hardware-silver-dark);
+  stroke-width: 1;
+}
+.cs-pack-edge {
+  stroke: var(--media-oxide-lo);
+  stroke-width: 1.5;
+}
+.cs-oxide-hi {
+  stop-color: var(--media-oxide-hi);
+}
+.cs-oxide-lo {
+  stop-color: var(--media-oxide-lo);
+}
+.cs-winding {
+  fill: none;
+  stroke: var(--media-oxide-hi);
+  stroke-width: 0.6;
+}
+.cs-tape-run {
+  fill: none;
+  stroke: var(--media-oxide-lo);
+  stroke-width: 3;
+}
+.cs-roller {
+  fill: var(--hardware-silver-light);
+  stroke: var(--hardware-rubber-edge);
+  stroke-width: 2;
+}
+.cs-ribs {
+  fill: none;
+  stroke: var(--media-plastic-edge);
+  stroke-width: 2;
+}
+.cs-clear-hi {
+  stop-color: var(--media-clear-hi);
+}
+.cs-clear-lo {
+  stop-color: var(--media-clear-lo);
+}
+.cs-clear-cover {
+  stroke: var(--media-plastic-edge);
+  stroke-width: 1;
+}
+.cs-scale-window {
+  fill: var(--media-pack-well);
+  stroke: var(--hardware-silver-dark);
+  stroke-width: 1;
+}
+.cs-specular {
+  fill: none;
+  stroke: var(--media-specular);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cassette-art .cs-hub {
+  stroke-width: 2.5;
+}
+.cassette-art .cs-name {
+  font-size: 17px;
+}
+.cassette-art .cs-side {
+  font-size: 25px;
+}
+.cassette-art .cs-brand {
+  font: 900 22px var(--font-display, var(--font-mono));
+  letter-spacing: -0.5px;
+}
+.cassette-art[data-art^="maxell"] .cs-brand {
+  font-style: italic;
+}
+.cassette-art[data-art^="sony"] .cs-brand {
+  font-family: Georgia, serif;
+  letter-spacing: 1px;
+}
+.cassette-art[data-art^="tdk"] .cs-brand {
+  letter-spacing: 2px;
+}
+.cassette-art .cs-type {
+  font-size: 14px;
+  letter-spacing: 0.4px;
+}
+.cs-screw-slot {
+  fill: none;
+  stroke: var(--hardware-rubber);
+  stroke-width: 1.2;
+}
+.reel-art[data-size] {
+  scale: 1;
+  filter: drop-shadow(0 3px 2px var(--hardware-shade));
+}
+.ra-depth {
+  fill: none;
+  stroke: var(--rf-lo);
+  stroke-width: 7;
+}
+.reel-art .ra-inner {
+  stroke: var(--rf-lo);
+  stroke-width: 1;
+}
+
+.cassette-section .cassette-grid { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }

@@ -101,7 +101,8 @@ function Reel({
             <stop offset="1" className="tape-stop-out" />
           </radialGradient>
         </defs>
-        <circle cx="120" cy="120" r="116" className="reel-shadow" />
+        <circle cx="120" cy="124" r="115" className="reel-shadow" />
+        <circle cx="120" cy="123" r="112" className="reel-depth" />
         <circle cx="120" cy="120" r={radius} fill={`url(#reel-tape-${id})`} className="reel-tape" />
         {Array.from({ length: Math.max(0, Math.floor((radius - 40) / 5)) }, (_, i) => (
           <circle key={i} cx="120" cy="120" r={40 + i * 5} className="reel-wind" />
@@ -134,9 +135,16 @@ function Reel({
           ))}
           <circle cx="120" cy="120" r="110" className="reel-edge" />
           <circle cx="120" cy="120" r="102" className="reel-edge thin" />
+          <text x="120" y="31" textAnchor="middle" className="reel-engraving">
+            {brand?.toUpperCase() ?? "SYNCLAB"}
+          </text>
+          <text x="120" y="214" textAnchor="middle" className="reel-engraving">
+            PRECISION • MASTER TAPE
+          </text>
         </g>
         <circle cx="120" cy="120" r="37" fill={`url(#reel-metal-${id})`} className="reel-hub" />
         <circle cx="120" cy="120" r="29" className="reel-lock" />
+        <circle cx="120" cy="120" r="22" className="reel-adapter" />
         <circle cx="120" cy="120" r="14" className="reel-center" />
         {[0, 120, 240].map((a) => (
           <rect
@@ -300,8 +308,36 @@ function ReelPair({
   });
   const angles = reelAngles(progress, reelSeconds || 1);
   const look = { finish: type.finish, size: type.size, oxide: type.oxide, brand: type.brand };
+  // Both spindles and the threaded tape share a 600 × 350 coordinate plane.
+  // The free tape is tangent to each changing pack, not attached to the flange.
+  const tangent = (fill: number, right: boolean) => {
+    const radius = reelTapeRadius(fill) * 1.15;
+    const dx = 63,
+      dy = 158;
+    const angle = Math.atan2(dy, dx) - Math.acos(radius / Math.hypot(dx, dy));
+    return `${right ? 456 - radius * Math.cos(angle) : 144 + radius * Math.cos(angle)} ${138 + radius * Math.sin(angle)}`;
+  };
+  const path = `M${tangent(1 - progress, false)} L207 296 Q207 308 195 308 H405 Q393 308 393 296 L${tangent(progress, true)}`;
   return (
     <>
+      <svg
+        className="threaded-tape"
+        viewBox="0 0 600 350"
+        role="img"
+        aria-label="Tape threaded from supply reel through the heads to take-up reel"
+      >
+        <path d={path} className="thread-shadow" />
+        <path d={path} className="thread-oxide" />
+        <path d={path} className="thread-edge" />
+        {[195, 405].map((x) => (
+          <g key={x}>
+            <circle cx={x} cy="296" r="12" className="thread-roller" />
+            <circle cx={x} cy="296" r="5" className="thread-pin" />
+          </g>
+        ))}
+        <rect x="270" y="286" width="60" height="22" rx="3" className="thread-roller" />
+        <path d="M285 290V308 M300 290V308 M315 290V308" className="thread-heads" />
+      </svg>
       <Reel moving={active} fill={1 - progress} angle={angles.supply} {...look} />
       <Reel moving={active} right fill={progress} angle={angles.takeUp} {...look} />
     </>
@@ -527,14 +563,6 @@ export function ReelRecorder() {
                   </>
                 )}
               </div>
-              <svg className="tape-path" viewBox="0 0 600 80" aria-hidden="true">
-                <path d="M88 5L176 60H424L512 5" />
-                <path className="tape-motion" d="M88 5L176 60H424L512 5" />
-                <circle cx="176" cy="60" r="13" />
-                <circle cx="424" cy="60" r="13" />
-                <rect x="267" y="41" width="66" height="24" rx="3" />
-                <path d="M286 45V60M302 45V60M318 45V60" />
-              </svg>
               <div className="tape-head-assembly" aria-hidden="true">
                 <span className="tape-guide left" />
                 <div className="tape-head-cover">

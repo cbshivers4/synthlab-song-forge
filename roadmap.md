@@ -1,3 +1,8 @@
+# Dec 16 — Realistic reels and clear cassettes
+- [x] Redraw all reel faces with large deep flanges and a tape path touching the changing tape packs.
+- [x] Redraw every cassette shell and maker-style label with visible packs and moulded clear plastic.
+- [x] Checked all five machine finishes, silver reels, Maxell/TDK/Sony/clear cassette art, tape playback/winding/pause and cassette insertion at 1280×1800 and 579×942. 29 recorder tests passed; physical devices not tested.
+
 # Dec 16 — Melody Match: separate drum sounds, typed words, live tweaking
 - [x] Separate drum sounds under the drum display: tick boxes leave a sound out of the beat, Add to song puts one sound on its own channel.
 - [x] Voice on your melody: typed words, Say it / Sing it on my melody (robotic), with voice and accent. Repeated vocal sample: OCTAVE, BRIGHT, VIBRATO, BREATH.

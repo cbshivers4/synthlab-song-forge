@@ -72,3 +72,103 @@
 .reel-recorder[data-reel-design="field"] .reel-stop-hi { stop-color: oklch(0.82 0.004 240); }
 .reel-recorder[data-reel-design="field"] .reel-stop-mid { stop-color: oklch(0.55 0.006 240); }
 .reel-recorder[data-reel-design="field"] .reel-stop-lo { stop-color: oklch(0.3 0.006 240); }
+
+/* One measured mechanism for all five faces: professional deep-flange reels and
+   the tape run use the same plane, so changing pack sizes never leaves a gap. */
+.reel-recorder[data-deck-look="reel"] .tape-reels {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 600 / 350;
+  margin: 0 auto;
+}
+.reel-recorder[data-deck-look="reel"] .tape-reels > .tape-reel {
+  position: absolute;
+  width: 46%;
+  left: 1%;
+  top: 0;
+  z-index: 2;
+  filter: drop-shadow(0 5px 3px var(--hardware-shade));
+}
+.reel-recorder[data-deck-look="reel"] .tape-reels > .tape-reel:last-child {
+  left: auto;
+  right: 1%;
+}
+.reel-recorder[data-deck-look="reel"] .tape-reel svg {
+  scale: 1;
+}
+.reel-recorder[data-deck-look="reel"] .tape-head-assembly {
+  margin-top: -5.5%;
+  width: 78%;
+}
+.threaded-tape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+.threaded-tape path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.thread-shadow {
+  stroke: var(--hardware-shade);
+  stroke-width: 10;
+  transform: translateY(3px);
+}
+.thread-oxide {
+  stroke: var(--media-oxide-lo);
+  stroke-width: 7;
+}
+.thread-edge {
+  stroke: var(--media-oxide-hi);
+  stroke-width: 2;
+}
+.thread-roller {
+  fill: var(--hardware-silver);
+  stroke: var(--hardware-black);
+  stroke-width: 2;
+}
+.thread-pin {
+  fill: var(--hardware-black);
+  stroke: var(--hardware-silver-light);
+  stroke-width: 1;
+}
+.thread-heads {
+  stroke: var(--media-oxide-lo);
+  stroke-width: 4;
+}
+.tape-deck[data-threaded="false"] .threaded-tape {
+  visibility: hidden;
+}
+.reel-depth {
+  fill: none;
+  stroke: var(--rf-lo, var(--hardware-silver-dark));
+  stroke-width: 7;
+}
+.reel-adapter {
+  fill: var(--hardware-rubber-edge);
+  stroke: var(--hardware-silver);
+  stroke-width: 2;
+}
+.reel-engraving {
+  fill: var(--rf-lo, var(--hardware-dark-ink));
+  font: 700 6px var(--font-mono);
+  letter-spacing: 1.1px;
+}
+.tape-reel:is([data-finish="black"], [data-finish="smoke"]) .reel-engraving {
+  fill: var(--rf-hi);
+}
+.tape-reel .reel-edge {
+  stroke-width: 2.5;
+}
+.tape-reel .reel-wind {
+  stroke: var(--media-oxide-hi);
+  opacity: 0.5;
+  stroke-width: 0.45;
+}

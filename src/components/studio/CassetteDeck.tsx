@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useId, useState } from "react";
 import {
   ArrowUpFromLine,
   Circle,
@@ -47,7 +47,7 @@ import {
 } from "./ShelfControls";
 
 const HUB = 13;
-const PACK = 40;
+const PACK = 64;
 const packRadius = (fill: number) =>
   Math.sqrt(HUB ** 2 + Math.max(0, Math.min(1, fill)) * (PACK ** 2 - HUB ** 2));
 
@@ -69,22 +69,22 @@ export function CassetteArt({
   const type = cassetteType(cassette.typeId);
   const name = shownName(cassette.name, type.name);
   const angles = reelAngles(progress, seconds);
-  const clip = `cs-win-${cassette.id}`;
+  const clip = `cs-win-${useId().replaceAll(":", "")}`;
   const hub = (cx: number, angle: number) => (
-    <g transform={`rotate(${angle} ${cx} 111)`}>
-      <circle cx={cx} cy="111" r={HUB} className="cs-hub" />
+    <g transform={`rotate(${angle} ${cx} 125)`}>
+      <circle cx={cx} cy="125" r={HUB} className="cs-hub" />
       {[0, 60, 120, 180, 240, 300].map((a) => (
         <rect
           key={a}
           x={cx - 2}
-          y="99"
+          y="113"
           width="4"
           height="6"
           className="cs-tooth"
-          transform={`rotate(${a} ${cx} 111)`}
+          transform={`rotate(${a} ${cx} 125)`}
         />
       ))}
-      <circle cx={cx} cy="111" r="5" className="cs-hub-hole" />
+      <circle cx={cx} cy="125" r="5" className="cs-hub-hole" />
     </g>
   );
   return (
@@ -98,54 +98,105 @@ export function CassetteArt({
     >
       <defs>
         <clipPath id={clip}>
-          <rect x="110" y="82" width="180" height="58" rx="8" />
+          <rect x="24" y="65" width="352" height="130" rx="12" />
         </clipPath>
+        <linearGradient id={`${clip}-glass`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" className="cs-clear-hi" />
+          <stop offset="0.32" className="cs-clear-lo" />
+          <stop offset="0.7" className="cs-clear-lo" />
+          <stop offset="1" className="cs-clear-hi" />
+        </linearGradient>
+        <radialGradient id={`${clip}-tape`}>
+          <stop offset="0" className="cs-oxide-hi" />
+          <stop offset="1" className="cs-oxide-lo" />
+        </radialGradient>
       </defs>
-      <rect x="2" y="2" width="396" height="246" rx="16" className="cs-shell" />
-      {[
-        [18, 18],
-        [382, 18],
-        [18, 232],
-        [382, 232],
-        [200, 236],
-      ].map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="5" className="cs-screw" />
-      ))}
-      <rect x="26" y="16" width="348" height="150" rx="8" className="cs-label" />
-      <rect x="26" y="16" width="348" height="16" rx="6" className="cs-stripe" />
-      <rect x="26" y="30" width="348" height="6" className="cs-stripe2" />
-      <text x="44" y="64" className="cs-side">
+      <rect x="3" y="7" width="394" height="240" rx="15" className="cs-shell-depth" />
+      <rect x="3" y="3" width="394" height="240" rx="15" className="cs-shell" />
+      <rect x="12" y="12" width="376" height="224" rx="11" className="cs-mould" />
+      <g clipPath={`url(#${clip})`}>
+        {[120, 280].map((x, i) => {
+          const radius = packRadius(i === 0 ? 1 - progress : progress);
+          return (
+            <g key={x}>
+              <circle cx={x} cy="125" r="67" className="cs-reel-well" />
+              <circle
+                cx={x}
+                cy="125"
+                r={radius}
+                fill={`url(#${clip}-tape)`}
+                className="cs-pack-edge"
+              />
+              {Array.from({ length: Math.max(0, Math.floor((radius - HUB) / 3)) }, (_, n) => (
+                <circle key={n} cx={x} cy="125" r={HUB + n * 3} className="cs-winding" />
+              ))}
+              <circle cx={x} cy="125" r="68" className="cs-mould" />
+            </g>
+          );
+        })}
+        <path
+          d="M60 146 L39 183 Q39 193 49 193 H351 Q361 193 361 183 L340 146"
+          className="cs-tape-run"
+        />
+        {[42, 358].map((x) => (
+          <circle key={x} cx={x} cy="186" r="7" className="cs-roller" />
+        ))}
+      </g>
+      <path d="M22 66H378 M22 194H378 M45 69V176 M355 69V176 M200 73V166" className="cs-ribs" />
+      {hub(120, angles.supply)}
+      {hub(280, angles.takeUp)}
+      <rect
+        x="15"
+        y="65"
+        width="370"
+        height="133"
+        rx="8"
+        fill={`url(#${clip}-glass)`}
+        className="cs-clear-cover"
+      />
+      <rect x="25" y="17" width="350" height="46" rx="5" className="cs-label" />
+      <rect x="25" y="17" width="350" height="6" rx="2" className="cs-stripe" />
+      <rect x="25" y="23" width="350" height="3" className="cs-stripe2" />
+      <text x="35" y="52" className="cs-side">
         {side}
       </text>
-      <text x="76" y="60" className="cs-name">
+      <text x="67" y="46" className="cs-name">
         {name.length > 26 ? `${name.slice(0, 25)}…` : name}
       </text>
-      <line x1="76" y1="68" x2="356" y2="68" className="cs-rule" />
-      {type.brand && (
-        <text x="44" y="159" className="cs-brand">
-          {type.brand.toUpperCase()}
-        </text>
-      )}
+      <line x1="67" y1="54" x2="359" y2="54" className="cs-rule" />
+      <rect x="25" y="166" width="350" height="33" rx="3" className="cs-label" />
+      <text x="36" y="189" className="cs-brand">
+        {type.brand ?? "SYNCLAB"}
+      </text>
       {(!compact || type.brand) && (
-        <text x="356" y="158" className="cs-type" textAnchor="end">
+        <text x="361" y="187" className="cs-type" textAnchor="end">
           {type.brand
             ? `${type.model ?? ""} ${type.minutes}`.trim()
             : `C${type.minutes} · ${type.formula.toUpperCase()}`}
         </text>
       )}
-      <rect x="110" y="82" width="180" height="58" rx="8" className="cs-window" />
-      <g clipPath={`url(#${clip})`}>
-        <circle cx="150" cy="111" r={packRadius(1 - progress)} className="cs-pack" />
-        <circle cx="250" cy="111" r={packRadius(progress)} className="cs-pack" />
-      </g>
-      {hub(150, angles.supply)}
-      {hub(250, angles.takeUp)}
-      <rect x="110" y="82" width="180" height="58" rx="8" className="cs-glass" />
-      <path d="M86 248 L108 190 H292 L314 248 Z" className="cs-bottom" />
-      {[132, 168, 232, 268].map((x) => (
-        <circle key={x} cx={x} cy="222" r="6" className="cs-hole" />
+      <rect x="190" y="98" width="20" height="43" rx="3" className="cs-scale-window" />
+      {[105, 113, 121, 129, 137].map((y) => (
+        <path key={y} d={`M194 ${y}H206`} className="cs-ribs" />
       ))}
-      <rect x="184" y="212" width="32" height="16" rx="2" className="cs-hole" />
+      <path d="M86 243 L108 202 H292 L314 243 Z" className="cs-bottom" />
+      {[132, 168, 232, 268].map((x) => (
+        <circle key={x} cx={x} cy="223" r="6" className="cs-hole" />
+      ))}
+      <rect x="184" y="214" width="32" height="16" rx="2" className="cs-hole" />
+      {[
+        [18, 18],
+        [382, 18],
+        [18, 229],
+        [382, 229],
+        [200, 236],
+      ].map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <circle cx={x} cy={y} r="4" className="cs-screw" />
+          <path d={`M${(x ?? 0) - 2} ${y}h4`} className="cs-screw-slot" />
+        </g>
+      ))}
+      <path d="M16 68V153 M28 15H368 M385 77V159" className="cs-specular" />
     </svg>
   );
 }

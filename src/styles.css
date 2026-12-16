@@ -7382,3 +7382,15 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   box-shadow: 0 0 0 1px var(--primary), 0 0 12px color-mix(in oklab, var(--primary) 70%, transparent);
 }
 
+
+/* Physical tape artwork materials, shared by every machine finish. */
+:root {
+  --media-oxide-hi: oklch(0.39 0.047 54);
+  --media-oxide-lo: oklch(0.22 0.027 45);
+  --media-clear-hi: oklch(0.97 0.008 215 / 0.34);
+  --media-clear-lo: oklch(0.72 0.017 215 / 0.055);
+  --media-plastic-edge: oklch(0.62 0.015 220 / 0.8);
+  --media-plastic-body: oklch(0.52 0.017 225 / 0.16);
+  --media-pack-well: oklch(0.12 0.005 240 / 0.26);
+  --media-specular: oklch(0.99 0.002 220 / 0.66);
+}
