@@ -167,8 +167,10 @@ export function pasteTrackContent(
     (source.cuts ?? [])
       .filter((c) => c > from + 0.001 && c < from + sourceLength - 0.001)
       .map((c) => c - from + to);
-  const noteBlocks =
-    !pastedDrums && notes.length > 0 && opts.length != null ? innerCuts(origin, at) : [];
+  // Even a single uncut melody is a separate pasted block. Interior cuts are optional;
+  // they must not decide whether the new part gets its own outer boundaries.
+  const pastedNotes = !pastedDrums && notes.length > 0;
+  const noteBlocks = pastedNotes ? innerCuts(origin, at) : [];
   const cuts = pastedDrums
     ? // The pasted beat replaces the bars it covers, so the target's old cut marks inside it go too.
       [
@@ -179,7 +181,7 @@ export function pasteTrackContent(
           ...innerCuts(srcA, start),
         ]),
       ].sort((a, b) => a - b)
-    : noteBlocks.length
+    : pastedNotes
       ? [...new Set([...(target.cuts ?? []), at, at + sourceLength, ...noteBlocks])]
           .filter((c) => c > 0)
           .sort((a, b) => a - b)
@@ -323,7 +325,9 @@ export function pasteEndStep(track: Track, stepDuration: number, shownEnd?: numb
   }
   end = Math.max(
     end,
-    ...(track.notes ?? []).map((n) => n.step + n.length),
+    // Absolute generator/recorded parts include their trailing silence: paste after
+    // the visible block's end, not after its last short note.
+    ...(track.notes ?? []).map((n) => Math.max(n.step + n.length, n.recordedEnd ?? 0)),
     ...(track.clips ?? []).map((c) => (c.start ?? 0) + clipSeconds(c) / stepDuration),
   );
   return Math.max(0, Math.ceil(end - 0.02));

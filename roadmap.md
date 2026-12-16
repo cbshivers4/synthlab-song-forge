@@ -1,3 +1,6 @@
+# Dec 16 — Separate pasted melody blocks
+- [x] Every pasted melody has independent block edges; Paste at end respects the full generator part, including its trailing silence. Repeated pastes and uncut melodies checked through timeline menus at 1280×1800 and 579×942; 41 focused tests pass. Saved songs untouched.
+
 # Dec 16 — Timeline copy and vertical moves
 - [x] Keep pasted/moved audio visible and expose audio clip up/down menu moves.
 - [x] Disposable test songs at 1280×1800 and 579×942: repeated end pastes, audio and synth up/down menus, and computer audio drag passed; 46 focused tests pass, saved music untouched.

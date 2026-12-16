@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { copyPartSpan, pasteTrackContent } from "./arrangement-edit";
+import { copyPartSpan, noteCopy, pasteEndStep, pasteTrackContent } from "./arrangement-edit";
+import { notesInRegion, regionsOf } from "./note-cuts";
 import { cutTrackMaterial } from "./workflow";
 import type { Track } from "./types";
 
@@ -41,6 +42,39 @@ const eightBlocks: Track = {
 };
 
 describe("pasting copied blocks keeps them separate", () => {
+  const melody: Track = {
+    ...base,
+    name: "MODULAR BASS · DETROIT MOTOR CITY",
+    kind: "instrument",
+    pads: undefined,
+    steps: 64,
+    cuts: [64],
+    notes: [0, 16, 32, 48].map((step) => ({
+      id: `melody-${step}`, step, pitch: 36, length: 4, velocity: 0.8, recordedEnd: 64,
+    })),
+  };
+  const blocks = (t: Track) => regionsOf(t.cuts, t.steps)
+    .filter((region) => notesInRegion(t.notes ?? [], region).length);
+  it("an absolute generator melody pasted twice at its end stays in three separate blocks", () => {
+    const first = pasteTrackContent(melody, melody, pasteEndStep(melody, 0.125), 0.125);
+    const next = pasteTrackContent(first, melody, pasteEndStep(first, 0.125), 0.125);
+    expect(blocks(first)).toEqual([[0, 64], [64, 128]]);
+    expect(blocks(next)).toEqual([[0, 64], [64, 128], [128, 192]]);
+    expect(next.notes?.map((n) => n.step)).toEqual([0, 16, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176]);
+  });
+  it("an uncut repeating melody gets separate outer boundaries when pasted", () => {
+    const repeating = { ...melody, cuts: [], notes: melody.notes!.map(({ recordedEnd: _end, ...n }) => n) };
+    const copy = noteCopy(repeating, [0, 64])!;
+    const next = pasteTrackContent(repeating, { ...repeating, notes: copy.notes }, 64, 0.125, {
+      origin: 0, length: 64, shownEnd: 64,
+    });
+    expect(blocks(next)).toEqual([[0, 64], [64, 128]]);
+  });
+  it("pasting a boxed melody preserves the outer edges without an interior cut", () => {
+    const copy = copyPartSpan(melody, [16, 32], 0.125);
+    const next = pasteTrackContent(melody, copy.track, 64, 0.125, { origin: 16, length: 16 });
+    expect(blocks(next)).toEqual([[0, 64], [64, 80]]);
+  });
   it("eight copied 1-bar blocks paste as eight 1-bar blocks, not one long block", () => {
     const next = pasteTrackContent(eightBlocks, eightBlocks, 128, 0.125);
     const pastedCuts = next.cuts!.filter((c) => c >= 128 && c <= 256);
