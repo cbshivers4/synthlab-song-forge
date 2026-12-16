@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n/language";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -9,13 +10,14 @@ export const LEGAL_LINKS = [
 ] as const;
 
 export function LegalFooter({ className = "" }: { className?: string }) {
+  const t = useT();
   return (
     <div
       className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground ${className}`}
     >
       {LEGAL_LINKS.map((l) => (
         <Link key={l.to} to={l.to} className="hover:text-foreground hover:underline">
-          {l.label}
+          {t(l.label)}
         </Link>
       ))}
       <span className="opacity-60">© {new Date().getFullYear()} SYNCLAB</span>
@@ -32,6 +34,7 @@ export function LegalPage({
   updated: string;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border/60">
@@ -42,7 +45,7 @@ export function LegalPage({
           <nav className="flex gap-4 text-xs text-muted-foreground">
             {LEGAL_LINKS.map((l) => (
               <Link key={l.to} to={l.to} className="hover:text-foreground hover:underline">
-                {l.label}
+                {t(l.label)}
               </Link>
             ))}
           </nav>

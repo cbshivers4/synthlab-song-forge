@@ -653,3 +653,8 @@
 - [x] Store buttons hidden until the apps exist (owner: not yet).
 - [ ] Not checked with a real new account: crediting a sign-up, trial or paid plan to a campaign (rule is unit-tested only).
 - [ ] Phase 2 needs a Google Ads or Meta ad account (zones export and ?s=ad links are ready). Phase 3 needs a native iOS/Android app and beacon hardware (contract in src/lib/geo/proximity.ts and docs/geo-marketing-native.md). Publish so synclabsapp.com/go links work.
+
+## App in many languages (owner wants as many languages as possible)
+- [x] Step 1: language choice + Spanish, French, German, Portuguese on welcome/sign-in, pricing, promo pages, privacy choices and the main studio menu (tests + browser checks green, Dec 16 2026)
+- [ ] Step 2: more languages (owner asked for as many as possible) — add one dictionary file per language in src/lib/i18n/strings
+- [ ] Step 3: owner chose "Everything in the studio" — translate screen by screen: start screen, top bar/transport, timeline + track menus, mixer, settings, help, instruments, effects, tools, pop-up messages, page titles

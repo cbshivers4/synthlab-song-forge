@@ -18,6 +18,8 @@ import {
 import type { AudienceId, PromoSource } from "@/lib/geo/campaigns";
 import { rememberRef, visitorId } from "@/lib/geo/attribution";
 import { trackPromoEvent } from "@/utils/geo-marketing.functions";
+import { LanguagePicker } from "@/components/LanguagePicker";
+import { useT } from "@/lib/i18n/language";
 
 const SHOTS: Record<ShotId, { url: string; w: number; h: number }> = {
   timeline: { url: timeline.url, w: 1440, h: 900 },
@@ -42,6 +44,7 @@ const isAutomated = () => typeof navigator !== "undefined" && navigator.webdrive
 
 export function PromoPage({ audience, headline, subheadline, slug, source }: Props) {
   const copy = AUDIENCES[audience];
+  const t = useT();
   const counted = useRef(false);
 
   // Count the visit once and remember the page on this device, so a new account can be credited.
@@ -75,7 +78,7 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
       onClick={tryIt}
       className={`inline-flex h-12 items-center justify-center rounded-md bg-primary px-7 text-sm font-bold tracking-wide text-primary-foreground shadow-lg transition-colors hover:bg-primary/90 ${extra}`}
     >
-      Try SyncLab
+      {t("Try SyncLab")}
     </a>
   );
   const [first, ...rest] = copy.shots;
@@ -97,12 +100,15 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
               SYNCLAB
             </span>
           </Link>
-          <Link
-            to="/pricing"
-            className="shrink-0 text-xs font-semibold text-muted-foreground hover:text-foreground"
-          >
-            Pricing
-          </Link>
+          <div className="flex shrink-0 items-center gap-3">
+            <LanguagePicker />
+            <Link
+              to="/pricing"
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              {t("Pricing")}
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -110,13 +116,13 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-20">
           <div>
             <p className="font-mono text-xs font-bold uppercase tracking-[0.25em] text-primary">
-              {copy.eyebrow}
+              {t(copy.eyebrow)}
             </p>
             <h1 className="mt-4 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-              {headline || copy.headline}
+              {headline || t(copy.headline)}
             </h1>
             <p className="mt-5 max-w-xl text-base text-muted-foreground">
-              {subheadline || copy.subheadline}
+              {subheadline || t(copy.subheadline)}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               {cta()}
@@ -125,7 +131,7 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
                   href={STORE_LINKS.appStore}
                   className="inline-flex h-12 items-center rounded-md border border-border px-5 text-sm font-semibold hover:bg-accent"
                 >
-                  Download on the App Store
+                  {t("Download on the App Store")}
                 </a>
               )}
               {STORE_LINKS.googlePlay && (
@@ -133,18 +139,18 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
                   href={STORE_LINKS.googlePlay}
                   className="inline-flex h-12 items-center rounded-md border border-border px-5 text-sm font-semibold hover:bg-accent"
                 >
-                  Get it on Google Play
+                  {t("Get it on Google Play")}
                 </a>
               )}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              Opens in your browser. Free Access for 14 days, no card needed.
+              {t("Opens in your browser. Free Access for 14 days, no card needed.")}
             </p>
           </div>
           <figure className="overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
             <img
               src={hero.url}
-              alt={`SYNCLAB screenshot: ${SHOT_CAPTIONS[first]}`}
+              alt={t("SYNCLAB screenshot: {caption}", { caption: t(SHOT_CAPTIONS[first]) })}
               width={hero.w}
               height={hero.h}
               fetchPriority="high"
@@ -155,13 +161,15 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
 
         <section className="border-y border-border/60 bg-card/40">
           <div className="mx-auto max-w-6xl px-5 py-12">
-            <h2 className="font-display text-2xl font-bold tracking-tight">What is SYNCLAB?</h2>
-            <p className="mt-3 max-w-3xl text-sm text-muted-foreground">{ABOUT_SYNCLAB}</p>
+            <h2 className="font-display text-2xl font-bold tracking-tight">
+              {t("What is SYNCLAB?")}
+            </h2>
+            <p className="mt-3 max-w-3xl text-sm text-muted-foreground">{t(ABOUT_SYNCLAB)}</p>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {copy.features.map((f) => (
                 <li key={f.title} className="rounded-lg border border-border bg-background p-5">
-                  <h3 className="text-sm font-bold text-primary">{f.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{f.text}</p>
+                  <h3 className="text-sm font-bold text-primary">{t(f.title)}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{t(f.text)}</p>
                 </li>
               ))}
             </ul>
@@ -169,23 +177,25 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-12">
-          <h2 className="font-display text-2xl font-bold tracking-tight">See the real app</h2>
+          <h2 className="font-display text-2xl font-bold tracking-tight">
+            {t("See the real app")}
+          </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Screenshots of SYNCLAB running in a browser.
+            {t("Screenshots of SYNCLAB running in a browser.")}
           </p>
           <div className="mt-6 grid gap-6 md:grid-cols-2">
             {rest.map((id) => (
               <figure key={id} className="overflow-hidden rounded-xl border border-border bg-card">
                 <img
                   src={SHOTS[id].url}
-                  alt={`SYNCLAB screenshot: ${SHOT_CAPTIONS[id]}`}
+                  alt={t("SYNCLAB screenshot: {caption}", { caption: t(SHOT_CAPTIONS[id]) })}
                   width={SHOTS[id].w}
                   height={SHOTS[id].h}
                   loading="lazy"
                   className="block aspect-[16/10] w-full object-cover object-left-top"
                 />
                 <figcaption className="px-4 py-3 text-xs text-muted-foreground">
-                  {SHOT_CAPTIONS[id]}
+                  {t(SHOT_CAPTIONS[id])}
                 </figcaption>
               </figure>
             ))}
@@ -195,10 +205,10 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
         <section className="border-t border-border/60">
           <div className="mx-auto flex max-w-6xl flex-col items-center px-5 py-14 text-center">
             <h2 className="font-display text-3xl font-extrabold tracking-tight">
-              Make your next track today
+              {t("Make your next track today")}
             </h2>
             <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-              Start with Free Access for 14 days. No card, nothing to install.
+              {t("Start with Free Access for 14 days. No card, nothing to install.")}
             </p>
             {cta("mt-7")}
           </div>

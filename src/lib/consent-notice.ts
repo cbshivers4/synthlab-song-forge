@@ -5,7 +5,12 @@ export const CONSENT_NOTICE =
   "We count visits without identifying you. If you accept analytics, we also measure clicks. Advertising cookies help measure our advertising and improve which ads are shown. This helps us improve the site and measure our advertising.";
 
 /** Keep a resolvable notice and per-purpose history, including withdrawals, on this device. */
-export function saveNoticeChoices(analytics: Choice, advertising: Choice): void {
+export function saveNoticeChoices(
+  analytics: Choice,
+  advertising: Choice,
+  /** The notice exactly as the visitor read it (their language). */
+  shown: string = CONSENT_NOTICE,
+): void {
   const at = Date.now();
   try {
     const prior: unknown = JSON.parse(localStorage.getItem("synclab-consent-evidence") ?? "[]");
@@ -13,7 +18,7 @@ export function saveNoticeChoices(analytics: Choice, advertising: Choice): void 
     history.push({
       at,
       version: CONSENT_NOTICE_VERSION,
-      notice: CONSENT_NOTICE,
+      notice: shown,
       analytics,
       advertising,
       recipients: { analytics: "Lovable and SaaS Toolkit", advertising: "Google Ads" },

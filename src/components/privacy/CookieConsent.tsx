@@ -8,6 +8,7 @@ import { CONSENT_NOTICE, saveNoticeChoices } from "@/lib/consent-notice";
 import { syncGoogleTracking } from "@/lib/google-tracking";
 import { syncAdClick } from "@/lib/ad-click";
 import { TEST_MODE } from "@/lib/synclab/test-mode";
+import { useT } from "@/lib/i18n/language";
 
 export function CookieConsent() {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -20,6 +21,7 @@ export function CookieConsent() {
   const panel = useRef<HTMLDivElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const policy = path === "/privacy";
+  const t = useT();
 
   useEffect(() => {
     if (TEST_MODE) return;
@@ -90,7 +92,7 @@ export function CookieConsent() {
   }, [open, policy, settings]);
 
   const save = (a: boolean, ads: boolean) => {
-    saveNoticeChoices(a ? "granted" : "denied", ads ? "granted" : "denied");
+    saveNoticeChoices(a ? "granted" : "denied", ads ? "granted" : "denied", t(CONSENT_NOTICE));
     setOpen(false);
     setSettings(false);
   };
@@ -104,25 +106,25 @@ export function CookieConsent() {
   const choices = (
     <>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {CONSENT_NOTICE}{" "}
+        {t(CONSENT_NOTICE)}{" "}
         <Link to="/privacy" className="underline text-foreground">
-          Privacy Notice
+          {t("Privacy Notice")}
         </Link>
       </p>
       {settings && (
         <div className="grid gap-3 rounded-md border border-border bg-muted/30 p-3">
           <div className="flex items-center justify-between gap-3">
             <span>
-              Necessary{" "}
+              {t("Necessary")}{" "}
               <span className="text-xs text-muted-foreground">
-                — sign-in, preferences and checkout
+                {t("— sign-in, preferences and checkout")}
               </span>
             </span>
-            <span className="text-xs">Always on</span>
+            <span className="text-xs">{t("Always on")}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="cookie-analytics">
-              Analytics, provided by Lovable and SaaS Toolkit
+              {t("Analytics, provided by Lovable and SaaS Toolkit")}
             </label>
             <Switch
               id="cookie-analytics"
@@ -132,7 +134,7 @@ export function CookieConsent() {
             />
           </div>
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="cookie-advertising">Advertising, provided by Google Ads</label>
+            <label htmlFor="cookie-advertising">{t("Advertising, provided by Google Ads")}</label>
             <Switch
               id="cookie-advertising"
               checked={advertising}
@@ -142,15 +144,17 @@ export function CookieConsent() {
           </div>
           {gpc && (
             <p className="text-xs text-muted-foreground">
-              Your browser’s privacy signal applies. Analytics and advertising choices are off.
+              {t(
+                "Your browser’s privacy signal applies. Analytics and advertising choices are off.",
+              )}
             </p>
           )}
-          <Button onClick={() => save(analytics, advertising)}>Save choices</Button>
+          <Button onClick={() => save(analytics, advertising)}>{t("Save choices")}</Button>
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" className="min-h-11" onClick={() => save(false, false)}>
-          Reject all
+          {t("Reject all")}
         </Button>
         <Button
           variant="outline"
@@ -158,12 +162,12 @@ export function CookieConsent() {
           disabled={gpc}
           onClick={() => save(true, true)}
         >
-          Accept all
+          {t("Accept all")}
         </Button>
       </div>
       {!settings && (
         <Button variant="ghost" onClick={() => setSettings(true)}>
-          Cookie settings
+          {t("Cookie settings")}
         </Button>
       )}
     </>
@@ -177,17 +181,17 @@ export function CookieConsent() {
           className="fixed bottom-1 left-1 z-[60] rounded border border-border bg-background/95 px-2 py-1 text-xs text-foreground"
           onClick={showSettings}
         >
-          Cookie settings
+          {t("Cookie settings")}
         </button>
       )}
       {open && policy ? (
         <div
           ref={panel}
           role="region"
-          aria-label="Cookie choices"
+          aria-label={t("Cookie choices")}
           className={`${style} fixed bottom-2 left-1/2 z-[1000] -translate-x-1/2`}
         >
-          <h2 className="text-lg font-semibold">Your privacy choices</h2>
+          <h2 className="text-lg font-semibold">{t("Your privacy choices")}</h2>
           {choices}
         </div>
       ) : open ? (
@@ -200,11 +204,12 @@ export function CookieConsent() {
           onCancel={(e) => e.preventDefault()}
         >
           <h2 id="cookie-title" className="text-lg font-semibold">
-            Your privacy choices
+            {t("Your privacy choices")}
           </h2>
           <p id="cookie-description" className="sr-only">
-            Choose analytics and advertising permissions. You can change them at any time in Cookie
-            settings.
+            {t(
+              "Choose analytics and advertising permissions. You can change them at any time in Cookie settings.",
+            )}
           </p>
           {choices}
         </dialog>

@@ -24,6 +24,8 @@ import studioPhoto from "@/assets/hw-synth.jpg";
 import { toast } from "sonner";
 import { LegalFooter } from "@/components/legal/LegalPage";
 import { openHelp } from "@/components/studio/HelpCenter";
+import { LanguagePicker } from "@/components/LanguagePicker";
+import { useT } from "@/lib/i18n/language";
 
 const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
@@ -157,6 +159,7 @@ const APPLE_ICON = (
 /** `next` is a validated same-origin path (an assistant's connect request) to return to after signing in. */
 export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
   const { setStage, setSignedIn } = useApp();
+  const t = useT();
   const returnUrl = () =>
     next ? new URL(next, window.location.origin).href : window.location.origin;
   const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "magic" | null>(null);
@@ -192,16 +195,16 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
   const friendlyError = (err: unknown) => {
     const msg = err instanceof Error ? err.message : "";
     if (msg.includes("Invalid login credentials"))
-      return "Wrong email or password. Try again, or use Forgot password below.";
+      return t("Wrong email or password. Try again, or use Forgot password below.");
     if (msg.includes("Email not confirmed"))
-      return "Confirm your email first — check your inbox for the confirmation link.";
+      return t("Confirm your email first — check your inbox for the confirmation link.");
     if (msg.includes("rate limit") || msg.includes("too many"))
-      return "Too many emails right now. Wait a minute and try again.";
-    if (msg.includes("at least 6")) return "Password must be at least 6 characters.";
+      return t("Too many emails right now. Wait a minute and try again.");
+    if (msg.includes("at least 6")) return t("Password must be at least 6 characters.");
     if (msg.includes("already registered"))
-      return "That email already has an account — sign in instead.";
-    if (msg.includes("valid email")) return "Enter a valid email address.";
-    return err instanceof Error ? err.message : "Something went wrong. Try again.";
+      return t("That email already has an account — sign in instead.");
+    if (msg.includes("valid email")) return t("Enter a valid email address.");
+    return err instanceof Error ? err.message : t("Something went wrong. Try again.");
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -214,9 +217,10 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
-        toast.success("Check your email", {
-          description:
+        toast.success(t("Check your email"), {
+          description: t(
             "We sent you a password-reset link. Open it on this device to set a new password.",
+          ),
         });
         setMode("signin");
         return;
@@ -227,8 +231,8 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
           options: { emailRedirectTo: returnUrl() },
         });
         if (error) throw error;
-        toast.success("Check your email", {
-          description: "We sent a sign-in link. Open it on this device — no password needed.",
+        toast.success(t("Check your email"), {
+          description: t("We sent a sign-in link. Open it on this device — no password needed."),
         });
         setMode(null);
         return;
@@ -241,7 +245,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
         });
         if (error) throw error;
         if (!data.session) {
-          toast("Check your email", { description: "Confirm your address, then sign in." });
+          toast(t("Check your email"), { description: t("Confirm your address, then sign in.") });
           setMode("signin");
         }
       } else {
@@ -261,10 +265,10 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
         redirect_uri: returnUrl(),
       });
       if (result.error) {
-        toast.error(result.error.message ?? "Sign-in failed");
+        toast.error(result.error.message ?? t("Sign-in failed"));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign-in failed");
+      toast.error(err instanceof Error ? err.message : t("Sign-in failed"));
     }
   };
 
@@ -296,8 +300,8 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                 <li key={f.title} className="login-feature">
                   <span aria-hidden className="login-feature-dot" />
                   <span className="min-w-0">
-                    <span className="login-feature-title">{f.title}</span>
-                    <span className="login-feature-body">{f.body}</span>
+                    <span className="login-feature-title">{t(f.title)}</span>
+                    <span className="login-feature-body">{t(f.body)}</span>
                   </span>
                 </li>
               ))}
@@ -305,9 +309,9 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
 
             <section aria-labelledby="ai-tools" className="login-soon">
               <h2 id="ai-tools" className="login-soon-title">
-                AI tools
+                {t("AI tools")}
                 <span className="login-soon-note">
-                  Ready in the studio — 25 AI uses per person per day.
+                  {t("Ready in the studio — 25 AI uses per person per day.")}
                 </span>
               </h2>
               <ul className="login-soon-grid">
@@ -315,9 +319,9 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                   <li key={f.title} className="login-auth login-soon-card">
                     <span className="login-soon-head">
                       <span className="login-soon-icon text-primary">{f.icon}</span>
-                      <span className="login-soon-name font-semibold">{f.title}</span>
+                      <span className="login-soon-name font-semibold">{t(f.title)}</span>
                     </span>
-                    <p className="login-soon-body">{f.body}</p>
+                    <p className="login-soon-body">{t(f.body)}</p>
                   </li>
                 ))}
               </ul>
@@ -366,20 +370,20 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
 
           {/* Sign-in card */}
           <div className="login-auth login-signin min-w-0">
-            <h2 className="login-auth-title">Your studio awaits.</h2>
-            <p className="login-auth-note">Sign in to SYNCLAB</p>
+            <h2 className="login-auth-title">{t("Your studio awaits.")}</h2>
+            <p className="login-auth-note">{t("Sign in to SYNCLAB")}</p>
 
             <Button
               className="login-btn-primary login-trial w-full"
               onClick={() => setMode("signup")}
             >
-              START FREE TRIAL
+              {t("START FREE TRIAL")}
             </Button>
             <p className="login-fine login-trial-note">
-              14 days free · no card needed for Free Access
+              {t("14 days free · no card needed for Free Access")}
             </p>
             <p className="login-fine login-browser-note">
-              Works in Chrome, Edge, Safari and Firefox. Best on desktop.
+              {t("Works in Chrome, Edge, Safari and Firefox. Best on desktop.")}
             </p>
             <label className="login-fine login-optin flex cursor-pointer items-start gap-2 text-left">
               <Checkbox
@@ -396,12 +400,12 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                 }}
                 className="mt-0.5"
               />
-              <span>Email me SYNCLAB tips, tutorials and offers. Unsubscribe anytime.</span>
+              <span>{t("Email me SYNCLAB tips, tutorials and offers. Unsubscribe anytime.")}</span>
             </label>
 
             <div className="login-divider">
               <span className="rounded-full border border-border bg-background px-3 py-0.5">
-                or secure login
+                {t("or secure login")}
               </span>
             </div>
 
@@ -412,7 +416,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                 onClick={() => void oauth("google")}
               >
                 {GOOGLE_ICON}
-                <span className="login-provider-label">Continue with Google</span>
+                <span className="login-provider-label">{t("Continue with Google")}</span>
               </Button>
               <Button
                 variant="secondary"
@@ -420,7 +424,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                 onClick={() => void oauth("apple")}
               >
                 {APPLE_ICON}
-                <span className="login-provider-label">Continue with Apple</span>
+                <span className="login-provider-label">{t("Continue with Apple")}</span>
               </Button>
             </div>
 
@@ -428,12 +432,12 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
               <form onSubmit={submit} className="login-form space-y-2 pt-1">
                 <h2 className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                   {mode === "signup"
-                    ? "Create your account"
+                    ? t("Create your account")
                     : mode === "forgot"
-                      ? "Reset your password"
+                      ? t("Reset your password")
                       : mode === "magic"
-                        ? "Sign in with an email link"
-                        : "Sign in"}
+                        ? t("Sign in with an email link")
+                        : t("Sign in")}
                 </h2>
                 <div className="login-form-fields">
                   <Input
@@ -450,7 +454,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                       required
                       minLength={6}
                       autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                      placeholder="Password"
+                      placeholder={t("Password")}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
@@ -458,14 +462,14 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                 </div>
                 <Button type="submit" className="login-btn-form w-full" disabled={busy}>
                   {busy
-                    ? "WORKING…"
+                    ? t("WORKING…")
                     : mode === "signup"
-                      ? "CREATE ACCOUNT"
+                      ? t("CREATE ACCOUNT")
                       : mode === "forgot"
-                        ? "SEND RESET LINK"
+                        ? t("SEND RESET LINK")
                         : mode === "magic"
-                          ? "SEND SIGN-IN LINK"
-                          : "SIGN IN"}
+                          ? t("SEND SIGN-IN LINK")
+                          : t("SIGN IN")}
                 </Button>
                 {mode === "signin" && (
                   <Button
@@ -474,7 +478,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                     className="login-link"
                     onClick={() => setMode("forgot")}
                   >
-                    Forgot password?
+                    {t("Forgot password?")}
                   </Button>
                 )}
                 {(mode === "forgot" || mode === "magic") && (
@@ -484,7 +488,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                     className="login-link"
                     onClick={() => setMode("signin")}
                   >
-                    Back to sign in
+                    {t("Back to sign in")}
                   </Button>
                 )}
                 {mode !== "forgot" && mode !== "magic" && (
@@ -495,8 +499,8 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                     onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
                   >
                     {mode === "signup"
-                      ? "Already have an account? Sign in"
-                      : "New here? Create an account"}
+                      ? t("Already have an account? Sign in")
+                      : t("New here? Create an account")}
                   </Button>
                 )}
               </form>
@@ -507,36 +511,38 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
                   className="login-btn-oauth"
                   onClick={() => setMode("signin")}
                 >
-                  SIGN IN
+                  {t("SIGN IN")}
                 </Button>
                 <Button
                   variant="ghost"
                   className="login-btn-oauth"
                   onClick={() => setMode("signup")}
                 >
-                  CREATE ACCOUNT
+                  {t("CREATE ACCOUNT")}
                 </Button>
               </div>
             )}
 
             {!mode && (
               <Button variant="link" className="login-link" onClick={() => setMode("magic")}>
-                Email me a sign-in link instead
+                {t("Email me a sign-in link instead")}
               </Button>
             )}
 
-            <ul className="login-plans" aria-label="Plans">
+            <ul className="login-plans" aria-label={t("Plans")}>
               <li>
-                <strong>PRO</strong> $9.95/month or $119.40/year
-                <span>Everything except AI tools and mastering</span>
+                <strong>PRO</strong> {t("$9.95/month or $119.40/year")}
+                <span>{t("Everything except AI tools and mastering")}</span>
               </li>
               <li className="login-plan-top">
-                <strong>PREMIUM</strong> $19.95/month or $239.40/year
-                <span>Everything, with AI tools and mastering</span>
+                <strong>PREMIUM</strong> {t("$19.95/month or $239.40/year")}
+                <span>{t("Everything, with AI tools and mastering")}</span>
               </li>
             </ul>
-            <p className="login-fine">Both plans are free for the first 14 days.</p>
-            <p className="login-fine">Free version: make music, but projects can’t be saved.</p>
+            <p className="login-fine">{t("Both plans are free for the first 14 days.")}</p>
+            <p className="login-fine">
+              {t("Free version: make music, but projects can’t be saved.")}
+            </p>
           </div>
         </div>
 
@@ -549,8 +555,9 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
             onClick={() => openHelp("help")}
             className="login-link login-help"
           >
-            SYNCLAB Help Center
+            {t("SYNCLAB Help Center")}
           </Button>
+          <LanguagePicker />
         </footer>
       </div>
     </div>

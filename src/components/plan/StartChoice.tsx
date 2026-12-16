@@ -3,6 +3,7 @@ import { useHydrated } from "@tanstack/react-router";
 import { Check, Crown, Minus, Music2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { rich, useT } from "@/lib/i18n/language";
 import {
   FREE_ACCESS_DAYS,
   PLAN_NAMES,
@@ -47,10 +48,14 @@ export const PREMIUM_FEATURES = [
 const FEATURES: Record<PlanLevel, string[]> = { pro: PRO_FEATURES, premium: PREMIUM_FEATURES };
 
 function Item({ children, off }: { children: string; off?: boolean }) {
+  const t = useT();
   return (
     <li className={cn("flex gap-2 text-sm", off ? "text-muted-foreground" : "text-foreground")}>
       {off ? (
-        <Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Not included" />
+        <Minus
+          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          aria-label={t("Not included")}
+        />
       ) : (
         <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       )}
@@ -67,10 +72,11 @@ export function BillingToggle({
   value: Billing;
   onChange: (b: Billing) => void;
 }) {
+  const t = useT();
   return (
     <div
       role="radiogroup"
-      aria-label="Billing period"
+      aria-label={t("Billing period")}
       className="mx-auto grid w-full max-w-xs grid-cols-2 gap-1 rounded-sm border border-border bg-surface-2 p-1"
     >
       {(["monthly", "yearly"] as const).map((id) => (
@@ -85,7 +91,7 @@ export function BillingToggle({
             value === id ? "bg-primary text-primary-foreground" : "text-muted-foreground",
           )}
         >
-          {id === "monthly" ? "Monthly" : "Yearly"}
+          {id === "monthly" ? t("Monthly") : t("Yearly")}
         </button>
       ))}
     </div>
@@ -112,11 +118,12 @@ export function StartChoice({
 }: StartChoiceProps) {
   const [billing, setBilling] = useState<Billing>("monthly");
   const hydrated = useHydrated();
+  const t = useT();
   const today = now ?? Date.now();
   // Dates use the visitor's own calendar and language, so they're only shown in the browser.
   const billDate = hydrated
     ? formatPlanDate(today + TRIAL_DAYS * DAY)
-    : `the day your ${TRIAL_DAYS}-day trial ends`;
+    : t("the day your {days}-day trial ends", { days: TRIAL_DAYS });
 
   return (
     <div className="space-y-4">
@@ -127,23 +134,27 @@ export function StartChoice({
           className="flex flex-col rounded-md border border-border bg-surface-2 p-5"
         >
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-            <Music2 className="size-4" aria-hidden /> Free Access
+            <Music2 className="size-4" aria-hidden /> {t("Free Access")}
           </div>
           <h3 id="start-free-title" className="mt-2 font-display text-2xl">
-            {FREE_ACCESS_DAYS} Days Free
+            {t("{days} Days Free", { days: FREE_ACCESS_DAYS })}
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">$0 · nothing to cancel</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("$0 · nothing to cancel")}</p>
           <ul className="mt-4 space-y-2">
             {FREE_ACCESS_FEATURES.map((f) => (
-              <Item key={f}>{f}</Item>
+              <Item key={f}>{t(f)}</Item>
             ))}
             {FREE_ACCESS_MISSING.map((f) => (
-              <Item key={f} off>{`Not included: ${f}`}</Item>
+              <Item key={f} off>
+                {t("Not included: {item}", { item: t(f) })}
+              </Item>
             ))}
           </ul>
           <p className="mt-4 text-xs text-muted-foreground">
-            After {FREE_ACCESS_DAYS} days, saving and export pause until you pick a plan. Your songs
-            stay in your account.
+            {t(
+              "After {days} days, saving and export pause until you pick a plan. Your songs stay in your account.",
+              { days: FREE_ACCESS_DAYS },
+            )}
           </p>
           <div className="mt-auto pt-4">
             <Button
@@ -152,11 +163,11 @@ export function StartChoice({
               disabled={busy || !freeAvailable}
               onClick={onStartFree}
             >
-              START FREE
+              {t("START FREE")}
             </Button>
             {!freeAvailable && (
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                Free Access has already been used on this account.
+                {t("Free Access has already been used on this account.")}
               </p>
             )}
           </div>
@@ -189,25 +200,40 @@ export function StartChoice({
                   <Star className="size-4" aria-hidden />
                 )}{" "}
                 {name}
-                {top ? " · everything" : ""}
+                {top ? t(" · everything") : ""}
               </div>
               <h3 id={`start-${level}-title`} className="mt-2 font-display text-2xl">
                 {price.label}
-                <span className="text-sm text-muted-foreground"> / {price.per}</span>
+                <span className="text-sm text-muted-foreground"> / {t(price.per)}</span>
               </h3>
-              <p className="mt-1 text-sm text-foreground">First {TRIAL_DAYS} days free</p>
+              <p className="mt-1 text-sm text-foreground">
+                {t("First {days} days free", { days: TRIAL_DAYS })}
+              </p>
               <ul className="mt-4 space-y-2">
                 {FEATURES[level].map((f) => (
-                  <Item key={f}>{f}</Item>
+                  <Item key={f}>{t(f)}</Item>
                 ))}
                 {level === "pro" &&
-                  PRO_MISSING.map((f) => <Item key={f} off>{`Not included: ${f}`}</Item>)}
-                <Item>Requires a credit card</Item>
+                  PRO_MISSING.map((f) => (
+                    <Item key={f} off>
+                      {t("Not included: {item}", { item: t(f) })}
+                    </Item>
+                  ))}
+                <Item>{t("Requires a credit card")}</Item>
               </ul>
               <p className="mt-4 text-xs text-foreground">
-                Nothing is charged today. If you don't cancel, {price.label} per {price.per} is
-                charged on <strong>{billDate}</strong> and then every {price.per} until you cancel.
-                Cancel any time before then in Settings → Account and you pay nothing.
+                {rich(
+                  t(
+                    "Nothing is charged today. If you don't cancel, {price} per {per} is charged on <b>{date}</b> and then {every} until you cancel. Cancel any time before then in Settings → Account and you pay nothing.",
+                    {
+                      price: price.label,
+                      per: t(price.per),
+                      date: billDate,
+                      every: price.per === "year" ? t("every year") : t("every month"),
+                    },
+                  ),
+                  { b: (inner, key) => <strong key={key}>{inner}</strong> },
+                )}
               </p>
               <div className="mt-auto pt-4">
                 <Button
@@ -216,10 +242,10 @@ export function StartChoice({
                   disabled={busy}
                   onClick={() => onStartPremium(plan)}
                 >
-                  START {name.toUpperCase()} TRIAL
+                  {t("START {plan} TRIAL", { plan: name.toUpperCase() })}
                 </Button>
                 <p className="mt-2 text-center font-mono text-[10px] text-muted-foreground">
-                  Secure checkout by Paddle · tax added where required
+                  {t("Secure checkout by Paddle · tax added where required")}
                 </p>
               </div>
             </section>

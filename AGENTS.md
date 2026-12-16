@@ -71,3 +71,4 @@ Both Paddle webhook paths (/api/public/payments/webhook and legacy /api/public/p
 
 Use selective studio subscriptions; visual clocks pause when hidden.
 - Effect builders read knobs via a newest-value map fed by live callbacks; the build-time plugin is a stale snapshot.
+- Languages: UI text goes through `useT()` from src/lib/i18n/language.ts with the English sentence as the key (`t("Save")`, `{name}` placeholders, `rich()` for inline tags); one dictionary file per language in src/lib/i18n/strings, lazy-loaded; a missing key shows English, and i18n.test.ts fails when a `t("…")` literal lacks a translation. Language is a device pref, off in test mode; brand/product names and legal pages stay English.

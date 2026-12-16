@@ -14,6 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import consentDefaults from "../lib/consent-defaults.js?raw";
 import { CookieConsent } from "@/components/privacy/CookieConsent";
+import { LanguageBoot } from "@/components/LanguagePicker";
 import { canTrack, onConsentChange } from "@/lib/consent";
 import { Toaster } from "@/components/ui/sonner";
 import { StudioProvider } from "@/lib/synclab/store";
@@ -241,6 +242,7 @@ function RootComponent() {
           </AppProvider>
         </QueryClientProvider>
       </div>
+      <LanguageBoot />
       <CookieConsent />
     </>
   );

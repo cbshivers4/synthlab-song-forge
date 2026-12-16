@@ -1,3 +1,4 @@
+import { LANGUAGES, setLanguage, useLanguage, useT } from "@/lib/i18n/language";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import {
   Menubar,
@@ -90,6 +91,8 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     addSection,
     tracks,
   } = useStudio();
+  const t = useT();
+  const language = useLanguage();
   const [qwertyOn, setQwertyOn] = useState(false);
   useEffect(() => {
     const sync = () => setQwertyOn(qwertyEnabled());
@@ -425,39 +428,43 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
       >
         <MenubarMenu>
           <MenubarTrigger className={phone ? trig : "min-h-10 touch-manipulation px-3 text-xs"}>
-            File
+            {t("File")}
           </MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => setStage("start")}>New Project</MenubarItem>
-            <MenubarItem onClick={() => setStage("start")}>Open Project</MenubarItem>
-            <MenubarItem onClick={() => setStage("start")}>Templates</MenubarItem>
+            <MenubarItem onClick={() => setStage("start")}>{t("New Project")}</MenubarItem>
+            <MenubarItem onClick={() => setStage("start")}>{t("Open Project")}</MenubarItem>
+            <MenubarItem onClick={() => setStage("start")}>{t("Templates")}</MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={() => void save()}>
-              Save <MenubarShortcut>⌘S</MenubarShortcut>
+              {t("Save")} <MenubarShortcut>⌘S</MenubarShortcut>
             </MenubarItem>
-            <MenubarItem onClick={openSaveAs}>Save As…</MenubarItem>
-            <MenubarItem onClick={openSaveTemplate}>Save Template…</MenubarItem>
+            <MenubarItem onClick={openSaveAs}>{t("Save As…")}</MenubarItem>
+            <MenubarItem onClick={openSaveTemplate}>{t("Save Template…")}</MenubarItem>
             <MenubarSeparator />
-            <MenubarItem onClick={() => importRef.current?.click()}>Import Audio…</MenubarItem>
-            <MenubarItem onClick={() => midiRef.current?.click()}>Import MIDI…</MenubarItem>
-            <MenubarItem onClick={() => setAbletonOpen(true)}>Ableton Live handoff…</MenubarItem>
-            <MenubarItem onClick={openSongArranger}>Song Arranger…</MenubarItem>
-            <MenubarItem onClick={openExport}>Export / Share (WAV, MP3)</MenubarItem>
+            <MenubarItem onClick={() => importRef.current?.click()}>
+              {t("Import Audio…")}
+            </MenubarItem>
+            <MenubarItem onClick={() => midiRef.current?.click()}>{t("Import MIDI…")}</MenubarItem>
+            <MenubarItem onClick={() => setAbletonOpen(true)}>
+              {t("Ableton Live handoff…")}
+            </MenubarItem>
+            <MenubarItem onClick={openSongArranger}>{t("Song Arranger…")}</MenubarItem>
+            <MenubarItem onClick={openExport}>{t("Export / Share (WAV, MP3)")}</MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={() => setStage("start")}>
-              Close Project <MenubarShortcut>⌘W</MenubarShortcut>
+              {t("Close Project")} <MenubarShortcut>⌘W</MenubarShortcut>
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Edit</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Edit")}</MenubarTrigger>
           <MenubarContent>
             <MenubarItem disabled={!canUndo} onClick={undo}>
-              Undo <MenubarShortcut>⌘Z</MenubarShortcut>
+              {t("Undo")} <MenubarShortcut>⌘Z</MenubarShortcut>
             </MenubarItem>
             <MenubarItem disabled={!canRedo} onClick={redo}>
-              Redo <MenubarShortcut>⇧⌘Z</MenubarShortcut>
+              {t("Redo")} <MenubarShortcut>⇧⌘Z</MenubarShortcut>
             </MenubarItem>
             <MenubarSeparator />
             <MenubarItem
@@ -465,18 +472,20 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
                 selectedIds.length > 1 ? cutTracks(selectedIds) : cutTrack(id),
               )}
             >
-              Cut <MenubarShortcut>⌘X</MenubarShortcut>
+              {t("Cut")} <MenubarShortcut>⌘X</MenubarShortcut>
             </MenubarItem>
             <MenubarItem
               onClick={needTrack((id) =>
                 selectedIds.length > 1 ? copyTracks(selectedIds) : copyTrack(id),
               )}
             >
-              {selectedIds.length > 1 ? `Copy ${selectedIds.length} Tracks` : "Copy Track"}{" "}
+              {selectedIds.length > 1
+                ? t("Copy {count} Tracks", { count: selectedIds.length })
+                : t("Copy Track")}{" "}
               <MenubarShortcut>⌘C</MenubarShortcut>
             </MenubarItem>
             <MenubarItem onClick={() => (clipClipboardName ? pasteClip() : pasteTrack())}>
-              Paste
+              {t("Paste")}
               {clipClipboardName || clipboardName
                 ? ` “${clipClipboardName || clipboardName}”`
                 : ""}{" "}
@@ -484,135 +493,154 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             </MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={needTrack((id) => duplicateTrack(id))}>
-              Duplicate Track <MenubarShortcut>⌘D</MenubarShortcut>
+              {t("Duplicate Track")} <MenubarShortcut>⌘D</MenubarShortcut>
             </MenubarItem>
-            <MenubarItem onClick={needTrack((id) => removeTrack(id))}>Delete Track</MenubarItem>
+            <MenubarItem onClick={needTrack((id) => removeTrack(id))}>
+              {t("Delete Track")}
+            </MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={selectAll}>
-              Select All <MenubarShortcut>⌘A</MenubarShortcut>
+              {t("Select All")} <MenubarShortcut>⌘A</MenubarShortcut>
             </MenubarItem>
             <MenubarItem onClick={splitAtPlayhead}>
-              Split at Playhead <MenubarShortcut>S</MenubarShortcut>
+              {t("Split at Playhead")} <MenubarShortcut>S</MenubarShortcut>
             </MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={() => setEditTool("select")}>
-              {editTool === "select" ? "✓ " : ""}Select Tool <MenubarShortcut>V</MenubarShortcut>
+              {editTool === "select" ? "✓ " : ""}
+              {t("Select Tool")} <MenubarShortcut>V</MenubarShortcut>
             </MenubarItem>
             <MenubarItem onClick={() => setEditTool("draw")}>
-              {editTool === "draw" ? "✓ " : ""}Draw Tool <MenubarShortcut>B</MenubarShortcut>
+              {editTool === "draw" ? "✓ " : ""}
+              {t("Draw Tool")} <MenubarShortcut>B</MenubarShortcut>
             </MenubarItem>
             <MenubarItem onClick={() => setEditTool("split")}>
-              {editTool === "split" ? "✓ " : ""}Split Tool <MenubarShortcut>C</MenubarShortcut>
+              {editTool === "split" ? "✓ " : ""}
+              {t("Split Tool")} <MenubarShortcut>C</MenubarShortcut>
             </MenubarItem>
             <MenubarItem onClick={() => setEditTool("razor")}>
-              {editTool === "razor" ? "✓ " : ""}Razor Tool <MenubarShortcut>R</MenubarShortcut>
+              {editTool === "razor" ? "✓ " : ""}
+              {t("Razor Tool")} <MenubarShortcut>R</MenubarShortcut>
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>View</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("View")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => setPanel("live")}>Live View</MenubarItem>
-            <MenubarItem onClick={() => setPanel("looper")}>Live Looper</MenubarItem>
-            <MenubarItem onClick={() => setPanel("drummer")}>Live Drummer</MenubarItem>
-            <MenubarItem onClick={() => setPanel("livekeys")}>Live Keys</MenubarItem>
-            <MenubarItem onClick={() => setPanel("dj")}>DJ Decks</MenubarItem>
-            <MenubarItem onClick={() => setPanel("amprig")}>Amps & Pedals</MenubarItem>
-            <MenubarItem onClick={() => setPanel("mixer")}>Mixer</MenubarItem>
-            <MenubarItem onClick={() => setPanel("reference")}>Reference Analyzer</MenubarItem>
+            <MenubarItem onClick={() => setPanel("live")}>{t("Live View")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("looper")}>{t("Live Looper")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("drummer")}>{t("Live Drummer")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("livekeys")}>{t("Live Keys")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("dj")}>{t("DJ Decks")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("amprig")}>{t("Amps & Pedals")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("mixer")}>{t("Mixer")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("reference")}>
+              {t("Reference Analyzer")}
+            </MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={toggleMode}>
-              {mode === "simple" ? "Switch to Advanced Mode" : "Switch to Simple Mode"}
+              {mode === "simple" ? t("Switch to Advanced Mode") : t("Switch to Simple Mode")}
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Track</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Track")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => addTrack("audio", "AUDIO")}>Add Audio Track</MenubarItem>
+            <MenubarItem onClick={() => addTrack("audio", "AUDIO")}>
+              {t("Add Audio Track")}
+            </MenubarItem>
             <MenubarItem onClick={() => addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead")}>
-              Add Sync 4 Synth
+              {t("Add Sync 4 Synth")}
             </MenubarItem>
             <MenubarItem onClick={() => addTrack("midi", "MIDI", "Deep Keys")}>
-              Add MIDI Track
+              {t("Add MIDI Track")}
             </MenubarItem>
             <MenubarItem onClick={() => addTrack("drum", "DRUM MACHINE")}>
-              Add Drum Machine
+              {t("Add Drum Machine")}
             </MenubarItem>
             <MenubarItem onClick={() => addTrack("sampler", "PAD SAMPLER")}>
-              Add Pad Sampler
+              {t("Add Pad Sampler")}
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Clip</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Clip")}</MenubarTrigger>
           <MenubarContent>
             <MenubarItem onClick={splitAtPlayhead}>
-              Split at Playhead <MenubarShortcut>S</MenubarShortcut>
+              {t("Split at Playhead")} <MenubarShortcut>S</MenubarShortcut>
             </MenubarItem>
             <MenubarItem onClick={selectAll}>
-              Select All <MenubarShortcut>⌘A</MenubarShortcut>
+              {t("Select All")} <MenubarShortcut>⌘A</MenubarShortcut>
             </MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={needClip((t, c) => updateClip(t, c, { fadeIn: 0.25 }))}>
-              Fade In
+              {t("Fade In")}
             </MenubarItem>
             <MenubarItem onClick={needClip((t, c) => updateClip(t, c, { fadeOut: 0.25 }))}>
-              Fade Out
+              {t("Fade Out")}
             </MenubarItem>
-            <MenubarItem onClick={needClip((t, c) => previewClip(t, c))}>Preview Clip</MenubarItem>
+            <MenubarItem onClick={needClip((t, c) => previewClip(t, c))}>
+              {t("Preview Clip")}
+            </MenubarItem>
             <MenubarSeparator />
-            <MenubarItem onClick={needClip((t, c) => removeClip(t, c))}>Delete Clip</MenubarItem>
+            <MenubarItem onClick={needClip((t, c) => removeClip(t, c))}>
+              {t("Delete Clip")}
+            </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Audio</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Audio")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={togglePlay}>{transport.playing ? "Pause" : "Play"}</MenubarItem>
-            <MenubarItem onClick={stop}>Stop</MenubarItem>
-            <MenubarItem onClick={toggleRecord}>Record</MenubarItem>
+            <MenubarItem onClick={togglePlay}>
+              {transport.playing ? t("Pause") : t("Play")}
+            </MenubarItem>
+            <MenubarItem onClick={stop}>{t("Stop")}</MenubarItem>
+            <MenubarItem onClick={toggleRecord}>{t("Record")}</MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={() => setTransport({ metronome: !transport.metronome })}>
-              Metronome
+              {t("Metronome")}
             </MenubarItem>
             <MenubarItem onClick={() => setTransport({ countIn: !transport.countIn })}>
-              Count-in
+              {t("Count-in")}
             </MenubarItem>
-            <MenubarItem onClick={() => setPanel("settings")}>Audio Settings</MenubarItem>
-            <MenubarItem onClick={() => setPanel("audio-converter")}>Audio Converter</MenubarItem>
+            <MenubarItem onClick={() => setPanel("settings")}>{t("Audio Settings")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("audio-converter")}>
+              {t("Audio Converter")}
+            </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Transport</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Transport")}</MenubarTrigger>
           <MenubarContent className="max-h-[80vh] overflow-y-auto">
             <MenubarItem onClick={togglePlay}>
-              {transport.playing ? "Pause" : "Start"} <MenubarShortcut>Space</MenubarShortcut>
+              {transport.playing ? t("Pause") : t("Start")} <MenubarShortcut>Space</MenubarShortcut>
             </MenubarItem>
-            <MenubarItem onClick={stop}>Stop</MenubarItem>
+            <MenubarItem onClick={stop}>{t("Stop")}</MenubarItem>
             <MenubarItem onClick={() => go(0)}>
-              Return to Zero <MenubarShortcut>Home</MenubarShortcut>
+              {t("Return to Zero")} <MenubarShortcut>Home</MenubarShortcut>
             </MenubarItem>
-            <MenubarItem onClick={gotoBar}>Go to Bar…</MenubarItem>
+            <MenubarItem onClick={gotoBar}>{t("Go to Bar…")}</MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={() => setTransport({ loop: !transport.loop })}>
-              {transport.loop ? "✓ " : ""}Loop Active <MenubarShortcut>L</MenubarShortcut>
+              {transport.loop ? "✓ " : ""}
+              {t("Loop Active")} <MenubarShortcut>L</MenubarShortcut>
             </MenubarItem>
             <MenubarItem
               disabled={transport.loopStart == null}
               onClick={() => go(transport.loopStart ?? 0)}
             >
-              Go to Loop Start
+              {t("Go to Loop Start")}
             </MenubarItem>
             <MenubarItem
               disabled={transport.loopEnd == null}
               onClick={() => go(transport.loopEnd ?? 0)}
             >
-              Go to Loop End
+              {t("Go to Loop End")}
             </MenubarItem>
             <MenubarItem
               onClick={() => {
@@ -620,7 +648,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
                 setTransport({ loopStart: s, loopEnd: s + spb * 4, loop: true });
               }}
             >
-              Loop 4 Bars from Playhead
+              {t("Loop 4 Bars from Playhead")}
             </MenubarItem>
             <MenubarSeparator />
             <MenubarItem
@@ -629,16 +657,16 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
                 toast("Marker added at the playhead");
               }}
             >
-              Insert Marker
+              {t("Insert Marker")}
             </MenubarItem>
             <MenubarItem disabled={!marks.length} onClick={() => nextMark(1)}>
-              Go to Next Marker
+              {t("Go to Next Marker")}
             </MenubarItem>
             <MenubarItem disabled={!marks.length} onClick={() => nextMark(-1)}>
-              Go to Previous Marker
+              {t("Go to Previous Marker")}
             </MenubarItem>
-            <MenubarItem onClick={() => nextEvent(1)}>Go to Next Event</MenubarItem>
-            <MenubarItem onClick={() => nextEvent(-1)}>Go to Previous Event</MenubarItem>
+            <MenubarItem onClick={() => nextEvent(1)}>{t("Go to Next Event")}</MenubarItem>
+            <MenubarItem onClick={() => nextEvent(-1)}>{t("Go to Previous Event")}</MenubarItem>
             {marks.length > 0 && <MenubarSeparator />}
             {marks.map((m) => (
               <MenubarItem key={m.id} onClick={() => go(m.start)}>
@@ -652,20 +680,22 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             ))}
             <MenubarSeparator />
             <MenubarItem onClick={() => setTransport({ metronome: !transport.metronome })}>
-              {transport.metronome ? "✓ " : ""}Metronome
+              {transport.metronome ? "✓ " : ""}
+              {t("Metronome")}
             </MenubarItem>
             <MenubarItem onClick={() => setTransport({ countIn: !transport.countIn })}>
-              {transport.countIn ? "✓ " : ""}Count-in
+              {transport.countIn ? "✓ " : ""}
+              {t("Count-in")}
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>MIDI</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("MIDI")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => setPanel("piano")}>Piano Roll</MenubarItem>
-            <MenubarItem onClick={() => setPanel("keys")}>Virtual Keyboard</MenubarItem>
-            <MenubarItem onClick={() => setPanel("settings")}>MIDI Devices</MenubarItem>
+            <MenubarItem onClick={() => setPanel("piano")}>{t("Piano Roll")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("keys")}>{t("Virtual Keyboard")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("settings")}>{t("MIDI Devices")}</MenubarItem>
             <MenubarSeparator />
             <MenubarItem
               onClick={() => {
@@ -678,52 +708,66 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
                 });
               }}
             >
-              Computer Keyboard as Controller{qwertyOn ? " ✓" : ""}
+              {t("Computer Keyboard as Controller")}
+              {qwertyOn ? " ✓" : ""}
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Tools</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Tools")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => setPanel("synth")}>Synthesizer</MenubarItem>
-            <MenubarItem onClick={() => setPanel("drums")}>Drum Machine</MenubarItem>
-            <MenubarItem onClick={() => setPanel("pads")}>Pad Sampler</MenubarItem>
-            <MenubarItem onClick={() => setPanel("browser")}>Browser</MenubarItem>
-            <MenubarItem onClick={() => setPanel("audio-converter")}>Audio Converter</MenubarItem>
+            <MenubarItem onClick={() => setPanel("synth")}>{t("Synthesizer")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("drums")}>{t("Drum Machine")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("pads")}>{t("Pad Sampler")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("browser")}>{t("Browser")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel("audio-converter")}>
+              {t("Audio Converter")}
+            </MenubarItem>
             <MenubarSeparator />
-            <MenubarItem onClick={() => setPanel("plugins")}>Plugin Rack</MenubarItem>
+            <MenubarItem onClick={() => setPanel("plugins")}>{t("Plugin Rack")}</MenubarItem>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Settings</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Settings")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => setPanel("settings")}>Preferences</MenubarItem>
+            <MenubarItem onClick={() => setPanel("settings")}>{t("Preferences")}</MenubarItem>
             <MenubarItem
               onClick={() => {
                 requestBluetoothSettings();
                 setPanel("settings");
               }}
             >
-              Bluetooth devices
+              {t("Bluetooth devices")}
             </MenubarItem>
-            <MenubarItem onClick={() => setPanel("appearance")}>Appearance & Themes</MenubarItem>
+            <MenubarItem onClick={() => setPanel("appearance")}>
+              {t("Appearance & Themes")}
+            </MenubarItem>
+            <MenubarSub>
+              <MenubarSubTrigger>{t("Language")}</MenubarSubTrigger>
+              <MenubarSubContent className="app-menu">
+                {LANGUAGES.map((l) => (
+                  <MenubarItem key={l.id} lang={l.id} onClick={() => void setLanguage(l.id)}>
+                    {language === l.id ? "✓ " : ""}
+                    {l.name}
+                  </MenubarItem>
+                ))}
+              </MenubarSubContent>
+            </MenubarSub>
           </MenubarContent>
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Window</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Window")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => setPanel("mixer")}>
-              Mixer
-            </MenubarItem>
-            <MenubarItem onClick={() => setPanel(null)}>Close Editor</MenubarItem>
+            <MenubarItem onClick={() => setPanel("mixer")}>{t("Mixer")}</MenubarItem>
+            <MenubarItem onClick={() => setPanel(null)}>{t("Close Editor")}</MenubarItem>
             {!phone && (
               <>
                 <MenubarSeparator />
                 <MenubarSub>
-                  <MenubarSubTrigger>Open on another monitor</MenubarSubTrigger>
+                  <MenubarSubTrigger>{t("Open on another monitor")}</MenubarSubTrigger>
                   <MenubarSubContent className="app-menu max-h-[70vh] overflow-y-auto">
                     {DETACHABLE.map((d) => (
                       <MenubarItem
@@ -750,12 +794,14 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
         </MenubarMenu>
 
         <MenubarMenu>
-          <MenubarTrigger className={trig}>Help</MenubarTrigger>
+          <MenubarTrigger className={trig}>{t("Help")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => openHelp("help")}>SYNCLAB Help Center</MenubarItem>
-            <MenubarItem onClick={() => openHelp("support")}>Contact SYNCLAB Support</MenubarItem>
-            <MenubarItem onClick={() => openHelp("problem")}>Report a Problem</MenubarItem>
-            <MenubarItem onClick={() => openHelp("about")}>About SYNCLAB</MenubarItem>
+            <MenubarItem onClick={() => openHelp("help")}>{t("SYNCLAB Help Center")}</MenubarItem>
+            <MenubarItem onClick={() => openHelp("support")}>
+              {t("Contact SYNCLAB Support")}
+            </MenubarItem>
+            <MenubarItem onClick={() => openHelp("problem")}>{t("Report a Problem")}</MenubarItem>
+            <MenubarItem onClick={() => openHelp("about")}>{t("About SYNCLAB")}</MenubarItem>
             <MenubarSeparator />
             <MenubarItem
               onClick={() => {
@@ -763,7 +809,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
                 setPanel("settings");
               }}
             >
-              Keyboard Shortcuts
+              {t("Keyboard Shortcuts")}
             </MenubarItem>
             <MenubarItem
               onClick={() =>
@@ -774,7 +820,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
                 })
               }
             >
-              Quick start guide
+              {t("Quick start guide")}
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
