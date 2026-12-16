@@ -1352,13 +1352,12 @@
   color: var(--primary-foreground);
 }
 
-/* Redrawn clear moulded shells: the complete packs are visible between separate
-   paper label bands rather than through a small painted window. */
+/* Shell materials vary; opaque vintage cases reveal tape only through their windows. */
 .cassette-art {
   filter: drop-shadow(0 4px 3px var(--hardware-shade));
 }
 .cassette-art .cs-shell {
-  fill: color-mix(in oklab, var(--cs-shell) 23%, var(--media-plastic-body));
+  fill: var(--cs-shell);
   stroke: var(--media-plastic-edge);
   stroke-width: 2.5;
 }
@@ -1367,9 +1366,35 @@
   stroke: var(--hardware-black);
   stroke-width: 2;
 }
-/* Leave the back shell translucent too: a dark opaque back would hide the clear finish. */
-.cassette-art .cs-shell-depth {
+.cassette-art[data-material="clear"] .cs-shell,
+.cassette-art[data-material="smoked"] .cs-shell {
+  fill: color-mix(in oklab, var(--cs-shell) 35%, var(--media-plastic-body));
+}
+.cassette-art[data-material="clear"] .cs-shell-depth,
+.cassette-art[data-material="smoked"] .cs-shell-depth {
   fill: var(--media-plastic-body);
+}
+.cs-solid-face {
+  fill: var(--cs-shell);
+}
+.cs-window-rim {
+  fill: none;
+  stroke: color-mix(in oklab, var(--cs-shell) 65%, var(--hardware-silver-light));
+  stroke-width: 3;
+}
+.cs-grip {
+  fill: none;
+  stroke: color-mix(in oklab, var(--cs-shell) 65%, var(--hardware-silver-dark));
+  stroke-width: 1.8;
+}
+.cassette-art[data-material="smoked"] .cs-clear-cover {
+  fill: color-mix(in oklab, var(--cs-shell) 65%, transparent);
+}
+.cassette-art[data-material="solid"] .cs-ribs {
+  stroke-opacity: 0.3;
+}
+.cassette-art[data-material="solid"] .cs-scale-window {
+  fill: none;
 }
 .cs-mould {
   fill: none;

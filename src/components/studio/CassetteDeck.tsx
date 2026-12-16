@@ -67,6 +67,9 @@ export function CassetteArt({
   compact?: boolean;
 }) {
   const type = cassetteType(cassette.typeId);
+  const clear = type.shell === "clear" || type.shell === "ice";
+  const smoked = type.shell === "smoke";
+  const solid = !clear && !smoked;
   const name = shownName(cassette.name, type.name);
   const angles = reelAngles(progress, seconds);
   const clip = `cs-win-${useId().replaceAll(":", "")}`;
@@ -93,12 +96,21 @@ export function CassetteArt({
       className="cassette-art"
       data-shell={type.shell}
       data-art={type.art}
+      data-material={clear ? "clear" : smoked ? "smoked" : "solid"}
       role="img"
       aria-label={`${name}, ${type.name}, side ${side}`}
     >
       <defs>
         <clipPath id={clip}>
-          <rect x="24" y="65" width="352" height="130" rx="12" />
+          {solid ? (
+            <>
+              <circle cx="120" cy="125" r="31" />
+              <circle cx="280" cy="125" r="31" />
+              <rect x="165" y="102" width="70" height="44" rx="5" />
+            </>
+          ) : (
+            <rect x="24" y="65" width="352" height="130" rx="12" />
+          )}
         </clipPath>
         <linearGradient id={`${clip}-glass`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" className="cs-clear-hi" />
@@ -143,6 +155,22 @@ export function CassetteArt({
         ))}
       </g>
       <path d="M22 66H378 M22 194H378 M45 69V176 M355 69V176 M200 73V166" className="cs-ribs" />
+      {solid && (
+        <>
+          <path
+            fillRule="evenodd"
+            d="M23 65H377V166H23Z M89 125a31 31 0 1 0 62 0a31 31 0 1 0-62 0Z M249 125a31 31 0 1 0 62 0a31 31 0 1 0-62 0Z M170 102h60q5 0 5 5v34q0 5-5 5h-60q-5 0-5-5v-34q0-5 5-5Z"
+            className="cs-solid-face"
+          />
+          {[120, 280].map((x) => (
+            <circle key={x} cx={x} cy="125" r="32" className="cs-window-rim" />
+          ))}
+          <path
+            d="M38 83H85 M38 88H85 M38 93H85 M315 83H362 M315 88H362 M315 93H362"
+            className="cs-grip"
+          />
+        </>
+      )}
       {hub(120, angles.supply)}
       {hub(280, angles.takeUp)}
       <rect
@@ -153,6 +181,7 @@ export function CassetteArt({
         rx="8"
         fill={`url(#${clip}-glass)`}
         className="cs-clear-cover"
+        clipPath={solid ? `url(#${clip})` : undefined}
       />
       <rect x="25" y="17" width="350" height="46" rx="5" className="cs-label" />
       <rect x="25" y="17" width="350" height="6" rx="2" className="cs-stripe" />
@@ -175,7 +204,14 @@ export function CassetteArt({
             : `C${type.minutes} · ${type.formula.toUpperCase()}`}
         </text>
       )}
-      <rect x="190" y="98" width="20" height="43" rx="3" className="cs-scale-window" />
+      <rect
+        x={solid ? "165" : "190"}
+        y={solid ? "102" : "98"}
+        width={solid ? "70" : "20"}
+        height="43"
+        rx="3"
+        className="cs-scale-window"
+      />
       {[105, 113, 121, 129, 137].map((y) => (
         <path key={y} d={`M194 ${y}H206`} className="cs-ribs" />
       ))}

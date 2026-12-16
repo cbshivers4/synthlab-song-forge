@@ -184,4 +184,5 @@ Pad Sampler LOOP latches for hand-pressed pads (press starts, next press or STOP
 
 Tape artwork keeps the reel spindles, pack tangents and head path in one 600×350 plane across all machine faces; cassette shell/label drawings are shared by shelf and deck, while only the existing leaf tape subscribers animate winding. Why: presentation must never introduce another recorder or disconnect the visible tape.
 Player metal finishes are scoped to .cassette-deck and .cd-unit in tape-cd.css, preserving dark displays and clear media artwork; chassis styling must not alter recorder state or door/tray motion.
+CassetteArt derives shell material from each type's shell: clear/ice are transparent, smoke is tinted, others opaque with clipped reel/centre windows. Shelf and deck share this artwork; material choice must not change saved media or tape transport.
 Melody Match metal faces use melody-match.css scoped to .melody-match-gear and .match-gear-card, with shared material tokens in styles.css; keep knob skins and preview/audio actions unchanged so hardware styling cannot interrupt playback.
