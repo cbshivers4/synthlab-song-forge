@@ -12,6 +12,8 @@ export const LANGUAGES = [
   { id: "fr", name: "Français" },
   { id: "de", name: "Deutsch" },
   { id: "pt", name: "Português" },
+  { id: "ja", name: "日本語" },
+  { id: "zh", name: "简体中文" },
 ] as const;
 
 export type LanguageId = (typeof LANGUAGES)[number]["id"];
@@ -83,6 +85,8 @@ const loaders: Record<Exclude<LanguageId, "en">, () => Promise<{ default: Dictio
   fr: () => import("./strings/fr"),
   de: () => import("./strings/de"),
   pt: () => import("./strings/pt"),
+  ja: () => import("./strings/ja"),
+  zh: () => import("./strings/zh"),
 };
 
 async function dictionaryFor(id: LanguageId): Promise<Dictionary | null> {

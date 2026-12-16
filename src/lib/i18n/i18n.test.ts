@@ -6,10 +6,12 @@ import es from "./strings/es";
 import fr from "./strings/fr";
 import de from "./strings/de";
 import pt from "./strings/pt";
+import ja from "./strings/ja";
+import zh from "./strings/zh";
 import { ABOUT_SYNCLAB, AUDIENCES, SHOT_CAPTIONS } from "@/lib/geo/audiences";
 import { CONSENT_NOTICE } from "@/lib/consent-notice";
 
-const DICTS = { es, fr, de, pt };
+const DICTS = { es, fr, de, pt, ja, zh };
 
 /** Every literal passed to t("…") anywhere in the app. */
 function usedKeys(): string[] {
@@ -46,8 +48,9 @@ describe("app languages", () => {
   it("uses the saved choice, then the browser's language, then English", () => {
     expect(pickLanguage("de", ["fr-FR"])).toBe("de");
     expect(pickLanguage(null, ["pt-BR", "en-US"])).toBe("pt");
-    expect(pickLanguage(null, ["ja-JP", "es-MX"])).toBe("es");
-    expect(pickLanguage(null, ["ja-JP"])).toBe("en");
+    expect(pickLanguage(null, ["ja-JP", "es-MX"])).toBe("ja");
+    expect(pickLanguage(null, ["zh-CN"])).toBe("zh");
+    expect(pickLanguage(null, ["ko-KR"])).toBe("en");
     expect(pickLanguage("xx", ["en-US"])).toBe("en");
   });
 

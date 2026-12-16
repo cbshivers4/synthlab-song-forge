@@ -657,4 +657,5 @@
 ## App in many languages (owner wants as many languages as possible)
 - [x] Step 1: language choice + Spanish, French, German, Portuguese on welcome/sign-in, pricing, promo pages, privacy choices and the main studio menu (tests + browser checks green, Dec 16 2026)
 - [ ] Step 2: more languages (owner asked for as many as possible) — add one dictionary file per language in src/lib/i18n/strings
+- [x] Japanese and Simplified Chinese: every existing translation key, browser-language selection and picker entries. Five rule tests pass; desktop Japanese and phone Chinese automatic selection, manual switching and refresh persistence checked with no overflow or page errors; both studio menu languages checked in disposable test mode
 - [ ] Step 3: owner chose "Everything in the studio" — translate screen by screen: start screen, top bar/transport, timeline + track menus, mixer, settings, help, instruments, effects, tools, pop-up messages, page titles
