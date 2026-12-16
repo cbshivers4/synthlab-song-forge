@@ -109,3 +109,26 @@ export function toPeak(data: Float32Array, target = 0.85): Float32Array {
   for (let i = 0; i < data.length; i++) out[i] = (data[i]! / p) * target;
   return out;
 }
+
+/**
+ * Adds air to a voice: hiss that follows the voice's own loudness, so it is only heard while the
+ * voice sounds. `amount` 0 returns the input unchanged; the noise is the same every time.
+ */
+export function airy(data: Float32Array, sampleRate: number, amount: number): Float32Array {
+  if (!(amount > 0)) return data;
+  const out = new Float32Array(data.length);
+  const fall = Math.exp(-1 / (sampleRate * 0.02));
+  let env = 0;
+  let low = 0;
+  let seed = 0x2545f491;
+  for (let i = 0; i < data.length; i++) {
+    const x = data[i]!;
+    env = Math.max(Math.abs(x), env * fall);
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const noise = seed / 0x80000000;
+    // keep only the bright part of the noise
+    low += (noise - low) * 0.25;
+    out[i] = x + (noise - low) * env * Math.min(1, amount) * 0.35;
+  }
+  return out;
+}

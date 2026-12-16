@@ -8,6 +8,9 @@ import {
   arpeggio,
   barChords,
   chopPattern,
+  drumSounds,
+  withoutSounds,
+  wordWindows,
   counterMelody,
   detectKey,
   drumPattern,
@@ -20,7 +23,8 @@ import {
   vocalLine,
   type Melody,
 } from "./melody-match";
-import { robotize, trimSilence } from "./robot-voice";
+import { airy, robotize, trimSilence } from "./robot-voice";
+import { liveStarts } from "./melody-match-live";
 import type { Track } from "./types";
 
 const n = (step: number, pitch: number, length = 2) => ({ step, length, pitch, velocity: 0.8 });
@@ -194,5 +198,60 @@ describe("melody match additions", () => {
     expect(new Set(PHRASE_VOICE_IDS).size).toBe(PHRASE_VOICES.length);
     expect(PHRASE_VOICES.filter((v) => v.group === "Women")).toHaveLength(10);
     expect(PHRASE_VOICES.filter((v) => v.group === "Men")).toHaveLength(12);
+  });
+
+  it("splits a beat into its separate drum sounds", () => {
+    const beat = drumPattern(mel, 16, "ghettotech", 0);
+    const sounds = drumSounds(beat);
+    expect(sounds.map((s) => s.kind)).toContain("kick");
+    expect(sounds.map((s) => s.kind)).toContain("hat");
+    // Every hit belongs to exactly one sound, and a sound holds only its own hits.
+    expect(sounds.reduce((n, s) => n + s.hits.length, 0)).toBe(beat.length);
+    for (const s of sounds) expect(s.hits.every((h) => h.kind === s.kind)).toBe(true);
+    expect(withoutSounds(beat, ["kick"]).some((h) => h.kind === "kick")).toBe(false);
+    expect(withoutSounds(beat, ["kick"]).length).toBe(
+      beat.length - sounds.find((s) => s.kind === "kick")!.hits.length,
+    );
+  });
+
+  it("shares typed words across the melody's notes in order", () => {
+    expect(wordWindows(2, 4)).toEqual([
+      [0, 0.5],
+      [0.5, 1],
+      [1, 1.5],
+      [1.5, 2],
+    ]);
+    // More notes than the words can fill: the words start again.
+    const w = wordWindows(0.4, 5);
+    expect(w).toHaveLength(5);
+    expect(w[2]).toEqual(w[0]);
+    expect(wordWindows(0, 4)).toEqual([]);
+  });
+
+  it("adds breath only while the voice sounds", () => {
+    const voice = new Float32Array(20000);
+    for (let i = 0; i < 1000; i++) voice[i] = Math.sin(i / 8) * 0.5;
+    expect(airy(voice, 44100, 0)).toBe(voice);
+    const out = airy(voice, 44100, 1);
+    let changed = 0;
+    for (let i = 0; i < 1000; i++) changed += Math.abs(out[i]! - voice[i]!);
+    expect(changed).toBeGreaterThan(1);
+    // long after the voice has stopped there is no hiss left
+    expect(Math.abs(out[19999]!)).toBeLessThan(0.001);
+  });
+
+  it("starts a changed voice at the song's current position, not at the next loop", () => {
+    // Scheduler has queued step 40 for t=10; each step lasts 0.1 s; we are at step 36.
+    const clock = { step: 40, time: 10, dur: 0.1 };
+    const starts = liveStarts(clock, 9.6, 32, 3.2);
+    expect(starts[0]!.delay).toBe(0);
+    expect(starts[0]!.offset).toBeCloseTo(0.4);
+    expect(starts[0]!.length).toBeCloseTo(2.8);
+    expect(starts).toHaveLength(1);
+    // The loop start at step 32 was already queued when we are at step 30: start it too.
+    const early = liveStarts({ step: 34, time: 10, dur: 0.1 }, 9.6, 32, 3.2);
+    expect(early).toHaveLength(2);
+    expect(early[1]!.offset).toBe(0);
+    expect(early[1]!.delay).toBeCloseTo(0.2);
   });
 });

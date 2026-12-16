@@ -39,10 +39,9 @@ import {
   type VoiceSet,
 } from "@/lib/synclab/melody-match-presets";
 import { PatternWaveform } from "./PatternWaveform";
-import { PreviewButtons } from "./PreviewButtons";
 import { useStudio } from "@/lib/synclab/store";
 import { usePlan } from "@/lib/synclab/plan";
-import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
+import { playLoopNow } from "@/lib/synclab/melody-match-live";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { songContentBars } from "@/lib/synclab/bass-fit";
 import { stepSeconds, stepsPerBar } from "@/lib/synclab/timebase";
@@ -65,6 +64,7 @@ import {
   counterMelody,
   detectKey,
   drumPattern,
+  drumSounds,
   fxPattern,
   fxStyleName,
   keyName,
@@ -75,29 +75,31 @@ import {
   stabs,
   stabStyleName,
   vocalLine,
+  withoutSounds,
   type DrumStyleId,
   type MatchHit,
   type MatchNote,
 } from "@/lib/synclab/melody-match";
 import {
+  SAMPLE_DEFAULTS,
   VOICE_DEFAULTS,
   VOICE_STYLES,
   clipSource,
   decodeSpoken,
   renderChop,
   renderVoice,
-  robotSample,
+  renderWords,
+  shapedSample,
   voiceToneHz,
   type SpokenSample,
   type VoiceControls,
   type VoiceStyleId,
+  type WordsMode,
 } from "@/lib/synclab/melody-match-render";
 import { speakPhraseFn } from "@/utils/vocal-phrase.functions";
 
 type PartKey = "voice" | "chop" | "drums" | SynthPart;
 type ClipSource = ReturnType<typeof clipSource>;
-/** Makes the part as a channel with the given name and returns its id. */
-type Builder = (trackName: string) => string;
 
 const SOUND_GROUPS: Record<SynthPart, string[]> = {
   chords: ["Pad", "Strings", "Keyboard", "Piano", "Organ", "Stabs", "Brass"],
@@ -145,11 +147,166 @@ function Card({
   );
 }
 
+/** A part worked out for the current settings, ready to become a channel or update one. */
+type Made =
+  | { kind: "notes"; notes: MatchNote[]; steps: number; set: SynthSet }
+  | { kind: "drums"; hits: MatchHit[]; steps: number }
+  | { kind: "audio"; src: ClipSource; steps: number; clipName: string };
+
+interface Settings {
+  seed: Record<PartKey, number>;
+  voice: VoiceStyleId;
+  /** typed words on the voice part, or null for the wordless singer/robot */
+  words: WordsMode | null;
+  drumStyle: DrumStyleId;
+  /** drum sounds left out of the whole beat */
+  drumOff: string[];
+  robot: boolean;
+  voiceCtl: VoiceControls;
+  chopCtl: VoiceControls;
+  synths: Record<SynthPart, SynthSet>;
+}
+interface Spoken {
+  sample: SpokenSample;
+  text: string;
+  /** text + voice + accent it was made with */
+  made: string;
+}
+const PREVIEW_NAME = "PREVIEW · ";
+
+function SpeakerPicker({
+  speaker,
+  accent,
+  onSpeaker,
+  onAccent,
+}: {
+  speaker: PhraseVoiceId;
+  accent: PhraseAccent | null;
+  onSpeaker: (v: PhraseVoiceId) => void;
+  onAccent: (a: PhraseAccent | null) => void;
+}) {
+  return (
+    <>
+      <Select value={speaker} onValueChange={(v) => onSpeaker(v as PhraseVoiceId)}>
+        <SelectTrigger aria-label="Speaking voice" className="min-h-11 w-56">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(["Women", "Men"] as const).map((group) => (
+            <SelectGroup key={group}>
+              <SelectLabel>{group}</SelectLabel>
+              {PHRASE_VOICES.filter((v) => v.group === group).map((v) => (
+                <SelectItem key={v.id} value={v.id}>
+                  {v.name} · {v.about}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
+        value={accent ?? "none"}
+        onValueChange={(v) => onAccent(v === "none" ? null : (v as PhraseAccent))}
+      >
+        <SelectTrigger aria-label="Accent" className="min-h-11 w-44">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">Own accent</SelectItem>
+          {PHRASE_ACCENTS.map((a) => (
+            <SelectItem key={a} value={a}>
+              {a} accent
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
+  );
+}
+
+/** OCTAVE, BRIGHT, VIBRATO and BREATH for a voice; every move is heard at once. */
+function VoiceKnobs({
+  name,
+  value,
+  full,
+  vibratoDefault,
+  onChange,
+}: {
+  name: string;
+  value: VoiceControls;
+  /** false hides VIBRATO and BREATH (the wordless robot has neither) */
+  full: boolean;
+  vibratoDefault: number;
+  onChange: (change: Partial<VoiceControls>) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-start gap-4" role="group" aria-label={`${name} controls`}>
+      <Knob
+        label="OCTAVE"
+        value={value.octave}
+        min={-1}
+        max={1}
+        step={1}
+        defaultValue={0}
+        format={octText}
+        ariaLabel={`${name} octave`}
+        onChange={(v) => onChange({ octave: v })}
+      />
+      <Knob
+        label="BRIGHT"
+        value={value.bright}
+        min={0}
+        max={1}
+        step={0.01}
+        defaultValue={1}
+        format={(v) => hzText(voiceToneHz(v))}
+        ariaLabel={`${name} brightness`}
+        onChange={(v) => onChange({ bright: v })}
+      />
+      {full && (
+        <>
+          <Knob
+            label="VIBRATO"
+            value={value.vibrato}
+            min={0}
+            max={1}
+            step={0.01}
+            defaultValue={vibratoDefault}
+            format={pctText}
+            ariaLabel={`${name} vibrato`}
+            onChange={(v) => onChange({ vibrato: v })}
+          />
+          <Knob
+            label="BREATH"
+            value={value.breath}
+            min={0}
+            max={1}
+            step={0.01}
+            defaultValue={vibratoDefault}
+            format={pctText}
+            ariaLabel={`${name} breath`}
+            onChange={(v) => onChange({ breath: v })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 export function MelodyMatch() {
-  const { tracks, transport, selectedId, addTrack, updateTrack, addClip } = useStudio();
+  const {
+    tracks,
+    transport,
+    selectedId,
+    addTrack,
+    updateTrack,
+    removeTrack,
+    addClip,
+    togglePlay,
+    stop: stopSong,
+  } = useStudio();
   const { requirePremium } = usePlan();
   const speak = useServerFn(speakPhraseFn);
-  const pv = usePreviewTrack();
   const barSteps = stepsPerBar();
 
   const [sourceId, setSourceId] = useState<string | null>(null);
@@ -168,126 +325,173 @@ export function MelodyMatch() {
   );
   const key = useMemo(() => (mel ? detectKey(mel.notes) : null), [mel]);
 
-  const [seed, setSeed] = useState<Record<PartKey, number>>({
-    voice: 0,
-    chop: 0,
-    drums: 0,
-    chords: 0,
-    answer: 0,
-    arp: 0,
-    stabs: 0,
-    fx: 0,
-  });
-  const [active, setActive] = useState<PartKey | null>(null);
-  const [working, setWorking] = useState<PartKey | null>(null);
-  const [voice, setVoice] = useState<VoiceStyleId>("ah");
-  const [drumStyle, setDrumStyle] = useState<DrumStyleId>("ghettotech");
+  const [cfg, setCfg] = useState<Settings>(() => ({
+    seed: { voice: 0, chop: 0, drums: 0, chords: 0, answer: 0, arp: 0, stabs: 0, fx: 0 },
+    voice: "ah",
+    words: null,
+    drumStyle: "ghettotech",
+    drumOff: [],
+    robot: false,
+    voiceCtl: VOICE_DEFAULTS,
+    chopCtl: SAMPLE_DEFAULTS,
+    synths: {
+      chords: synthSet("Warehouse Pad"),
+      answer: synthSet("Bell Pluck"),
+      arp: synthSet("Metro Pluck"),
+      stabs: synthSet("SYNCE 4 Detroit Chord Stab"),
+      fx: synthSet("Riser FX"),
+    },
+  }));
+  // The newest settings, song and spoken voices, read by work that finishes after a render.
+  const cfgRef = useRef(cfg);
+  const [spoken, setSpokenState] = useState<{ chop?: Spoken; voice?: Spoken }>({});
+  const spokenRef = useRef(spoken);
+  const now = useRef({ mel, key, tracks, bpm: transport.bpm, playing: transport.playing });
+  now.current = { mel, key, tracks, bpm: transport.bpm, playing: transport.playing };
+
   const [phrase, setPhrase] = useState("");
+  const [lyrics, setLyrics] = useState("");
   const [speaker, setSpeaker] = useState<PhraseVoiceId>(DEFAULT_PHRASE_VOICE);
   const [accent, setAccent] = useState<PhraseAccent | null>(null);
   const myPhrases = useMyPresets<string>(PHRASE_SCOPE);
-  const [voiceCtl, setVoiceCtl] = useState<VoiceControls>(VOICE_DEFAULTS);
-  const [synths, setSynths] = useState<Record<SynthPart, SynthSet>>(() => ({
-    chords: synthSet("Warehouse Pad"),
-    answer: synthSet("Bell Pluck"),
-    arp: synthSet("Metro Pluck"),
-    stabs: synthSet("SYNCE 4 Detroit Chord Stab"),
-    fx: synthSet("Riser FX"),
-  }));
-  // The newest control values, so a preview restarted as a knob is released uses them.
-  const live = useRef({ voiceCtl, synths });
-  live.current = { voiceCtl, synths };
-  const [robot, setRobot] = useState(false);
-  const [spoken, setSpoken] = useState<{ sample: SpokenSample; text: string } | null>(null);
-  const [speaking, setSpeaking] = useState(false);
+  const [speaking, setSpeaking] = useState<"chop" | "voice" | null>(null);
   const [hearing, setHearing] = useState(false);
   const hearRef = useRef<{ stop: () => void } | null>(null);
   useEffect(() => () => hearRef.current?.stop(), []);
 
+  // Every part can be heard at the same time: one preview channel per part.
+  const previews = useRef<Partial<Record<PartKey, string>>>({});
+  const [on, setOn] = useState<Partial<Record<PartKey, boolean>>>({});
+  const [working, setWorking] = useState<Partial<Record<PartKey, boolean>>>({});
+  const seen = useRef(new Set<string>());
+  const startedSong = useRef(0);
+  const jobs = useRef<Partial<Record<PartKey, { running: boolean; again: boolean }>>>({});
+  for (const id of Object.values(previews.current))
+    if (tracks.some((t) => t.id === id)) seen.current.add(id);
+  const removeRef = useRef(removeTrack);
+  removeRef.current = removeTrack;
+  // Leaving the panel discards previews that were not added.
+  useEffect(
+    () => () => {
+      for (const id of Object.values(previews.current)) removeRef.current(id);
+    },
+    [],
+  );
+
   // A new drum channel gets its pads from the store; the hits are written once they exist.
-  const pendingDrums = useRef<{ id: string; hits: MatchHit[]; steps: number } | null>(null);
-  useEffect(() => {
-    const p = pendingDrums.current;
-    const t = p && tracks.find((x) => x.id === p.id);
-    if (!p || !t?.pads) return;
-    pendingDrums.current = null;
-    updateTrack(p.id, {
-      steps: p.steps,
+  const pendingDrums = useRef(new Map<string, { hits: MatchHit[]; steps: number }>());
+  const writeDrums = (id: string, hits: MatchHit[], steps: number) => {
+    const t = now.current.tracks.find((x) => x.id === id);
+    if (!t?.pads) {
+      pendingDrums.current.set(id, { hits, steps });
+      return;
+    }
+    pendingDrums.current.delete(id);
+    updateTrack(id, {
+      steps,
       pads: t.pads.map((pad) => {
-        const steps = new Array<number>(p.steps).fill(0);
-        for (const h of p.hits) if (h.kind === pad.kind) steps[h.step] = h.velocity;
-        return { ...pad, steps };
+        const row = new Array<number>(steps).fill(0);
+        for (const h of hits) if (h.kind === pad.kind) row[h.step] = h.velocity;
+        return { ...pad, steps: row };
       }),
     });
-  }, [tracks, updateTrack]);
+  };
+  useEffect(() => {
+    for (const [id, p] of [...pendingDrums.current])
+      if (tracks.find((x) => x.id === id)?.pads) writeDrums(id, p.hits, p.steps);
+  }, [tracks]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const notesBuilder =
-    (notes: MatchNote[], steps: number, set: SynthSet): Builder =>
-    (trackName) => {
-      const id = addTrack("instrument", trackName, set.sound, { keepPanel: true });
-      const patch = applyPreset(set.sound);
-      updateTrack(id, {
-        steps,
-        patch: {
-          ...patch,
-          cutoff: set.cutoff,
-          amp: { ...patch.amp, attack: set.attack, release: set.release },
-        },
-        notes: notes.map((n, k) => ({
-          ...n,
-          pitch: Math.min(120, Math.max(12, n.pitch + 12 * set.octave)),
-          id: `mm-${Date.now()}-${k}`,
-        })),
-      });
-      return id;
+  const notesPatch = (m: Extract<Made, { kind: "notes" }>) => {
+    const patch = applyPreset(m.set.sound);
+    return {
+      steps: m.steps,
+      patch: {
+        ...patch,
+        cutoff: m.set.cutoff,
+        amp: { ...patch.amp, attack: m.set.attack, release: m.set.release },
+      },
+      notes: m.notes.map((n, k) => ({
+        ...n,
+        pitch: Math.min(120, Math.max(12, n.pitch + 12 * m.set.octave)),
+        id: `mm-${Date.now()}-${k}`,
+      })),
     };
-  const drumsBuilder =
-    (hits: MatchHit[], steps: number): Builder =>
-    (trackName) => {
-      const id = addTrack("drum", trackName, undefined, { keepPanel: true });
-      pendingDrums.current = { id, hits, steps };
-      return id;
-    };
+  };
   /** One clip per repeat of the melody, as far as the song's music reaches. */
-  const clipBuilder =
-    (src: ClipSource, steps: number, clipName: string): Builder =>
-    (trackName) => {
-      const id = addTrack("audio", trackName, undefined, { keepPanel: true });
-      const bars = Math.max(
-        steps / barSteps,
-        songContentBars(tracks, barSteps, stepSeconds(transport.bpm), transport.bars),
-      );
-      const repeats = Math.min(64, Math.max(1, Math.ceil((bars * barSteps) / steps)));
-      for (let k = 0; k < repeats; k++)
-        addClip(id, {
-          id: `mm-${Date.now()}-${k}`,
-          name: clipName,
-          url: src.url,
-          peaks: src.peaks,
-          duration: src.duration,
-          start: k * steps,
-          offset: 0,
-          length: src.duration,
-        });
+  const tiled = (m: Extract<Made, { kind: "audio" }>) => {
+    const bars = Math.max(
+      m.steps / barSteps,
+      songContentBars(now.current.tracks, barSteps, stepSeconds(now.current.bpm), transport.bars),
+    );
+    const repeats = Math.min(64, Math.max(1, Math.ceil((bars * barSteps) / m.steps)));
+    return Array.from({ length: repeats }, (_, k) => ({
+      id: `mm-${Date.now()}-${k}`,
+      name: m.clipName,
+      url: m.src.url,
+      peaks: m.src.peaks,
+      duration: m.src.duration,
+      start: k * m.steps,
+      offset: 0,
+      length: m.src.duration,
+    }));
+  };
+  /** A voice made or changed mid-loop is heard from where the song is, not from the next loop. */
+  const hearNow = (id: string, m: Extract<Made, { kind: "audio" }>) =>
+    requestAnimationFrame(() => playLoopNow(id, m.src.url, m.steps, m.src.duration));
+
+  /** Makes the part as a new channel and returns its id. */
+  const create = (m: Made, trackName: string) => {
+    const name = trackName.slice(0, 40);
+    if (m.kind === "notes") {
+      const id = addTrack("instrument", name, m.set.sound, { keepPanel: true });
+      updateTrack(id, notesPatch(m));
       return id;
-    };
-
-  const names: Record<PartKey, string> = {
-    voice: voice === "robot" ? "ROBOT VOICE" : "SINGER",
-    chop: robot ? "ROBOT VOCAL SAMPLE" : "VOCAL SAMPLE",
-    drums: `${DRUM_STYLES.find((s) => s.id === drumStyle)?.label.toUpperCase()} DRUMS`,
-    chords: "MATCH CHORDS",
-    answer: "ANSWER MELODY",
-    arp: "MATCH ARPEGGIO",
-    stabs: "MATCH STABS",
-    fx: "MATCH FX",
+    }
+    if (m.kind === "drums") {
+      const id = addTrack("drum", name, undefined, { keepPanel: true });
+      pendingDrums.current.set(id, { hits: m.hits, steps: m.steps });
+      return id;
+    }
+    const id = addTrack("audio", name, undefined, { keepPanel: true });
+    for (const clip of tiled(m)) addClip(id, clip);
+    hearNow(id, m);
+    return id;
+  };
+  /** Changes a preview channel in place, so nothing stops while it is tweaked. */
+  const applyTo = (id: string, m: Made) => {
+    if (m.kind === "notes") updateTrack(id, notesPatch(m));
+    else if (m.kind === "drums") writeDrums(id, m.hits, m.steps);
+    else {
+      updateTrack(id, { clips: tiled(m) });
+      hearNow(id, m);
+    }
   };
 
-  const chopSample = () => {
-    if (!spoken || !key) return null;
-    // The robot speaks on the song's home note, low in the voice.
-    return robot ? robotSample(spoken.sample, 45 + ((key.root - 45 + 120) % 12)) : spoken.sample;
+  const drumName = () =>
+    `${DRUM_STYLES.find((s) => s.id === cfgRef.current.drumStyle)?.label.toUpperCase()} DRUMS`;
+  const nameOf = (part: PartKey): string => {
+    const c = cfgRef.current;
+    if (part === "voice")
+      return c.words && spokenRef.current.voice
+        ? c.words === "sing"
+          ? "SUNG WORDS"
+          : "SPOKEN WORDS"
+        : c.voice === "robot"
+          ? "ROBOT VOICE"
+          : "SINGER";
+    if (part === "chop") return c.robot ? "ROBOT VOCAL SAMPLE" : "VOCAL SAMPLE";
+    if (part === "drums") return drumName();
+    return {
+      chords: "MATCH CHORDS",
+      answer: "ANSWER MELODY",
+      arp: "MATCH ARPEGGIO",
+      stabs: "MATCH STABS",
+      fx: "MATCH FX",
+    }[part];
   };
+
+  // The robot speaks on the song's home note, low in the voice.
+  const homeNote = (k: { root: number }) => 45 + ((k.root - 45 + 120) % 12);
 
   /** Rendered audio as a clip source the engine has already decoded, so its first bar is never missed. */
   const ready = async (buf: AudioBuffer) => {
@@ -295,100 +499,157 @@ export function MelodyMatch() {
     await getEngine().ensureBuffer(src.url);
     return src;
   };
-
-  /** Builds the part for the current settings (voices are rendered to audio first). */
-  const prepare = async (part: PartKey, s = seed[part]): Promise<Builder | null> => {
-    if (!mel || !key) return null;
-    if (part === "voice") {
-      const buf = await renderVoice(
-        vocalLine(mel),
-        transport.bpm,
-        mel.steps,
-        voice,
-        live.current.voiceCtl,
-      );
-      return clipBuilder(await ready(buf), mel.steps, names.voice);
-    }
-    if (part === "chop") {
-      const sample = chopSample();
-      if (!sample) return null;
-      const buf = await renderChop(
-        sample,
-        chopPattern(mel.steps, barSteps, s),
-        transport.bpm,
-        mel.steps,
-      );
-      return clipBuilder(await ready(buf), mel.steps, spoken?.text ?? names.chop);
-    }
-    if (part === "drums") return drumsBuilder(drumPattern(mel, barSteps, drumStyle, s), mel.steps);
-    const sets = live.current.synths;
-    if (part === "chords")
-      return notesBuilder(padChords(mel, key, barSteps, s), mel.steps, sets.chords);
-    if (part === "answer")
-      return notesBuilder(counterMelody(mel, key, barSteps, s), mel.steps, sets.answer);
-    if (part === "arp") return notesBuilder(arpeggio(mel, key, barSteps, s), mel.steps, sets.arp);
-    if (part === "stabs") return notesBuilder(stabs(mel, key, barSteps, s), mel.steps, sets.stabs);
-    return notesBuilder(fxPattern(mel, key, barSteps, s), mel.steps, sets.fx);
+  const drumHits = (c = cfgRef.current) => {
+    const m = now.current.mel;
+    return m ? drumPattern(m, barSteps, c.drumStyle, c.seed.drums) : [];
   };
 
-  const preview = async (part: PartKey, s = seed[part]) => {
+  /** Works the part out for the newest settings (voices are rendered to audio first). */
+  const prepare = async (part: PartKey): Promise<Made | null> => {
+    const { mel: m, key: k, bpm } = now.current;
+    const c = cfgRef.current;
+    if (!m || !k) return null;
+    const s = c.seed[part];
+    if (part === "voice") {
+      const words = c.words && spokenRef.current.voice;
+      const buf =
+        words && c.words
+          ? await renderWords(words.sample, vocalLine(m), bpm, m.steps, c.words, c.voiceCtl)
+          : await renderVoice(vocalLine(m), bpm, m.steps, c.voice, c.voiceCtl);
+      return {
+        kind: "audio",
+        src: await ready(buf),
+        steps: m.steps,
+        clipName: words ? words.text : nameOf("voice"),
+      };
+    }
+    if (part === "chop") {
+      const sp = spokenRef.current.chop;
+      if (!sp) return null;
+      const shaped = shapedSample(sp.sample, c.chopCtl, c.robot ? homeNote(k) : null);
+      const buf = await renderChop(
+        shaped.sample,
+        chopPattern(m.steps, barSteps, s),
+        bpm,
+        m.steps,
+        c.chopCtl,
+        shaped.rate,
+      );
+      return { kind: "audio", src: await ready(buf), steps: m.steps, clipName: sp.text };
+    }
+    if (part === "drums")
+      return { kind: "drums", hits: withoutSounds(drumHits(c), c.drumOff), steps: m.steps };
+    const notes =
+      part === "chords"
+        ? padChords(m, k, barSteps, s)
+        : part === "answer"
+          ? counterMelody(m, k, barSteps, s)
+          : part === "arp"
+            ? arpeggio(m, k, barSteps, s)
+            : part === "stabs"
+              ? stabs(m, k, barSteps, s)
+              : fxPattern(m, k, barSteps, s);
+    return { kind: "notes", notes, steps: m.steps, set: c.synths[part] };
+  };
+
+  /** Plays the part with the song, or changes it in place when it is already playing. */
+  const play = async (part: PartKey) => {
     getEngine().init();
-    setWorking(part);
+    const job = (jobs.current[part] ??= { running: false, again: false });
+    if (job.running) {
+      job.again = true;
+      return;
+    }
+    job.running = true;
+    setWorking((w) => ({ ...w, [part]: true }));
     try {
-      const build = await prepare(part, s);
-      if (!build) return;
-      pv.start((n) => build(n(names[part])));
-      setActive(part);
+      do {
+        job.again = false;
+        const made = await prepare(part);
+        if (!made) break;
+        const id = previews.current[part];
+        const gone = !id || (seen.current.has(id) && !now.current.tracks.some((t) => t.id === id));
+        if (id && !gone) applyTo(id, made);
+        else {
+          previews.current[part] = create(made, `${PREVIEW_NAME}${nameOf(part)}`);
+          setOn((x) => ({ ...x, [part]: true }));
+        }
+        if (!now.current.playing && Date.now() - startedSong.current > 800) {
+          startedSong.current = Date.now();
+          togglePlay();
+        }
+      } while (job.again);
     } catch {
       toast.error("That part couldn't be made", { description: "Try again." });
     } finally {
-      setWorking(null);
+      job.running = false;
+      setWorking((w) => ({ ...w, [part]: false }));
+    }
+  };
+
+  /** Changes settings and plays the part they belong to straight away. */
+  const change = (patch: Partial<Settings>, part?: PartKey) => {
+    cfgRef.current = { ...cfgRef.current, ...patch };
+    setCfg(cfgRef.current);
+    if (part) void play(part);
+  };
+  const setSynth = (part: SynthPart, patch: Partial<SynthSet>) => {
+    const sets = cfgRef.current.synths;
+    change({ synths: { ...sets, [part]: { ...sets[part], ...patch } } }, part);
+  };
+  const setSpoken = (which: "chop" | "voice", value: Spoken) => {
+    spokenRef.current = { ...spokenRef.current, [which]: value };
+    setSpokenState(spokenRef.current);
+  };
+
+  const stopPreview = (part: PartKey) => {
+    const id = previews.current[part];
+    if (id) removeTrack(id);
+    delete previews.current[part];
+    setOn((x) => ({ ...x, [part]: false }));
+    // The song only stops when this panel started it and nothing is being previewed any more.
+    if (startedSong.current && Object.keys(previews.current).length === 0) {
+      startedSong.current = 0;
+      if (now.current.playing) stopSong();
     }
   };
   const add = async (part: PartKey) => {
-    const name = names[part];
-    if (!(active === part && pv.keep(name))) {
+    const name = nameOf(part);
+    const id = previews.current[part];
+    if (id && now.current.tracks.some((t) => t.id === id)) {
+      // What is playing stays exactly as it is and becomes a normal channel.
+      updateTrack(id, { name: name.slice(0, 40) });
+      delete previews.current[part];
+      setOn((x) => ({ ...x, [part]: false }));
+    } else {
       getEngine().init();
-      setWorking(part);
+      setWorking((w) => ({ ...w, [part]: true }));
       try {
-        const build = await prepare(part);
-        if (!build) return;
-        if (active) pv.stop();
-        build(name);
+        const made = await prepare(part);
+        if (!made) return;
+        create(made, name);
       } catch {
         toast.error("That part couldn't be made", { description: "Try again." });
         return;
       } finally {
-        setWorking(null);
+        setWorking((w) => ({ ...w, [part]: false }));
       }
     }
-    setActive(null);
     toast.success(`${name} added to the timeline`);
   };
-  const another = (part: PartKey) => {
-    const next = seed[part] + 1;
-    setSeed((x) => ({ ...x, [part]: next }));
-    if (active === part) void preview(part, next);
+  /** One drum sound of the beat on a channel of its own. */
+  const addDrumSound = (kind: string, label: string) => {
+    const m = now.current.mel;
+    if (!m) return;
+    const name = `${label.toUpperCase()} · ${drumName()}`;
+    create(
+      { kind: "drums", hits: drumHits().filter((h) => h.kind === kind), steps: m.steps },
+      name,
+    );
+    toast.success(`${label} added to the timeline on its own channel`);
   };
-  const stopPreview = () => {
-    pv.stop();
-    setActive(null);
-  };
-
-  /** A control changed: a part that is playing is made again with the new setting. */
-  const refresh = (part: PartKey) => {
-    if (active === part && pv.previewing) void preview(part);
-  };
-  const setSynth = (part: SynthPart, change: Partial<SynthSet>) => {
-    const next = { ...live.current.synths, [part]: { ...live.current.synths[part], ...change } };
-    live.current.synths = next;
-    setSynths(next);
-  };
-  const setVoiceControl = (change: Partial<VoiceControls>) => {
-    const next = { ...live.current.voiceCtl, ...change };
-    live.current.voiceCtl = next;
-    setVoiceCtl(next);
-  };
+  const another = (part: PartKey) =>
+    change({ seed: { ...cfgRef.current.seed, [part]: cfgRef.current.seed[part] + 1 } }, part);
 
   const savePhrase = async () => {
     const text = phrase.trim();
@@ -411,29 +672,46 @@ export function MelodyMatch() {
 
   const buttons = (part: PartKey, variations = true) => (
     <div className="mt-auto flex flex-wrap items-center gap-2">
-      <PreviewButtons
-        size="sm"
-        pv={{ ...pv, stop: stopPreview }}
-        active={pv.previewing && active === part}
-        onPreview={() => void preview(part)}
-        onAdd={() => void add(part)}
-        addLabel="Add to song"
-      />
+      {on[part] ? (
+        <Button
+          size="sm"
+          variant="destructive"
+          className="min-h-9"
+          onClick={() => stopPreview(part)}
+        >
+          <Square className="size-4 fill-current" /> Stop preview
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="min-h-9"
+          onClick={() => void play(part)}
+          title="Plays it along with your song from the playhead"
+        >
+          <Play className="size-4" /> Preview with song
+        </Button>
+      )}
+      <Button size="sm" className="min-h-9" onClick={() => void add(part)}>
+        Add to song
+      </Button>
       {variations && (
         <Button size="sm" variant="outline" className="min-h-9" onClick={() => another(part)}>
           <RefreshCw className="size-4" /> Another one
         </Button>
       )}
-      {working === part && (
+      {working[part] && (
         <span className="animate-pulse text-xs text-muted-foreground">Making it…</span>
       )}
     </div>
   );
 
-  const makeVoice = async () => {
-    const text = phrase.trim();
+  const madeWith = (text: string) => `${text}|${speaker}|${accent ?? ""}`;
+  /** Has AI speak the words (1 AI use), then plays the part they belong to. */
+  const makeVoice = async (which: "chop" | "voice", raw: string, words?: WordsMode) => {
+    const text = raw.trim();
     if (!text || speaking || !requirePremium("Spoken vocal samples")) return;
-    setSpeaking(true);
+    setSpeaking(which);
     try {
       const res = await speak({ data: { text, voice: speaker, accent } });
       announceAiUse();
@@ -441,8 +719,8 @@ export function MelodyMatch() {
         toast.error(res.error);
         return;
       }
-      setSpoken({ sample: await decodeSpoken(res.mp3), text });
-      if (active === "chop") stopPreview();
+      setSpoken(which, { sample: await decodeSpoken(res.mp3), text, made: madeWith(text) });
+      change(words ? { words } : {}, which);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       toast.error(
@@ -451,22 +729,34 @@ export function MelodyMatch() {
           : "The voice couldn't be made. Check your connection and try again.",
       );
     } finally {
-      setSpeaking(false);
+      setSpeaking(null);
     }
   };
+  /** Say or sing the typed words: words already made are reused, new ones are spoken first. */
+  const applyWords = (words: WordsMode) => {
+    if (spoken.voice?.made === madeWith(lyrics.trim())) change({ words }, "voice");
+    else void makeVoice("voice", lyrics, words);
+  };
 
+  const chopSample = () => {
+    const sp = spoken.chop;
+    if (!sp || !key) return null;
+    return shapedSample(sp.sample, cfg.chopCtl, cfg.robot ? homeNote(key) : null);
+  };
   const hear = () => {
     if (hearing) {
       hearRef.current?.stop();
       return;
     }
-    const sample = chopSample();
-    if (!sample) return;
+    const shaped = chopSample();
+    if (!shaped) return;
+    const { sample } = shaped;
     const ctx = getEngine().init();
     const buf = ctx.createBuffer(1, sample.data.length, sample.sampleRate);
     buf.copyToChannel(new Float32Array(sample.data), 0);
     const node = ctx.createBufferSource();
     node.buffer = buf;
+    node.playbackRate.value = shaped.rate;
     const g = ctx.createGain();
     g.gain.value = 0.8;
     node.connect(g).connect(ctx.destination);
@@ -487,9 +777,17 @@ export function MelodyMatch() {
     setHearing(true);
   };
 
+  const { voice, drumStyle, robot, voiceCtl, chopCtl, synths, seed } = cfg;
+  const wordsOn = cfg.words !== null && !!spoken.voice;
+  const beat = useMemo(
+    () => (mel ? drumPattern(mel, barSteps, drumStyle, seed.drums) : []),
+    [mel, barSteps, drumStyle, seed.drums],
+  );
+  const beatSounds = useMemo(() => drumSounds(beat), [beat]);
+  const heardBeat = useMemo(() => withoutSounds(beat, cfg.drumOff), [beat, cfg.drumOff]);
   const shownSample = useMemo(
-    () => (spoken && key ? chopSample() : null),
-    [spoken, robot, key], // eslint-disable-line react-hooks/exhaustive-deps
+    () => chopSample()?.sample ?? null,
+    [spoken.chop, robot, key, chopCtl.octave, chopCtl.breath], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (
@@ -537,94 +835,106 @@ export function MelodyMatch() {
             <Card
               icon={voice === "robot" ? <Bot className="size-4" /> : <Mic2 className="size-4" />}
               title="VOICE ON YOUR MELODY"
-              about="A singer or a robot sings your melody's notes — no words, so there is nothing to write or sing. It is a voice made by the app, not a recorded person."
+              about="A singer or a robot follows your melody's notes. Leave it wordless, or type words below and have a voice say them or sing them on your melody."
             >
               <MatchPresetMenu<VoiceSet>
                 scope="melody-match:voice"
                 label="Voice"
                 factory={VOICE_MATCH_PRESETS}
                 value={{ voice, ...voiceCtl }}
-                onLoad={({ voice: style, ...controls }) => {
-                  setVoice(style);
-                  setVoiceControl(controls);
-                  if (active === "voice") stopPreview();
-                }}
+                onLoad={({ voice: style, ...controls }) =>
+                  change({ voice: style, voiceCtl: controls, words: null }, "voice")
+                }
               />
               <div className="flex flex-wrap gap-2" role="group" aria-label="Voice">
                 {VOICE_STYLES.map((v) => (
                   <Button
                     key={v.id}
                     size="sm"
-                    variant={voice === v.id ? "default" : "outline"}
-                    aria-pressed={voice === v.id}
+                    variant={!wordsOn && voice === v.id ? "default" : "outline"}
+                    aria-pressed={!wordsOn && voice === v.id}
                     className="min-h-9"
-                    onClick={() => {
-                      setVoice(v.id);
-                      if (active === "voice") stopPreview();
-                    }}
+                    onClick={() => change({ voice: v.id, words: null }, "voice")}
                   >
                     {v.label}
                   </Button>
                 ))}
               </div>
               <div
-                className="flex flex-wrap items-start gap-4"
+                className="space-y-2 border-t border-border pt-2"
                 role="group"
-                aria-label="Voice controls"
+                aria-label="Words for the voice"
               >
-                <Knob
-                  label="OCTAVE"
-                  value={voiceCtl.octave}
-                  min={-1}
-                  max={1}
-                  step={1}
-                  defaultValue={0}
-                  format={octText}
-                  ariaLabel="Voice octave"
-                  onChange={(v) => setVoiceControl({ octave: v })}
-                  onCommit={() => refresh("voice")}
+                <p className="text-xs font-semibold">Your words</p>
+                <input
+                  value={lyrics}
+                  onChange={(e) => setLyrics(e.target.value)}
+                  maxLength={80}
+                  aria-label="Words to sing or say"
+                  placeholder="Type what it should sing or say"
+                  className="min-h-11 w-full min-w-0 rounded-md border border-border bg-surface-1 px-3 text-sm"
                 />
-                <Knob
-                  label="BRIGHT"
-                  value={voiceCtl.bright}
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  defaultValue={1}
-                  format={(v) => hzText(voiceToneHz(v))}
-                  ariaLabel="Voice brightness"
-                  onChange={(v) => setVoiceControl({ bright: v })}
-                  onCommit={() => refresh("voice")}
-                />
-                {voice !== "robot" && (
+                {TEST_MODE ? (
+                  <p className="text-xs text-muted-foreground">
+                    Typed words are switched off in test mode — nothing is sent.
+                  </p>
+                ) : (
                   <>
-                    <Knob
-                      label="VIBRATO"
-                      value={voiceCtl.vibrato}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      defaultValue={0.5}
-                      format={pctText}
-                      ariaLabel="Voice vibrato"
-                      onChange={(v) => setVoiceControl({ vibrato: v })}
-                      onCommit={() => refresh("voice")}
-                    />
-                    <Knob
-                      label="BREATH"
-                      value={voiceCtl.breath}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      defaultValue={0.5}
-                      format={pctText}
-                      ariaLabel="Voice breath"
-                      onChange={(v) => setVoiceControl({ breath: v })}
-                      onCommit={() => refresh("voice")}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <SpeakerPicker
+                        speaker={speaker}
+                        accent={accent}
+                        onSpeaker={setSpeaker}
+                        onAccent={setAccent}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(
+                        [
+                          ["say", "Say it"],
+                          ["sing", "Sing it on my melody"],
+                        ] as const
+                      ).map(([mode, label]) => (
+                        <Button
+                          key={mode}
+                          size="sm"
+                          variant={wordsOn && cfg.words === mode ? "default" : "outline"}
+                          aria-pressed={wordsOn && cfg.words === mode}
+                          className="min-h-9"
+                          disabled={!lyrics.trim() || speaking !== null}
+                          onClick={() => applyWords(mode)}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                      {speaking === "voice" && (
+                        <span className="animate-pulse text-xs text-muted-foreground">
+                          Making the voice…
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      New words use 1 AI use (Powered by ElevenLabs); switching between Say and Sing
+                      or turning the knobs does not. Sung words are the spoken voice put on your
+                      melody's notes by the app, so they sound robotic, not like a human singer.
+                    </p>
                   </>
                 )}
+                {wordsOn && spoken.voice && (
+                  <p className="text-xs" data-testid="voice-words">
+                    Now {cfg.words === "sing" ? "singing" : "saying"}: “{spoken.voice.text}”
+                  </p>
+                )}
               </div>
+              <VoiceKnobs
+                name="Voice"
+                value={voiceCtl}
+                full={wordsOn || voice !== "robot"}
+                vibratoDefault={0.5}
+                onChange={(c) =>
+                  change({ voiceCtl: { ...cfgRef.current.voiceCtl, ...c } }, "voice")
+                }
+              />
               {buttons("voice", false)}
             </Card>
 
@@ -696,48 +1006,18 @@ export function MelodyMatch() {
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <Select value={speaker} onValueChange={(v) => setSpeaker(v as PhraseVoiceId)}>
-                  <SelectTrigger aria-label="Speaking voice" className="min-h-11 w-56">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(["Women", "Men"] as const).map((group) => (
-                      <SelectGroup key={group}>
-                        <SelectLabel>{group}</SelectLabel>
-                        {PHRASE_VOICES.filter((v) => v.group === group).map((v) => (
-                          <SelectItem key={v.id} value={v.id}>
-                            {v.name} · {v.about}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={accent ?? "none"}
-                  onValueChange={(v) => setAccent(v === "none" ? null : (v as PhraseAccent))}
-                >
-                  <SelectTrigger aria-label="Accent" className="min-h-11 w-44">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Own accent</SelectItem>
-                    {PHRASE_ACCENTS.map((a) => (
-                      <SelectItem key={a} value={a}>
-                        {a} accent
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SpeakerPicker
+                  speaker={speaker}
+                  accent={accent}
+                  onSpeaker={setSpeaker}
+                  onAccent={setAccent}
+                />
                 <Button
                   size="sm"
                   variant={robot ? "default" : "outline"}
                   aria-pressed={robot}
                   className="min-h-9"
-                  onClick={() => {
-                    setRobot((r) => !r);
-                    if (active === "chop") stopPreview();
-                  }}
+                  onClick={() => change({ robot: !cfgRef.current.robot }, "chop")}
                 >
                   <Bot className="size-4" /> Robot
                 </Button>
@@ -755,11 +1035,15 @@ export function MelodyMatch() {
                   <Button
                     size="sm"
                     className="min-h-9"
-                    disabled={!phrase.trim() || speaking}
-                    onClick={() => void makeVoice()}
+                    disabled={!phrase.trim() || speaking !== null}
+                    onClick={() => void makeVoice("chop", phrase)}
                   >
                     <Sparkles className="size-4" />
-                    {speaking ? "Making the voice…" : spoken ? "Say it again" : "Make the voice"}
+                    {speaking === "chop"
+                      ? "Making the voice…"
+                      : spoken.chop
+                        ? "Say it again"
+                        : "Make the voice"}
                   </Button>
                   <span className="text-[11px] text-muted-foreground">
                     1 AI use per voice · Powered by ElevenLabs
@@ -767,7 +1051,7 @@ export function MelodyMatch() {
                 </div>
               )}
               {!TEST_MODE && <AiUsesLeft />}
-              {spoken && shownSample && (
+              {spoken.chop && shownSample && (
                 <>
                   <div className="flex items-center gap-2">
                     <Button
@@ -786,10 +1070,23 @@ export function MelodyMatch() {
                     <div className="min-w-0 flex-1">
                       <GeneratedWaveform
                         data={shownSample.data}
-                        label={`Spoken voice: ${spoken.text}`}
+                        label={`Spoken voice: ${spoken.chop.text}`}
                       />
                     </div>
                   </div>
+                  <VoiceKnobs
+                    name="Vocal sample"
+                    value={chopCtl}
+                    full
+                    vibratoDefault={0}
+                    onChange={(c) =>
+                      change({ chopCtl: { ...cfgRef.current.chopCtl, ...c } }, "chop")
+                    }
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    OCTAVE re-pitches the voice like a sampler key (higher is also faster); with
+                    Robot on it moves the robot's note instead.
+                  </p>
                   {buttons("chop")}
                 </>
               )}
@@ -805,11 +1102,12 @@ export function MelodyMatch() {
                 label="Drum"
                 factory={DRUM_MATCH_PRESETS}
                 value={{ style: drumStyle, seed: seed.drums }}
-                onLoad={(d) => {
-                  setDrumStyle(d.style);
-                  setSeed((x) => ({ ...x, drums: d.seed }));
-                  if (active === "drums") stopPreview();
-                }}
+                onLoad={(d) =>
+                  change(
+                    { drumStyle: d.style, seed: { ...cfgRef.current.seed, drums: d.seed } },
+                    "drums",
+                  )
+                }
               />
               <div className="flex flex-wrap gap-2" role="group" aria-label="Drum style">
                 {DRUM_STYLES.map((s) => (
@@ -819,10 +1117,7 @@ export function MelodyMatch() {
                     variant={drumStyle === s.id ? "default" : "outline"}
                     aria-pressed={drumStyle === s.id}
                     className="min-h-9"
-                    onClick={() => {
-                      setDrumStyle(s.id);
-                      if (active === "drums") stopPreview();
-                    }}
+                    onClick={() => change({ drumStyle: s.id }, "drums")}
                   >
                     {s.label}
                   </Button>
@@ -831,11 +1126,72 @@ export function MelodyMatch() {
               <PatternWaveform
                 bpm={transport.bpm}
                 label="Drum beat waveform"
-                pattern={{
-                  hits: drumPattern(mel, barSteps, drumStyle, seed.drums),
-                  steps: mel.steps,
-                }}
+                pattern={{ hits: heardBeat, steps: mel.steps }}
               />
+              <div className="space-y-1">
+                <p className="text-[11px] font-semibold text-muted-foreground">
+                  Separate drum sounds — untick one to leave it out of the beat, or add it to the
+                  song on a channel of its own
+                </p>
+                <ul className="space-y-1" aria-label="Separate drum sounds">
+                  {beatSounds.map((sound) => {
+                    const off = cfg.drumOff.includes(sound.kind);
+                    return (
+                      <li
+                        key={sound.kind}
+                        className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-2"
+                      >
+                        <label className="flex min-h-9 min-w-0 items-center gap-2 text-xs">
+                          <input
+                            type="checkbox"
+                            className="size-4 shrink-0 accent-primary"
+                            checked={!off}
+                            aria-label={`${sound.label} in the beat`}
+                            onChange={() =>
+                              change(
+                                {
+                                  drumOff: off
+                                    ? cfg.drumOff.filter((k) => k !== sound.kind)
+                                    : [...cfg.drumOff, sound.kind],
+                                },
+                                "drums",
+                              )
+                            }
+                          />
+                          <span className="truncate">{sound.label}</span>
+                        </label>
+                        <svg
+                          viewBox={`0 0 ${mel.steps} 4`}
+                          preserveAspectRatio="none"
+                          role="img"
+                          aria-label={`${sound.label}: ${sound.hits.length} hits`}
+                          className={`h-5 w-full rounded-sm bg-surface-1 ${off ? "opacity-40" : ""}`}
+                        >
+                          {sound.hits.map((h) => (
+                            <rect
+                              key={h.step}
+                              x={h.step + 0.1}
+                              y={4 - 4 * h.velocity}
+                              width={0.8}
+                              height={4 * h.velocity}
+                              className="fill-primary"
+                            />
+                          ))}
+                        </svg>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="min-h-9 shrink-0"
+                          aria-label={`Add ${sound.label} to song`}
+                          onClick={() => addDrumSound(sound.kind, sound.label)}
+                        >
+                          Add to song
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
               {buttons("drums")}
             </Card>
 
@@ -872,17 +1228,13 @@ export function MelodyMatch() {
                       label={label}
                       factory={SYNTH_MATCH_PRESETS[part]}
                       value={set}
-                      onLoad={(d) => {
-                        setSynth(part, d);
-                        refresh(part);
-                      }}
+                      onLoad={(d) => setSynth(part, d)}
                     />
                     <Select
                       value={set.sound}
-                      onValueChange={(sound) => {
-                        setSynth(part, { ...synthSet(sound), octave: set.octave });
-                        refresh(part);
-                      }}
+                      onValueChange={(sound) =>
+                        setSynth(part, { ...synthSet(sound), octave: set.octave })
+                      }
                     >
                       <SelectTrigger aria-label={`${label} sound`} className="min-h-11 w-full">
                         <SelectValue />
@@ -911,7 +1263,6 @@ export function MelodyMatch() {
                         format={octText}
                         ariaLabel={`${label} octave`}
                         onChange={(v) => setSynth(part, { octave: v })}
-                        onCommit={() => refresh(part)}
                       />
                       <Knob
                         label="BRIGHT"
@@ -922,7 +1273,6 @@ export function MelodyMatch() {
                         format={(v) => hzText(cutoffHz(v))}
                         ariaLabel={`${label} brightness`}
                         onChange={(v) => setSynth(part, { cutoff: cutoffHz(v) })}
-                        onCommit={() => refresh(part)}
                       />
                       <Knob
                         label="ATTACK"
@@ -933,7 +1283,6 @@ export function MelodyMatch() {
                         format={secText}
                         ariaLabel={`${label} attack`}
                         onChange={(v) => setSynth(part, { attack: v })}
-                        onCommit={() => refresh(part)}
                       />
                       <Knob
                         label="RELEASE"
@@ -944,7 +1293,6 @@ export function MelodyMatch() {
                         format={secText}
                         ariaLabel={`${label} release`}
                         onChange={(v) => setSynth(part, { release: v })}
-                        onCommit={() => refresh(part)}
                       />
                     </div>
                     {buttons(part)}
@@ -954,8 +1302,10 @@ export function MelodyMatch() {
             </Card>
           </div>
           <p className="text-xs text-muted-foreground">
-            Voices land as audio made for the current tempo; if you change the tempo later, add them
-            again. Drums and synth parts are ordinary notes you can edit.
+            Turning a knob or picking something plays that part straight away, and parts you are
+            trying keep playing together until you press Stop preview. Voices land as audio made for
+            the current tempo; if you change the tempo later, add them again. Drums and synth parts
+            are ordinary notes you can edit.
           </p>
         </>
       )}

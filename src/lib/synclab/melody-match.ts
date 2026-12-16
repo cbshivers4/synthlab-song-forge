@@ -616,3 +616,48 @@ export const CHANT_IDEAS = [
   "Everybody jump",
   "Faster",
 ];
+
+/** The drum sounds a beat can use, in the order they are listed under the display. */
+export const DRUM_SOUNDS = [
+  { kind: "kick", label: "Kick" },
+  { kind: "snare", label: "Snare" },
+  { kind: "clap", label: "Clap" },
+  { kind: "rim", label: "Rim shot" },
+  { kind: "hat", label: "Closed hat" },
+  { kind: "openhat", label: "Open hat" },
+  { kind: "ride", label: "Ride" },
+  { kind: "crash", label: "Crash" },
+  { kind: "tom", label: "Tom" },
+  { kind: "perc", label: "Percussion" },
+] as const;
+
+/** The beat split into its sounds: one entry per sound the beat uses, with that sound's hits. */
+export function drumSounds(hits: MatchHit[]): { kind: string; label: string; hits: MatchHit[] }[] {
+  const known = DRUM_SOUNDS.map((s) => ({
+    ...s,
+    hits: hits.filter((h) => h.kind === s.kind),
+  }));
+  const other = [...new Set(hits.map((h) => h.kind))]
+    .filter((kind) => !DRUM_SOUNDS.some((s) => s.kind === kind))
+    .map((kind) => ({ kind, label: kind, hits: hits.filter((h) => h.kind === kind) }));
+  return [...known, ...other].filter((s) => s.hits.length > 0);
+}
+
+/** The beat without the sounds that are switched off. */
+export const withoutSounds = (hits: MatchHit[], off: readonly string[]): MatchHit[] =>
+  hits.filter((h) => !off.includes(h.kind));
+
+/**
+ * Which part of the spoken words each melody note sings, as [from, to] seconds. The words are
+ * shared out in order; when there are more notes than pieces of at least `minSeconds`, the words
+ * start again, so a short phrase is repeated over a long melody rather than cut into clicks.
+ */
+export function wordWindows(seconds: number, notes: number, minSeconds = 0.16): [number, number][] {
+  if (!(seconds > 0) || notes < 1) return [];
+  const pieces = Math.max(1, Math.min(notes, Math.floor(seconds / minSeconds)));
+  const size = seconds / pieces;
+  return Array.from({ length: notes }, (_, i) => {
+    const k = i % pieces;
+    return [k * size, (k + 1) * size] as [number, number];
+  });
+}

@@ -4,8 +4,8 @@
  * rhythm. The singer is formant synthesis made in the app, not a recording of a person.
  */
 import { encodeWav } from "./bounce";
-import type { ChopHit, MatchNote } from "./melody-match";
-import { robotize, toPeak, trimSilence } from "./robot-voice";
+import { wordWindows, type ChopHit, type MatchNote } from "./melody-match";
+import { airy, robotize, toPeak, trimSilence } from "./robot-voice";
 import { sing } from "./sample-library";
 import { peaksOf } from "./stems";
 
@@ -121,31 +121,144 @@ export const robotSample = (s: SpokenSample, midi: number): SpokenSample => ({
   sampleRate: s.sampleRate,
 });
 
+/** A spoken sample starts with no wobble and no added air. */
+export const SAMPLE_DEFAULTS: VoiceControls = { octave: 0, bright: 1, vibrato: 0, breath: 0 };
+/** Pitch wobble of a spoken sample in cents, each way, for a VIBRATO knob position. */
+export const sampleVibratoCents = (vibrato: number) => 50 * Math.min(1, Math.max(0, vibrato));
+
+/**
+ * A spoken sample with OCTAVE and BREATH applied. The robot stays on its note an octave up or
+ * down; a natural voice is re-pitched like a sampler key (`rate`: higher is also faster).
+ */
+export function shapedSample(
+  s: SpokenSample,
+  c: Pick<VoiceControls, "octave" | "breath">,
+  robotMidi: number | null = null,
+): { sample: SpokenSample; rate: number } {
+  const oct = Math.round(c.octave);
+  const base = robotMidi === null ? s : robotSample(s, robotMidi + 12 * oct);
+  return {
+    sample: {
+      data: toPeak(airy(base.data, base.sampleRate, c.breath)),
+      sampleRate: base.sampleRate,
+    },
+    rate: robotMidi === null ? Math.pow(2, oct) : 1,
+  };
+}
+
+/** Output of an offline voice render: BRIGHT filter plus one shared VIBRATO for every source. */
+function voiceBus(ctx: OfflineAudioContext, c: VoiceControls) {
+  const tone = ctx.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.Q.value = 0.5;
+  tone.frequency.value = voiceToneHz(c.bright);
+  tone.connect(ctx.destination);
+  const cents = sampleVibratoCents(c.vibrato);
+  let depth: GainNode | null = null;
+  if (cents > 0) {
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 5.5;
+    depth = ctx.createGain();
+    depth.gain.value = cents;
+    lfo.connect(depth);
+    lfo.start(0);
+  }
+  return {
+    tone,
+    wobble: (src: AudioBufferSourceNode) => {
+      if (depth && src.detune) depth.connect(src.detune);
+    },
+  };
+}
+
+function bufferOf(ctx: OfflineAudioContext, s: SpokenSample) {
+  const buf = ctx.createBuffer(1, Math.max(1, s.data.length), s.sampleRate);
+  buf.copyToChannel(new Float32Array(s.data), 0);
+  return buf;
+}
+
+/** One piece of a sample from `from` for `len` source seconds, starting at `t`, faded at both ends. */
+function piece(
+  ctx: OfflineAudioContext,
+  bus: ReturnType<typeof voiceBus>,
+  buf: AudioBuffer,
+  t: number,
+  from: number,
+  len: number,
+  rate = 1,
+) {
+  const heard = len / rate;
+  if (!(heard > 0.01)) return;
+  const node = ctx.createBufferSource();
+  node.buffer = buf;
+  node.playbackRate.value = rate;
+  bus.wobble(node);
+  const g = ctx.createGain();
+  const edge = Math.min(0.008, heard / 4);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.8, t + edge);
+  g.gain.setValueAtTime(0.8, t + heard - edge);
+  g.gain.linearRampToValueAtTime(0, t + heard);
+  node.connect(g).connect(bus.tone);
+  node.start(t, from, len);
+}
+
 /** The sample restarting on each hit and cut by the next, exactly `steps` long. */
 export async function renderChop(
   sample: SpokenSample,
   hits: ChopHit[],
   bpm: number,
   steps: number,
+  controls: VoiceControls = SAMPLE_DEFAULTS,
+  rate = 1,
 ): Promise<AudioBuffer> {
   const sec = stepSec(bpm);
   const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(steps * sec * SR)), SR);
-  const src = ctx.createBuffer(1, sample.data.length, sample.sampleRate);
-  src.copyToChannel(new Float32Array(sample.data), 0);
-  for (const h of hits) {
-    const t = h.step * sec;
-    const len = Math.min(src.duration, h.length * sec);
-    const node = ctx.createBufferSource();
-    node.buffer = src;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.8, t);
-    g.gain.setValueAtTime(0.8, t + Math.max(0, len - 0.008));
-    g.gain.linearRampToValueAtTime(0, t + len);
-    node.connect(g).connect(ctx.destination);
-    node.start(t);
-    node.stop(t + len);
-  }
+  const bus = voiceBus(ctx, controls);
+  const src = bufferOf(ctx, sample);
+  for (const h of hits)
+    piece(ctx, bus, src, h.step * sec, 0, Math.min(src.duration, h.length * sec * rate), rate);
   return ctx.startRendering();
+}
+
+export type WordsMode = "say" | "sing";
+
+/**
+ * Typed words on the melody, exactly `steps` long. "say" speaks them once per loop from the
+ * melody's first note. "sing" puts them on the melody's notes: each note sings the next piece of
+ * the words on its own pitch (robot-voice robotize), which sounds robotic, not like a singer.
+ */
+export async function renderWords(
+  sample: SpokenSample,
+  line: MatchNote[],
+  bpm: number,
+  steps: number,
+  mode: WordsMode,
+  controls: VoiceControls = VOICE_DEFAULTS,
+): Promise<AudioBuffer> {
+  const sec = stepSec(bpm);
+  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(steps * sec * SR)), SR);
+  const bus = voiceBus(ctx, controls);
+  if (mode === "say") {
+    const { sample: shaped, rate } = shapedSample(sample, controls);
+    const buf = bufferOf(ctx, shaped);
+    piece(ctx, bus, buf, (line[0]?.step ?? 0) * sec, 0, buf.duration, rate);
+  } else {
+    const seconds = sample.data.length / sample.sampleRate;
+    const windows = wordWindows(seconds, line.length);
+    const onNote = new Map<number, AudioBuffer>();
+    line.forEach((n, i) => {
+      const midi = Math.min(84, Math.max(33, n.pitch - 12));
+      let buf = onNote.get(midi);
+      if (!buf) {
+        buf = bufferOf(ctx, shapedSample(sample, controls, midi).sample);
+        onNote.set(midi, buf);
+      }
+      const [from, to] = windows[i] ?? [0, seconds];
+      piece(ctx, bus, buf, n.step * sec, from, Math.min(to - from, n.length * sec));
+    });
+  }
+  return levelled(await ctx.startRendering());
 }
 
 /** A rendered buffer as something a timeline clip can play. */

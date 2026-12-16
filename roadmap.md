@@ -1,7 +1,8 @@
-# Current — Melody Match
-- [ ] Separate drum sounds and individual timeline additions.
-- [ ] Typed speech / robotic melody words and shared live voice controls.
-- [ ] Continuous concurrent auditions; check tests and desktop/phone playback.
+# Dec 16 — Melody Match: separate drum sounds, typed words, live tweaking
+- [x] Separate drum sounds under the drum display: tick boxes leave a sound out of the beat, Add to song puts one sound on its own channel.
+- [x] Voice on your melody: typed words, Say it / Sing it on my melody (robotic), with voice and accent. Repeated vocal sample: OCTAVE, BRIGHT, VIBRATO, BREATH.
+- [x] Every knob/choice plays its part at once and changes it in place; parts keep playing together. Computer-size browser check in test mode (7 steps) and measured word/knob renders with a stand-in voice; 20 tests pass.
+- [ ] Not checked: real AI words end to end (off in test mode, needs Premium sign-in), phone layout, listening by ear.
 
 # Dec 14 — Song Arranger: bridge and fades
 - [x] Bridge: add after any part (2/4/8 bars), feel suggested from the tracks and neighbouring parts, editable feel, key change (±7), length and per-track boxes; bridges from Build song are editable too.
