@@ -287,7 +287,7 @@ const showError = (e: unknown, onDevice?: () => void) => {
   toast.error("Couldn't separate this song", {
     ...(description ? { description } : {}),
     ...(serviceDown && onDevice
-      ? { duration: 15000, action: { label: "Separate on this device", onClick: onDevice } }
+      ? { duration: 10000, action: { label: "Separate on this device", onClick: onDevice } }
       : {}),
   });
 };

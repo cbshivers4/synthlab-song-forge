@@ -1,3 +1,7 @@
+# Dec 16 — Ten-second messages
+- [x] Set regular pop-ups and private founder alerts to ten seconds; keep loading messages tied to task completion.
+- [x] Real menu messages remain visible at 9.5 seconds and disappear after 10 seconds at 1280×1800 and 360×740 in disposable test songs; automatic build passes. Live founder events not triggered.
+
 # Dec 16 — Visible mastering import controls
 - [x] Keep Remove song beside Import a song, disabled only when no song is imported; use larger contrasting import lettering. Checked removal during opening, processing and ready states at 1280×1800 and 579×942; five import tests and focused lint pass, build OK.
 

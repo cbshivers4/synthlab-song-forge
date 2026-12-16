@@ -198,7 +198,7 @@ function RootComponent() {
           ) : (
             <Toaster position="bottom-right" />
           )}
-          {/* Founder alerts: near the top, stay until deleted with their × button */}
+          {/* Founder alerts: near the top, expire after ten seconds or close with × */}
           <Toaster
             id={FOUNDER_TOASTER_ID}
             position="top-center"

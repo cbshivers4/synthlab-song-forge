@@ -910,7 +910,7 @@ export function PadSampler() {
     if ("error" in res) {
       toast.error(`${SOURCE_LABEL[which]} not available`, {
         description: res.error,
-        duration: 9000,
+        duration: 10000,
         ...(res.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
       });
       return;

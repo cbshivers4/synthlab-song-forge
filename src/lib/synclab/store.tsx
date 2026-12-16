@@ -2751,7 +2751,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       toast.error("Microphone unavailable", {
         description: err instanceof Error ? err.message : "The microphone could not be opened.",
-        duration: 9000,
+        duration: 10000,
         action: { label: "Open in tab", onClick: openInOwnTab },
       });
     });

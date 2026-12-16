@@ -185,7 +185,7 @@ export function MobileBeat({ onClose }: { onClose: () => void }) {
     if ("error" in res) {
       toast.error("Microphone not available", {
         description: res.error,
-        duration: 9000,
+        duration: 10000,
         ...(res.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
       });
       return;
@@ -254,7 +254,7 @@ export function MobileBeat({ onClose }: { onClose: () => void }) {
     } catch (err) {
       toast.error("Microphone unavailable", {
         description: err instanceof Error ? err.message : "The microphone could not be opened.",
-        duration: 9000,
+        duration: 10000,
         action: { label: "Open in tab", onClick: openInOwnTab },
       });
       return;

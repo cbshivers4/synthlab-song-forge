@@ -588,14 +588,14 @@ function DeckPanel({ id }: { id: DeckId }) {
           toast.error("Your phone hasn't started the sound", {
             description:
               "The deck is ready but the phone is holding the sound back. Tap Turn sound on.",
-            duration: 12000,
+            duration: 10000,
             action: { label: "Turn sound on", onClick: () => void wakeSound() },
           });
         } else if (reason) {
           outcome = "controls";
           toast.error(reason, {
             description: `That's why deck ${id} is silent.`,
-            duration: 12000,
+            duration: 10000,
             action: {
               label: "Fix it",
               onClick: () => {
