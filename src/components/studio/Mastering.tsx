@@ -174,6 +174,8 @@ export function Mastering() {
   const [result, setResult] = useState<MasterResult | null>(null);
   const timer = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** Invalidates decoding/mastering work when its song is replaced or removed. */
+  const work = useRef(0);
   /** Name of a song brought in from the device; null while mastering the SYNCLAB song. */
   const [imported, setImported] = useState<string | null>(null);
 
@@ -186,6 +188,7 @@ export function Mastering() {
 
   useEffect(
     () => () => {
+      work.current += 1;
       if (timer.current) window.clearInterval(timer.current);
     },
     [],
@@ -197,10 +200,14 @@ export function Mastering() {
   };
 
   const runMaster = async (cap: Capture, s = settings) => {
+    const token = ++work.current;
     setPhase("working");
     setProgress(0);
     try {
-      const out = await master(cap, s, (_stage, pct) => setProgress(pct));
+      const out = await master(cap, s, (_stage, pct) => {
+        if (work.current === token) setProgress(pct);
+      });
+      if (work.current !== token) return;
       setResult(out);
       setBefore(out.before);
       setPhase("ready");
@@ -208,7 +215,8 @@ export function Mastering() {
         description: `${out.after.lufs.toFixed(1)} LUFS, peaks at ${out.after.truePeakDb.toFixed(1)} dB.`,
       });
     } catch (err) {
-      setPhase(capture ? "ready" : "idle");
+      if (work.current !== token) return;
+      setPhase("ready");
       toast.error("The master could not be finished", {
         description: err instanceof Error ? err.message : "Try a shorter section of the song.",
       });
@@ -234,18 +242,31 @@ export function Mastering() {
   /** Masters a finished song from this device instead of the open SYNCLAB song. */
   const importSong = async (file: File | undefined) => {
     if (!file) return;
+    const previous = { imported, capture, before, result };
+    const token = ++work.current;
     stop();
     setPhase("opening");
+    setImported(file.name);
+    setCapture(null);
+    setBefore(null);
+    setResult(null);
+    setProgress(0);
     try {
       const cap = await decodeSongForMastering(file);
+      if (work.current !== token) return;
       retainMediaInBackground(file, file.name);
-      setImported(file.name);
-      setResult(null);
       setCapture(cap);
-      setBefore(await measure(cap));
+      const measured = await measure(cap);
+      if (work.current !== token) return;
+      setBefore(measured);
       await runMaster(cap);
     } catch (err) {
-      setPhase(capture ? "ready" : "idle");
+      if (work.current !== token) return;
+      setImported(previous.imported);
+      setCapture(previous.capture);
+      setBefore(previous.before);
+      setResult(previous.result);
+      setPhase(previous.capture ? "ready" : "idle");
       toast.error("That song could not be imported", {
         description: err instanceof Error ? err.message : "Try a different audio file.",
       });
@@ -253,15 +274,21 @@ export function Mastering() {
   };
 
   const clearImport = () => {
+    work.current += 1;
     setImported(null);
     setCapture(null);
     setBefore(null);
     setResult(null);
+    setProgress(0);
     setPhase("idle");
+    toast.success("Imported song removed", {
+      description: "Mastering is back to your SYNCLAB song. Your original file was not changed.",
+    });
   };
 
   const bounce = () => {
     if (!requirePremium("Mastering")) return;
+    work.current += 1;
     setImported(null);
     setResult(null);
     setElapsed(0);
@@ -384,19 +411,19 @@ export function Mastering() {
 
       {imported && (
         <div
-          className="master-gold-preset flex items-center gap-2 rounded-sm border px-2 py-1.5"
+          className="master-gold-preset flex flex-wrap items-center gap-2 rounded-sm border px-2 py-1.5"
           data-testid="master-imported-song"
         >
           <span className="label-xs shrink-0">Imported song</span>
           <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{imported}</span>
           <Button
             size="sm"
-            variant="ghost"
+            variant="destructive"
             className="h-7 shrink-0 gap-1 text-[10px]"
-            disabled={busy}
+            title="Remove this song from Mastering without changing the original file"
             onClick={clearImport}
           >
-            <X className="size-3" /> Remove
+            <X className="size-3" /> Remove song
           </Button>
         </div>
       )}
