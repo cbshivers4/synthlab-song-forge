@@ -333,19 +333,13 @@ function SynthTrackEditor({
     useStudio();
   const [presetName, setPresetName] = useState("");
   const [screen, setScreen] = useState<PhoneSynthScreen>(() =>
-    /^touch synth$/i.test(track.name) ? "sound" : "play",
+    !track.patch?.granular && !track.patch?.modular ? "sound" : "play",
   );
   const [showKeyboard, setShowKeyboard] = useState(true);
   // Computer layout: each knob's own MIDI LEARN button shows on demand (assigned ones always show).
   const [learnButtons, setLearnButtons] = useState(false);
   const [page, setPage] = useState(() =>
-    fit &&
-    (track.patch?.name.startsWith("TD-3") || /ACID/i.test(track.name)) &&
-    !track.patch?.granular
-      ? "sequencer"
-      : /^touch synth$/i.test(track.name)
-        ? "touch"
-        : "oscillators",
+    /^touch synth$/i.test(track.name) ? "touch" : "oscillators",
   );
   // Hooks must run on every render, so they sit above the early return below.
   const skin = useSkin("synth");
