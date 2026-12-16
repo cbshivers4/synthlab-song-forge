@@ -2,7 +2,7 @@ import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/
 import { encodeInBackground } from "@/lib/synclab/audio-encode";
 import { useSkin } from "@/lib/synclab/skins";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Gauge, Play, Share2, Square } from "lucide-react";
+import { Download, Gauge, Play, Share2, Square, Upload, X } from "lucide-react";
 import { MasterDevices } from "@/components/studio/mastering/MasterDevices";
 import "./mastering/mastering-gold.css";
 import { ListenRooms } from "@/components/studio/mastering/ListenRooms";
@@ -23,6 +23,12 @@ import {
   type Capture,
 } from "@/lib/synclab/bounce";
 import { usePlan } from "@/lib/synclab/plan";
+import { retainMediaInBackground } from "@/lib/synclab/media-library";
+import {
+  MASTER_IMPORT_ACCEPT,
+  decodeSongForMastering,
+  masterImportName,
+} from "@/lib/synclab/master-import";
 import {
   MASTER_DEFAULTS,
   MASTER_PRESETS,
@@ -33,7 +39,7 @@ import {
   type MasterSettings,
 } from "@/lib/synclab/mastering";
 
-type Phase = "idle" | "capturing" | "working" | "ready";
+type Phase = "idle" | "capturing" | "opening" | "working" | "ready";
 
 const KNOBS: {
   key: keyof MasterSettings;
@@ -167,9 +173,13 @@ export function Mastering() {
   const [before, setBefore] = useState<LoudnessReport | null>(null);
   const [result, setResult] = useState<MasterResult | null>(null);
   const timer = useRef<number | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  /** Name of a song brought in from the device; null while mastering the SYNCLAB song. */
+  const [imported, setImported] = useState<string | null>(null);
 
-  const safeName =
-    (project?.name ?? "synclab-master").replace(/[^\w\-. ]+/g, "").trim() || "synclab-master";
+  const safeName = imported
+    ? masterImportName(imported)
+    : (project?.name ?? "synclab-master").replace(/[^\w\-. ]+/g, "").trim() || "synclab-master";
   const barSeconds = (60 / transport.bpm) * (transport.beatsPerBar ?? 4);
   const bars = Math.max(1, transport.bars ?? 8);
   const total = bars * barSeconds + 0.6;
@@ -221,8 +231,38 @@ export function Mastering() {
     await runMaster(cap);
   };
 
+  /** Masters a finished song from this device instead of the open SYNCLAB song. */
+  const importSong = async (file: File | undefined) => {
+    if (!file) return;
+    stop();
+    setPhase("opening");
+    try {
+      const cap = await decodeSongForMastering(file);
+      retainMediaInBackground(file, file.name);
+      setImported(file.name);
+      setResult(null);
+      setCapture(cap);
+      setBefore(await measure(cap));
+      await runMaster(cap);
+    } catch (err) {
+      setPhase(capture ? "ready" : "idle");
+      toast.error("That song could not be imported", {
+        description: err instanceof Error ? err.message : "Try a different audio file.",
+      });
+    }
+  };
+
+  const clearImport = () => {
+    setImported(null);
+    setCapture(null);
+    setBefore(null);
+    setResult(null);
+    setPhase("idle");
+  };
+
   const bounce = () => {
     if (!requirePremium("Mastering")) return;
+    setImported(null);
     setResult(null);
     setElapsed(0);
     const engine = getEngine();
@@ -276,7 +316,7 @@ export function Mastering() {
     }
   };
 
-  const busy = phase === "capturing" || phase === "working";
+  const busy = phase === "capturing" || phase === "working" || phase === "opening";
 
   return (
     <div
@@ -301,6 +341,31 @@ export function Mastering() {
               <Square className="size-3.5" /> Stop
             </Button>
           )}
+          <input
+            ref={fileInput}
+            type="file"
+            accept={MASTER_IMPORT_ACCEPT}
+            className="hidden"
+            aria-label="Song file to master"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              void importSong(file);
+            }}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 font-mono text-[10px] uppercase tracking-widest"
+            disabled={busy}
+            title="Master a finished song from your computer or phone"
+            onClick={() => {
+              if (requirePremium("Mastering")) fileInput.current?.click();
+            }}
+          >
+            <Upload className="size-3.5" />
+            {phase === "opening" ? "Opening…" : "Import a song"}
+          </Button>
           <Button
             size="sm"
             className="h-8 gap-1.5 font-mono text-[10px] uppercase tracking-widest"
@@ -316,6 +381,25 @@ export function Mastering() {
           </Button>
         </div>
       </div>
+
+      {imported && (
+        <div
+          className="master-gold-preset flex items-center gap-2 rounded-sm border px-2 py-1.5"
+          data-testid="master-imported-song"
+        >
+          <span className="label-xs shrink-0">Imported song</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{imported}</span>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 shrink-0 gap-1 text-[10px]"
+            disabled={busy}
+            onClick={clearImport}
+          >
+            <X className="size-3" /> Remove
+          </Button>
+        </div>
+      )}
 
       <div>
         <div className="label-xs mb-1">Style</div>

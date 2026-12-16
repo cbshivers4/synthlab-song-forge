@@ -892,9 +892,10 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "mastering",
     category: "Mixing & effects",
     title: "Mastering",
-    tags: "master mastering loudness lufs limiter club streaming multiband imager exciter maximizer car walkman theater sound check",
+    tags: "import own song outside file upload master mastering loudness lufs limiter club streaming multiband imager exciter maximizer car walkman theater sound check",
     body: [
       "To master a song, open its project, go to Mastering and press Bounce & master. SYNCLAB plays your whole mix into the mastering chain.",
+      "To master a song you made somewhere else, press Import a song in Mastering and pick the finished file from your computer or phone (WAV, MP3, M4A, FLAC, AIFF or the sound of an MP4, up to 12 minutes). It is opened on your device, mastered the same way, and saved under its own name; Remove goes back to your SYNCLAB song. Mixing channels can't be changed on an imported song — only the finished mix is shaped.",
       "Mastering measures loudness and peaks, then applies EQ, width, glue, drive and limiting. Presets cover streaming, club and vocal-forward targets.",
       "Mastering devices add a 4-band Master EQ, 3-band Multiband dynamics (replaces Glue while on), a Stereo Imager with width per band, an Exciter for top-end harmonics and Maximizer timing with a gain-reduction readout. Switch each device On, then turn its knobs; the master re-renders when you let go.",
       "Sound Check plays the original or mastered song as it would sound on studio monitors, a car stereo, club PA, Walkman, home stereo, movie theater, phone, earbuds, laptop, TV, FM radio or Bluetooth speaker. Each place shows a picture of the device in its setting, and waves leave its speakers in step with the level while it plays. Switch places while it plays, loop it, tap the bar to jump, and turn background noise on or off.",
