@@ -86,6 +86,7 @@ import {
   VOICE_STYLES,
   clipSource,
   decodeSpoken,
+  decodeVocalSample,
   renderChop,
   renderVoice,
   renderWords,
@@ -136,7 +137,9 @@ function Card({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3 ${className}`}>
+    <div
+      className={`flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3 ${className}`}
+    >
       <div className="flex items-start gap-2">
         <span className="mt-0.5 text-primary">{icon}</span>
         <div className="min-w-0">
@@ -233,6 +236,7 @@ function VoiceKnobs({
   full,
   vibratoDefault,
   onChange,
+  release = false,
 }: {
   name: string;
   value: VoiceControls;
@@ -240,6 +244,7 @@ function VoiceKnobs({
   full: boolean;
   vibratoDefault: number;
   onChange: (change: Partial<VoiceControls>) => void;
+  release?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-start gap-4" role="group" aria-label={`${name} controls`}>
@@ -290,6 +295,19 @@ function VoiceKnobs({
             onChange={(v) => onChange({ breath: v })}
           />
         </>
+      )}
+      {release && (
+        <Knob
+          label="RELEASE"
+          value={value.release ?? 0.008}
+          min={0.001}
+          max={2}
+          step={0.005}
+          defaultValue={0.008}
+          format={secText}
+          ariaLabel={`${name} release`}
+          onChange={(v) => onChange({ release: v })}
+        />
       )}
     </div>
   );
@@ -358,6 +376,8 @@ export function MelodyMatch() {
   const myPhrases = useMyPresets<string>(PHRASE_SCOPE);
   const [speaking, setSpeaking] = useState<"chop" | "voice" | null>(null);
   const [hearing, setHearing] = useState(false);
+  const sampleInput = useRef<HTMLInputElement>(null);
+  const [loadingSample, setLoadingSample] = useState(false);
   const hearRef = useRef<{ stop: () => void } | null>(null);
   useEffect(() => () => hearRef.current?.stop(), []);
 
@@ -709,6 +729,19 @@ export function MelodyMatch() {
   );
 
   const madeWith = (text: string) => `${text}|${speaker}|${accent ?? ""}`;
+  const loadSample = async (file: File) => {
+    getEngine().init();
+    setLoadingSample(true);
+    try {
+      const sample = await decodeVocalSample(await file.arrayBuffer());
+      setSpoken("chop", { sample, text: file.name, made: `file:${file.name}` });
+      change({}, "chop");
+    } catch {
+      toast.error("Couldn't open this audio file. Try WAV, MP3 or M4A supported by your browser.");
+    } finally {
+      setLoadingSample(false);
+    }
+  };
   /** Has AI speak the words (1 AI use), then plays the part they belong to. */
   const makeVoice = async (which: "chop" | "voice", raw: string, words?: WordsMode) => {
     const text = raw.trim();
@@ -945,6 +978,32 @@ export function MelodyMatch() {
               title="REPEATED VOCAL SAMPLE"
               about="A short spoken phrase, repeated and stuttered on the beat like the vocal samples in Detroit ghetto tech. Pick a phrase or type your own; AI speaks it for you."
             >
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={sampleInput}
+                  type="file"
+                  accept="audio/*,.wav,.mp3,.m4a,.aiff,.flac,.ogg"
+                  className="hidden"
+                  aria-label="Your vocal sample file"
+                  onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = "";
+                    if (file) void loadSample(file);
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={loadingSample}
+                  onClick={() => sampleInput.current?.click()}
+                >
+                  {loadingSample ? "Opening sample…" : "Load your own sample"}
+                </Button>
+                <span className="text-[11px] text-muted-foreground">
+                  From your phone or computer · no AI use
+                </span>
+              </div>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Phrase ideas">
                 {CHANT_IDEAS.map((idea) => (
                   <button
@@ -1078,6 +1137,7 @@ export function MelodyMatch() {
                   </div>
                   <VoiceKnobs
                     name="Vocal sample"
+                    release
                     value={chopCtl}
                     full
                     vibratoDefault={0}
@@ -1085,6 +1145,9 @@ export function MelodyMatch() {
                       change({ chopCtl: { ...cfgRef.current.chopCtl, ...c } }, "chop")
                     }
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Sample: {spoken.chop.text}. RELEASE fades each repeat out before the next hit.
+                  </p>
                   <p className="text-[11px] text-muted-foreground">
                     OCTAVE re-pitches the voice like a sampler key (higher is also faster); with
                     Robot on it moves the robot's note instead.

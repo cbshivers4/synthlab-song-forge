@@ -45,6 +45,8 @@ export interface VoiceControls {
   vibrato: number;
   /** 0..1 air in the singer's voice (0.5 is the natural amount) */
   breath: number;
+  /** Sample fade-out in seconds; omitted keeps the original short anti-click fade. */
+  release?: number;
 }
 export const VOICE_DEFAULTS: VoiceControls = { octave: 0, bright: 1, vibrato: 0.5, breath: 0.5 };
 /** Tone control in Hz: 500 Hz when fully dark, 18 kHz when open. */
@@ -110,10 +112,24 @@ export async function decodeSpoken(base64: string): Promise<SpokenSample> {
   const bin = atob(base64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const buf = await new OfflineAudioContext(1, 1, SR).decodeAudioData(bytes.buffer);
-  const data = trimSilence(buf.getChannelData(0), buf.sampleRate);
+  return decodeVocalSample(bytes.buffer);
+}
+
+/** Decode a user-selected audio file locally and mix stereo equally to mono. */
+export async function decodeVocalSample(bytes: ArrayBuffer): Promise<SpokenSample> {
+  const buf = await new OfflineAudioContext(1, 1, SR).decodeAudioData(bytes);
+  const mono = new Float32Array(buf.length);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const channel = buf.getChannelData(c);
+    for (let i = 0; i < mono.length; i++) mono[i] = mono[i]! + channel[i]! / buf.numberOfChannels;
+  }
+  const data = trimSilence(mono, buf.sampleRate);
   return { data: toPeak(data), sampleRate: buf.sampleRate };
 }
+
+/** A release cannot cross a chop boundary or overlap its attack. */
+export const sampleReleaseSeconds = (heard: number, release = 0.008) =>
+  Math.min(Math.max(0.001, release), Math.max(0.001, heard - Math.min(0.008, heard / 4)));
 
 /** The same words as a robot on one note of the song. */
 export const robotSample = (s: SpokenSample, midi: number): SpokenSample => ({
@@ -186,6 +202,7 @@ function piece(
   from: number,
   len: number,
   rate = 1,
+  release?: number,
 ) {
   const heard = len / rate;
   if (!(heard > 0.01)) return;
@@ -195,9 +212,10 @@ function piece(
   bus.wobble(node);
   const g = ctx.createGain();
   const edge = Math.min(0.008, heard / 4);
+  const tail = sampleReleaseSeconds(heard, release);
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(0.8, t + edge);
-  g.gain.setValueAtTime(0.8, t + heard - edge);
+  g.gain.setValueAtTime(0.8, t + heard - tail);
   g.gain.linearRampToValueAtTime(0, t + heard);
   node.connect(g).connect(bus.tone);
   node.start(t, from, len);
@@ -217,7 +235,16 @@ export async function renderChop(
   const bus = voiceBus(ctx, controls);
   const src = bufferOf(ctx, sample);
   for (const h of hits)
-    piece(ctx, bus, src, h.step * sec, 0, Math.min(src.duration, h.length * sec * rate), rate);
+    piece(
+      ctx,
+      bus,
+      src,
+      h.step * sec,
+      0,
+      Math.min(src.duration, h.length * sec * rate),
+      rate,
+      controls.release,
+    );
   return ctx.startRendering();
 }
 
