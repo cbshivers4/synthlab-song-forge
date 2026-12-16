@@ -673,7 +673,7 @@ export function MelodyMatch() {
     );
 
   const buttons = (part: PartKey, variations = true) => (
-    <div className="mt-auto flex flex-wrap items-center gap-2">
+    <div className={`${part === "drums" ? "mt-0" : "mt-auto"} flex flex-wrap items-center gap-2`}>
       {on[part] ? (
         <Button
           size="sm"
