@@ -1,8 +1,8 @@
 import { permitsOrdinaryAds, updateGoogleAdConsent } from "./ad-consent";
 import { TEST_MODE } from "./synclab/test-mode";
 
-/** Supplied by the owner. Purchase reporting stays unwired until its label is verified. */
-export const GOOGLE_ADS_ID = "AW-989577184";
+/** Tag of the linked Google Ads account "Synclab App" (the owner chose it over AW-989577184). */
+export const GOOGLE_ADS_ID = "AW-18639394901";
 
 export async function syncGoogleTracking(): Promise<boolean> {
   if (TEST_MODE) return false;

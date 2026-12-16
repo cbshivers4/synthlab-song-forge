@@ -155,6 +155,13 @@
       "when": 1797402369755,
       "tag": "0021_geo_marketing",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797452764376,
+      "tag": "0022_ad_click_attributions",
+      "breakpoints": true
     }
   ]
 }

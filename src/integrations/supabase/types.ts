@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_click_attributions: {
+        Row: {
+          captured_at: string
+          created_at: string
+          gclid: string
+          last_error: string | null
+          report_attempts: number
+          reported_at: string | null
+          reported_transaction: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at: string
+          created_at?: string
+          gclid: string
+          last_error?: string | null
+          report_attempts?: number
+          reported_at?: string | null
+          reported_transaction?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          captured_at?: string
+          created_at?: string
+          gclid?: string
+          last_error?: string | null
+          report_attempts?: number
+          reported_at?: string | null
+          reported_transaction?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage: {
         Row: {
           created_at: string

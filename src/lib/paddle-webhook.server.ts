@@ -41,6 +41,7 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv, previousStat
   } as never, { onConflict: 'paddle_subscription_id' });
   assertOk(error, 'Subscription upsert');
   await notifyFounder(userId, id, status, previousStatus, priceId, env);
+  await reportToGoogleAds(userId, data, previousStatus, env);
 }
 
 /** Best-effort founder alert (purchase or trial start). Never throws — the payment is already recorded. */
@@ -50,6 +51,23 @@ async function notifyFounder(userId: string, subscriptionId: string, status: str
     await recordSubscriptionEvent(getSupabase() as never, { userId, subscriptionId, status, previousStatus, priceId, environment: env });
   } catch (e) {
     console.error('Founder purchase alert failed (payment still recorded):', e);
+  }
+}
+
+/** Best-effort Google Ads purchase report for real (live) payments only. Never throws. */
+async function reportToGoogleAds(userId: string, data: any, previousStatus: string | null, env: PaddleEnv) {
+  if (env !== 'live') return;
+  try {
+    const { reportPaidSubscription } = await import('@/lib/ad-conversion.server');
+    const { paidValue } = await import('@/lib/ad-conversion');
+    const item = data.items?.[0];
+    const unit = item?.price?.unitPrice;
+    await reportPaidSubscription(getSupabase() as never, {
+      userId, subscriptionId: data.id, status: data.status, previousStatus,
+      value: paidValue(unit?.amount, item?.quantity), currency: unit?.currencyCode,
+    });
+  } catch (e) {
+    console.error('Google Ads purchase report failed (payment still recorded):', e);
   }
 }
 
@@ -68,6 +86,7 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
   assertOk(error, 'Subscription update');
   const before = existing as { user_id?: string; price_id?: string; status?: string };
   if (before.user_id) await notifyFounder(before.user_id, id, status, before.status ?? null, before.price_id ?? '', env);
+  if (before.user_id) await reportToGoogleAds(before.user_id, data, before.status ?? null, env);
 }
 
 async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {

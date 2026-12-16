@@ -150,11 +150,14 @@ function PrivacyRoute() {
         Google Ads may receive page URLs, browser and device information, internet addresses and
         advertising identifiers to measure our advertising and improve which ads are shown. The
         Google Ads base tag is enabled only after advertising permission in regions requiring
-        consent, and may run elsewhere unless you opt out. Global Privacy Control disables it.
-        Purchase conversion reporting is not enabled yet. Once enabled, only confirmed paid
-        subscriptions will be reported with a transaction identifier, actual amount and currency;
-        free trials and pricing-page visits are not purchases. We do not send your music, email
-        address or payment-card details to Google Ads.
+        consent, and may run elsewhere unless you opt out. Global Privacy Control disables it. If
+        you arrive from a Google ad while advertising is permitted, we keep that ad&apos;s click
+        identifier on your device and, once you sign in, with your account for up to 90 days.
+        Withdrawing advertising permission removes it. When such an account&apos;s paid subscription
+        is confirmed, our server reports that purchase to Google Ads once, with the click
+        identifier, a subscription identifier, the amount and currency; free trials and pricing-page
+        visits are not purchases. We do not send your music, email address or payment-card details
+        to Google Ads.
       </p>
       <p>
         Cookie settings is available on every page. Analytics and advertising have separate choices.

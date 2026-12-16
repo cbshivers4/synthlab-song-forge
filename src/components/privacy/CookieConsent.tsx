@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { needsAnswer, onConsentChange, readChoice } from "@/lib/consent";
 import { CONSENT_NOTICE, saveNoticeChoices } from "@/lib/consent-notice";
 import { syncGoogleTracking } from "@/lib/google-tracking";
+import { syncAdClick } from "@/lib/ad-click";
 import { TEST_MODE } from "@/lib/synclab/test-mode";
 
 export function CookieConsent() {
@@ -37,6 +38,7 @@ export function CookieConsent() {
         (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true,
       );
       void syncGoogleTracking();
+      void syncAdClick();
     };
     refresh();
     const unsubscribe = onConsentChange(refresh);
