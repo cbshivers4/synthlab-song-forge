@@ -357,7 +357,7 @@ export function Mastering() {
         <Gauge className="size-4 text-primary" />
         <span className="font-display text-[11px] font-semibold tracking-[0.2em]">MASTERING</span>
         <span className="label-xs">real loudness measurement · true-peak limiting</span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {phase === "capturing" && (
             <Button
               size="sm"
@@ -383,7 +383,7 @@ export function Mastering() {
           <Button
             size="sm"
             variant="outline"
-            className="h-8 gap-1.5 font-mono text-[10px] uppercase tracking-widest"
+            className="master-import-button h-8 gap-1.5 font-mono text-xs font-bold"
             disabled={busy}
             title="Master a finished song from your computer or phone"
             onClick={() => {
@@ -392,6 +392,20 @@ export function Mastering() {
           >
             <Upload className="size-3.5" />
             {phase === "opening" ? "Opening…" : "Import a song"}
+          </Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            className="master-remove-button h-8 shrink-0 gap-1.5 text-xs font-bold"
+            disabled={!imported}
+            title={
+              imported
+                ? "Remove this song from Mastering without changing the original file"
+                : "Import a song first — there is no imported song to remove"
+            }
+            onClick={clearImport}
+          >
+            <X className="size-3.5" /> Remove song
           </Button>
           <Button
             size="sm"
@@ -416,15 +430,6 @@ export function Mastering() {
         >
           <span className="label-xs shrink-0">Imported song</span>
           <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{imported}</span>
-          <Button
-            size="sm"
-            variant="destructive"
-            className="h-7 shrink-0 gap-1 text-[10px]"
-            title="Remove this song from Mastering without changing the original file"
-            onClick={clearImport}
-          >
-            <X className="size-3" /> Remove song
-          </Button>
         </div>
       )}
 

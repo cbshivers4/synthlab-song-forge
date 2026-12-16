@@ -1,3 +1,6 @@
+# Dec 16 — Visible mastering import controls
+- [x] Keep Remove song beside Import a song, disabled only when no song is imported; use larger contrasting import lettering. Checked removal during opening, processing and ready states at 1280×1800 and 579×942; five import tests and focused lint pass, build OK.
+
 # Dec 16 — Separate pasted studio-tool parts
 - [x] The shared paste fix covers all five tools. Eight representative note/drum/audio outputs checked through real Copy → Paste at end menus at 1280×1800 and 579×942; each repeated paste stays separate and nonoverlapping. 44 focused tests pass; no paid generation or saved songs touched.
 

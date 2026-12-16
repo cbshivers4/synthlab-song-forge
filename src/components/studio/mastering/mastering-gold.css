@@ -41,6 +41,28 @@
   color: var(--master-gold-dim);
 }
 
+.mastering-gold .master-gold-header .master-import-button {
+  color: var(--master-gold-light);
+  background: var(--master-gold-screen);
+  border-color: var(--master-gold-ink);
+}
+
+.mastering-gold .master-gold-header .master-import-button:hover {
+  color: var(--master-gold-screen);
+  background: var(--master-gold-light);
+}
+
+.mastering-gold .master-gold-header .master-remove-button {
+  color: var(--destructive-foreground);
+  background: var(--destructive);
+}
+
+.mastering-gold .master-gold-header .master-remove-button:disabled {
+  opacity: 1;
+  color: var(--master-gold-light);
+  background: var(--master-gold-edge);
+}
+
 .mastering-gold .master-gold-plate button[aria-pressed="true"] {
   color: var(--master-gold-hi);
   background: var(--master-gold-screen);
