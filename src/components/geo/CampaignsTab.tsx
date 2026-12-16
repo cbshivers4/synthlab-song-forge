@@ -422,10 +422,13 @@ function CampaignForm({
         ? await supabase.from("geo_campaigns").update(row).eq("id", d.id)
         : await supabase.from("geo_campaigns").insert(row);
       if (error) {
+        console.error("Geo campaign save failed", error);
         throw new Error(
           error.code === "23505"
             ? "Another campaign already uses that link code."
-            : "The campaign could not be saved.",
+            : error.code === "42501" || error.code === "PGRST301"
+              ? "Not saved: your sign-in has expired. Sign out, sign back in as the founder and try again."
+              : `The campaign could not be saved (${error.message || "no connection"}).`,
         );
       }
     },
