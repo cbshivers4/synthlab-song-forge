@@ -1,3 +1,8 @@
+# Current — Melody Match
+- [ ] Separate drum sounds and individual timeline additions.
+- [ ] Typed speech / robotic melody words and shared live voice controls.
+- [ ] Continuous concurrent auditions; check tests and desktop/phone playback.
+
 # Dec 14 — Song Arranger: bridge and fades
 - [x] Bridge: add after any part (2/4/8 bars), feel suggested from the tracks and neighbouring parts, editable feel, key change (±7), length and per-track boxes; bridges from Build song are editable too.
 - [x] Fade in / fade out for the whole song (bars), heard in playback with Loop off and in every export; shared in Live together.
