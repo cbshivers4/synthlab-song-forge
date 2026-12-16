@@ -127,14 +127,16 @@ function Card({
   title,
   about,
   children,
+  className = "",
 }: {
   icon: ReactNode;
   title: string;
   about: string;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3">
+    <div className={`flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3 ${className}`}>
       <div className="flex items-start gap-2">
         <span className="mt-0.5 text-primary">{icon}</span>
         <div className="min-w-0">
@@ -1095,6 +1097,7 @@ export function MelodyMatch() {
             <Card
               icon={<Drum className="size-4" />}
               title="DRUMS FOR YOUR MELODY"
+              className="self-start"
               about="A new beat that plays around your melody: it marks the melody's off-beat notes, answers where the melody rests and rolls into the repeat."
             >
               <MatchPresetMenu<DrumSet>
