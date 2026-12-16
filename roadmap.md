@@ -1,3 +1,7 @@
+# Dec 16 — Metal studio tool faceplates
+- [x] Add metal faces to all twelve requested tools without changing sound or video logic.
+- [x] All twelve real panels checked in an unsaved signed-in studio at 1280×1800 and 579×942; metal layers visible, no page errors. No AI requests, recordings or existing songs changed.
+
 # Dec 16 — Realistic reels and clear cassettes
 - [x] Redraw all reel faces with large deep flanges and a tape path touching the changing tape packs.
 - [x] Redraw every cassette shell and maker-style label with visible packs and moulded clear plastic.

@@ -590,7 +590,8 @@ export function LiveLooperView() {
   };
   return (
     <div
-      className="studio-wallpaper space-y-5 rounded-md p-3"
+      data-metal-tool="looper"
+      className="studio-metal studio-wallpaper space-y-5 rounded-md p-3"
       data-studio-panel="looper"
       style={skinBackground(skin)}
       {...drop}

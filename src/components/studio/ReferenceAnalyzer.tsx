@@ -89,7 +89,8 @@ export function ReferenceAnalyzer() {
 
   return (
     <div
-      className={`mx-auto max-w-4xl space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
+      data-metal-tool="reference"
+      className={`studio-metal mx-auto max-w-4xl space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
       data-skin-panel="reference"
       style={skinBackground(skin)}
       {...skinDrop}

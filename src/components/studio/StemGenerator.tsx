@@ -235,7 +235,8 @@ export function StemGenerator() {
 
   return (
     <section
-      className={`space-y-4 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
+      data-metal-tool="genstem"
+      className={`studio-metal space-y-4 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
       data-skin-panel="stemgen"
       style={skinBackground(skin)}
       {...skinDrop}

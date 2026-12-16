@@ -919,7 +919,8 @@ export function VideoSampler() {
 
   return (
     <section
-      className={`space-y-3${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
+      data-metal-tool="video"
+      className={`studio-metal space-y-3${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
       aria-label="Video sampler"
       data-skin-panel="video"
       style={skinBackground(skin)}

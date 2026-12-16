@@ -177,7 +177,8 @@ export function LiveView() {
   useEffect(() => () => getLiveFx().detach(), []);
   return (
     <section
-      className="studio-wallpaper space-y-3 rounded-md p-3"
+      data-metal-tool="live"
+      className="studio-metal studio-wallpaper space-y-3 rounded-md p-3"
       data-studio-panel="live"
       style={skinBackground(skin)}
       {...drop}

@@ -174,7 +174,8 @@ export function CoProducer() {
 
   return (
     <section
-      className={`flex min-h-[420px] flex-col gap-3 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
+      data-metal-tool="coproducer"
+      className={`studio-metal flex min-h-[420px] flex-col gap-3 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
       data-skin-panel="coproducer"
       style={skinBackground(skin)}
       {...skinDrop}

@@ -188,3 +188,5 @@ Player metal finishes are scoped to .cassette-deck and .cd-unit in tape-cd.css, 
 CassetteArt derives shell material from each type's shell: clear/ice are transparent, smoke is tinted, others opaque with clipped reel/centre windows. Shelf and deck share this artwork; material choice must not change saved media or tape transport.
 Melody Match metal faces use melody-match.css scoped to .melody-match-gear and .match-gear-card, with shared material tokens in styles.css; keep knob skins and preview/audio actions unchanged so hardware styling cannot interrupt playback.
 Mastering finish lives in mastering/mastering-gold.css under .mastering-gold/.master-gold-plate with material tokens in styles.css; preserve shared dark knobs, user skins, processing and Sound Check scenes so the gold chassis remains presentation-only.
+
+Studio tool metal finishes share studio-metal.css under .studio-metal and data-metal-tool, with material tokens in styles.css; scope room changes to chrome/equipment and preserve dark live surfaces, custom skins and all audio/video state so presentation never restarts playback.

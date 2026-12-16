@@ -136,7 +136,8 @@ function DjDesk() {
   return (
     <section
       ref={deskRef}
-      className="dj-device relative space-y-2 rounded-md border border-border p-2 sm:p-3"
+      data-metal-tool="dj"
+      className="studio-metal dj-device relative space-y-2 rounded-md border border-border p-2 sm:p-3"
       aria-label="DJ decks"
       data-replay={replay ? "1" : undefined}
     >

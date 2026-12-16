@@ -1,0 +1,98 @@
+/* Real faceplates, not replacement controls or decorative signal displays. */
+.studio-metal.studio-metal.studio-metal[data-metal-tool] {
+  --foreground: var(--tool-metal-ink);
+  --muted-foreground: var(--tool-metal-dim);
+  --border: var(--tool-metal-edge);
+  --primary: var(--tool-metal-ink);
+  --primary-foreground: var(--tool-metal-hi);
+  --accent: var(--tool-metal-hi);
+  --accent-foreground: var(--tool-metal-ink);
+  --secondary: var(--tool-metal-mid);
+  --secondary-foreground: var(--tool-metal-ink);
+  position: relative;
+  padding: 16px;
+  color: var(--tool-metal-ink);
+  border: 1px solid var(--tool-metal-edge);
+  border-bottom-width: 4px;
+  border-radius: 5px;
+  background: var(--tool-metal-bolts), var(--tool-metal-brush), var(--tool-metal-face);
+  box-shadow:
+    inset 0 1px 0 var(--tool-metal-hi),
+    inset 1px 0 0 var(--tool-metal-hi),
+    inset 0 -2px 0 var(--tool-metal-lo),
+    0 4px 8px var(--tool-metal-screen);
+}
+.studio-metal > :is(header, .border-b) {
+  border-bottom-color: var(--tool-metal-edge);
+}
+.studio-metal
+  :is(
+    input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
+    textarea,
+    select,
+    button[role="combobox"]
+  ) {
+  --foreground: var(--tool-metal-screen-ink);
+  --muted-foreground: var(--tool-metal-screen-ink);
+  color: var(--tool-metal-screen-ink);
+  background: var(--tool-metal-screen);
+  border-color: var(--tool-metal-edge);
+  box-shadow:
+    inset 0 2px 4px var(--tool-metal-edge),
+    0 1px 0 var(--tool-metal-hi);
+}
+.studio-metal
+  :is(.bg-surface-2, .bg-background, .bg-surface-1, .panel, .dj-waves, .dj-playlist):not(
+    .studio-metal
+  ) {
+  --foreground: var(--tool-metal-screen-ink);
+  --muted-foreground: var(--tool-metal-screen-ink);
+  --primary: var(--tool-metal-led);
+  --primary-foreground: var(--tool-metal-screen);
+  color: var(--tool-metal-screen-ink);
+  background-color: var(--tool-metal-screen);
+}
+.studio-metal button:not([role="slider"]):not([role="combobox"]):not(.looper-pad):not(.dj-platter) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--tool-metal-hi) 45%, transparent),
+    0 2px 1px color-mix(in oklch, var(--tool-metal-edge) 40%, transparent);
+}
+.studio-metal button:active:not([role="slider"]) {
+  box-shadow: inset 0 2px 3px var(--tool-metal-edge);
+}
+.studio-metal[data-metal-tool="live"] .panel {
+  background:
+    var(--tool-metal-brush),
+    linear-gradient(110deg, var(--tool-metal-edge), var(--tool-metal-screen));
+}
+.studio-metal[data-metal-tool="live"] .cursor-crosshair {
+  --muted-foreground: var(--tool-metal-screen-ink);
+  background-color: var(--tool-metal-screen);
+  box-shadow: inset 0 2px 6px var(--tool-metal-screen);
+}
+.studio-metal[data-metal-tool="dj"] :is(.dj-deck, .dj-mixer) {
+  --foreground: var(--tool-metal-screen-ink);
+  --muted-foreground: var(--tool-metal-screen-ink);
+  --primary: var(--tool-metal-led);
+  --primary-foreground: var(--tool-metal-screen);
+  color: var(--tool-metal-screen-ink);
+  background:
+    var(--tool-metal-brush),
+    linear-gradient(112deg, var(--tool-metal-edge), var(--tool-metal-screen));
+  box-shadow:
+    inset 0 1px 0 var(--tool-metal-lo),
+    inset 0 -2px 0 var(--tool-metal-screen);
+}
+/* The room remains a room. Only its surrounding chassis and toolbar are metal. */
+.studio-metal[data-metal-tool="studio-view"] {
+  padding: 3px;
+}
+.studio-metal[data-metal-tool="studio-view"] > .bg-surface {
+  color: var(--tool-metal-ink);
+  background: var(--tool-metal-brush), var(--tool-metal-face);
+}
+.studio-metal[data-metal-tool="studio-view"] :is(.studio-room, .studio-back) {
+  --foreground: var(--tool-metal-screen-ink);
+  --muted-foreground: var(--tool-metal-screen-ink);
+  --primary: var(--tool-metal-led);
+}

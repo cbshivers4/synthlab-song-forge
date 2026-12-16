@@ -125,7 +125,8 @@ export function AudioConverter() {
   const compressed = ["mp3", "m4a", "ogg", "opus"].includes(format);
   return (
     <div
-      className={`mx-auto w-full max-w-3xl space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
+      data-metal-tool="converter"
+      className={`studio-metal mx-auto w-full max-w-3xl space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
       data-skin-panel="converter"
       style={skinBackground(skin)}
       onDragOver={(e) => {
