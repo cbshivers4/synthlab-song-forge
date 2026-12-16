@@ -4,6 +4,7 @@ import { useSkin } from "@/lib/synclab/skins";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Gauge, Play, Share2, Square } from "lucide-react";
 import { MasterDevices } from "@/components/studio/mastering/MasterDevices";
+import "./mastering/mastering-gold.css";
 import { ListenRooms } from "@/components/studio/mastering/ListenRooms";
 import { Button } from "@/components/ui/button";
 import { Knob } from "@/components/studio/Knob";
@@ -279,13 +280,13 @@ export function Mastering() {
 
   return (
     <div
-      className={`space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
+      className={`mastering-gold space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
       data-skin-panel="mastering"
       style={skinBackground(skin)}
       {...skinDrop}
     >
       <SkinControls skinKey="mastering" image />
-      <div className="flex flex-wrap items-center gap-2 rounded-sm border border-border bg-surface-2/60 p-2">
+      <div className="master-gold-plate master-gold-header flex flex-wrap items-center gap-2 rounded-sm border border-border bg-surface-2/60 p-2">
         <Gauge className="size-4 text-primary" />
         <span className="font-display text-[11px] font-semibold tracking-[0.2em]">MASTERING</span>
         <span className="label-xs">real loudness measurement · true-peak limiting</span>
@@ -330,7 +331,7 @@ export function Mastering() {
                 if (capture) void runMaster(capture, p.settings);
               }}
               className={cn(
-                "rounded-sm border px-2 py-2 text-left",
+                "master-gold-preset rounded-sm border px-2 py-2 text-left",
                 presetId === p.id ? "border-primary bg-primary/15" : "border-border bg-surface-2",
               )}
             >
@@ -342,7 +343,7 @@ export function Mastering() {
       </div>
 
       <div className="space-y-3">
-        <div className="mastering-knobs flex flex-wrap justify-center gap-x-4 gap-y-3 rounded-md border border-border bg-surface-2/50 p-3">
+        <div className="master-gold-plate mastering-knobs flex flex-wrap justify-center gap-x-4 gap-y-3 rounded-md border border-border bg-surface-2/50 p-3">
           {KNOBS.map((k) => (
             <div key={k.key} title={k.hint}>
               <Knob
@@ -361,7 +362,7 @@ export function Mastering() {
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between rounded-sm border border-border bg-surface-2/50 p-2">
+        <div className="master-gold-plate flex items-center justify-between rounded-sm border border-border bg-surface-2/50 p-2">
           <div>
             <div className="label-xs">Dither</div>
             <div className="text-[9px] text-muted-foreground">

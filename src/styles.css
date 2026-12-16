@@ -7394,6 +7394,17 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   --media-pack-well: oklch(0.12 0.005 240 / 0.26);
   --media-specular: oklch(0.99 0.002 220 / 0.66);
   --match-rack: oklch(0.19 0.009 250);
+  --master-gold-hi: oklch(0.9 0.095 88);
+  --master-gold-mid: oklch(0.77 0.12 82);
+  --master-gold-lo: oklch(0.59 0.10 76);
+  --master-gold-ink: oklch(0.21 0.025 75);
+  --master-gold-dim: oklch(0.35 0.035 76);
+  --master-gold-edge: oklch(0.4 0.07 77);
+  --master-gold-light: oklch(0.98 0.04 95);
+  --master-gold-rack: oklch(0.17 0.016 76);
+  --master-gold-screen: oklch(0.13 0.016 76);
+  --master-gold-glow: oklch(0.84 0.13 88);
+  --master-gold-brush: repeating-linear-gradient(0deg, oklch(1 0 0 / 0.10) 0 1px, oklch(0.2 0.02 80 / 0.055) 1px 2px, transparent 2px 4px);
   --match-metal-hi: oklch(0.9 0.005 250);
   --match-metal-lo: oklch(0.68 0.01 250);
   --match-metal-ink: oklch(0.2 0.014 250);

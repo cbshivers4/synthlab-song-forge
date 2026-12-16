@@ -353,7 +353,7 @@ export function ListenRooms({
 
   return (
     <section
-      className="space-y-2 rounded-md border border-border bg-surface-2/50 p-3"
+      className="master-gold-plate space-y-2 rounded-md border border-border bg-surface-2/50 p-3"
       aria-label="Sound check"
     >
       <div className="flex flex-wrap items-center gap-2">

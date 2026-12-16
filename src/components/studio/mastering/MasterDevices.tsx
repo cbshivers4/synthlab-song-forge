@@ -43,7 +43,7 @@ function Device({
 }) {
   return (
     <section
-      className="fx-face hardware-device flex min-w-0 flex-col gap-2 p-2.5"
+      className="master-gold-plate master-gold-device fx-face hardware-device flex min-w-0 flex-col gap-2 p-2.5"
       style={{ "--fx-hue": hue } as CSSProperties}
       data-bypassed={on === false ? "true" : undefined}
       aria-label={title}
