@@ -7393,4 +7393,20 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   --media-plastic-body: oklch(0.52 0.017 225 / 0.16);
   --media-pack-well: oklch(0.12 0.005 240 / 0.26);
   --media-specular: oklch(0.99 0.002 220 / 0.66);
+  --match-rack: oklch(0.19 0.009 250);
+  --match-metal-hi: oklch(0.9 0.005 250);
+  --match-metal-lo: oklch(0.68 0.01 250);
+  --match-metal-ink: oklch(0.2 0.014 250);
+  --match-metal-dim: oklch(0.38 0.014 250);
+  --match-metal-edge: oklch(0.3 0.009 250);
+  --match-screen: oklch(0.13 0.017 225);
+  --match-screen-ink: oklch(0.91 0.08 190);
+  --match-brush: repeating-linear-gradient(
+    0deg,
+    oklch(1 0 0 / 0.12) 0 1px,
+    oklch(0.2 0.005 250 / 0.05) 1px 2px,
+    transparent 2px 4px
+  );
+  --match-screw: oklch(0.82 0.005 250) 0 1px, oklch(0.36 0.005 250) 1.5px 3px,
+    oklch(0.08 0 0) 3.5px 4.5px, transparent 5px;
 }

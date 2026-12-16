@@ -98,6 +98,7 @@ import {
   type WordsMode,
 } from "@/lib/synclab/melody-match-render";
 import { speakPhraseFn } from "@/utils/vocal-phrase.functions";
+import "./melody-match.css";
 
 type PartKey = "voice" | "chop" | "drums" | SynthPart;
 type ClipSource = ReturnType<typeof clipSource>;
@@ -138,9 +139,9 @@ function Card({
 }) {
   return (
     <div
-      className={`flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3 ${className}`}
+      className={`match-gear-card flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3 ${className}`}
     >
-      <div className="flex items-start gap-2">
+      <div className="match-gear-label flex items-start gap-2">
         <span className="mt-0.5 text-primary">{icon}</span>
         <div className="min-w-0">
           <h3 className="font-mono text-xs font-bold tracking-[0.16em]">{title}</h3>
@@ -826,7 +827,7 @@ export function MelodyMatch() {
   );
 
   return (
-    <section className="space-y-4 rounded-md border border-border bg-surface-1 p-4">
+    <section className="melody-match-gear space-y-4 rounded-md border border-border bg-surface-1 p-4">
       <header className="flex items-start gap-2">
         <Wand2 className="mt-0.5 size-5 text-primary" />
         <div className="min-w-0">
@@ -1279,7 +1280,7 @@ export function MelodyMatch() {
                 return (
                   <div
                     key={part}
-                    className="space-y-2 border-t border-border pt-2 first:border-0"
+                    className="match-synth-module space-y-2 border-t border-border pt-2 first:border-0"
                     role="group"
                     aria-label={label}
                   >

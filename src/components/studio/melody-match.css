@@ -1,0 +1,96 @@
+.melody-match-gear {
+  background: var(--match-brush), var(--match-rack);
+  border: 2px solid var(--match-metal-edge);
+  border-radius: 5px;
+  box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.15), 0 5px 0 oklch(0.08 0 0),
+    0 12px 24px oklch(0 0 0 / 0.35);
+}
+.melody-match-gear > header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--match-metal-edge);
+}
+.match-gear-card {
+  --foreground: var(--match-metal-ink);
+  --muted-foreground: var(--match-metal-dim);
+  --border: var(--match-metal-edge);
+  color: var(--match-metal-ink);
+  background:
+    radial-gradient(circle at 8px 8px, var(--match-screw)),
+    radial-gradient(circle at calc(100% - 8px) 8px, var(--match-screw)),
+    radial-gradient(circle at 8px calc(100% - 8px), var(--match-screw)),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), var(--match-screw)),
+    var(--match-brush),
+    linear-gradient(180deg, var(--match-metal-hi), var(--match-metal-lo) 55%, var(--match-metal-hi));
+  border: 1px solid var(--match-metal-edge);
+  border-radius: 4px;
+  padding: 18px 14px;
+  box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.8),
+    inset 0 -3px 0 oklch(0.2 0.005 250 / 0.3), 0 4px 0 oklch(0.08 0 0),
+    0 6px 12px oklch(0 0 0 / 0.3);
+}
+.match-gear-label {
+  padding: 0 7px 10px;
+  border-bottom: 1px solid var(--match-metal-edge);
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.5);
+}
+.match-gear-label > span {
+  color: var(--match-metal-ink);
+}
+.match-gear-label h3 {
+  text-shadow: 0 1px 0 oklch(1 0 0 / 0.55);
+}
+.match-synth-module {
+  padding: 12px;
+  border: 1px solid var(--match-metal-edge);
+  border-radius: 3px;
+  background: linear-gradient(180deg, oklch(0 0 0 / 0.09), transparent 85%);
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.18), 0 1px 0 oklch(1 0 0 / 0.5);
+}
+.match-synth-module > p:first-child {
+  padding-bottom: 7px;
+  border-bottom: 1px solid color-mix(in oklab, var(--match-metal-edge) 50%, transparent);
+}
+.melody-match-gear input[type="text"],
+.melody-match-gear input:not([type]),
+.melody-match-gear button[role="combobox"] {
+  --foreground: var(--match-screen-ink);
+  --muted-foreground: color-mix(in oklab, var(--match-screen-ink) 70%, var(--match-screen));
+  color: var(--match-screen-ink);
+  background: var(--match-screen);
+  border: 2px solid var(--match-metal-edge);
+  border-radius: 3px;
+  box-shadow: inset 0 2px 7px oklch(0 0 0 / 0.7), 0 1px 0 oklch(1 0 0 / 0.6);
+  font-family: var(--font-mono);
+}
+.melody-match-gear input::placeholder {
+  color: color-mix(in oklab, var(--match-screen-ink) 65%, var(--match-screen));
+}
+.match-gear-card button.border:not([role="combobox"]),
+.match-gear-card button.bg-secondary {
+  color: var(--match-metal-ink);
+  background: var(--match-brush), linear-gradient(180deg, var(--match-metal-hi), var(--match-metal-lo));
+  border-color: var(--match-metal-edge);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.8), 0 2px 0 var(--match-metal-edge);
+}
+.match-gear-card button.bg-primary {
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.4), 0 2px 0 var(--match-metal-edge);
+}
+.match-gear-card button[aria-pressed="true"] {
+  box-shadow: inset 0 1px 4px oklch(0 0 0 / 0.35), 0 0 0 1px var(--primary);
+}
+.match-gear-card .signal-screen {
+  border: 2px solid var(--match-metal-edge);
+  border-radius: 3px;
+  box-shadow: inset 0 2px 8px oklch(0 0 0 / 0.65), 0 1px 0 oklch(1 0 0 / 0.55);
+}
+.match-gear-card ul[aria-label="Separate drum sounds"] {
+  padding: 8px;
+  background: oklch(0 0 0 / 0.07);
+  border: 1px solid var(--match-metal-edge);
+  border-radius: 3px;
+}
+.match-gear-card ul[aria-label="Separate drum sounds"] svg {
+  background: var(--match-screen);
+}
