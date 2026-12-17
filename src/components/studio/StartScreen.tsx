@@ -48,6 +48,7 @@ import {
 import { useApp } from "@/lib/synclab/app-state";
 import { KEYS, TEMPLATES, TIME_SIGS, templateById } from "@/lib/synclab/templates";
 import { useStudio } from "@/lib/synclab/store";
+import { newProjectBpm } from "@/lib/synclab/new-project-bpm";
 import { toast } from "sonner";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 import {
@@ -150,7 +151,7 @@ export function StartScreen() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("Untitled Project");
   const [templateId, setTemplateId] = useState("empty");
-  const [bpm, setBpm] = useState(128);
+  const [bpmDraft, setBpmDraft] = useState("128");
   const [key, setKey] = useState(KEYS[1] as string);
   const [sig, setSig] = useState(TIME_SIGS[0] as string);
   const [rename, setRename] = useState<
@@ -342,7 +343,7 @@ export function StartScreen() {
     const t = templateById(tpl);
     setTemplateId(tpl);
     if (t) {
-      setBpm(t.bpm);
+      setBpmDraft(String(t.bpm));
       setKey(t.key);
       setName(t.id === "empty" ? "Untitled Project" : t.name);
     }
@@ -350,6 +351,7 @@ export function StartScreen() {
   };
 
   const create = () => {
+    const bpm = newProjectBpm(bpmDraft);
     for (const t of tracks) removeTrack(t.id);
     const tpl = templateById(templateId);
     for (const t of tpl?.tracks ?? []) addTrack(t.kind, t.name, t.preset);
@@ -807,13 +809,15 @@ export function StartScreen() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
-                <Label className="label-xs">BPM</Label>
+                <Label htmlFor="new-project-bpm" className="label-xs">BPM</Label>
                 <Input
+                  id="new-project-bpm"
                   type="number"
                   min={40}
                   max={220}
-                  value={bpm}
-                  onChange={(e) => setBpm(Number(e.target.value) || 120)}
+                  value={bpmDraft}
+                  onChange={(e) => setBpmDraft(e.target.value)}
+                  onBlur={() => setBpmDraft(String(newProjectBpm(bpmDraft)))}
                 />
               </div>
               <div className="grid gap-1.5">
