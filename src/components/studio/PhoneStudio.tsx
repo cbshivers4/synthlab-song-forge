@@ -1,4 +1,5 @@
 import { canvasPoint } from "@/lib/synclab/canvas-point";
+import { studioWasResumed } from "@/lib/synclab/resume-place";
 import { PhonePlayback } from "./PhonePlayback";
 import { WorkflowBar } from "./WorkflowBar";
 import { EditToolbar } from "./timeline/EditToolbar";
@@ -143,18 +144,14 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
     setSheet(null);
     if (panel) setMixerFull(true);
   }, [panel]);
-  // The phone studio always opens on the timeline — never an instrument such as the
-  // drum machine, even if one was open last visit.
+  // The phone studio opens on the timeline — never an instrument such as the drum machine —
+  // except when the phone closed the app in the background (switching to another app and back):
+  // then it returns to the screen that was open (resume-place.ts). A page the browser kept
+  // whole comes back exactly as it was left.
   useEffect(() => {
+    if (studioWasResumed()) return;
     setPanel(null);
     setRoom("edit");
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      setPanel(null);
-      setRoom("edit");
-    };
-    window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
   }, [setPanel]);
   useEffect(() => {
     document.documentElement.classList.add("phone-console-active");

@@ -68,6 +68,7 @@ import { ScopeWindow } from "@/components/studio/ScopeWindow";
 import { MenuBar } from "@/components/studio/MenuBar";
 import { ProjectCloseGuard } from "@/components/studio/ProjectCloseGuard";
 import { MidiClockFollow } from "@/components/studio/MidiClockFollow";
+import { ResumePlaceKeeper } from "@/components/studio/ResumePlaceKeeper";
 import {
   DEFAULT_MIXER_SHARE,
   clampMixerHeight,
@@ -1263,6 +1264,7 @@ function Stages() {
   return (
     <PlanProvider>
       <ProjectCloseGuard />
+      <ResumePlaceKeeper />
       <MidiClockFollow />
       <PhoneOrientation />
       <SplashScreen />

@@ -47,9 +47,15 @@ import {
 } from "@/components/ui/select";
 import { useApp } from "@/lib/synclab/app-state";
 import { KEYS, TEMPLATES, TIME_SIGS, templateById } from "@/lib/synclab/templates";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudio, type PanelId } from "@/lib/synclab/store";
 import { newProjectBpm } from "@/lib/synclab/new-project-bpm";
 import { toast } from "sonner";
+import {
+  clearResumePlace,
+  markResumed,
+  readResumePlace,
+  type ResumePlace,
+} from "@/lib/synclab/resume-place";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 import {
   listUserTemplates,
@@ -117,7 +123,7 @@ const TEMPLATE_ICONS: Record<string, React.ReactNode> = {
 
 export function StartScreen() {
   const { setStage, setProject, setSignedIn, removeRecent, renameRecent, recents } = useApp();
-  const { tracks, addTrack, removeTrack, setTransport, restore, setPanel } = useStudio();
+  const { tracks, addTrack, removeTrack, setTransport, restore, setPanel, select } = useStudio();
   const [cloud, setCloud] = useState<CloudProject[]>([]);
   const [templates, setTemplates] = useState<UserTemplate[]>([]);
   const [cloudBusy, setCloudBusy] = useState<string | null>(null);
@@ -230,6 +236,8 @@ export function StartScreen() {
     }
   };
 
+  // One return to the last place per visit to this screen, however often the list loads.
+  const resumeTried = useRef(false);
   useEffect(() => {
     void listCloudProjects()
       .then((list) => {
@@ -237,7 +245,16 @@ export function StartScreen() {
         // An invite link (?song=<id>) opens that song once you're signed in.
         const url = new URL(window.location.href);
         const wanted = url.searchParams.get("song");
-        if (!wanted) return;
+        if (!wanted) {
+          // The phone closed the page while you were in another app: go back to the same song and screen.
+          if (resumeTried.current) return;
+          resumeTried.current = true;
+          const place = readResumePlace();
+          const back = place && list.find((p) => p.id === place.projectId);
+          if (place && back) void openCloudRef.current(back, place);
+          else clearResumePlace();
+          return;
+        }
         url.searchParams.delete("song");
         window.history.replaceState(window.history.state, "", url.toString());
         const item = list.find((p) => p.id === wanted);
@@ -281,12 +298,19 @@ export function StartScreen() {
     toast.success(`Started from “${tpl.name}”`);
   };
 
-  const openCloud = async (item: CloudProject) => {
+  const openCloud = async (item: CloudProject, place?: ResumePlace) => {
     setCloudBusy(item.id);
     try {
       const loaded = await loadCloudProject(item.id);
       if (!loaded.session) throw new Error("This project has no saved session.");
       restore(loaded.session);
+      if (place) {
+        // Same channel and screen as before the restart, when the saved song still has that channel.
+        if (place.trackId && loaded.session.tracks.some((t) => t.id === place.trackId))
+          select(place.trackId);
+        if (place.panel) setPanel(place.panel as PanelId);
+        markResumed(true);
+      }
       setProject({
         id: loaded.id,
         name: loaded.name,
@@ -298,12 +322,19 @@ export function StartScreen() {
         ...(loaded.shared ? { shared: true } : {}),
       });
       setStage("studio");
-      toast.success(
-        loaded.shared
-          ? `${loaded.name} opened — shared with you`
-          : `${loaded.name} opened from your cloud`,
-      );
+      if (place)
+        toast.success(`Back in ${loaded.name}, where you left off`, {
+          description:
+            "SYNCLAB was closed in the background while you were away, so this is the song as you last saved it.",
+        });
+      else
+        toast.success(
+          loaded.shared
+            ? `${loaded.name} opened — shared with you`
+            : `${loaded.name} opened from your cloud`,
+        );
     } catch (error) {
+      if (place) clearResumePlace();
       toast.error(error instanceof Error ? error.message : "Could not open cloud project");
     } finally {
       setCloudBusy(null);
