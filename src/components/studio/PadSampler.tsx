@@ -44,6 +44,7 @@ import {
   setSampleSource,
 } from "@/lib/synclab/sample-sources";
 import { SampleSourcePicker } from "./SampleSourcePicker";
+import { isPadFile, isPadVideo, PAD_FILE_ACCEPT, takeIsSilent } from "@/lib/synclab/pad-take";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Slider } from "@/components/ui/slider";
 import { useStudio } from "@/lib/synclab/store";
@@ -132,7 +133,6 @@ const SHIFT_PAD_LABELS = ["FULL LEVEL", "KEYBOARD", "STARTER KIT", "NORMALIZE"];
 let padFullLevel = false;
 /** Phone: the whole hardware unit was asked for instead of the easy pads (kept while the app is open). */
 let padFullUnit = false;
-const AUDIO_RE = /\.(mp3|wav|wave|aif|aiff|m4a|aac|ogg|flac|webm)$/i;
 
 interface Pad extends SavedPad {
   name: string;
@@ -890,14 +890,33 @@ export function PadSampler() {
 
   const loadInto = async (i: number, file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith("audio") && !AUDIO_RE.test(file.name)) {
-      toast.error("That is not an audio file", {
-        description: "Drop an MP3, WAV, AIFF, M4A, OGG or FLAC file.",
+    if (!isPadFile(file)) {
+      toast.error("That file has no sound to load", {
+        description:
+          "Choose an MP3, WAV, AIFF, M4A, OGG or FLAC file, or an MP4/MOV screen recording.",
       });
       return;
     }
     ensureTrack();
-    const loaded = await getEngine().loadSampleFile(file, file.name.replace(/\.[^.]+$/, ""));
+    let loaded: Awaited<ReturnType<ReturnType<typeof getEngine>["loadSampleFile"]>>;
+    try {
+      loaded = await getEngine().loadSampleFile(file, file.name.replace(/\.[^.]+$/, ""));
+    } catch {
+      toast.error("That file couldn't be read", {
+        description: isPadVideo(file)
+          ? "This video's sound can't be opened here. Try a shorter screen recording."
+          : "Try another file, or convert it to MP3 or WAV first.",
+      });
+      return;
+    }
+    if (takeIsSilent(loaded.peaks)) {
+      toast.error("That file is silent", {
+        description: isPadVideo(file)
+          ? "The screen recording has no sound. Record again with the phone's sound turned up and not on silent."
+          : "Nothing can be heard in it, so the pad was left as it was.",
+      });
+      return;
+    }
     setPadBank({ ...getPadBank(), [i]: makePad(loaded) });
     setSel(i);
     toast.success(`${loaded.name ?? file.name} loaded on the pad`, {
@@ -946,13 +965,29 @@ export function PadSampler() {
     r.release();
     setMicOn(false);
     setRecStream(null);
-    if (!blob.size) return;
+    if (!blob.size) {
+      toast.error("Nothing was recorded", {
+        description: "The phone gave no sound. Hold the pad a little longer and try again.",
+      });
+      return;
+    }
     ensureTrack();
     try {
       const loaded = await getEngine().loadSampleFile(
         blob,
         recordedSampleName(r.source, (r.pad % PADS_PER_BANK) + 1),
       );
+      if (takeIsSilent(loaded.peaks)) {
+        toast.error("That recording was silent", {
+          description:
+            r.source === "mic"
+              ? "The microphone heard nothing. A phone pauses YouTube and other apps while SYNCLAB records, so screen-record the video, then use Load file to put it on a pad."
+              : r.source === "studio"
+                ? "SYNCLAB wasn't playing. Press PLAY, then hold the pad again."
+                : "No sound came in. Start the music, check the level, then hold the pad again.",
+        });
+        return;
+      }
       setPadBank({ ...getPadBank(), [r.pad]: makePad(loaded) });
     } catch {
       toast.error("That recording couldn't be read", {
@@ -1323,14 +1358,19 @@ export function PadSampler() {
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="ml-auto gap-1.5"
               onClick={() => setFullUnit(true)}
             >
               <SlidersHorizontal className="size-4 shrink-0" /> All controls
             </Button>
           </div>
-          <div className="pad-easy-grid" role="group" aria-label="Sample pads">
+          <div
+            className="pad-easy-grid"
+            role="group"
+            aria-label="Sample pads"
+            style={skinBackground(skin)}
+          >
             {Array.from({ length: PADS_PER_BANK }, (_, i) => {
               const id = index(i);
               const pad = pads[id];
@@ -1444,8 +1484,8 @@ export function PadSampler() {
                 </>
               ) : easySource === "mic" ? (
                 <>
-                  <b>Microphone:</b> hold an empty pad, make a sound, let go. Tap a filled pad to
-                  play it.
+                  <b>Microphone:</b> hold an empty pad, make a sound, let go. For YouTube or
+                  another app, screen-record it on the phone, then press <b>Load file</b>.
                 </>
               ) : (
                 <>
@@ -1483,7 +1523,7 @@ export function PadSampler() {
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="gap-1.5 text-destructive"
                   disabled={micOn}
                   onClick={() => clearPad(sel)}
@@ -1494,7 +1534,7 @@ export function PadSampler() {
             )}
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="gap-1.5"
               disabled={micOn}
               onClick={() => {
@@ -2232,7 +2272,7 @@ export function PadSampler() {
           ref={fileRef}
           type="file"
           aria-label="Load sample or music onto selected pad"
-          accept="audio/*,.mp3,.wav,.aiff,.aif,.m4a,.ogg,.flac"
+          accept={PAD_FILE_ACCEPT}
           className="hidden"
           onChange={(e) => {
             void loadInto(targetRef.current, e.target.files?.[0]);

@@ -651,7 +651,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     body: [
       "On a phone the Pad Sampler opens on Easy pads: all 16 pads of a bank on one screen. Pick Microphone or SYNCLAB sound at the top, hold an empty pad while the sound plays and let go to keep it. Tap a filled pad to play it. A tap that is too short is not recorded.",
       "Each recorded pad is named after where its sound came from: MIC (microphone), SYNCLAB (what SYNCLAB was playing), COMPUTER (other apps on a computer) or PLAYER (turntable or CD player).",
-      "Under the pads: Record over, Chop & edit, Delete and Load file (a song or sound saved on the phone). All controls opens the whole hardware unit; Easy pads brings the simple view back.",
+      "Under the pads: Record over, Chop & edit, Delete and Load file (a song, sound or screen recording saved on the phone). To sample YouTube or another app on a phone, screen-record it with the phone's own screen recorder, then press Load file and pick that video: its sound lands on the pad. Holding a pad with Microphone can't hear another app, because the phone pauses that app while SYNCLAB records; a silent take is not kept and SYNCLAB tells you. All controls opens the whole hardware unit; Easy pads brings the simple view back.",
       "In the Pad Sampler (SAMPLE button), pick the source: Microphone, Computer audio, or SYNCLAB mix (what SYNCLAB is playing). Then record.",
       "Computer audio asks you to share a tab or screen — tick “Share audio”.",
     ],
