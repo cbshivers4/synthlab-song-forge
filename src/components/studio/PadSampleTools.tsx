@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Play, Scissors, Square, ArrowRight, Waves } from "lucide-react";
+import { Play, Scissors, Square, ArrowRight, Waves, Music2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +24,19 @@ import { WaveformView } from "./WaveformView";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { encodeWav } from "@/lib/synclab/bounce";
 import { detectSampleChops } from "@/lib/synclab/sample-chops";
+import { detectBpm } from "@/lib/synclab/dj";
+import {
+  beatCuts,
+  detectSampleKey,
+  findBestSamples,
+  heardBpm,
+  keyShiftPercent,
+  randomSamples,
+  sampleKeyName,
+  sampleOnsets,
+  tempoMatchPercent,
+  trimmedMono,
+} from "@/lib/synclab/sample-finder";
 import { cropPadPeaks, distributePadChops, padChopRanges } from "@/lib/synclab/pad-chops";
 import { getPadBank, setPadBank, type SavedPad } from "@/lib/synclab/pad-session";
 import { toast } from "sonner";
@@ -32,6 +45,7 @@ export function PadSampleTools({
   id,
   pad,
   manual,
+  songBpm,
   onManual,
   onPatch,
   onPreview,
@@ -41,6 +55,8 @@ export function PadSampleTools({
   id: number;
   pad: SavedPad;
   manual: boolean;
+  /** the song's tempo, for Match song tempo */
+  songBpm: number;
   onManual: () => void;
   onPatch: (patch: Partial<SavedPad>) => void;
   onPreview: (start: number, end: number) => void;
@@ -52,11 +68,23 @@ export function PadSampleTools({
   const [percent, setPercent] = useState(100);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [shift, setShift] = useState(0);
   const workerRef = useRef<Worker | null>(null);
   useEffect(() => () => workerRef.current?.terminate(), []);
   const ranges = padChopRanges(pad);
   const chosen = selected.filter((i) => Boolean(ranges[i]));
   const duration = pad.duration * (pad.end - pad.start);
+  const keyText =
+    pad.keyRoot === undefined
+      ? "Key not read"
+      : `Key ${sampleKeyName(pad.keyRoot, !!pad.keyMinor, pad.pitch)}`;
+  const tempoText = pad.sampleBpm
+    ? `${heardBpm(pad.sampleBpm, pad.pitch).toFixed(1)} BPM`
+    : "tempo not read";
+  /** Semitone shifts that keep the pad's tune inside its ±24 range. */
+  const shifts = Array.from({ length: 25 }, (_, i) => i - 12).filter(
+    (n) => Math.abs(pad.pitch + n) <= 24,
+  );
   const patchCuts = (slices: number[]) => {
     setSelected([]);
     onPatch({ slices });
@@ -78,6 +106,105 @@ export function PadSampleTools({
     }
   };
 
+  const pcm = async () => {
+    const buffer = await getEngine().ensureBuffer(pad.url);
+    if (!buffer) throw new Error("Sample audio is unavailable");
+    return {
+      buffer,
+      channels: Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)),
+    };
+  };
+
+  /** Find samples: the hardest hits, a random set, or one cut per beat. */
+  const find = async (how: "best" | "random" | "beats") => {
+    setBusy(true);
+    try {
+      const { buffer, channels } = await pcm();
+      let cuts: number[];
+      if (how === "beats") {
+        const tempo = detectBpm(
+          trimmedMono(channels, buffer.sampleRate, pad.start, pad.end),
+          buffer.sampleRate,
+        );
+        if (!tempo.confidence) {
+          toast("No steady beat found", {
+            description: "The sound needs about 4 seconds of rhythm. Try Find samples instead.",
+          });
+          return;
+        }
+        cuts = beatCuts(
+          buffer.duration,
+          pad.start,
+          pad.end,
+          tempo.bpm,
+          pad.start * buffer.duration + tempo.firstBeat,
+        );
+      } else {
+        const onsets = sampleOnsets(channels, buffer.sampleRate, pad.start, pad.end);
+        cuts =
+          how === "best"
+            ? findBestSamples(onsets, pad.start, pad.end, 15)
+            : randomSamples(onsets, pad.start, pad.end, 15);
+      }
+      if (!cuts.length) {
+        toast("No clear hits found", { description: "Use 4, 8, 12 or 16 for equal chops." });
+        return;
+      }
+      // the sound before the first cut is a chop too, so 16 pads hold at most 15 later cuts
+      patchCuts((cuts[0] ?? 0) > pad.start ? cuts.slice(0, 15) : cuts);
+    } catch (error) {
+      toast.error("Could not find samples", { description: String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Reads the sample's key and tempo from its audio and keeps them on the pad. */
+  const readKeyTempo = async () => {
+    setBusy(true);
+    try {
+      const { buffer, channels } = await pcm();
+      const mono = trimmedMono(channels, buffer.sampleRate, pad.start, pad.end);
+      const tempo = detectBpm(mono, buffer.sampleRate);
+      const key = detectSampleKey(mono, buffer.sampleRate);
+      const next: Partial<SavedPad> = {};
+      if (tempo.confidence) next.sampleBpm = Math.round(tempo.bpm * 10) / 10;
+      if (key) {
+        next.keyRoot = key.root;
+        next.keyMinor = key.minor;
+      }
+      onPatch(next);
+      if (!tempo.confidence && !key)
+        toast("Nothing to read", { description: "This sound has no clear notes or beat." });
+      else if (!tempo.confidence)
+        toast("Key found, no tempo", {
+          description: "A tempo needs about 4 seconds of steady rhythm.",
+        });
+      else if (!key) toast("Tempo found, no key", { description: "No clear notes in this sound." });
+      return next.sampleBpm;
+    } catch (error) {
+      toast.error("Could not read the sample", { description: String(error) });
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const matchTempo = async () => {
+    const bpm = pad.sampleBpm ?? (await readKeyTempo());
+    if (!bpm) return;
+    const length = tempoMatchPercent(heardBpm(bpm, pad.pitch), songBpm);
+    if (Math.abs(length - 100) < 0.5) {
+      toast("Already in time with the song");
+      return;
+    }
+    await stretch(
+      length,
+      { syncToBpm: false, sampleBpm: (bpm * 100) / length },
+      `In time with the song at ${songBpm} BPM — pitch kept`,
+    );
+  };
+
   const send = (replace = false) => {
     try {
       const bank = getPadBank();
@@ -95,7 +222,11 @@ export function PadSampleTools({
     }
   };
 
-  const stretch = async () => {
+  const stretch = async (
+    percent: number,
+    extra: Partial<SavedPad> = {},
+    done = "Time stretch applied — pitch kept",
+  ) => {
     setBusy(true);
     try {
       const buffer = await getEngine().ensureBuffer(pad.url);
@@ -137,6 +268,9 @@ export function PadSampleTools({
       bank[id] = {
         ...current,
         ...loaded,
+        // the tempo follows the new length
+        sampleBpm: current.sampleBpm ? (current.sampleBpm * 100) / percent : undefined,
+        ...extra,
         cloudPath: undefined,
         start: 0,
         end: 1,
@@ -146,7 +280,7 @@ export function PadSampleTools({
       };
       setPadBank(bank);
       setPercent(100);
-      toast.success("Time stretch applied — pitch kept");
+      toast.success(done);
     } catch (error) {
       toast.error("Could not stretch sample", {
         description: error instanceof Error ? error.message : undefined,
@@ -189,6 +323,33 @@ export function PadSampleTools({
         ))}
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void autoChop()}>
           Auto-chop attacks
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          title="Puts cuts on the 16 hardest hits in the sound"
+          onClick={() => void find("best")}
+        >
+          Find samples
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          title="A different random set of cuts every press"
+          onClick={() => void find("random")}
+        >
+          Random
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          title="One cut per beat of the sample's own tempo"
+          onClick={() => void find("beats")}
+        >
+          Chop on beats
         </Button>
         <Button size="sm" variant="ghost" onClick={() => patchCuts([])}>
           Clear cuts
@@ -288,8 +449,58 @@ export function PadSampleTools({
         <Button size="sm" variant="outline" disabled={busy} onClick={() => setPercent(200)}>
           2× length
         </Button>
-        <Button size="sm" disabled={busy || percent === 100} onClick={() => void stretch()}>
+        <Button size="sm" disabled={busy || percent === 100} onClick={() => void stretch(percent)}>
           {busy ? "Processing…" : "Apply pad stretch"}
+        </Button>
+      </div>
+      <div
+        className="flex flex-wrap items-center gap-3 border-t border-border pt-3"
+        aria-label="Key and tempo"
+      >
+        <Music2 className="size-4 text-primary" />
+        <span className="label-xs">Key & tempo</span>
+        <span className="signal-screen rounded px-2 py-1 font-mono text-xs" aria-live="polite">
+          {keyText} · {tempoText}
+        </span>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void readKeyTempo()}>
+          Read key & tempo
+        </Button>
+        <Button
+          size="sm"
+          disabled={busy}
+          title="Stretches the sample to the song's tempo without changing its pitch"
+          onClick={() => void matchTempo()}
+        >
+          Match song tempo ({songBpm} BPM)
+        </Button>
+        <span className="label-xs">Key shift · keep speed</span>
+        <Select value={String(shift)} onValueChange={(value) => setShift(Number(value))}>
+          <SelectTrigger className="w-40" aria-label="Key shift in semitones">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {shifts.map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {n > 0 ? `+${n}` : n}
+                {pad.keyRoot === undefined
+                  ? ""
+                  : ` · ${sampleKeyName(pad.keyRoot, !!pad.keyMinor, pad.pitch + n)}`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          size="sm"
+          disabled={busy || shift === 0}
+          onClick={() =>
+            void stretch(
+              keyShiftPercent(shift),
+              { pitch: pad.pitch + shift },
+              `Key moved ${shift > 0 ? "up" : "down"} ${Math.abs(shift)} — speed kept`,
+            ).then(() => setShift(0))
+          }
+        >
+          Apply key shift
         </Button>
       </div>
       <AlertDialog open={confirm} onOpenChange={setConfirm}>

@@ -2547,6 +2547,7 @@ export function PadSampler() {
                   id={sel}
                   pad={selPad}
                   manual={manualCuts}
+                  songBpm={transport.bpm}
                   onManual={() => setManualCuts((value) => !value)}
                   onPatch={(next) => patch(sel, next)}
                   onPreview={(start, end) => {

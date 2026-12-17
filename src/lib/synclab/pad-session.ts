@@ -22,6 +22,9 @@ interface SavedPadCore {
   steps: number[];
   /** Chop starts as fractions of the source audio; retained with manual project saves. */
   slices?: number[] | undefined;
+  /** Musical key read from the audio at tune 0 (0 = C … 11 = B); the pad's tune shifts what is heard. */
+  keyRoot?: number | undefined;
+  keyMinor?: boolean | undefined;
 }
 
 let padBank: Record<number, SavedPad> = {};
