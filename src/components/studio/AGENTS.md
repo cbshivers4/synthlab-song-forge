@@ -193,3 +193,4 @@ Studio tool metal finishes share studio-metal.css under .studio-metal and data-m
 DJ metal inserts (decks, mixer, effects, pads, browser/controller and playlist) set light semantic ink locally; silver keys retain dark ink and illuminated controls retain contrasting selected ink so chassis colours never hide labels.
 
 Audio clip lane drops and up/down menu moves share moveClipBetweenTracks through the store, clearing only covered source material atomically and forcing the destination waveform view so transferred clips remain visible. End-paste menus use the store atEnd flag so single and grouped copies share destination math.
+Phone Pad Sampler opens on Easy pads (`easy` in PadSampler.tsx): a second view over the same pads, beginHold/pressPad and sample source, with the hardware unit kept mounted but hidden so no state or file input is lost; add phone shortcuts there and new functions to the unit.

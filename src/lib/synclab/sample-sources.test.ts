@@ -4,6 +4,7 @@ import {
   lineInConstraints,
   systemAudioSupport,
   recordingExt,
+  recordedSampleName,
   videoCaptureConstraints,
   type SystemEnv,
 } from "./sample-sources";
@@ -64,5 +65,14 @@ describe("sampling a turntable, CD player or DVD player", () => {
     expect(keepIfPresent("a", ["a", "b"])).toBe("a");
     expect(keepIfPresent("gone", ["a", "b"])).toBeNull();
     expect(keepIfPresent(null, ["a"])).toBeNull();
+  });
+});
+
+describe("recorded pad names", () => {
+  it("say whether the sound came from the microphone, SYNCLAB, the computer or a player", () => {
+    expect(recordedSampleName("mic", 3)).toBe("MIC 3");
+    expect(recordedSampleName("studio", 1)).toBe("SYNCLAB 1");
+    expect(recordedSampleName("system", 16)).toBe("COMPUTER 16");
+    expect(recordedSampleName("line", 2)).toBe("PLAYER 2");
   });
 });

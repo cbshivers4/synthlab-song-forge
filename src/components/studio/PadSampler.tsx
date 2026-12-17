@@ -13,6 +13,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
+  AudioLines,
   Circle,
   Copy,
   Grid2x2,
@@ -20,6 +21,7 @@ import {
   Play,
   Piano,
   Scissors,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
@@ -38,8 +40,11 @@ import {
   systemConnected,
   connectSystemAudio,
   type SampleSource,
+  recordedSampleName,
+  setSampleSource,
 } from "@/lib/synclab/sample-sources";
 import { SampleSourcePicker } from "./SampleSourcePicker";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Slider } from "@/components/ui/slider";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
@@ -125,6 +130,8 @@ const KNOB_PAGES: { id: KnobPage; label: string }[] = [
 /** What pads 1–4 do while SHIFT is on. */
 const SHIFT_PAD_LABELS = ["FULL LEVEL", "KEYBOARD", "STARTER KIT", "NORMALIZE"];
 let padFullLevel = false;
+/** Phone: the whole hardware unit was asked for instead of the easy pads (kept while the app is open). */
+let padFullUnit = false;
 const AUDIO_RE = /\.(mp3|wav|wave|aif|aiff|m4a|aac|ogg|flac|webm)$/i;
 
 interface Pad extends SavedPad {
@@ -379,6 +386,16 @@ export function PadSampler() {
   const { tracks, transport, addTrack, select, captureNote, updateTrack, setTransport } =
     useStudio();
   const [mode, setMode] = useState<MpcMode>("pads");
+  const isMobile = useIsMobile();
+  const [fullUnit, setFullUnitState] = useState(() => padFullUnit);
+  const setFullUnit = (on: boolean) => {
+    padFullUnit = on;
+    setFullUnitState(on);
+  };
+  /** Phones open on the easy pads: every pad on screen, hold one to sample into it. */
+  const easy = isMobile && !fullUnit;
+  const easyRef = useRef(easy);
+  easyRef.current = easy;
   const [shift, setShift] = useState(false);
   const [page, setPage] = useState<KnobPage>("trim");
   const [fullLevel, setFullLevelState] = useState(() => padFullLevel);
@@ -424,7 +441,7 @@ export function PadSampler() {
     source: SampleSource;
   } | null>(null);
   const { source: chosenSource } = useSampleSource();
-  const holdRef = useRef<{ pad: number; active: boolean } | null>(null);
+  const holdRef = useRef<{ pad: number; active: boolean; at: number } | null>(null);
   const voiceTrackRef = useRef<string | null>(null);
   const padsRef = useRef(pads);
   padsRef.current = pads;
@@ -931,16 +948,11 @@ export function PadSampler() {
     setRecStream(null);
     if (!blob.size) return;
     ensureTrack();
-    const prefix =
-      r.source === "system"
-        ? "PC"
-        : r.source === "studio"
-          ? "MIX"
-          : r.source === "line"
-            ? "LINE"
-            : "REC";
     try {
-      const loaded = await getEngine().loadSampleFile(blob, `${prefix} ${r.pad + 1}`);
+      const loaded = await getEngine().loadSampleFile(
+        blob,
+        recordedSampleName(r.source, (r.pad % PADS_PER_BANK) + 1),
+      );
       setPadBank({ ...getPadBank(), [r.pad]: makePad(loaded) });
     } catch {
       toast.error("That recording couldn't be read", {
@@ -948,6 +960,23 @@ export function PadSampler() {
       });
     }
     // Stay on the pad grid — only open the pad's detail view when the user taps the pad.
+  };
+
+  /** Throw away a take that is too short to be a sound, and say how holding works on the easy pads. */
+  const discardRec = async () => {
+    const r = recRef.current;
+    recRef.current = null;
+    if (r) {
+      await r.stop().catch(() => null);
+      r.release();
+    }
+    setMicOn(false);
+    setRecStream(null);
+    if (easyRef.current)
+      toast("Hold the pad down to record", {
+        id: "pad-hold-hint",
+        description: "Keep your finger on the pad while the sound plays, then let go.",
+      });
   };
 
   /** press and hold a pad to record into it, release to stop */
@@ -983,7 +1012,7 @@ export function PadSampler() {
         });
       return;
     }
-    holdRef.current = { pad: i, active: true };
+    holdRef.current = { pad: i, active: true, at: performance.now() };
     setRecPad(i);
     await startMic(i);
     if (!recRef.current) {
@@ -993,18 +1022,25 @@ export function PadSampler() {
       return;
     }
     if (!holdRef.current?.active) {
+      // The finger left before recording could start (a quick tap, or the permission prompt):
+      // nothing useful was captured, so drop it instead of loading a blip onto the pad.
       setRecPad(null);
-      await stopMic();
+      await discardRec();
     }
   };
 
   const endHold = () => {
     if (!holdRef.current) return;
+    // A tap is not a recording: anything shorter than a third of a second is dropped.
+    const brief = performance.now() - holdRef.current.at < 300;
     holdRef.current.active = false;
     holdRef.current = null;
     setRecPad(null);
-    if (recRef.current) void stopMic();
+    if (recRef.current) void (brief ? discardRec() : stopMic());
   };
+
+  /** What the easy pads record from; a "Computer sound" choice becomes the mic where phones block it. */
+  const easySource = recSource();
 
   const filled = useMemo(() => Object.keys(pads).length, [pads]);
 
@@ -1247,1140 +1283,1377 @@ export function PadSampler() {
 
   return (
     <div className="studio-wallpaper space-y-3 rounded-md p-3" data-studio-panel="pads" {...drop}>
-      <div
-        className="flex flex-wrap items-center gap-2 border-b border-border pb-3"
-        role="group"
-        aria-label="Add samples to Pad Sampler"
-      >
-        <span className="mr-auto font-mono text-sm font-semibold text-foreground">
-          Pad {BANKS[Math.floor(sel / PADS_PER_BANK)]}
-          {(sel % PADS_PER_BANK) + 1}
-        </span>
-        <Button
-          className="min-h-12 gap-2 px-4"
-          disabled={micOn}
-          onClick={() => {
-            targetRef.current = sel;
-            fileRef.current?.click();
-          }}
-        >
-          <Upload className="size-4 shrink-0" /> Load sample / music
-        </Button>
-        <Button
-          variant={micOn ? "destructive" : "secondary"}
-          className="min-h-12 gap-2 px-4"
-          onClick={() => {
-            setMode("sample");
-            if (micOn) void stopMic();
-            else void startMic(sel, "mic");
-          }}
-        >
-          {micOn ? <Square className="size-4 shrink-0" /> : <Mic className="size-4 shrink-0" />}
-          {micOn ? "Stop & keep recording" : "Record microphone"}
-        </Button>
-        <SaveSampleDialog sample={selPad?.url ? selPad : null} />
-        <Button
-          variant="outline"
-          className="pz-pad-clear hidden min-h-12 gap-2 px-4 text-destructive"
-          disabled={!selPad || micOn}
-          onClick={() => clearPad(sel)}
-        >
-          <Trash2 className="size-4 shrink-0" /> Clear selected pad
-        </Button>
-      </div>
-      <div className="mpc-unit" role="group" aria-label="Pad Sampler unit">
-        <div className="mpc-glass">
-          <div className="grid justify-items-center gap-2">
-            <div className="mpc-brand">
-              SYNCLAB
-              <small>PAD SAMPLER</small>
-            </div>
-            <Knob
-              label="MAIN VOLUME"
-              ariaLabel="Pad Sampler main volume"
-              size={54}
-              value={padTrack?.volume ?? 0.8}
-              min={0}
-              max={1}
-              step={0.01}
-              defaultValue={0.8}
-              format={pct}
-              onChange={(v) => updateTrack(ensureTrack(), { volume: v })}
-            />
-          </div>
-          <div className="mpc-bank-leds" role="group" aria-label="Pad bank">
-            {BANKS.map((b, i) => (
-              <button
-                key={b}
-                type="button"
-                aria-pressed={i === bank}
-                aria-label={`Bank ${b}`}
-                onClick={() => setBank(i)}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-          <div className="mpc-screen" aria-label="Pad Sampler screen">
-            <div className="mpc-screen-tabs" role="tablist" aria-label="Knob page">
-              {KNOB_PAGES.map((p) => (
-                <button
-                  key={p.id}
+      {easy && (
+        <section className="pad-easy" aria-label="Easy sampling">
+          <div className="pad-easy-bar">
+            <div className="pad-easy-seg" role="group" aria-label="Record from">
+              {(
+                [
+                  ["mic", "Microphone", Mic],
+                  ["studio", "SYNCLAB sound", AudioLines],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <Button
+                  key={id}
                   type="button"
-                  role="tab"
-                  aria-selected={page === p.id}
-                  onClick={() => setPage(p.id)}
+                  variant={easySource === id ? "default" : "secondary"}
+                  aria-pressed={easySource === id}
+                  disabled={micOn}
+                  className="gap-1.5"
+                  onClick={() => setSampleSource(id)}
                 >
-                  {p.label}
+                  <Icon className="size-4 shrink-0" /> {label}
+                </Button>
+              ))}
+            </div>
+            <div className="pad-easy-seg" role="group" aria-label="Pad bank">
+              {BANKS.map((b, i) => (
+                <Button
+                  key={b}
+                  type="button"
+                  variant={i === bank ? "default" : "secondary"}
+                  aria-pressed={i === bank}
+                  aria-label={`Bank ${b}`}
+                  className="pad-easy-bank font-mono"
+                  onClick={() => setBank(i)}
+                >
+                  {b}
+                </Button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="ml-auto gap-1.5"
+              onClick={() => setFullUnit(true)}
+            >
+              <SlidersHorizontal className="size-4 shrink-0" /> All controls
+            </Button>
+          </div>
+          <div className="pad-easy-grid" role="group" aria-label="Sample pads">
+            {Array.from({ length: PADS_PER_BANK }, (_, i) => {
+              const id = index(i);
+              const pad = pads[id];
+              const c = skin.padColor ?? padColor(bank, i);
+              const recording = recPad === id || (micOn && recRef.current?.pad === id);
+              const active = hit === id || playing === id || looping.includes(id);
+              const lift = () => {
+                if (!loopingRef.current.has(id)) endSweep(id);
+                if (holdRef.current?.pad === id) {
+                  endHold();
+                  return;
+                }
+                if (padsRef.current[id]) {
+                  releasePad(id);
+                  setPlaying((current) => (current === id ? null : current));
+                }
+              };
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="pad-easy-pad"
+                  data-loaded={Boolean(pad)}
+                  data-recording={recording}
+                  data-selected={sel === id}
+                  data-lit={active}
+                  aria-label={
+                    recording
+                      ? `Pad ${BANKS[bank]}${i + 1}, recording`
+                      : pad
+                        ? `Pad ${BANKS[bank]}${i + 1}, ${pad.name}`
+                        : `Pad ${BANKS[bank]}${i + 1}, empty, hold to record`
+                  }
+                  style={{ "--pad": c } as import("react").CSSProperties}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    setSel(id);
+                    try {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                    } catch {
+                      /* pointer capture is unavailable in a few mobile webviews */
+                    }
+                    if (micOn) return;
+                    if (!pad) {
+                      void beginHold(id);
+                      return;
+                    }
+                    if (pressPad(id)) {
+                      setPlaying(id);
+                      startSweep(id);
+                    }
+                  }}
+                  onPointerUp={lift}
+                  onPointerCancel={lift}
+                  onLostPointerCapture={lift}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  <span className="pad-easy-num">
+                    {BANKS[bank]}
+                    {i + 1}
+                  </span>
+                  {recording && recStream ? (
+                    <span className="pad-easy-wave">
+                      <LiveWave
+                        stream={recStream}
+                        color="hsl(0 0% 100%)"
+                        label="Recording waveform"
+                      />
+                    </span>
+                  ) : pad && pad.peaks.length > 1 ? (
+                    <span className="pad-easy-wave">
+                      <WaveformView
+                        peaks={cropPadPeaks(pad)}
+                        color="hsl(0 0% 100%)"
+                        grid={false}
+                        outline={false}
+                        className="!h-full !w-full"
+                        label={`${pad.name} waveform`}
+                      />
+                    </span>
+                  ) : (
+                    !pad && <Mic className="pad-easy-mic" aria-hidden="true" />
+                  )}
+                  <span className="pad-easy-name">
+                    {recording ? "RECORDING" : pad ? pad.name : "HOLD"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="pad-easy-foot">
+            <p className="pad-easy-hint" aria-live="polite">
+              {micOn || recPad !== null ? (
+                <>
+                  <b>
+                    Recording {SOURCE_LABEL[recRef.current?.source ?? easySource].toLowerCase()}…
+                  </b>{" "}
+                  {recPad !== null ? "Let go to keep it." : "Press Stop & keep when you're done."}
+                </>
+              ) : selPad ? (
+                <>
+                  <b>
+                    {padLabel} · {selPad.name}
+                  </b>{" "}
+                  {(selPad.duration * (selPad.end - selPad.start)).toFixed(1)}s
+                </>
+              ) : easySource === "studio" ? (
+                <>
+                  <b>SYNCLAB sound:</b> press PLAY on top, then hold an empty pad to record what
+                  SYNCLAB is playing.
+                </>
+              ) : easySource === "mic" ? (
+                <>
+                  <b>Microphone:</b> hold an empty pad, make a sound, let go. Tap a filled pad to
+                  play it.
+                </>
+              ) : (
+                <>
+                  <b>{SOURCE_LABEL[easySource]}:</b> hold an empty pad to record it. Set it up under
+                  All controls.
+                </>
+              )}
+            </p>
+            {selPad && (
+              <>
+                <Button
+                  type="button"
+                  variant={micOn ? "destructive" : "secondary"}
+                  className="gap-1.5"
+                  onClick={() => (micOn ? void stopMic() : void startMic(sel))}
+                >
+                  {micOn ? (
+                    <Square className="size-4 shrink-0" />
+                  ) : (
+                    <Mic className="size-4 shrink-0" />
+                  )}
+                  {micOn ? "Stop & keep" : "Record over"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="gap-1.5"
+                  disabled={micOn}
+                  onClick={() => {
+                    setFullUnit(true);
+                    setMode("chop");
+                  }}
+                >
+                  <Scissors className="size-4 shrink-0" /> Chop & edit
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="gap-1.5 text-destructive"
+                  disabled={micOn}
+                  onClick={() => clearPad(sel)}
+                >
+                  <Trash2 className="size-4 shrink-0" /> Delete
+                </Button>
+              </>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-1.5"
+              disabled={micOn}
+              onClick={() => {
+                targetRef.current = sel;
+                fileRef.current?.click();
+              }}
+            >
+              <Upload className="size-4 shrink-0" /> Load file
+            </Button>
+          </div>
+        </section>
+      )}
+      <div className={easy ? "hidden" : "space-y-3"}>
+        <div
+          className="flex flex-wrap items-center gap-2 border-b border-border pb-3"
+          role="group"
+          aria-label="Add samples to Pad Sampler"
+        >
+          <span className="mr-auto font-mono text-sm font-semibold text-foreground">
+            Pad {BANKS[Math.floor(sel / PADS_PER_BANK)]}
+            {(sel % PADS_PER_BANK) + 1}
+          </span>
+          {isMobile && (
+            <Button
+              className="min-h-12 gap-2 px-4"
+              variant="secondary"
+              onClick={() => setFullUnit(false)}
+            >
+              <Grid2x2 className="size-4 shrink-0" /> Easy pads
+            </Button>
+          )}
+          <Button
+            className="min-h-12 gap-2 px-4"
+            disabled={micOn}
+            onClick={() => {
+              targetRef.current = sel;
+              fileRef.current?.click();
+            }}
+          >
+            <Upload className="size-4 shrink-0" /> Load sample / music
+          </Button>
+          <Button
+            variant={micOn ? "destructive" : "secondary"}
+            className="min-h-12 gap-2 px-4"
+            onClick={() => {
+              setMode("sample");
+              if (micOn) void stopMic();
+              else void startMic(sel, "mic");
+            }}
+          >
+            {micOn ? <Square className="size-4 shrink-0" /> : <Mic className="size-4 shrink-0" />}
+            {micOn ? "Stop & keep recording" : "Record microphone"}
+          </Button>
+          <SaveSampleDialog sample={selPad?.url ? selPad : null} />
+          <Button
+            variant="outline"
+            className="pz-pad-clear hidden min-h-12 gap-2 px-4 text-destructive"
+            disabled={!selPad || micOn}
+            onClick={() => clearPad(sel)}
+          >
+            <Trash2 className="size-4 shrink-0" /> Clear selected pad
+          </Button>
+        </div>
+        <div className="mpc-unit" role="group" aria-label="Pad Sampler unit">
+          <div className="mpc-glass">
+            <div className="grid justify-items-center gap-2">
+              <div className="mpc-brand">
+                SYNCLAB
+                <small>PAD SAMPLER</small>
+              </div>
+              <Knob
+                label="MAIN VOLUME"
+                ariaLabel="Pad Sampler main volume"
+                size={54}
+                value={padTrack?.volume ?? 0.8}
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={0.8}
+                format={pct}
+                onChange={(v) => updateTrack(ensureTrack(), { volume: v })}
+              />
+            </div>
+            <div className="mpc-bank-leds" role="group" aria-label="Pad bank">
+              {BANKS.map((b, i) => (
+                <button
+                  key={b}
+                  type="button"
+                  aria-pressed={i === bank}
+                  aria-label={`Bank ${b}`}
+                  onClick={() => setBank(i)}
+                >
+                  {b}
                 </button>
               ))}
             </div>
-            <div className="mpc-screen-line">
-              <b>{padLabel}</b>
-              <span className="name">
-                {recStream
-                  ? `RECORDING · ${SOURCE_LABEL[recRef.current?.source ?? recSource()].toUpperCase()}`
-                  : monitorPad
-                    ? monitorPad.pad.name
-                    : "EMPTY PAD"}
-              </span>
-              {shift && <span className="mpc-flag">SHIFT</span>}
-              {fullLevel && <span className="mpc-flag">FULL</span>}
-              {repeat.on && <span className="mpc-flag">RPT {repeat.rate}</span>}
-              {multiOn && <span className="mpc-flag">16 LV</span>}
-              {liveRec && (
-                <span className="mpc-flag" data-tone="red">
-                  SEQ REC
+            <div className="mpc-screen" aria-label="Pad Sampler screen">
+              <div className="mpc-screen-tabs" role="tablist" aria-label="Knob page">
+                {KNOB_PAGES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={page === p.id}
+                    onClick={() => setPage(p.id)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <div className="mpc-screen-line">
+                <b>{padLabel}</b>
+                <span className="name">
+                  {recStream
+                    ? `RECORDING · ${SOURCE_LABEL[recRef.current?.source ?? recSource()].toUpperCase()}`
+                    : monitorPad
+                      ? monitorPad.pad.name
+                      : "EMPTY PAD"}
                 </span>
-              )}
-              <span className="tabular-nums">{transport.bpm} BPM</span>
-            </div>
-            <div className="mpc-screen-wave">
-              {recStream ? (
-                <LiveWave
-                  stream={recStream}
-                  color="hsl(0 85% 62%)"
-                  label="Live recording waveform"
-                />
-              ) : monitorPad ? (
-                <>
-                  <WaveformView
-                    peaks={monitorPad.pad.peaks}
-                    color="var(--display-wave)"
-                    className="!h-full !w-full"
-                    label={`${monitorPad.pad.name} waveform`}
-                  />
-                  <span
-                    className="pointer-events-none absolute inset-y-0 left-0 bg-background/70"
-                    style={{ width: `${monitorPad.pad.start * 100}%` }}
-                  />
-                  <span
-                    className="pointer-events-none absolute inset-y-0 right-0 bg-background/70"
-                    style={{ width: `${(1 - monitorPad.pad.end) * 100}%` }}
-                  />
-                </>
-              ) : (
-                <span className="absolute inset-0 flex items-center justify-center px-2 text-center text-[10px] tracking-widest opacity-70">
-                  HOLD AN EMPTY PAD TO RECORD · DROP AUDIO ON A PAD
-                </span>
-              )}
-            </div>
-            <div className="mpc-screen-params">
-              {knobs.length
-                ? knobs.map((k, n) => (
-                    <span key={k.label}>
-                      K{n + 1} {k.label}
-                      <em>{k.text}</em>
-                    </span>
-                  ))
-                : ["K1", "K2", "K3"].map((k) => <span key={k}>{k} —</span>)}
-            </div>
-          </div>
-          <MpcMeter trackId={padTrack?.id ?? null} />
-          <div className="mpc-speaker" aria-hidden="true" />
-        </div>
-
-        <div className="mpc-deck">
-          <div className="mpc-col">
-            <span className="mpc-group-title">MODE</span>
-            <div className="mpc-btn-grid">
-              <MpcButton
-                label="SAMPLE"
-                lit={mode === "sample"}
-                pressed={mode === "sample"}
-                title="Record or load sounds onto pads"
-                onClick={() => setMode(mode === "sample" ? "pads" : "sample")}
-              />
-              <MpcButton
-                label="SEQ"
-                lit={mode === "seq"}
-                pressed={mode === "seq"}
-                title="Step-edit the 16-step pattern"
-                onClick={() => setMode(mode === "seq" ? "pads" : "seq")}
-              />
-              <MpcButton
-                label="PAD FX"
-                tone="orange"
-                lit={mode === "padfx"}
-                pressed={mode === "padfx"}
-                title="Envelope, filter and playback of the selected pad"
-                onClick={() => setMode(mode === "padfx" ? "pads" : "padfx")}
-              />
-              <MpcButton
-                label="KNOB PAGE"
-                tone="orange"
-                title="Switch what the three knobs control: Trim, Tune or Filter"
-                onClick={() =>
-                  setPage(page === "trim" ? "tune" : page === "tune" ? "filter" : "trim")
-                }
-              />
-              <MpcButton
-                label="SHIFT"
-                tone="dark"
-                lit={shift}
-                pressed={shift}
-                title="Press, then press a button or pad 1–4 for the function printed under it"
-                onClick={() => setShift((v) => !v)}
-              />
-              <MpcButton
-                label="PAD BANK"
-                title="Next bank (A–D)"
-                ariaLabel={`Pad bank ${BANKS[bank]}, press for next`}
-                onClick={() => setBank((bank + 1) % BANKS.length)}
-              />
-            </div>
-            <div className="mpc-fader">
-              <Slider
-                orientation="vertical"
-                aria-label={`Pad ${padLabel} level`}
-                disabled={!selPad}
-                min={0}
-                max={2}
-                step={0.01}
-                value={[selPad?.gain ?? 1]}
-                onValueChange={([v]) => patch(sel, { gain: v ?? 1 })}
-              />
-              <span className="mpc-btn-sub">PAD LEVEL</span>
-            </div>
-            <div className="mpc-btn-grid">
-              <MpcButton
-                label="ERASE"
-                sub="COPY"
-                title="Erase the selected pad's pattern steps · SHIFT: copy the pad to the next free pad"
-                onClick={withShift(
-                  needPad(() => patch(sel, { steps: emptySteps() })),
-                  copySel,
+                {shift && <span className="mpc-flag">SHIFT</span>}
+                {fullLevel && <span className="mpc-flag">FULL</span>}
+                {repeat.on && <span className="mpc-flag">RPT {repeat.rate}</span>}
+                {multiOn && <span className="mpc-flag">16 LV</span>}
+                {liveRec && (
+                  <span className="mpc-flag" data-tone="red">
+                    SEQ REC
+                  </span>
                 )}
-              />
-              <MpcButton
-                label="NOTE REPEAT"
-                sub="TRIPLET"
-                lit={repeat.on}
-                pressed={repeat.on}
-                title="Hold a pad to repeat it in time · SHIFT: triplet rate"
-                onClick={withShift(
-                  () => setRepeat({ ...repeat, on: !repeat.on }),
-                  () => setRepeat({ ...repeat, on: true, rate: "1/16T" }),
-                )}
-              />
-            </div>
-          </div>
-
-          <div className="mpc-center min-w-0">
-            <div className="mpc-knobs">
-              {[0, 1, 2].map((n) => {
-                const k = knobs[n];
-                return (
-                  <div key={n} className={k ? undefined : "pointer-events-none opacity-50"}>
-                    <Knob
-                      label={`K${n + 1}`}
-                      ariaLabel={k ? `Pad ${padLabel} ${k.label.toLowerCase()}` : `Knob ${n + 1}`}
-                      size={52}
-                      value={k?.value ?? 0}
-                      min={k?.min ?? 0}
-                      max={k?.max ?? 1}
-                      step={k?.step ?? 0.01}
-                      format={() => (k ? `${k.label} ${k.text}` : "—")}
-                      onChange={(v) => k?.set(v)}
+                <span className="tabular-nums">{transport.bpm} BPM</span>
+              </div>
+              <div className="mpc-screen-wave">
+                {recStream ? (
+                  <LiveWave
+                    stream={recStream}
+                    color="hsl(0 85% 62%)"
+                    label="Live recording waveform"
+                  />
+                ) : monitorPad ? (
+                  <>
+                    <WaveformView
+                      peaks={monitorPad.pad.peaks}
+                      color="var(--display-wave)"
+                      className="!h-full !w-full"
+                      label={`${monitorPad.pad.name} waveform`}
                     />
-                  </div>
-                );
-              })}
+                    <span
+                      className="pointer-events-none absolute inset-y-0 left-0 bg-background/70"
+                      style={{ width: `${monitorPad.pad.start * 100}%` }}
+                    />
+                    <span
+                      className="pointer-events-none absolute inset-y-0 right-0 bg-background/70"
+                      style={{ width: `${(1 - monitorPad.pad.end) * 100}%` }}
+                    />
+                  </>
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center px-2 text-center text-[10px] tracking-widest opacity-70">
+                    HOLD AN EMPTY PAD TO RECORD · DROP AUDIO ON A PAD
+                  </span>
+                )}
+              </div>
+              <div className="mpc-screen-params">
+                {knobs.length
+                  ? knobs.map((k, n) => (
+                      <span key={k.label}>
+                        K{n + 1} {k.label}
+                        <em>{k.text}</em>
+                      </span>
+                    ))
+                  : ["K1", "K2", "K3"].map((k) => <span key={k}>{k} —</span>)}
+              </div>
             </div>
-            <div
-              className="mpc-well"
-              style={{ ...skinBackground(skin), cursor: skin.image ? "move" : undefined }}
-              {...imageDrag}
-            >
-              {multiOn ? (
-                <MultiPitchPads
-                  settings={multi}
-                  onChange={setMulti}
-                  sources={Object.keys(pads)
-                    .map(Number)
-                    .sort((a, b) => a - b)
-                    .map((id) => ({
-                      value: id,
-                      label: `${BANKS[Math.floor(id / PADS_PER_BANK)]}${(id % PADS_PER_BANK) + 1} · ${pads[id]?.name ?? ""}`,
-                    }))}
-                  onPress={(pad) => pressMulti(pad)}
-                  onRelease={(pad) => releaseMulti(pad)}
-                  padKeys={KEYMAP}
-                  emptyMessage="Load or record a sound on a pad first, then pick it under SOUND."
+            <MpcMeter trackId={padTrack?.id ?? null} />
+            <div className="mpc-speaker" aria-hidden="true" />
+          </div>
+
+          <div className="mpc-deck">
+            <div className="mpc-col">
+              <span className="mpc-group-title">MODE</span>
+              <div className="mpc-btn-grid">
+                <MpcButton
+                  label="SAMPLE"
+                  lit={mode === "sample"}
+                  pressed={mode === "sample"}
+                  title="Record or load sounds onto pads"
+                  onClick={() => setMode(mode === "sample" ? "pads" : "sample")}
                 />
-              ) : (
-                <div className="mpc-well-grid">
-                  {Array.from({ length: PADS_PER_BANK }, (_, slot) => {
-                    const i = slotPad(slot);
-                    const id = index(i);
-                    const pad = pads[id];
-                    const active = hit === id || playing === id || looping.includes(id);
-                    const c = skin.padColor ?? padColor(bank, i);
-                    const recording = recPad === id;
-                    const sp = sweep[id];
-                    const release = () => {
-                      if (!loopingRef.current.has(id)) endSweep(id);
-                      if (holdRef.current?.pad === id || recRef.current?.pad === id) {
-                        endHold();
-                        return;
-                      }
-                      if (pad) {
-                        releasePad(id);
-                        setPlaying((current) => (current === id ? null : current));
-                      }
-                    };
-                    return (
-                      <Button
-                        variant="ghost"
-                        key={id}
-                        type="button"
-                        data-loaded={Boolean(pad)}
-                        onPointerDown={(e) => {
-                          if (shift && i < 4) {
-                            e.preventDefault();
-                            shiftPad(i);
-                            return;
-                          }
-                          setSel(id);
-                          if (armRec || !pad) {
-                            e.preventDefault();
-                            try {
-                              e.currentTarget.setPointerCapture(e.pointerId);
-                            } catch {
-                              /* pointer capture is unavailable in a few mobile webviews */
+                <MpcButton
+                  label="SEQ"
+                  lit={mode === "seq"}
+                  pressed={mode === "seq"}
+                  title="Step-edit the 16-step pattern"
+                  onClick={() => setMode(mode === "seq" ? "pads" : "seq")}
+                />
+                <MpcButton
+                  label="PAD FX"
+                  tone="orange"
+                  lit={mode === "padfx"}
+                  pressed={mode === "padfx"}
+                  title="Envelope, filter and playback of the selected pad"
+                  onClick={() => setMode(mode === "padfx" ? "pads" : "padfx")}
+                />
+                <MpcButton
+                  label="KNOB PAGE"
+                  tone="orange"
+                  title="Switch what the three knobs control: Trim, Tune or Filter"
+                  onClick={() =>
+                    setPage(page === "trim" ? "tune" : page === "tune" ? "filter" : "trim")
+                  }
+                />
+                <MpcButton
+                  label="SHIFT"
+                  tone="dark"
+                  lit={shift}
+                  pressed={shift}
+                  title="Press, then press a button or pad 1–4 for the function printed under it"
+                  onClick={() => setShift((v) => !v)}
+                />
+                <MpcButton
+                  label="PAD BANK"
+                  title="Next bank (A–D)"
+                  ariaLabel={`Pad bank ${BANKS[bank]}, press for next`}
+                  onClick={() => setBank((bank + 1) % BANKS.length)}
+                />
+              </div>
+              <div className="mpc-fader">
+                <Slider
+                  orientation="vertical"
+                  aria-label={`Pad ${padLabel} level`}
+                  disabled={!selPad}
+                  min={0}
+                  max={2}
+                  step={0.01}
+                  value={[selPad?.gain ?? 1]}
+                  onValueChange={([v]) => patch(sel, { gain: v ?? 1 })}
+                />
+                <span className="mpc-btn-sub">PAD LEVEL</span>
+              </div>
+              <div className="mpc-btn-grid">
+                <MpcButton
+                  label="ERASE"
+                  sub="COPY"
+                  title="Erase the selected pad's pattern steps · SHIFT: copy the pad to the next free pad"
+                  onClick={withShift(
+                    needPad(() => patch(sel, { steps: emptySteps() })),
+                    copySel,
+                  )}
+                />
+                <MpcButton
+                  label="NOTE REPEAT"
+                  sub="TRIPLET"
+                  lit={repeat.on}
+                  pressed={repeat.on}
+                  title="Hold a pad to repeat it in time · SHIFT: triplet rate"
+                  onClick={withShift(
+                    () => setRepeat({ ...repeat, on: !repeat.on }),
+                    () => setRepeat({ ...repeat, on: true, rate: "1/16T" }),
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="mpc-center min-w-0">
+              <div className="mpc-knobs">
+                {[0, 1, 2].map((n) => {
+                  const k = knobs[n];
+                  return (
+                    <div key={n} className={k ? undefined : "pointer-events-none opacity-50"}>
+                      <Knob
+                        label={`K${n + 1}`}
+                        ariaLabel={k ? `Pad ${padLabel} ${k.label.toLowerCase()}` : `Knob ${n + 1}`}
+                        size={52}
+                        value={k?.value ?? 0}
+                        min={k?.min ?? 0}
+                        max={k?.max ?? 1}
+                        step={k?.step ?? 0.01}
+                        format={() => (k ? `${k.label} ${k.text}` : "—")}
+                        onChange={(v) => k?.set(v)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <div
+                className="mpc-well"
+                style={{ ...skinBackground(skin), cursor: skin.image ? "move" : undefined }}
+                {...imageDrag}
+              >
+                {multiOn ? (
+                  <MultiPitchPads
+                    settings={multi}
+                    onChange={setMulti}
+                    sources={Object.keys(pads)
+                      .map(Number)
+                      .sort((a, b) => a - b)
+                      .map((id) => ({
+                        value: id,
+                        label: `${BANKS[Math.floor(id / PADS_PER_BANK)]}${(id % PADS_PER_BANK) + 1} · ${pads[id]?.name ?? ""}`,
+                      }))}
+                    onPress={(pad) => pressMulti(pad)}
+                    onRelease={(pad) => releaseMulti(pad)}
+                    padKeys={KEYMAP}
+                    emptyMessage="Load or record a sound on a pad first, then pick it under SOUND."
+                  />
+                ) : (
+                  <div className="mpc-well-grid">
+                    {Array.from({ length: PADS_PER_BANK }, (_, slot) => {
+                      const i = slotPad(slot);
+                      const id = index(i);
+                      const pad = pads[id];
+                      const active = hit === id || playing === id || looping.includes(id);
+                      const c = skin.padColor ?? padColor(bank, i);
+                      const recording = recPad === id;
+                      const sp = sweep[id];
+                      const release = () => {
+                        if (!loopingRef.current.has(id)) endSweep(id);
+                        if (holdRef.current?.pad === id || recRef.current?.pad === id) {
+                          endHold();
+                          return;
+                        }
+                        if (pad) {
+                          releasePad(id);
+                          setPlaying((current) => (current === id ? null : current));
+                        }
+                      };
+                      return (
+                        <Button
+                          variant="ghost"
+                          key={id}
+                          type="button"
+                          data-loaded={Boolean(pad)}
+                          onPointerDown={(e) => {
+                            if (shift && i < 4) {
+                              e.preventDefault();
+                              shiftPad(i);
+                              return;
                             }
-                            void beginHold(id);
-                            return;
-                          }
-                          if (pad) {
-                            e.preventDefault();
-                            try {
-                              e.currentTarget.setPointerCapture(e.pointerId);
-                            } catch {
-                              /* pointer capture is unavailable in a few mobile webviews */
-                            }
-                            if (pressPad(id)) {
-                              setPlaying(id);
-                              startSweep(id);
-                            }
-                          }
-                        }}
-                        onPointerUp={release}
-                        onPointerCancel={release}
-                        onLostPointerCapture={release}
-                        onPointerLeave={release}
-                        onContextMenu={(e) => armRec && e.preventDefault()}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setOver(id);
-                        }}
-                        onDragLeave={() => setOver((o) => (o === id ? null : o))}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          setOver(null);
-                          const file = e.dataTransfer.files[0];
-                          if (file) return void loadInto(id, file);
-                          const raw =
-                            e.dataTransfer.getData("application/synclab") ||
-                            e.dataTransfer.getData("text/plain");
-                          try {
-                            const v = JSON.parse(raw) as { type?: string; id?: string };
-                            const local =
-                              v?.type === "localfile" && v.id ? getLocalFile(v.id) : undefined;
-                            if (local) void loadInto(id, local.file);
-                          } catch {
-                            /* not a file drag */
-                          }
-                        }}
-                        style={
-                          recording
-                            ? {
-                                borderColor: "hsl(0 85% 58%)",
-                                background:
-                                  "linear-gradient(145deg, hsl(0 85% 45%), hsl(0 75% 28%))",
-                                boxShadow: "0 0 22px hsl(0 85% 55% / 0.8)",
+                            setSel(id);
+                            if (armRec || !pad) {
+                              e.preventDefault();
+                              try {
+                                e.currentTarget.setPointerCapture(e.pointerId);
+                              } catch {
+                                /* pointer capture is unavailable in a few mobile webviews */
                               }
-                            : pad
+                              void beginHold(id);
+                              return;
+                            }
+                            if (pad) {
+                              e.preventDefault();
+                              try {
+                                e.currentTarget.setPointerCapture(e.pointerId);
+                              } catch {
+                                /* pointer capture is unavailable in a few mobile webviews */
+                              }
+                              if (pressPad(id)) {
+                                setPlaying(id);
+                                startSweep(id);
+                              }
+                            }
+                          }}
+                          onPointerUp={release}
+                          onPointerCancel={release}
+                          onLostPointerCapture={release}
+                          onPointerLeave={release}
+                          onContextMenu={(e) => armRec && e.preventDefault()}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setOver(id);
+                          }}
+                          onDragLeave={() => setOver((o) => (o === id ? null : o))}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setOver(null);
+                            const file = e.dataTransfer.files[0];
+                            if (file) return void loadInto(id, file);
+                            const raw =
+                              e.dataTransfer.getData("application/synclab") ||
+                              e.dataTransfer.getData("text/plain");
+                            try {
+                              const v = JSON.parse(raw) as { type?: string; id?: string };
+                              const local =
+                                v?.type === "localfile" && v.id ? getLocalFile(v.id) : undefined;
+                              if (local) void loadInto(id, local.file);
+                            } catch {
+                              /* not a file drag */
+                            }
+                          }}
+                          style={
+                            recording
                               ? {
-                                  borderColor: c,
-                                  background: active
-                                    ? `linear-gradient(145deg, ${c}, color-mix(in hsl, ${c} 55%, transparent))`
-                                    : sel === id
-                                      ? `linear-gradient(145deg, color-mix(in oklab, ${c} 65%, var(--sampler-pad-face)), color-mix(in oklab, ${c} 40%, var(--sampler-pad-face)))`
-                                      : `linear-gradient(145deg, color-mix(in oklab, ${c} 45%, var(--sampler-pad-face)), color-mix(in oklab, ${c} 25%, var(--sampler-pad-face)))`,
-                                  boxShadow: active
-                                    ? `0 0 18px ${c}`
-                                    : sel === id
-                                      ? `0 0 0 1px ${c}`
-                                      : undefined,
-                                  opacity: over === id ? 0.85 : 1,
+                                  borderColor: "hsl(0 85% 58%)",
+                                  background:
+                                    "linear-gradient(145deg, hsl(0 85% 45%), hsl(0 75% 28%))",
+                                  boxShadow: "0 0 22px hsl(0 85% 55% / 0.8)",
                                 }
-                              : over === id
+                              : pad
                                 ? {
                                     borderColor: c,
-                                    backgroundColor: `color-mix(in hsl, ${c} 15%, transparent)`,
+                                    background: active
+                                      ? `linear-gradient(145deg, ${c}, color-mix(in hsl, ${c} 55%, transparent))`
+                                      : sel === id
+                                        ? `linear-gradient(145deg, color-mix(in oklab, ${c} 65%, var(--sampler-pad-face)), color-mix(in oklab, ${c} 40%, var(--sampler-pad-face)))`
+                                        : `linear-gradient(145deg, color-mix(in oklab, ${c} 45%, var(--sampler-pad-face)), color-mix(in oklab, ${c} 25%, var(--sampler-pad-face)))`,
+                                    boxShadow: active
+                                      ? `0 0 18px ${c}`
+                                      : sel === id
+                                        ? `0 0 0 1px ${c}`
+                                        : undefined,
+                                    opacity: over === id ? 0.85 : 1,
                                   }
-                                : armRec
-                                  ? { borderColor: `color-mix(in hsl, ${c} 60%, transparent)` }
-                                  : undefined
-                        }
-                        className={`sample-pad-wallpaper mpc-pad relative flex min-w-0 touch-none flex-col items-start justify-between whitespace-normal p-2 text-left select-none ${
-                          pad || recording ? "" : "mpc-pad-rubber"
-                        } ${active ? "is-lit" : ""} ${recording ? "animate-pulse" : ""}`}
-                      >
-                        <span
-                          className="relative z-10 font-mono text-[9px]"
-                          style={{ color: pad ? "hsl(0 0% 100% / 0.75)" : undefined }}
-                        >
-                          <span className={pad ? "" : "text-foreground"}>
-                            {BANKS[bank]}
-                            {i + 1} · {PAD_KEYS[i]?.toUpperCase()}
-                          </span>
-                        </span>
-                        {pad && !recording && pad.peaks.length > 1 && (
-                          <span
-                            className={`pointer-events-none absolute inset-x-1.5 top-5 bottom-7 rounded-sm ${playing === id ? "bg-black/75" : ""}`}
-                            style={{ opacity: playing === id ? 1 : 0.9 }}
-                          >
-                            <WaveformView
-                              peaks={cropPadPeaks(pad)}
-                              color="var(--display-wave)"
-                              grid={false}
-                              outline={false}
-                              className="!h-full !w-full"
-                              label={`${pad.name} waveform`}
-                            />
-                            {playing === id &&
-                              sp !== undefined &&
-                              (() => {
-                                // Playhead tracks the real playback position: sample time is
-                                // linear, so pitch, reverse and loop only shape the sweep.
-                                const pos = pad.reverse ? 1 - sp : sp;
-                                const played = pad.reverse
-                                  ? { left: `${pos * 100}%`, right: 0 }
-                                  : { left: 0, width: `${pos * 100}%` };
-                                return (
-                                  <>
-                                    <span
-                                      className="absolute inset-y-0 bg-white/20"
-                                      style={played as import("react").CSSProperties}
-                                    />
-                                    <span
-                                      className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white"
-                                      style={{ left: `${pos * 100}%` }}
-                                    />
-                                  </>
-                                );
-                              })()}
-                          </span>
-                        )}
-                        {recording && recStream && (
-                          <span className="pointer-events-none absolute inset-x-1.5 top-4 bottom-6">
-                            <LiveWave
-                              stream={recStream}
-                              color="hsl(0 0% 100%)"
-                              label="Recording waveform"
-                            />
-                          </span>
-                        )}
-                        <span
-                          className={`line-clamp-2 font-mono text-[10px] ${pad || recording ? "" : "text-foreground"}`}
-                          style={
-                            pad || recording
-                              ? {
-                                  color: "hsl(0 0% 100%)",
-                                  textShadow: "0 1px 2px hsl(0 0% 0% / 0.5)",
-                                }
-                              : undefined
+                                : over === id
+                                  ? {
+                                      borderColor: c,
+                                      backgroundColor: `color-mix(in hsl, ${c} 15%, transparent)`,
+                                    }
+                                  : armRec
+                                    ? { borderColor: `color-mix(in hsl, ${c} 60%, transparent)` }
+                                    : undefined
                           }
+                          className={`sample-pad-wallpaper mpc-pad relative flex min-w-0 touch-none flex-col items-start justify-between whitespace-normal p-2 text-left select-none ${
+                            pad || recording ? "" : "mpc-pad-rubber"
+                          } ${active ? "is-lit" : ""} ${recording ? "animate-pulse" : ""}`}
                         >
-                          {shift && i < 4
-                            ? SHIFT_PAD_LABELS[i]
-                            : recording
-                              ? "RECORDING…"
-                              : pad
-                                ? pad.name
-                                : "HOLD TO RECORD"}
-                        </span>
-                        {pad?.mute && (
-                          <span className="absolute left-1 bottom-1 z-10 rounded-sm bg-destructive px-1 font-mono text-[8px] text-destructive-foreground">
-                            MUTE
-                          </span>
-                        )}
-                        {pad && pad.choke > 0 && (
-                          <span className="absolute right-1 top-1 rounded-sm bg-accent px-1 font-mono text-[8px] text-accent-foreground">
-                            C{pad.choke}
-                          </span>
-                        )}
-                        {pad && (
                           <span
-                            role="button"
-                            tabIndex={0}
-                            aria-label={`Delete ${pad.name}`}
-                            title="Delete this sample"
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              clearPad(id);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
+                            className="relative z-10 font-mono text-[9px]"
+                            style={{ color: pad ? "hsl(0 0% 100% / 0.75)" : undefined }}
+                          >
+                            <span className={pad ? "" : "text-foreground"}>
+                              {BANKS[bank]}
+                              {i + 1} · {PAD_KEYS[i]?.toUpperCase()}
+                            </span>
+                          </span>
+                          {pad && !recording && pad.peaks.length > 1 && (
+                            <span
+                              className={`pointer-events-none absolute inset-x-1.5 top-5 bottom-7 rounded-sm ${playing === id ? "bg-black/75" : ""}`}
+                              style={{ opacity: playing === id ? 1 : 0.9 }}
+                            >
+                              <WaveformView
+                                peaks={cropPadPeaks(pad)}
+                                color="var(--display-wave)"
+                                grid={false}
+                                outline={false}
+                                className="!h-full !w-full"
+                                label={`${pad.name} waveform`}
+                              />
+                              {playing === id &&
+                                sp !== undefined &&
+                                (() => {
+                                  // Playhead tracks the real playback position: sample time is
+                                  // linear, so pitch, reverse and loop only shape the sweep.
+                                  const pos = pad.reverse ? 1 - sp : sp;
+                                  const played = pad.reverse
+                                    ? { left: `${pos * 100}%`, right: 0 }
+                                    : { left: 0, width: `${pos * 100}%` };
+                                  return (
+                                    <>
+                                      <span
+                                        className="absolute inset-y-0 bg-white/20"
+                                        style={played as import("react").CSSProperties}
+                                      />
+                                      <span
+                                        className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white"
+                                        style={{ left: `${pos * 100}%` }}
+                                      />
+                                    </>
+                                  );
+                                })()}
+                            </span>
+                          )}
+                          {recording && recStream && (
+                            <span className="pointer-events-none absolute inset-x-1.5 top-4 bottom-6">
+                              <LiveWave
+                                stream={recStream}
+                                color="hsl(0 0% 100%)"
+                                label="Recording waveform"
+                              />
+                            </span>
+                          )}
+                          <span
+                            className={`line-clamp-2 font-mono text-[10px] ${pad || recording ? "" : "text-foreground"}`}
+                            style={
+                              pad || recording
+                                ? {
+                                    color: "hsl(0 0% 100%)",
+                                    textShadow: "0 1px 2px hsl(0 0% 0% / 0.5)",
+                                  }
+                                : undefined
+                            }
+                          >
+                            {shift && i < 4
+                              ? SHIFT_PAD_LABELS[i]
+                              : recording
+                                ? "RECORDING…"
+                                : pad
+                                  ? pad.name
+                                  : "HOLD TO RECORD"}
+                          </span>
+                          {pad?.mute && (
+                            <span className="absolute left-1 bottom-1 z-10 rounded-sm bg-destructive px-1 font-mono text-[8px] text-destructive-foreground">
+                              MUTE
+                            </span>
+                          )}
+                          {pad && pad.choke > 0 && (
+                            <span className="absolute right-1 top-1 rounded-sm bg-accent px-1 font-mono text-[8px] text-accent-foreground">
+                              C{pad.choke}
+                            </span>
+                          )}
+                          {pad && (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`Delete ${pad.name}`}
+                              title="Delete this sample"
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => {
                                 e.stopPropagation();
                                 clearPad(id);
-                              }
-                            }}
-                            className="mpc-pad-delete absolute bottom-1 right-1 flex size-8 items-center justify-center rounded-sm bg-black/45 text-white/80 opacity-80 transition-opacity hover:bg-destructive hover:text-white hover:opacity-100"
-                          >
-                            <Trash2 className="size-4" />
-                          </span>
-                        )}
-                      </Button>
-                    );
-                  })}
-                </div>
-              )}
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.stopPropagation();
+                                  clearPad(id);
+                                }
+                              }}
+                              className="mpc-pad-delete absolute bottom-1 right-1 flex size-8 items-center justify-center rounded-sm bg-black/45 text-white/80 opacity-80 transition-opacity hover:bg-destructive hover:text-white hover:opacity-100"
+                            >
+                              <Trash2 className="size-4" />
+                            </span>
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="mpc-col">
-            <span className="mpc-group-title">PAD PLAY</span>
-            <div className="mpc-btn-grid">
-              <MpcButton
-                label="CHOP"
-                sub="NOTE ON"
-                tone="blue"
-                lit={mode === "chop"}
-                pressed={mode === "chop"}
-                title="Chop, trim and stretch the selected pad · SHIFT: switch the pad between Gate (stops on release) and One-shot"
-                onClick={withShift(
-                  () => setMode(mode === "chop" ? "pads" : "chop"),
-                  needPad((pad) => {
-                    stopPad(sel);
-                    patch(sel, { oneShot: !pad.oneShot });
-                    toast(
-                      pad.oneShot ? "Gate: stops when you let go" : "One-shot: plays to the end",
-                    );
-                  }),
-                )}
-              />
-              <MpcButton
-                label="MUTE"
-                sub="UNMUTE ALL"
-                tone="blue"
-                lit={Boolean(selPad?.mute)}
-                pressed={Boolean(selPad?.mute)}
-                title="Mute the selected pad · SHIFT: unmute every pad"
-                onClick={withShift(
-                  needPad((pad) => {
-                    stopPad(sel);
-                    patch(sel, { mute: !pad.mute });
-                  }),
-                  () =>
-                    setPads((p) =>
-                      Object.fromEntries(
-                        Object.entries(p).map(([k, v]) => [k, { ...v, mute: false }]),
+            <div className="mpc-col">
+              <span className="mpc-group-title">PAD PLAY</span>
+              <div className="mpc-btn-grid">
+                <MpcButton
+                  label="CHOP"
+                  sub="NOTE ON"
+                  tone="blue"
+                  lit={mode === "chop"}
+                  pressed={mode === "chop"}
+                  title="Chop, trim and stretch the selected pad · SHIFT: switch the pad between Gate (stops on release) and One-shot"
+                  onClick={withShift(
+                    () => setMode(mode === "chop" ? "pads" : "chop"),
+                    needPad((pad) => {
+                      stopPad(sel);
+                      patch(sel, { oneShot: !pad.oneShot });
+                      toast(
+                        pad.oneShot ? "Gate: stops when you let go" : "One-shot: plays to the end",
+                      );
+                    }),
+                  )}
+                />
+                <MpcButton
+                  label="MUTE"
+                  sub="UNMUTE ALL"
+                  tone="blue"
+                  lit={Boolean(selPad?.mute)}
+                  pressed={Boolean(selPad?.mute)}
+                  title="Mute the selected pad · SHIFT: unmute every pad"
+                  onClick={withShift(
+                    needPad((pad) => {
+                      stopPad(sel);
+                      patch(sel, { mute: !pad.mute });
+                    }),
+                    () =>
+                      setPads((p) =>
+                        Object.fromEntries(
+                          Object.entries(p).map(([k, v]) => [k, { ...v, mute: false }]),
+                        ),
                       ),
+                  )}
+                />
+                <MpcButton
+                  label="LOOP"
+                  sub="REVERSE"
+                  tone="blue"
+                  lit={Boolean(selPad?.loop)}
+                  pressed={Boolean(selPad?.loop)}
+                  title="Loop the selected pad: press the pad to start it going round, press it again to stop · SHIFT: play it backwards"
+                  onClick={withShift(
+                    needPad((pad) => {
+                      stopPad(sel);
+                      patch(sel, { loop: !pad.loop });
+                    }),
+                    needPad((pad) => {
+                      stopPad(sel);
+                      patch(sel, { reverse: !pad.reverse });
+                      toast(pad.reverse ? "Plays forwards" : "Plays backwards");
+                    }),
+                  )}
+                />
+                <MpcButton
+                  label="16 LEVELS"
+                  sub="CHORDS"
+                  tone="blue"
+                  lit={multiOn}
+                  pressed={multiOn}
+                  title="Spread the selected pad's sound over all 16 pads at different pitches · SHIFT: chords"
+                  onClick={withShift(
+                    needPad(() =>
+                      setMulti({ ...multi, mode: multiOn ? "off" : "spread", source: sel }),
                     ),
-                )}
-              />
-              <MpcButton
-                label="LOOP"
-                sub="REVERSE"
-                tone="blue"
-                lit={Boolean(selPad?.loop)}
-                pressed={Boolean(selPad?.loop)}
-                title="Loop the selected pad: press the pad to start it going round, press it again to stop · SHIFT: play it backwards"
-                onClick={withShift(
-                  needPad((pad) => {
-                    stopPad(sel);
-                    patch(sel, { loop: !pad.loop });
-                  }),
-                  needPad((pad) => {
-                    stopPad(sel);
-                    patch(sel, { reverse: !pad.reverse });
-                    toast(pad.reverse ? "Plays forwards" : "Plays backwards");
-                  }),
-                )}
-              />
-              <MpcButton
-                label="16 LEVELS"
-                sub="CHORDS"
-                tone="blue"
-                lit={multiOn}
-                pressed={multiOn}
-                title="Spread the selected pad's sound over all 16 pads at different pitches · SHIFT: chords"
-                onClick={withShift(
-                  needPad(() =>
-                    setMulti({ ...multi, mode: multiOn ? "off" : "spread", source: sel }),
-                  ),
-                  needPad(() => setMulti({ ...multi, mode: "chord", source: sel })),
-                )}
-              />
-              <MpcButton
-                label="SAMPLE SELECT"
-                sub="SAVE"
-                title="Choose an audio file for the selected pad · SHIFT: save options"
-                onClick={withShift(
-                  () => {
-                    targetRef.current = sel;
-                    fileRef.current?.click();
-                  },
-                  () => setMode("sample"),
-                )}
-              />
-              <MpcButton
-                label="TAP TEMPO"
-                sub="METRO"
-                lit={shift && transport.metronome}
-                title="Tap in time to set the song tempo · SHIFT: metronome on/off"
-                onClick={withShift(tapTempo, () =>
-                  setTransport({ metronome: !transport.metronome }),
-                )}
-              />
-            </div>
-            <div className="mpc-wheel">
-              <Knob
-                label="PAD SELECT"
-                ariaLabel="Select pad"
-                size={64}
-                value={sel % PADS_PER_BANK}
-                min={0}
-                max={15}
-                step={1}
-                format={() => padLabel}
-                onChange={(v) => setSel(index(Math.round(v)))}
-              />
-            </div>
-            <div className="mpc-btn-grid">
-              <MpcButton
-                label="−"
-                sub="UNDO"
-                ariaLabel="Previous pad (SHIFT: undo pad edit)"
-                title="Previous pad · SHIFT: undo the last pad edit"
-                onClick={withShift(
-                  () => selectStep(-1),
-                  () => stepHistory("undo"),
-                )}
-              />
-              <MpcButton
-                label="+"
-                sub="REDO"
-                ariaLabel="Next pad (SHIFT: redo pad edit)"
-                title="Next pad · SHIFT: redo"
-                onClick={withShift(
-                  () => selectStep(1),
-                  () => stepHistory("redo"),
-                )}
-              />
-              <MpcButton
-                label="SAMPLE RECORD"
-                sub="HOLD MODE"
-                tone="red"
-                lit={micOn || armRec}
-                pressed={micOn}
-                title="Record into the selected pad, press again to stop · SHIFT: hold any pad to record into it"
-                onClick={withShift(
-                  () => (micOn ? void stopMic() : void startMic(sel)),
-                  () => {
-                    endHold();
-                    setArmRec((v) => !v);
-                  },
-                )}
-              />
-              <MpcButton
-                label="SEQ RECORD"
-                tone="red"
-                lit={liveRec}
-                pressed={liveRec}
-                title="Record the pads you tap into the pattern while it plays"
-                onClick={() => {
-                  if (!liveRec && !seqOn) {
+                    needPad(() => setMulti({ ...multi, mode: "chord", source: sel })),
+                  )}
+                />
+                <MpcButton
+                  label="SAMPLE SELECT"
+                  sub="SAVE"
+                  title="Choose an audio file for the selected pad · SHIFT: save options"
+                  onClick={withShift(
+                    () => {
+                      targetRef.current = sel;
+                      fileRef.current?.click();
+                    },
+                    () => setMode("sample"),
+                  )}
+                />
+                <MpcButton
+                  label="TAP TEMPO"
+                  sub="METRO"
+                  lit={shift && transport.metronome}
+                  title="Tap in time to set the song tempo · SHIFT: metronome on/off"
+                  onClick={withShift(tapTempo, () =>
+                    setTransport({ metronome: !transport.metronome }),
+                  )}
+                />
+              </div>
+              <div className="mpc-wheel">
+                <Knob
+                  label="PAD SELECT"
+                  ariaLabel="Select pad"
+                  size={64}
+                  value={sel % PADS_PER_BANK}
+                  min={0}
+                  max={15}
+                  step={1}
+                  format={() => padLabel}
+                  onChange={(v) => setSel(index(Math.round(v)))}
+                />
+              </div>
+              <div className="mpc-btn-grid">
+                <MpcButton
+                  label="−"
+                  sub="UNDO"
+                  ariaLabel="Previous pad (SHIFT: undo pad edit)"
+                  title="Previous pad · SHIFT: undo the last pad edit"
+                  onClick={withShift(
+                    () => selectStep(-1),
+                    () => stepHistory("undo"),
+                  )}
+                />
+                <MpcButton
+                  label="+"
+                  sub="REDO"
+                  ariaLabel="Next pad (SHIFT: redo pad edit)"
+                  title="Next pad · SHIFT: redo"
+                  onClick={withShift(
+                    () => selectStep(1),
+                    () => stepHistory("redo"),
+                  )}
+                />
+                <MpcButton
+                  label="SAMPLE RECORD"
+                  sub="HOLD MODE"
+                  tone="red"
+                  lit={micOn || armRec}
+                  pressed={micOn}
+                  title="Record into the selected pad, press again to stop · SHIFT: hold any pad to record into it"
+                  onClick={withShift(
+                    () => (micOn ? void stopMic() : void startMic(sel)),
+                    () => {
+                      endHold();
+                      setArmRec((v) => !v);
+                    },
+                  )}
+                />
+                <MpcButton
+                  label="SEQ RECORD"
+                  tone="red"
+                  lit={liveRec}
+                  pressed={liveRec}
+                  title="Record the pads you tap into the pattern while it plays"
+                  onClick={() => {
+                    if (!liveRec && !seqOn) {
+                      stepRef.current = 0;
+                      setStep(0);
+                      setSeqOn(true);
+                    }
+                    setLiveRec((v) => !v);
+                  }}
+                />
+                <MpcButton
+                  label="STOP"
+                  ariaLabel="Stop pattern and all pad sounds"
+                  tone="red"
+                  title="Stop the pattern and every ringing pad"
+                  onClick={() => {
+                    setSeqOn(false);
+                    setLiveRec(false);
+                    getEngine().stopSamples();
+                    setLoopLatch(null, false);
+                  }}
+                >
+                  <Square className="mx-auto size-4" />
+                </MpcButton>
+                <MpcButton
+                  label="PLAY"
+                  ariaLabel={seqOn ? "Pattern playing" : "Play pattern"}
+                  tone="green"
+                  lit={seqOn}
+                  pressed={seqOn}
+                  title="Play the 16-step pattern"
+                  onClick={() => {
+                    if (seqOn) return;
                     stepRef.current = 0;
                     setStep(0);
                     setSeqOn(true);
-                  }
-                  setLiveRec((v) => !v);
-                }}
-              />
-              <MpcButton
-                label="STOP"
-                ariaLabel="Stop pattern and all pad sounds"
-                tone="red"
-                title="Stop the pattern and every ringing pad"
-                onClick={() => {
-                  setSeqOn(false);
-                  setLiveRec(false);
-                  getEngine().stopSamples();
-                  setLoopLatch(null, false);
-                }}
-              >
-                <Square className="mx-auto size-4" />
-              </MpcButton>
-              <MpcButton
-                label="PLAY"
-                ariaLabel={seqOn ? "Pattern playing" : "Play pattern"}
-                tone="green"
-                lit={seqOn}
-                pressed={seqOn}
-                title="Play the 16-step pattern"
-                onClick={() => {
-                  if (seqOn) return;
-                  stepRef.current = 0;
-                  setStep(0);
-                  setSeqOn(true);
-                }}
-              >
-                <Play className="mx-auto size-4" />
-              </MpcButton>
+                  }}
+                >
+                  <Play className="mx-auto size-4" />
+                </MpcButton>
+              </div>
             </div>
           </div>
-        </div>
-        <div className="mpc-palm" aria-hidden="true" />
-      </div>
-
-      <input
-        ref={fileRef}
-        type="file"
-        aria-label="Load sample or music onto selected pad"
-        accept="audio/*,.mp3,.wav,.aiff,.aif,.m4a,.ogg,.flac"
-        className="hidden"
-        onChange={(e) => {
-          void loadInto(targetRef.current, e.target.files?.[0]);
-          e.target.value = "";
-        }}
-      />
-
-      <div className="mpc-editor space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="mpc-mode-tabs" role="tablist" aria-label="Pad Sampler page">
-            {MODES.map((m) => (
-              <Button
-                key={m.id}
-                type="button"
-                role="tab"
-                size="sm"
-                aria-selected={mode === m.id}
-                variant={mode === m.id ? "default" : "secondary"}
-                onClick={() => setMode(m.id)}
-              >
-                {m.label}
-              </Button>
-            ))}
-          </div>
-          <span className="label-xs ml-auto">
-            <Grid2x2 className="mr-1 inline size-3.5 text-primary" />
-            {filled} pads loaded
-          </span>
-          <BypassButton
-            name="Pad Sampler"
-            bypassed={padTrack?.deviceBypassed ?? false}
-            onToggle={() => {
-              const id = ensureTrack();
-              const current = tracks.find((t) => t.id === id);
-              updateTrack(id, { deviceBypassed: !current?.deviceBypassed });
-            }}
-          />
+          <div className="mpc-palm" aria-hidden="true" />
         </div>
 
-        {mode === "pads" && (
-          <>
-            <MultiPitchModeSwitch
-              settings={multi}
-              onChange={(next) => {
-                // Turning it on plays the selected pad's sound (or the first loaded one).
-                const loaded = pads[next.source]
-                  ? next.source
-                  : pads[sel]
-                    ? sel
-                    : Number(Object.keys(pads)[0] ?? 0);
-                setMulti({
-                  ...next,
-                  source: multi.mode === "off" ? (pads[sel] ? sel : loaded) : loaded,
-                });
+        <input
+          ref={fileRef}
+          type="file"
+          aria-label="Load sample or music onto selected pad"
+          accept="audio/*,.mp3,.wav,.aiff,.aif,.m4a,.ogg,.flac"
+          className="hidden"
+          onChange={(e) => {
+            void loadInto(targetRef.current, e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+
+        <div className="mpc-editor space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="mpc-mode-tabs" role="tablist" aria-label="Pad Sampler page">
+              {MODES.map((m) => (
+                <Button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  size="sm"
+                  aria-selected={mode === m.id}
+                  variant={mode === m.id ? "default" : "secondary"}
+                  onClick={() => setMode(m.id)}
+                >
+                  {m.label}
+                </Button>
+              ))}
+            </div>
+            <span className="label-xs ml-auto">
+              <Grid2x2 className="mr-1 inline size-3.5 text-primary" />
+              {filled} pads loaded
+            </span>
+            <BypassButton
+              name="Pad Sampler"
+              bypassed={padTrack?.deviceBypassed ?? false}
+              onToggle={() => {
+                const id = ensureTrack();
+                const current = tracks.find((t) => t.id === id);
+                updateTrack(id, { deviceBypassed: !current?.deviceBypassed });
               }}
             />
-            <NoteRepeatBar settings={repeat} onChange={setRepeat} />
-            <MidiPadLearnBar
-              pads={padMidi}
-              label="pads"
-              names={(i) => `pad ${i + 1} (current bank)`}
-            />
-            <Button
-              size="sm"
-              variant={showKeyboard ? "secondary" : "ghost"}
-              className="h-9 gap-1.5"
-              aria-pressed={showKeyboard}
-              onClick={() => setShowKeyboard((value) => !value)}
-            >
-              <Piano className="size-3.5" /> {showKeyboard ? "Hide keyboard" : "Show keyboard"}
-            </Button>
-          </>
-        )}
+          </div>
 
-        {mode === "sample" && (
-          <>
-            <SampleSourcePicker disabled={micOn} />
-            <div className="flex flex-wrap gap-1.5">
-              <Button
-                size="sm"
-                variant={armRec ? "destructive" : "secondary"}
-                className="h-9 gap-1.5"
-                aria-pressed={armRec}
-                onClick={() => {
-                  endHold();
-                  setArmRec((v) => !v);
-                }}
-              >
-                <Mic className="size-3.5" /> {armRec ? "Exit hold-to-record" : "Hold to record"}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="h-9 gap-1.5"
-                onClick={() => void loadStarters()}
-              >
-                <Sparkles className="size-3.5" /> Starter samples
-              </Button>
-              <SoundLibraryPicker
-                ariaLabel="Sound library: load a sound onto the selected pad"
-                onPick={async (sound) => {
-                  ensureTrack();
-                  const loaded = await getEngine().loadSampleFile(
-                    await renderLibrarySound(sound.id),
-                    sound.name,
-                  );
-                  setPadBank({ ...getPadBank(), [sel]: makePad(loaded) });
-                  toast.success(`${sound.name} is on the selected pad`, {
-                    description: "Pick another pad, then choose the next sound.",
+          {mode === "pads" && (
+            <>
+              <MultiPitchModeSwitch
+                settings={multi}
+                onChange={(next) => {
+                  // Turning it on plays the selected pad's sound (or the first loaded one).
+                  const loaded = pads[next.source]
+                    ? next.source
+                    : pads[sel]
+                      ? sel
+                      : Number(Object.keys(pads)[0] ?? 0);
+                  setMulti({
+                    ...next,
+                    source: multi.mode === "off" ? (pads[sel] ? sel : loaded) : loaded,
                   });
                 }}
               />
-              <SavePadsDialog pads={pads} selected={sel} />
-            </div>
-            {!selPad ? (
-              <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-surface-2/40 p-3 sm:flex sm:items-center">
-                <div className="col-span-2 min-w-0 sm:mr-auto">
-                  <div className="font-display text-sm font-semibold">
-                    Pad {BANKS[bank]}
-                    {(sel % PADS_PER_BANK) + 1} is empty
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Record straight into it or choose an audio file.
-                  </p>
-                </div>
+              <NoteRepeatBar settings={repeat} onChange={setRepeat} />
+              <MidiPadLearnBar
+                pads={padMidi}
+                label="pads"
+                names={(i) => `pad ${i + 1} (current bank)`}
+              />
+              <Button
+                size="sm"
+                variant={showKeyboard ? "secondary" : "ghost"}
+                className="h-9 gap-1.5"
+                aria-pressed={showKeyboard}
+                onClick={() => setShowKeyboard((value) => !value)}
+              >
+                <Piano className="size-3.5" /> {showKeyboard ? "Hide keyboard" : "Show keyboard"}
+              </Button>
+            </>
+          )}
+
+          {mode === "sample" && (
+            <>
+              <SampleSourcePicker disabled={micOn} />
+              <div className="flex flex-wrap gap-1.5">
                 <Button
-                  variant={micOn ? "destructive" : "default"}
-                  className="min-h-11 gap-2"
-                  onClick={() => (micOn ? void stopMic() : void startMic(sel))}
-                >
-                  <Mic className="size-4" /> {micOn ? "Stop recording" : "Record to pad"}
-                </Button>
-                <Button
-                  variant="outline"
-                  className="min-h-11 gap-2"
+                  size="sm"
+                  variant={armRec ? "destructive" : "secondary"}
+                  className="h-9 gap-1.5"
+                  aria-pressed={armRec}
                   onClick={() => {
-                    targetRef.current = sel;
-                    fileRef.current?.click();
+                    endHold();
+                    setArmRec((v) => !v);
                   }}
                 >
-                  <Upload className="size-4" /> Choose audio
+                  <Mic className="size-3.5" /> {armRec ? "Exit hold-to-record" : "Hold to record"}
                 </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-9 gap-1.5"
+                  onClick={() => void loadStarters()}
+                >
+                  <Sparkles className="size-3.5" /> Starter samples
+                </Button>
+                <SoundLibraryPicker
+                  ariaLabel="Sound library: load a sound onto the selected pad"
+                  onPick={async (sound) => {
+                    ensureTrack();
+                    const loaded = await getEngine().loadSampleFile(
+                      await renderLibrarySound(sound.id),
+                      sound.name,
+                    );
+                    setPadBank({ ...getPadBank(), [sel]: makePad(loaded) });
+                    toast.success(`${sound.name} is on the selected pad`, {
+                      description: "Pick another pad, then choose the next sound.",
+                    });
+                  }}
+                />
+                <SavePadsDialog pads={pads} selected={sel} />
               </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px]">{selPad.name}</span>
-                <span className="label-xs">
-                  {selPad.duration.toFixed(2)}s · plays{" "}
-                  {(selPad.duration * (selPad.end - selPad.start)).toFixed(2)}s
-                </span>
-                <div className="ml-auto flex flex-wrap gap-1">
+              {!selPad ? (
+                <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-surface-2/40 p-3 sm:flex sm:items-center">
+                  <div className="col-span-2 min-w-0 sm:mr-auto">
+                    <div className="font-display text-sm font-semibold">
+                      Pad {BANKS[bank]}
+                      {(sel % PADS_PER_BANK) + 1} is empty
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Record straight into it or choose an audio file.
+                    </p>
+                  </div>
                   <Button
-                    size="sm"
-                    variant="secondary"
-                    className="h-7 gap-1.5"
-                    onClick={() => trigger(sel)}
-                  >
-                    <Play className="size-3.5" /> Play
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 gap-1.5"
-                    onClick={() => stopPad(sel)}
-                  >
-                    <Square className="size-3.5" /> Stop
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={micOn ? "destructive" : "ghost"}
-                    className="h-7 gap-1.5"
+                    variant={micOn ? "destructive" : "default"}
+                    className="min-h-11 gap-2"
                     onClick={() => (micOn ? void stopMic() : void startMic(sel))}
                   >
-                    <Mic className="size-3.5" />{" "}
-                    {micOn ? "Stop sampling" : `Sample ${SOURCE_LABEL[recSource()].toLowerCase()}`}
+                    <Mic className="size-4" /> {micOn ? "Stop recording" : "Record to pad"}
                   </Button>
                   <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 gap-1.5"
+                    variant="outline"
+                    className="min-h-11 gap-2"
                     onClick={() => {
                       targetRef.current = sel;
                       fileRef.current?.click();
                     }}
                   >
-                    <Upload className="size-3.5" /> Replace
+                    <Upload className="size-4" /> Choose audio
                   </Button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[11px]">{selPad.name}</span>
+                  <span className="label-xs">
+                    {selPad.duration.toFixed(2)}s · plays{" "}
+                    {(selPad.duration * (selPad.end - selPad.start)).toFixed(2)}s
+                  </span>
+                  <div className="ml-auto flex flex-wrap gap-1">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-7 gap-1.5"
+                      onClick={() => trigger(sel)}
+                    >
+                      <Play className="size-3.5" /> Play
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 gap-1.5"
+                      onClick={() => stopPad(sel)}
+                    >
+                      <Square className="size-3.5" /> Stop
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={micOn ? "destructive" : "ghost"}
+                      className="h-7 gap-1.5"
+                      onClick={() => (micOn ? void stopMic() : void startMic(sel))}
+                    >
+                      <Mic className="size-3.5" />{" "}
+                      {micOn
+                        ? "Stop sampling"
+                        : `Sample ${SOURCE_LABEL[recSource()].toLowerCase()}`}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 gap-1.5"
+                      onClick={() => {
+                        targetRef.current = sel;
+                        fileRef.current?.click();
+                      }}
+                    >
+                      <Upload className="size-3.5" /> Replace
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 gap-1.5"
+                      onClick={() => {
+                        const free = Array.from({ length: PADS_PER_BANK }, (_, i) => index(i)).find(
+                          (i) => !pads[i],
+                        );
+                        if (free === undefined) {
+                          toast("Bank is full", {
+                            description: "Switch to another bank to copy this pad.",
+                          });
+                          return;
+                        }
+                        setPads((p) => ({
+                          ...p,
+                          [free]: { ...(p[sel] as Pad), steps: emptySteps() },
+                        }));
+                        setSel(free);
+                      }}
+                    >
+                      <Copy className="size-3.5" /> Copy pad
+                    </Button>
+                    <SampleExportButtons
+                      className="h-7 gap-1.5"
+                      name={selPad.name}
+                      getCapture={() =>
+                        captureFromUrl(selPad.url, selPad.start, selPad.end, selPad.reverse)
+                      }
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 gap-1.5 text-destructive"
+                      onClick={() => clearPad(sel)}
+                    >
+                      <Trash2 className="size-3.5" /> Clear pad
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {mode === "seq" && (
+            <section
+              aria-label="Pad pattern"
+              className="pad-pattern-section space-y-2 rounded-md border-2 border-primary bg-surface-2 p-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-bold text-primary">
+                  PATTERN · PAD {(sel % PADS_PER_BANK) + 1}
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {transport.bpm} BPM · 16 steps
+                </span>
+                <Knob
+                  label="SWING"
+                  ariaLabel="Pattern swing"
+                  layout="inline"
+                  size={30}
+                  value={swing}
+                  min={50}
+                  max={75}
+                  step={1}
+                  defaultValue={50}
+                  format={(v) => `${Math.round(v)}%`}
+                  onChange={setSwing}
+                />
+                {selPad && (
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 gap-1.5"
+                    className="ml-auto h-7 font-mono text-[10px] tracking-widest"
+                    onClick={() => patch(sel, { steps: emptySteps() })}
+                  >
+                    Clear pattern
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-8 gap-1 sm:grid-cols-16">
+                {Array.from({ length: STEPS }, (_, s) => {
+                  const on = (selPad?.steps[s] ?? 0) > 0;
+                  return (
+                    <Button
+                      variant="outline"
+                      key={s}
+                      type="button"
+                      aria-label={`Step ${s + 1}`}
+                      disabled={!selPad}
+                      onClick={() => {
+                        if (!selPad) return;
+                        const steps = selPad.steps.slice();
+                        steps[s] = on ? 0 : 1;
+                        patch(sel, { steps });
+                      }}
+                      className={`h-8 rounded-sm border transition-colors ${
+                        on
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-primary/50 bg-surface-1 text-foreground hover:bg-primary/20"
+                      } ${seqOn && step === s ? "ring-2 ring-accent" : ""} ${s % 4 === 0 ? "opacity-100" : "opacity-85"}`}
+                    >
+                      {s + 1}
+                    </Button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {mode === "chop" &&
+            (selPad ? (
+              <>
+                <PadWave
+                  key={`${sel}:${selPad.url}`}
+                  pad={selPad}
+                  color={BANK_COLORS[bank] as string}
+                  manual={manualCuts}
+                  onChange={(n) => patch(sel, n)}
+                />
+                <PadSampleTools
+                  key={sel}
+                  id={sel}
+                  pad={selPad}
+                  manual={manualCuts}
+                  onManual={() => setManualCuts((value) => !value)}
+                  onPatch={(next) => patch(sel, next)}
+                  onPreview={(start, end) => {
+                    stopPad(sel);
+                    trigger(sel, 1, undefined, 60, { start, end });
+                  }}
+                  onStop={() => stopPad(sel)}
+                  onStopTarget={stopPad}
+                />
+              </>
+            ) : (
+              <p className="rounded-md border border-border bg-surface-2/40 p-3 text-sm text-muted-foreground">
+                Pad {padLabel} is empty. Load or record a sound on it, then chop it here.
+              </p>
+            ))}
+
+          {mode === "padfx" &&
+            (selPad ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="label-xs">
+                    PAD EDIT · {BANKS[Math.floor(sel / PADS_PER_BANK)]}
+                    {(sel % PADS_PER_BANK) + 1}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-8 px-2 text-[10px]"
+                    title="Set LEVEL so the loudest point of this pad's trimmed part reaches −1 dB (up to 200%)"
                     onClick={() => {
-                      const free = Array.from({ length: PADS_PER_BANK }, (_, i) => index(i)).find(
-                        (i) => !pads[i],
-                      );
-                      if (free === undefined) {
-                        toast("Bank is full", {
-                          description: "Switch to another bank to copy this pad.",
+                      const peak = getEngine().samplePeak(selPad.url, selPad.start, selPad.end);
+                      if (!(peak > 0)) {
+                        toast("Nothing to normalize", {
+                          description:
+                            "This pad's trimmed part is silent or not loaded yet — play it once first.",
                         });
                         return;
                       }
-                      setPads((p) => ({
-                        ...p,
-                        [free]: { ...(p[sel] as Pad), steps: emptySteps() },
-                      }));
-                      setSel(free);
-                    }}
-                  >
-                    <Copy className="size-3.5" /> Copy pad
-                  </Button>
-                  <SampleExportButtons
-                    className="h-7 gap-1.5"
-                    name={selPad.name}
-                    getCapture={() =>
-                      captureFromUrl(selPad.url, selPad.start, selPad.end, selPad.reverse)
-                    }
-                  />
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 gap-1.5 text-destructive"
-                    onClick={() => clearPad(sel)}
-                  >
-                    <Trash2 className="size-3.5" /> Clear pad
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {mode === "seq" && (
-          <section
-            aria-label="Pad pattern"
-            className="pad-pattern-section space-y-2 rounded-md border-2 border-primary bg-surface-2 p-3"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-bold text-primary">
-                PATTERN · PAD {(sel % PADS_PER_BANK) + 1}
-              </span>
-              <span className="font-mono text-[10px] text-muted-foreground">
-                {transport.bpm} BPM · 16 steps
-              </span>
-              <Knob
-                label="SWING"
-                ariaLabel="Pattern swing"
-                layout="inline"
-                size={30}
-                value={swing}
-                min={50}
-                max={75}
-                step={1}
-                defaultValue={50}
-                format={(v) => `${Math.round(v)}%`}
-                onChange={setSwing}
-              />
-              {selPad && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="ml-auto h-7 font-mono text-[10px] tracking-widest"
-                  onClick={() => patch(sel, { steps: emptySteps() })}
-                >
-                  Clear pattern
-                </Button>
-              )}
-            </div>
-            <div className="grid grid-cols-8 gap-1 sm:grid-cols-16">
-              {Array.from({ length: STEPS }, (_, s) => {
-                const on = (selPad?.steps[s] ?? 0) > 0;
-                return (
-                  <Button
-                    variant="outline"
-                    key={s}
-                    type="button"
-                    aria-label={`Step ${s + 1}`}
-                    disabled={!selPad}
-                    onClick={() => {
-                      if (!selPad) return;
-                      const steps = selPad.steps.slice();
-                      steps[s] = on ? 0 : 1;
-                      patch(sel, { steps });
-                    }}
-                    className={`h-8 rounded-sm border transition-colors ${
-                      on
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-primary/50 bg-surface-1 text-foreground hover:bg-primary/20"
-                    } ${seqOn && step === s ? "ring-2 ring-accent" : ""} ${s % 4 === 0 ? "opacity-100" : "opacity-85"}`}
-                  >
-                    {s + 1}
-                  </Button>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {mode === "chop" &&
-          (selPad ? (
-            <>
-              <PadWave
-                key={`${sel}:${selPad.url}`}
-                pad={selPad}
-                color={BANK_COLORS[bank] as string}
-                manual={manualCuts}
-                onChange={(n) => patch(sel, n)}
-              />
-              <PadSampleTools
-                key={sel}
-                id={sel}
-                pad={selPad}
-                manual={manualCuts}
-                onManual={() => setManualCuts((value) => !value)}
-                onPatch={(next) => patch(sel, next)}
-                onPreview={(start, end) => {
-                  stopPad(sel);
-                  trigger(sel, 1, undefined, 60, { start, end });
-                }}
-                onStop={() => stopPad(sel)}
-                onStopTarget={stopPad}
-              />
-            </>
-          ) : (
-            <p className="rounded-md border border-border bg-surface-2/40 p-3 text-sm text-muted-foreground">
-              Pad {padLabel} is empty. Load or record a sound on it, then chop it here.
-            </p>
-          ))}
-
-        {mode === "padfx" &&
-          (selPad ? (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="label-xs">
-                  PAD EDIT · {BANKS[Math.floor(sel / PADS_PER_BANK)]}
-                  {(sel % PADS_PER_BANK) + 1}
-                </span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="h-8 px-2 text-[10px]"
-                  title="Set LEVEL so the loudest point of this pad's trimmed part reaches −1 dB (up to 200%)"
-                  onClick={() => {
-                    const peak = getEngine().samplePeak(selPad.url, selPad.start, selPad.end);
-                    if (!(peak > 0)) {
-                      toast("Nothing to normalize", {
+                      const gain = Math.min(2, 0.89 / peak);
+                      patch(sel, { gain: Math.round(gain * 100) / 100 });
+                      toast.success("Pad normalized to −1 dB", {
                         description:
-                          "This pad's trimmed part is silent or not loaded yet — play it once first.",
+                          gain >= 2
+                            ? "Level set to the 200% maximum — the sample is very quiet."
+                            : `Level ${Math.round(gain * 100)}%`,
                       });
-                      return;
-                    }
-                    const gain = Math.min(2, 0.89 / peak);
-                    patch(sel, { gain: Math.round(gain * 100) / 100 });
-                    toast.success("Pad normalized to −1 dB", {
-                      description:
-                        gain >= 2
-                          ? "Level set to the 200% maximum — the sample is very quiet."
-                          : `Level ${Math.round(gain * 100)}%`,
-                    });
+                    }}
+                  >
+                    NORMALIZE
+                  </Button>
+                  {selPad.mute && (
+                    <span className="rounded-sm bg-destructive/20 px-1.5 py-0.5 font-mono text-[10px] text-destructive">
+                      MUTED
+                    </span>
+                  )}
+                </div>
+                <PadSoundEditor
+                  key={`edit-${sel}`}
+                  name={`Pad ${BANKS[Math.floor(sel / PADS_PER_BANK)]}${(sel % PADS_PER_BANK) + 1}`}
+                  sound={selPad}
+                  midiTarget={(field) => ({ id: `sampler-pad:${sel}`, param: `pad:${field}` })}
+                  onChange={(next) => {
+                    // Changing how a pad plays (mute group, poly, playback) stops what it is ringing.
+                    if ("choke" in next || "poly" in next || "mute" in next || "loop" in next)
+                      stopPad(sel);
+                    patch(sel, next);
                   }}
-                >
-                  NORMALIZE
-                </Button>
-                {selPad.mute && (
-                  <span className="rounded-sm bg-destructive/20 px-1.5 py-0.5 font-mono text-[10px] text-destructive">
-                    MUTED
-                  </span>
-                )}
-              </div>
-              <PadSoundEditor
-                key={`edit-${sel}`}
-                name={`Pad ${BANKS[Math.floor(sel / PADS_PER_BANK)]}${(sel % PADS_PER_BANK) + 1}`}
-                sound={selPad}
-                midiTarget={(field) => ({ id: `sampler-pad:${sel}`, param: `pad:${field}` })}
-                onChange={(next) => {
-                  // Changing how a pad plays (mute group, poly, playback) stops what it is ringing.
-                  if ("choke" in next || "poly" in next || "mute" in next || "loop" in next)
-                    stopPad(sel);
-                  patch(sel, next);
-                }}
-              />
-            </>
-          ) : (
-            <p className="rounded-md border border-border bg-surface-2/40 p-3 text-sm text-muted-foreground">
-              Pad {padLabel} is empty. Load or record a sound on it to shape its sound.
-            </p>
-          ))}
-      </div>
-
-      {showKeyboard && (
-        <div className="min-w-0 border-t border-border pt-3" aria-label="Sample pads keyboard">
-          <Keyboard
-            skinKey="pads-keyboard"
-            disabled={multiOn ? !pads[multi.source] : !selPad}
-            onPlay={(midi, velocity) =>
-              multiRef.current.mode !== "off"
-                ? playPitches(`mpkey${midi}`, notePitches(midi - 60, multiRef.current), velocity)
-                : trigger(
-                    sel,
-                    velocity,
-                    undefined,
-                    midi,
-                    undefined,
-                    `padkey${midi}`,
-                    // a looping sound goes round for as long as the key is held
-                    padsRef.current[sel]?.loop ? GATE_HOLD_SECONDS : undefined,
-                  )
-            }
-            onRelease={releaseKey}
-          />
+                />
+              </>
+            ) : (
+              <p className="rounded-md border border-border bg-surface-2/40 p-3 text-sm text-muted-foreground">
+                Pad {padLabel} is empty. Load or record a sound on it to shape its sound.
+              </p>
+            ))}
         </div>
-      )}
 
-      <SkinControls skinKey="sampler" image padColor colorLabel="Around pads" />
-      <p className="text-xs text-muted-foreground">
-        Pads play through their own mixer channel, so you can fade them, send them to reverb and add
-        effects like any other channel. Cloud Save keeps loaded and recorded pad sounds with your
-        project.
-      </p>
+        {showKeyboard && (
+          <div className="min-w-0 border-t border-border pt-3" aria-label="Sample pads keyboard">
+            <Keyboard
+              skinKey="pads-keyboard"
+              disabled={multiOn ? !pads[multi.source] : !selPad}
+              onPlay={(midi, velocity) =>
+                multiRef.current.mode !== "off"
+                  ? playPitches(`mpkey${midi}`, notePitches(midi - 60, multiRef.current), velocity)
+                  : trigger(
+                      sel,
+                      velocity,
+                      undefined,
+                      midi,
+                      undefined,
+                      `padkey${midi}`,
+                      // a looping sound goes round for as long as the key is held
+                      padsRef.current[sel]?.loop ? GATE_HOLD_SECONDS : undefined,
+                    )
+              }
+              onRelease={releaseKey}
+            />
+          </div>
+        )}
+
+        <SkinControls skinKey="sampler" image padColor colorLabel="Around pads" />
+        <p className="text-xs text-muted-foreground">
+          Pads play through their own mixer channel, so you can fade them, send them to reverb and
+          add effects like any other channel. Cloud Save keeps loaded and recorded pad sounds with
+          your project.
+        </p>
+      </div>
     </div>
   );
 }

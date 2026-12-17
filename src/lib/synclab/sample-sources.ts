@@ -25,6 +25,19 @@ export const SOURCE_LABEL: Record<SampleSource, string> = {
   studio: "SYNCLAB sound",
 };
 
+/** Short word on a recorded pad that says where its sound came from. */
+const RECORDED_PREFIX: Record<SampleSource, string> = {
+  mic: "MIC",
+  line: "PLAYER",
+  system: "COMPUTER",
+  studio: "SYNCLAB",
+};
+
+/** Pure: the name a fresh recording gets, so the pad itself shows which source was used. */
+export function recordedSampleName(from: SampleSource, padNumber: number): string {
+  return `${RECORDED_PREFIX[from]} ${padNumber}`;
+}
+
 export type SystemEnv = {
   hasDisplayMedia: boolean;
   apple: boolean;
