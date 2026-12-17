@@ -41,6 +41,7 @@ const CATEGORY: Record<PluginKind, EffectCategory> = {
   delay: "Delay & Reverb",
   reverb: "Delay & Reverb",
   ambience: "Delay & Reverb",
+  sixfx: "Modulation",
   chorus: "Modulation",
   flanger: "Modulation",
   phaser: "Modulation",

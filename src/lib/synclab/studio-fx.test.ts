@@ -38,7 +38,7 @@ describe("studio effects pack", () => {
   it("adds every requested device to the effect menus", () => {
     const names = BUILT_IN_PLUGINS.map((d) => d.name);
     for (const n of REQUESTED) expect(names).toContain(n);
-    expect(STUDIO_DEVICES).toHaveLength(27);
+    expect(STUDIO_DEVICES).toHaveLength(28);
   });
   it("files devices where you would look for them", () => {
     const kind = (n: string) => BUILT_IN_PLUGINS.find((d) => d.name === n)!.kind;

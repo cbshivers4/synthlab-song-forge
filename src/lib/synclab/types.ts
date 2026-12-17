@@ -388,6 +388,7 @@ export function clipSeconds(c: AudioClip): number {
 
 export type PluginKind =
   | "ambience"
+  | "sixfx"
   | "preq"
   | "studiocomp"
   | "truepeak"

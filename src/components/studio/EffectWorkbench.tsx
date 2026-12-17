@@ -6,7 +6,7 @@ import { EffectDisplay, effectHasGraph } from "./EffectDisplay";
 import { Scope } from "./Scope";
 import { XYPad } from "./XYPad";
 import { FxLiveMeter } from "./FxMeters";
-import { isStudioKind, studioChoice, studioStep } from "@/lib/synclab/studio-fx";
+import { isStudioKind, studioChoice, studioChoices, studioStep } from "@/lib/synclab/studio-fx";
 import { Button } from "@/components/ui/button";
 import { PRO_SECTIONS, isProKind } from "@/lib/synclab/pro-fx";
 import { gearKnobSize, gearSpec } from "@/lib/synclab/effect-gear";
@@ -143,25 +143,44 @@ function GearPanel({
               <span>{title}</span>
             </h4>
             <div className="gear-knobs">
-              {items.map((p) => (
-                <Knob
-                  key={p.id}
-                  label={p.name}
-                  value={p.value}
-                  min={p.min}
-                  max={p.max}
-                  step={studioStep(plugin.kind, p.id) ?? (p.max - p.min) / 200}
-                  unit={p.unit ? ` ${p.unit}` : ""}
-                  format={
-                    studioChoice(plugin.kind, p.id, p.value) !== undefined
-                      ? (v: number) => studioChoice(plugin.kind, p.id, v) ?? ""
-                      : undefined
-                  }
-                  size={gearKnobSize(spec.chassis, lead)}
-                  onChange={(v) => onParam(p.id, v)}
-                  midiTarget={{ id: midiId, param: `${midiPrefix}:${plugin.id}:${p.id}` }}
-                />
-              ))}
+              {items.map((p) => {
+                // A long list of choices is picked from a menu; turning a knob through 30 names is slow.
+                const choices = studioChoices(plugin.kind, p.id);
+                return choices && choices.length > 8 ? (
+                  <label key={p.id} className="gear-choice">
+                    <span>{p.name}</span>
+                    <select
+                      aria-label={p.name}
+                      value={Math.round(p.value)}
+                      onChange={(e) => onParam(p.id, Number(e.target.value))}
+                    >
+                      {choices.map((name, i) => (
+                        <option key={name} value={i}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <Knob
+                    key={p.id}
+                    label={p.name}
+                    value={p.value}
+                    min={p.min}
+                    max={p.max}
+                    step={studioStep(plugin.kind, p.id) ?? (p.max - p.min) / 200}
+                    unit={p.unit ? ` ${p.unit}` : ""}
+                    format={
+                      studioChoice(plugin.kind, p.id, p.value) !== undefined
+                        ? (v: number) => studioChoice(plugin.kind, p.id, v) ?? ""
+                        : undefined
+                    }
+                    size={gearKnobSize(spec.chassis, lead)}
+                    onChange={(v) => onParam(p.id, v)}
+                    midiTarget={{ id: midiId, param: `${midiPrefix}:${plugin.id}:${p.id}` }}
+                  />
+                );
+              })}
             </div>
           </div>
         ))}

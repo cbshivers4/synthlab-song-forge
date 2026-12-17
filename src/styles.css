@@ -7191,6 +7191,14 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-section h4::after { border-right: 1px solid currentColor; }
 .gear-knobs { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 8px 6px; }
 .gear-knobs .hardware-knob { width: 74px; min-width: 0; }
+/* Long choice lists (Six FX slots) are a labelled menu instead of a knob. */
+.gear-choice { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 132px; color: var(--gear-ink); font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.gear-choice select { height: 40px; padding: 0 6px; border: 1px solid var(--gear-line); border-radius: 4px; background: oklch(0.14 0.01 260); color: oklch(0.96 0 0); font: 600 12px var(--font-sans, inherit); text-transform: none; letter-spacing: 0; }
+/* Six FX: each slot's effect menu sits beside its Amount knob. */
+.gear-panel[data-gear-kind="sixfx"] .gear-sections { flex-direction: column; gap: 10px; }
+.gear-panel[data-gear-kind="sixfx"] .gear-section + .gear-section { box-shadow: none; }
+.gear-panel[data-gear-kind="sixfx"] .gear-section[data-lead] .gear-knobs { display: grid; grid-template-columns: repeat(auto-fill, 136px 78px); justify-content: center; align-items: center; gap: 10px 8px; }
+.gear-panel[data-gear-kind="sixfx"] .gear-choice { width: 136px; }
 .gear-panel .hardware-knob-label { color: var(--gear-ink); font-size: 9px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
 .gear-panel .hardware-knob-value { color: var(--gear-soft); }
 .gear-steps .fx-step-faders { padding: 4px 0 0; }

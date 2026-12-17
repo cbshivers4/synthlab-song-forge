@@ -665,6 +665,22 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
+    id: "six-fx",
+    category: "Mixing & effects",
+    title: "Six FX: six effects in one unit",
+    tags: "six fx multi effect hex chain slots amount echo reverb filter pump gate chop bit crush tape octave widen pad sampler",
+    body: [
+      "Six FX is one effect unit with six slots in a row. Each slot has a menu to pick an effect and one Amount knob; the sound runs through slot 1, then 2, and so on. Add it like any effect: Add effect on a channel (the Pad Sampler's channel included), or FX Rack.",
+      "Thirty effects: filters (Low Pass, High Pass, Telephone, Auto Wah), modulation (Chorus, Flanger, Phaser, Tremolo, Auto Pan, Vibrato), distortion (Overdrive, Fuzz, Bit Crush, Tape, Lo-Fi Radio), reverbs (Room, Plate, Hall), echoes (Echo 1/4, Echo 1/8 Dotted, Ping Pong, Slapback, Dub Echo), pitch (Octave Down, Octave Up, Fifth Up, Thicken), rhythm (Pump, Gate Chop) and Widen.",
+      "Echoes, Pump, Gate Chop, Tremolo, Auto Wah and Auto Pan follow the song's tempo. Mix blends the whole chain with the untouched sound, and the preset menu has fourteen ready-made chains.",
+    ],
+    can: ["Chain up to six effects on one channel and turn each up or down with one knob."],
+    cant: [
+      "Changing which effect a slot holds restarts the unit for a moment, so echo and reverb tails are cut; turning Amount never does.",
+      "It does not split a sound into vocals, drums and bass to treat them separately.",
+    ],
+  },
+  {
     id: "chopper",
     category: "Samplers & video",
     title: "Pad Sampler: the hardware unit, sampling and chopping",

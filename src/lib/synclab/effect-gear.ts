@@ -86,6 +86,8 @@ const GEAR: Record<string, Row> = {
   reverb: ["3u", "champagne", "alu", "graph"],
   openair: ["3u", "white", "soft", "graph"],
   ambience: ["half", "teal", "bakelite", "none"],
+  // Multi-effect
+  sixfx: ["3u", "purple", "fluted", "scope"],
   // Modulation
   chorus: ["half", "sky", "ivory", "none"],
   stereochorus: ["2u", "sky", "alu", "graph"],

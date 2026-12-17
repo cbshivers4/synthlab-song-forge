@@ -1,4 +1,5 @@
 import { AMBIENCE_PARAMS, AMBIENCE_RECIPES, buildAmbienceFx } from "./ambience-fx";
+import { SIX_CHOICES, SIX_PARAMS, SIX_RECIPES, buildSixFx } from "./six-fx";
 import type { PluginInstance, PluginParam } from "./types";
 import {
   fxAnalysers,
@@ -63,6 +64,7 @@ export const STUDIO_KINDS = [
   ...RHYTHM_KINDS,
   ...PRO_KINDS,
   "ambience",
+  "sixfx",
 ] as const;
 export type StudioKind = (typeof STUDIO_KINDS)[number];
 export const isStudioKind = (kind: string): kind is StudioKind =>
@@ -89,6 +91,7 @@ export const STUDIO_DEVICES: [name: string, kind: StudioKind][] = [
   ...RHYTHM_DEVICES,
   ...PRO_DEVICES,
   ["Ambience", "ambience"],
+  ["Six FX", "sixfx"],
 ];
 
 export const MUSTANG_MODELS = [
@@ -184,6 +187,7 @@ export const STUDIO_CHOICES: Record<string, readonly string[]> = {
   "openair:space": OPEN_AIR_SPACES,
   ...RHYTHM_CHOICES,
   ...PRO_CHOICES,
+  ...SIX_CHOICES,
 };
 const WHOLE = new Set([
   "stereochorus:voices",
@@ -197,6 +201,8 @@ export function studioStep(kind: string, id: string): number | undefined {
   const key = `${kind}:${id}`;
   return STUDIO_CHOICES[key] || WHOLE.has(key) ? 1 : undefined;
 }
+/** Every option of a choice control, or undefined for an ordinary knob. */
+export const studioChoices = (kind: string, id: string) => STUDIO_CHOICES[`${kind}:${id}`];
 export function studioChoice(kind: string, id: string, v: number): string | undefined {
   const list = STUDIO_CHOICES[`${kind}:${id}`];
   return list ? list[Math.max(0, Math.min(list.length - 1, Math.round(v)))] : undefined;
@@ -215,6 +221,7 @@ export const STUDIO_PARAMS: Record<StudioKind, () => PluginParam[]> = {
   ...RHYTHM_PARAMS,
   ...PRO_PARAMS,
   ambience: AMBIENCE_PARAMS,
+  sixfx: SIX_PARAMS,
   autofilter: () => [
     p("mode", "Filter Type", 0, 0, 3),
     p("cutoff", "Cutoff", 1200, 40, 18000, "Hz"),
@@ -397,6 +404,7 @@ export const STUDIO_RECIPES: Record<StudioKind, R[]> = {
   ...RHYTHM_RECIPES,
   ...PRO_RECIPES,
   ambience: AMBIENCE_RECIPES,
+  sixfx: SIX_RECIPES,
   autofilter: [
     ["Slow Sweep Pad", { rate: 0.12, depth: 0.8, env: 0, resonance: 3 }],
     ["Funky Envelope", { mode: 1, env: 0.8, depth: 0, resonance: 8, cutoff: 500, envSpeed: 30 }],
@@ -1320,6 +1328,7 @@ export function buildStudioFx(
   h: FxHelpers,
 ): { input: GainNode; output: GainNode } {
   if (pl.kind === "ambience") return buildAmbienceFx(ctx, pl, h);
+  if (pl.kind === "sixfx") return buildSixFx(ctx, pl, h);
   if (isRhythmKind(pl.kind)) return buildRhythmFx(ctx, pl, h);
   if (isProKind(pl.kind)) return buildProFx(ctx, pl, h);
   // The plugin handed in is a snapshot from build time. Knob moves arrive only through the live
