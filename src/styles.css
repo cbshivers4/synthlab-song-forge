@@ -7457,13 +7457,15 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .pad-easy-pad {
   position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
   aspect-ratio: 1 / 1; min-width: 0; padding: 5px; overflow: hidden; border-radius: 8px;
-  border: 2px solid color-mix(in oklab, var(--pad) 45%, oklch(0.3 0.01 250));
-  background: radial-gradient(ellipse at 50% 40%, oklch(0.4 0.01 250), oklch(0.27 0.008 250) 75%);
-  color: oklch(0.97 0 0); font-family: var(--font-mono); text-align: left;
+  border: 3px solid oklch(0.13 0.003 250);
+  background: radial-gradient(ellipse at 50% 40%, oklch(0.36 0.005 250), oklch(0.24 0.004 250) 75%);
+  color: oklch(0.9 0 0); font-family: var(--font-mono); text-align: left;
   touch-action: none; user-select: none; -webkit-touch-callout: none;
-  box-shadow: inset 0 1px oklch(1 0 0 / 0.14), 0 2px 0 oklch(0 0 0 / 0.5);
+  box-shadow: inset 0 2px 2px oklch(1 0 0 / 0.12), inset 0 -6px 10px oklch(0 0 0 / 0.5), 0 0 0 1px oklch(0.32 0.004 250), 0 3px 0 oklch(0.06 0 0);
 }
-.pad-easy-pad[data-loaded="true"] { border-color: var(--pad); background: linear-gradient(145deg, color-mix(in oklab, var(--pad) 78%, oklch(0.3 0 0)), color-mix(in oklab, var(--pad) 48%, oklch(0.2 0 0))); }
+.pad-easy-pad[data-loaded="true"] { color: oklch(0.97 0 0); background: linear-gradient(145deg, color-mix(in oklab, var(--pad) 45%, var(--sampler-pad-face)), color-mix(in oklab, var(--pad) 25%, var(--sampler-pad-face))); }
+.pad-easy-pad[data-loaded="true"][data-selected="true"] { background: linear-gradient(145deg, color-mix(in oklab, var(--pad) 65%, var(--sampler-pad-face)), color-mix(in oklab, var(--pad) 40%, var(--sampler-pad-face))); }
+.pad-easy-pad[data-loaded="true"][data-lit="true"] { background: linear-gradient(145deg, var(--pad), color-mix(in hsl, var(--pad) 55%, transparent)); }
 .pad-easy-pad[data-selected="true"] { outline: 2px solid oklch(0.98 0 0); outline-offset: 1px; }
 .pad-easy-pad[data-lit="true"], .pad-easy-pad:active { filter: brightness(1.3); transform: scale(0.97); }
 .pad-easy-pad[data-recording="true"] { border-color: hsl(0 85% 62%); background: linear-gradient(145deg, hsl(0 85% 48%), hsl(0 75% 30%)); box-shadow: 0 0 18px hsl(0 85% 55% / 0.8); }
