@@ -1484,8 +1484,8 @@ export function PadSampler() {
                 </>
               ) : easySource === "mic" ? (
                 <>
-                  <b>Microphone:</b> hold an empty pad, make a sound, let go. For YouTube or
-                  another app, screen-record it on the phone, then press <b>Load file</b>.
+                  <b>Microphone:</b> hold an empty pad, make a sound, let go. For YouTube or another
+                  app, screen-record it on the phone, then press <b>Load file</b>.
                 </>
               ) : (
                 <>
