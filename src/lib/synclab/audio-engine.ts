@@ -35,6 +35,7 @@ import { isExternal, sendExternalNote, stopExternalNotes } from "./external-midi
 import { clampTrim } from "./trim-gain";
 import { drumMakeup, drumVelocityGain } from "./drum-levels";
 import { keysSnapshot, subscribeKeys } from "./active-keys";
+import { watchOutput } from "./output-watch";
 import type { DrumKitId, DrumPad, PluginInstance, SynthPatch, Track } from "./types";
 import {
   getInputChannel,
@@ -201,6 +202,7 @@ export class SyncLabEngine {
     const sinkCtx = ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> };
     if (savedOut && sinkCtx.setSinkId) void sinkCtx.setSinkId(savedOut).catch(() => undefined);
     this.ctx = ctx;
+    watchOutput(ctx);
     if (!this.resumeListenersInstalled) {
       this.resumeListenersInstalled = true;
       const resume = () => this.unlockAudio();
