@@ -315,6 +315,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     body: [
       "Tap a track once to open its menu. Double-tap a drum track to open the drum roll, or a synth track to open the piano roll.",
       "Drag the loop markers at the top, or drag the band between them to move the whole loop. Drag the white playhead from the ruler or a track lane.",
+      "The timeline follows the playhead horizontally by default on phone and computer. Turn Follow off to browse without automatic scrolling; turn it back on to keep the playing position visible.",
       "The bar above the timeline holds Edit, Clip, Quantize, Grid, Import, the bar-length menu and Follow. The line under it holds the recording and editing buttons together: Replace, Overdub, Snap, Count-in, metronome, the loop readout, Split, Cut, Paste, Delete, Loop selected part and Edit notes. On a narrow screen that line scrolls sideways.",
       "Clicking a track name or lane opens its menu right next to your mouse; the ⋮ button opens it beside the button. On a phone the menu opens in the middle of the screen.",
       "Only what you select gets a bright white outline. Clicking anywhere outside the timeline closes open menus and clears the selection (the current channel stays picked for Edit).",
@@ -1176,6 +1177,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Build song replaces the song parts you had and anything placed after your loop. Undo brings it back.",
       "3. Bridge: choose the part the bridge follows and how long it is, then press Add bridge. SYNCLAB looks at your tracks and the parts around that spot and picks a change that stands out (for example Breakdown, where the drums drop out). Edit it any time: pick another feel (Breakdown, Drums & bass, Music only, Drums only, Lighter, Everything), move the key up or down, make it longer or shorter, or switch single tracks with the ON/OFF boxes. A bridge made by Build song can be edited the same way.",
       "Octave up / Octave down in the bridge changes synths and Melody Generator parts together. Generated single notes, chords and arps on the timeline follow it, as does Run pattern while the song is playing. Running the generator alone keeps its chosen octave. Drums, samples and audio-only recordings stay at their original pitch.",
+      "Change bassline in an existing bridge chooses which bass track from the timeline plays there, or No bass in this bridge. It switches the other bass tracks off only for that part and keeps your drums and other music choices. It does not create new notes or change the bass sound.",
       "4. Fade the song in and out: pick how many bars the song takes to rise from silence at the start and to die away at the end, or Off. You hear the fades when you play with Loop off, and every export has them. With export flags set, the fades follow the flags.",
     ],
     can: [

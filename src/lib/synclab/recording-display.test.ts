@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { recordingFollowScroll, recordingPosition } from "./recording-display";
+import {
+  recordingFollowScroll,
+  recordingPosition,
+  timelineFollowEnabled,
+} from "./recording-display";
 
 describe("recording measure display", () => {
+  it("follows by default on phone and desktop, while respecting explicit off", () => {
+    expect(timelineFollowEnabled(undefined)).toBe(true);
+    expect(timelineFollowEnabled(true)).toBe(true);
+    expect(timelineFollowEnabled(false)).toBe(false);
+  });
+  it("returns to the start when the playhead loops behind pinned channel names", () => {
+    expect(recordingFollowScroll(0, 128, 1800, 300, 600, 810)).toBe(0);
+  });
   it("shows bar 2 beat 4 approaching bar 3 in 4/4", () => {
     expect(recordingPosition(28, 4)).toEqual({
       bar: 2,
@@ -22,10 +34,10 @@ describe("recording measure display", () => {
   });
   it("keeps the recording cursor within view using the channel-header width", () => {
     const left = recordingFollowScroll(64, 128, 1800, 300, 600, 0);
-    expect(left).toBe(810);
-    expect(1050 - left).toBe(240);
+    expect(left).toBe(630);
+    expect(1050 - left).toBe(420);
   });
   it("retains native scroll when the cursor is already visible", () => {
-    expect(recordingFollowScroll(32, 128, 1800, 300, 600, 400)).toBe(400);
+    expect(recordingFollowScroll(48, 128, 1800, 300, 600, 400)).toBe(400);
   });
 });

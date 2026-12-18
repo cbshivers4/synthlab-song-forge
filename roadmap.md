@@ -1,3 +1,8 @@
+# Dec 18 — Arrangement visibility and following
+- [x] Phone Close has a separate sticky header slot; both octave choices clicked and verified at 360×669 and 1280×1800.
+- [x] Default horizontal following, return to start and explicit Follow off checked during real playback on phone and desktop; Settings and shortcut share the rule.
+- [x] Change bassline selects an existing bass track or no bass per bridge; both layouts checked. 31 focused tests pass; saved songs untouched.
+
 # Dec 18 — Phone timeline tools and track order
 - [x] Sideways-phone finger swipe and visible left/right tool-row arrows verified at 360×669; landscape arrows checked at 740×360.
 - [x] Always-visible Track order opens per-channel Up/Down controls; both directions and mixer matching checked in an unsaved template. 18 focused tests pass; desktop unchanged.

@@ -7376,6 +7376,10 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 }
 
 /* Song Arranger grid: a lit box means the track plays in that part. */
+.song-arranger > button:last-child { display: none; }
+.song-arranger .arr-header { position: sticky; top: -24px; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding-block: 8px; background: var(--background); text-align: left; }
+.song-arranger .arr-header > * { margin: 0; }
+.song-arranger .arr-close { min-height: 44px; }
 .song-arranger .arr-cell[aria-pressed="true"] { color: oklch(0.16 0 0); }
 .song-arranger .arr-cell[aria-pressed="false"] { background: transparent; border-color: var(--border); border-style: dashed; color: var(--muted-foreground); }
 /* Timeline: a track's lane is shaded where the Song Arranger switches it off. */

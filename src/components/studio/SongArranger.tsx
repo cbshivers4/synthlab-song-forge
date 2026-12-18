@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { ListMusic, Plus, Shuffle, Volume2, Wand2 } from "lucide-react";
+import { ListMusic, Plus, Shuffle, Volume2, Wand2, X } from "lucide-react";
 import { useStudioFields } from "@/lib/synclab/store";
 import { usePlayStep } from "@/lib/synclab/playhead";
 import { stepSeconds, stepsPerBar, songSteps } from "@/lib/synclab/timebase";
 import {
   BRIDGE_FEELS,
   bridgeFeelOf,
+  bridgeBassOff,
   defaultBridgeAfter,
   hasMaterialAfter,
   isBridge,
@@ -15,6 +16,7 @@ import {
   shapeLength,
   SONG_SHAPES,
   suggestBridgeRule,
+  trackRole,
   type PartRule,
 } from "@/lib/synclab/song-arranger";
 import {
@@ -28,6 +30,7 @@ import { SECTION_NAMES, type SongSection } from "@/lib/synclab/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -148,6 +151,7 @@ export function SongArranger() {
     parts.some((p) => p.start + p.length > from) || hasMaterialAfter(tracks, from + loopLen);
   const total = songSteps(songBars);
   const bridges = parts.filter(isBridge);
+  const bassTracks = rows.filter((t) => trackRole(t) === "bass");
   // a new bridge goes before the last full part and the ending unless another spot is picked
   const afterPart = parts.find((p) => p.id === bridgeAfter) ?? defaultBridgeAfter(parts);
   const suggested = afterPart
@@ -159,15 +163,17 @@ export function SongArranger() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent
-        closeLabel="Close"
-        className="song-arranger app-menu max-h-[92vh] max-w-4xl grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto"
-      >
-        <DialogHeader>
-          <DialogTitle className="font-display uppercase tracking-widest">
+      <DialogContent className="song-arranger app-menu max-h-[92vh] max-w-4xl grid-cols-[minmax(0,1fr)] gap-3 overflow-x-hidden overflow-y-auto">
+        <DialogHeader className="arr-header">
+          <DialogTitle className="min-w-0 font-display uppercase tracking-widest">
             Song Arranger
           </DialogTitle>
-          <DialogDescription>
+          <DialogClose asChild>
+            <Button variant="secondary" className="arr-close shrink-0 whitespace-nowrap">
+              <X className="size-4 shrink-0" /> Close
+            </Button>
+          </DialogClose>
+          <DialogDescription className="col-span-2">
             Turn your loop into a whole song, then choose which tracks play in each part.
           </DialogDescription>
         </DialogHeader>
@@ -502,7 +508,42 @@ export function SongArranger() {
                       ))}
                     </div>
                     <div className="mt-2 flex flex-wrap items-end gap-4">
-                      <div className="flex flex-col gap-1">
+                      <div className="flex min-w-0 max-w-full flex-col gap-1">
+                        <span className="text-xs text-muted-foreground">Change bassline</span>
+                        <Select
+                          value={(() => {
+                            const on = bassTracks.filter((t) => !p.off?.includes(t.id));
+                            return on.length > 1 ? "custom" : (on[0]?.id ?? "none");
+                          })()}
+                          onValueChange={(id) =>
+                            updateSection(p.id, { off: bridgeBassOff(rows, p.off ?? [], id) })
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label={`Change bassline for ${p.name}`}
+                            className="h-11 w-60 max-w-full"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">No bass in this bridge</SelectItem>
+                            <SelectItem value="custom" disabled>
+                              Multiple bass tracks (your mix)
+                            </SelectItem>
+                            {bassTracks.map((t) => (
+                              <SelectItem key={t.id} value={t.id}>
+                                {t.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {bassTracks.length === 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            Add a bass track to the timeline first.
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex min-w-0 max-w-full flex-col gap-1">
                         <span className="text-xs text-muted-foreground" id={`key-${p.id}`}>
                           Key change
                         </span>
@@ -533,7 +574,7 @@ export function SongArranger() {
                             +
                           </button>
                         </div>
-                        <div className="flex gap-1">
+                        <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
                             aria-pressed={shift === -12}
@@ -595,10 +636,10 @@ export function SongArranger() {
               {bridges.length > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Fine-tune a bridge with its ON/OFF boxes above. Key change moves notes written on
-                  synth tracks and Melody Generator parts, including recorded synth takes that
-                  still have their notes. Run pattern follows the change while the song plays. An
-                  octave is 12 steps of key change; drums, samples and audio-only recordings keep
-                  their key.
+                  synth tracks and Melody Generator parts, including recorded synth takes that still
+                  have their notes. Run pattern follows the change while the song plays. An octave
+                  is 12 steps of key change; drums, samples and audio-only recordings keep their
+                  key.
                 </p>
               )}
               <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">

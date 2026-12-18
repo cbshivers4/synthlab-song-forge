@@ -17,6 +17,7 @@ import {
   trackRole,
   addBridge,
   bridgeFeelOf,
+  bridgeBassOff,
   defaultBridgeAfter,
   isBridge,
   songFadeLevel,
@@ -60,6 +61,19 @@ const newId = () => `new${++n}`;
 const clip = (id: string, start: number) => ({ id, name: id, duration: 1, peaks: [], start });
 
 describe("which channels play in a part", () => {
+  it("chooses one existing bridge bass while preserving drums and music choices", () => {
+    const tracks = [
+      track("bass-a"),
+      track("bass-b"),
+      track("lead"),
+      track("drums", { kind: "drum" }),
+    ];
+    const off = bridgeBassOff(tracks, ["bass-b", "lead"], "bass-b");
+    expect(off).toEqual(["lead", "bass-a"]);
+    expect(bridgeBassOff(tracks, off, "none")).toEqual(["lead", "bass-a", "bass-b"]);
+    expect(bridgeBassOff(tracks, off, "missing")).toEqual(off);
+  });
+
   const parts = [part("a", 0, 32, ["bass"]), part("b", 32, 32), part("c", 64, 32, ["bass"])];
   it("a channel is off only inside the parts that switch it off", () => {
     expect(isOffAt(parts, "bass", 0)).toBe(true);

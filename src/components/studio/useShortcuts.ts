@@ -1,5 +1,6 @@
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { getPlayStep } from "@/lib/synclab/playhead";
+import { timelineFollowEnabled } from "@/lib/synclab/recording-display";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { useStudio } from "@/lib/synclab/store";
@@ -144,7 +145,7 @@ export function useShortcuts() {
           studio.setTransport({ metronome: !transport.metronome });
           break;
         case "follow":
-          studio.setTransport({ follow: !transport.follow });
+          studio.setTransport({ follow: !timelineFollowEnabled(transport.follow) });
           break;
         case "home":
           studio.setTransport({ step: 0 });

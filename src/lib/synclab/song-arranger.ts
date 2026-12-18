@@ -327,6 +327,17 @@ export function trackRole(
 
 export type PartRule = "full" | "intro" | "verse" | "break" | "rhythm" | "drums";
 
+/** Switch only the bridge's bass channels; all other track choices stay intact. */
+export function bridgeBassOff(
+  tracks: readonly Track[],
+  off: readonly string[],
+  chosen: string,
+): string[] {
+  const bass = tracks.filter((t) => trackRole(t) === "bass").map((t) => t.id);
+  if (chosen !== "none" && !bass.includes(chosen)) return [...off];
+  return [...off.filter((id) => !bass.includes(id)), ...bass.filter((id) => id !== chosen)];
+}
+
 /** Channel ids that sit out under a rule. At least one channel always plays. */
 export function ruleOff(tracks: readonly Track[], rule: PartRule): string[] {
   const ids = tracks.map((t) => t.id);

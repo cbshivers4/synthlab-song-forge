@@ -9,7 +9,7 @@ import { songSteps } from "@/lib/synclab/timebase";
 import { useIsLandscapePhone, useIsMobile } from "@/hooks/use-mobile";
 import { PhonePages } from "./PhonePages";
 import { WorkflowBar } from "./WorkflowBar";
-import { recordingFollowScroll } from "@/lib/synclab/recording-display";
+import { recordingFollowScroll, timelineFollowEnabled } from "@/lib/synclab/recording-display";
 import { Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -640,7 +640,11 @@ export function Timeline({
 
   // keeps the playhead in view while the song plays, when FOLLOW is on
   useEffect(() => {
-    if ((!transport.follow && !(phone && transport.recording)) || !transport.playing) return;
+    if (
+      (!timelineFollowEnabled(transport.follow) && !(phone && transport.recording)) ||
+      !transport.playing
+    )
+      return;
     const follow = () => {
       const el = scrollRef.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;

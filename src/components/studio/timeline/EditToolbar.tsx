@@ -1,4 +1,5 @@
 import { getPlayStep } from "@/lib/synclab/playhead";
+import { timelineFollowEnabled } from "@/lib/synclab/recording-display";
 import { useEffect, useRef, useState } from "react";
 import { stepsPerBar, songSteps, stepSeconds } from "@/lib/synclab/timebase";
 import {
@@ -619,10 +620,10 @@ export function EditToolbar() {
             </Select>
             <Button
               size="sm"
-              variant={transport.follow ? "default" : "ghost"}
+              variant={timelineFollowEnabled(transport.follow) ? "default" : "ghost"}
               className="h-6 gap-1 px-2 text-[10px]"
               title="Follow the playhead while the song plays"
-              onClick={() => setTransport({ follow: !transport.follow })}
+              onClick={() => setTransport({ follow: !timelineFollowEnabled(transport.follow) })}
             >
               <Eye className="size-3" /> Follow
             </Button>

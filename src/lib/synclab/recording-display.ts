@@ -1,4 +1,6 @@
 /** Presentation only: the transport remains the single musical clock. */
+export const timelineFollowEnabled = (follow: boolean | undefined) => follow !== false;
+
 export function recordingPosition(step: number, beatsPerBar: number) {
   const beats = Math.max(1, beatsPerBar);
   const barSteps = beats * 4;
@@ -23,6 +25,8 @@ export function recordingFollowScroll(
 ) {
   const x = headerWidth + (step / Math.max(1, totalSteps)) * Math.max(1, width - headerWidth);
   const margin = Math.min(80, visibleWidth / 4);
-  if (x >= scrollLeft + margin && x <= scrollLeft + visibleWidth - margin) return scrollLeft;
-  return Math.min(Math.max(0, width - visibleWidth), Math.max(0, x - visibleWidth * 0.4));
+  if (x >= scrollLeft + headerWidth + margin && x <= scrollLeft + visibleWidth - margin)
+    return scrollLeft;
+  const anchor = headerWidth + Math.max(0, visibleWidth - headerWidth) * 0.4;
+  return Math.min(Math.max(0, width - visibleWidth), Math.max(0, x - anchor));
 }

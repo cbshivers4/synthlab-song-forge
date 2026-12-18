@@ -1,4 +1,5 @@
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
+import { timelineFollowEnabled } from "@/lib/synclab/recording-display";
 import { getInputLatencyMs, setInputLatencyMs } from "@/lib/synclab/latency";
 import { stepsPerBar } from "@/lib/synclab/timebase";
 import { midiClockPrefs, onMidiClockPrefs, setMidiClockPrefs } from "@/lib/synclab/midi-clock";
@@ -983,7 +984,7 @@ export function Settings() {
         </Row>
         <Row label="Follow playhead" hint="Scrolls the timeline to keep the playhead in view">
           <Switch
-            checked={!!transport.follow}
+            checked={timelineFollowEnabled(transport.follow)}
             onCheckedChange={(v) => setTransport({ follow: v })}
           />
         </Row>
