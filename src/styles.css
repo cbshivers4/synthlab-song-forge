@@ -6507,12 +6507,23 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 }
 
 /* Timeline chips: ONE scrolling row of real chips; the right edge fades to show it scrolls. */
-.phone-zones .pz-chip-row { flex-shrink: 0; height: 36px; background: var(--surface); border-bottom: 1px solid var(--background); }
+.phone-zones .pz-chip-row { display: flex; align-items: center; min-width: 0; flex-shrink: 0; height: 36px; background: var(--surface); border-bottom: 1px solid var(--background); }
 .phone-zones .pz-chip-scroll {
-  display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 36px 0 6px; overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: none; overscroll-behavior-x: contain; mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  display: flex; flex: 1; min-width: 0; align-items: center; gap: 6px; height: 100%; padding: 0 6px; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
+
 }
 .phone-zones .pz-chip-scroll::-webkit-scrollbar { display: none; }
+@media (orientation: portrait) {
+  .phone-sideways-default .pz-chip-scroll, .phone-sideways-default .pz-chip-scroll * { touch-action: none !important; }
+}
+.phone-zones .pz-chip-arrow { flex: 0 0 30px; width: 30px; height: 32px; min-height: 32px; padding: 0; color: var(--foreground); }
+.phone-zones .pz-order-button { margin-left: 4px; }
+.phone-zones .pz-track-order { padding: 0 8px 10px; }
+.phone-zones .pz-track-order p { margin-bottom: 10px; font-size: 12px; color: var(--muted-foreground); }
+.phone-zones .pz-track-order li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.phone-zones .pz-track-order li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.phone-zones .pz-track-order button { height: 40px; min-height: 40px; padding: 0 10px; }
 .phone-zones .pz-tl-chip.pz-tl-chip {
   height: 30px !important; min-height: 30px !important; min-width: 0; flex-shrink: 0; padding: 0 12px; border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--foreground) 24%, transparent); background: color-mix(in oklab, var(--foreground) 9%, var(--surface));

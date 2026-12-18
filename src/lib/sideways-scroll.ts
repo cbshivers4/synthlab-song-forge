@@ -26,15 +26,16 @@ export function followFinger(scroll: number, fingerDelta: number, max: number) {
 /** Finger travel (layout px) before a press counts as a scroll instead of a tap. */
 export const DRAG_SCROLL_SLOP = 8;
 
-/** Boxes dragged by this module on the sideways canvas: pop-up menus and the phone Sounds/Tools tile grid. */
-const LAYER = "[role='menu'], .pz-room-grid";
+/** Sideways scroll surfaces: vertical menus/tile grids and the horizontal timeline tools row. */
+const LAYER = "[role='menu'], .pz-room-grid, .pz-chip-scroll";
 
 function scrollerFor(el: HTMLElement, layer: Element) {
   for (let n: HTMLElement | null = el; n; n = n.parentElement) {
     const cs = getComputedStyle(n);
     if (
-      (cs.overflowY === "auto" || cs.overflowY === "scroll") &&
-      n.scrollHeight - n.clientHeight > 1
+      ((cs.overflowY === "auto" || cs.overflowY === "scroll") &&
+        n.scrollHeight - n.clientHeight > 1) ||
+      (n.matches(".pz-chip-scroll") && n.scrollWidth - n.clientWidth > 1)
     )
       return n;
     if (n === layer) break;
@@ -57,6 +58,7 @@ export function installSidewaysModalScroll() {
     lt: number;
     v: number;
     dragging: boolean;
+    horizontal: boolean;
   };
   let drag: Drag | null = null;
   let blockClickUntil = 0;
@@ -84,6 +86,7 @@ export function installSidewaysModalScroll() {
         lt: performance.now(),
         v: 0,
         dragging: false,
+        horizontal: box.matches(".pz-chip-scroll"),
       };
     },
     true,
@@ -94,12 +97,16 @@ export function installSidewaysModalScroll() {
     (e) => {
       if (!drag || e.pointerId !== drag.id) return;
       const total = sidewaysTouchDelta(e.clientX - drag.sx, e.clientY - drag.sy);
-      if (!drag.dragging && Math.abs(total.dy) < DRAG_SCROLL_SLOP) return;
+      if (!drag.dragging && Math.abs(drag.horizontal ? total.dx : total.dy) < DRAG_SCROLL_SLOP)
+        return;
       drag.dragging = true;
-      const { dy } = sidewaysTouchDelta(e.clientX - drag.lx, e.clientY - drag.ly);
+      const delta = sidewaysTouchDelta(e.clientX - drag.lx, e.clientY - drag.ly);
+      const dy = drag.horizontal ? delta.dx : delta.dy;
       const now = performance.now();
       const box = drag.box;
-      box.scrollTop = followFinger(box.scrollTop, dy, box.scrollHeight - box.clientHeight);
+      if (drag.horizontal)
+        box.scrollLeft = followFinger(box.scrollLeft, dy, box.scrollWidth - box.clientWidth);
+      else box.scrollTop = followFinger(box.scrollTop, dy, box.scrollHeight - box.clientHeight);
       drag.v = dy / Math.max(1, now - drag.lt);
       drag.lx = e.clientX;
       drag.ly = e.clientY;
@@ -110,7 +117,7 @@ export function installSidewaysModalScroll() {
 
   const finish = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const { dragging, box } = drag;
+    const { dragging, box, horizontal } = drag;
     let v = drag.v;
     drag = null;
     if (!dragging) return;
@@ -122,7 +129,9 @@ export function installSidewaysModalScroll() {
       last = t;
       v *= Math.pow(0.95, dt / 16);
       if (Math.abs(v) < 0.02) return;
-      box.scrollTop = followFinger(box.scrollTop, v * dt, box.scrollHeight - box.clientHeight);
+      if (horizontal)
+        box.scrollLeft = followFinger(box.scrollLeft, v * dt, box.scrollWidth - box.clientWidth);
+      else box.scrollTop = followFinger(box.scrollTop, v * dt, box.scrollHeight - box.clientHeight);
       glide = requestAnimationFrame(step);
     };
     glide = requestAnimationFrame(step);

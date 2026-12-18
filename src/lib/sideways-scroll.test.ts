@@ -16,6 +16,12 @@ describe("sideways menu swipe scrolling", () => {
     expect(followFinger(80, sidewaysTouchDelta(-80, 0).dy, 860)).toBe(0);
   });
 
+  it("scrolls phone timeline tools horizontally using the rotated finger axis", () => {
+    expect(followFinger(0, sidewaysTouchDelta(0, -120).dx, 600)).toBe(120);
+    expect(followFinger(120, sidewaysTouchDelta(0, 80).dx, 600)).toBe(40);
+    expect(followFinger(580, sidewaysTouchDelta(0, -120).dx, 600)).toBe(600);
+  });
+
   it("never scrolls past the top or bottom of the menu", () => {
     expect(followFinger(10, 50, 860)).toBe(0);
     expect(followFinger(850, -50, 860)).toBe(860);

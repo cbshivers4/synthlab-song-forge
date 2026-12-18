@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Mic } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/synclab/store";
 import { TRACK_CHOICES } from "./AddTrackMenu";
@@ -16,11 +16,18 @@ const view = (command: string) => () =>
 export function PhoneTimelineChips({
   onAddTrack,
   onMore,
+  onOrder,
 }: {
   onAddTrack: () => void;
   onMore: () => void;
+  onOrder: () => void;
 }) {
   const { transport, setTransport } = useStudio();
+  const scroll = useRef<HTMLDivElement>(null);
+  const scrollTools = (dir: -1 | 1) => {
+    const box = scroll.current;
+    if (box) box.scrollLeft += dir * Math.max(120, box.clientWidth * 0.75);
+  };
   const { copyNow, cutNow, pasteNow, loopPart, canCopy, canPaste } = useWorkflowActions();
   const busy = !!transport.recording || transport.countInLeft != null;
   // The timeline reports when the playhead has been scrolled out of view.
@@ -34,7 +41,18 @@ export function PhoneTimelineChips({
   const nextCount = countBars === 0 ? 1 : countBars === 1 ? 2 : countBars === 2 ? 4 : 0;
   return (
     <div className="pz-chip-row" data-keep-timeline-selection>
-      <div className="pz-chip-scroll" role="toolbar" aria-label="Timeline tools">
+      <Button className="pz-tl-chip pz-order-button" onClick={onOrder}>
+        Track order
+      </Button>
+      <Button
+        className="pz-chip-arrow"
+        variant="ghost"
+        aria-label="Scroll timeline tools left"
+        onClick={() => scrollTools(-1)}
+      >
+        <ChevronLeft />
+      </Button>
+      <div ref={scroll} className="pz-chip-scroll" role="toolbar" aria-label="Timeline tools">
         <Button className="pz-tl-chip" data-tone="add" onClick={onAddTrack}>
           + Track
         </Button>
@@ -110,6 +128,14 @@ export function PhoneTimelineChips({
           More
         </Button>
       </div>
+      <Button
+        className="pz-chip-arrow"
+        variant="ghost"
+        aria-label="Scroll timeline tools right"
+        onClick={() => scrollTools(1)}
+      >
+        <ChevronRight />
+      </Button>
     </div>
   );
 }
@@ -149,6 +175,42 @@ export function PhoneAddTrack({ onDone }: { onDone: () => void }) {
           <Mic /> {selected?.armed ? "Mic armed" : "Arm mic"}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Whole-channel ordering, not moving clips into another channel. */
+export function PhoneTrackOrder() {
+  const { tracks, moveTrack } = useStudio();
+  return (
+    <div className="pz-track-order">
+      <p>Move a whole track. Its mixer channel moves with it.</p>
+      <ol aria-label="Track order">
+        {tracks.map((track, index) => (
+          <li key={track.id}>
+            <span>
+              {index + 1}. {track.name}
+            </span>
+            <Button
+              variant="outline"
+              disabled={index === 0}
+              aria-label={`Move ${track.name} up`}
+              onClick={() => moveTrack(track.id, -1)}
+            >
+              <ArrowUp /> Up
+            </Button>
+            <Button
+              variant="outline"
+              disabled={index === tracks.length - 1}
+              aria-label={`Move ${track.name} down`}
+              onClick={() => moveTrack(track.id, 1)}
+            >
+              <ArrowDown /> Down
+            </Button>
+          </li>
+        ))}
+      </ol>
+      {!tracks.length && <p>Add a track first.</p>}
     </div>
   );
 }

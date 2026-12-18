@@ -39,7 +39,7 @@ import { PhoneRoom, type RoomItem } from "./PhoneRoom";
 import { MenuBar } from "./MenuBar";
 import { FounderAnalyticsShortcut } from "./FounderAnalyticsShortcut";
 import { Timeline } from "./Timeline";
-import { PhoneAddTrack, PhoneTimelineChips } from "./PhoneTimelineChips";
+import { PhoneAddTrack, PhoneTimelineChips, PhoneTrackOrder } from "./PhoneTimelineChips";
 import { ComputerFiles } from "./ComputerFiles";
 import { Drum, Guitar } from "lucide-react";
 import { recordingPosition } from "@/lib/synclab/recording-display";
@@ -81,7 +81,7 @@ const tools: readonly RoomItem[] = [
 ];
 const SOUND_PANELS = new Set<string>(sounds.map((item) => item.panel));
 type Room = "edit" | "sounds" | "tools" | "files";
-type Sheet = null | "menu" | "tempo" | "sections" | "addtrack" | "tools";
+type Sheet = null | "menu" | "tempo" | "sections" | "addtrack" | "tools" | "trackorder";
 
 export function PhoneStudio({ children }: { children: ReactNode }) {
   const { setStage } = useApp();
@@ -300,6 +300,7 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
             <PhoneTimelineChips
               onAddTrack={() => setSheet("addtrack")}
               onMore={() => setSheet("tools")}
+              onOrder={() => setSheet("trackorder")}
             />
             <Timeline desktopStyle compactPhone />
           </div>
@@ -322,6 +323,11 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
         {sheet === "addtrack" && (
           <PhoneSheet title="Add a track" onClose={() => setSheet(null)}>
             <PhoneAddTrack onDone={() => setSheet(null)} />
+          </PhoneSheet>
+        )}
+        {sheet === "trackorder" && (
+          <PhoneSheet title="Track order" onClose={() => setSheet(null)}>
+            <PhoneTrackOrder />
           </PhoneSheet>
         )}
         {sheet === "tools" && (

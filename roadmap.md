@@ -1,3 +1,7 @@
+# Dec 18 — Phone timeline tools and track order
+- [x] Sideways-phone finger swipe and visible left/right tool-row arrows verified at 360×669; landscape arrows checked at 740×360.
+- [x] Always-visible Track order opens per-channel Up/Down controls; both directions and mixer matching checked in an unsaved template. 18 focused tests pass; desktop unchanged.
+
 # Dec 18 — Linked track order
 - [x] Main timeline menu exposes whole-track up/down. Desktop and 360×669 phone checks confirm mixer order follows; 14 track-move tests pass; saved songs untouched.
 - [x] Removed phone-only forced header line break and wrapping; desktop header layout preserved.
