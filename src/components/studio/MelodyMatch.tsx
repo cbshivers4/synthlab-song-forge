@@ -297,6 +297,54 @@ function VoiceKnobs({
           />
         </>
       )}
+      <Knob
+        label="PITCH"
+        value={value.pitch ?? 0}
+        min={-12}
+        max={12}
+        step={1}
+        defaultValue={0}
+        format={(v) => `${octText(v)} st`}
+        ariaLabel={`${name} pitch`}
+        onChange={(v) => onChange({ pitch: v })}
+      />
+      <div
+        className="flex flex-wrap items-start gap-4"
+        role="group"
+        aria-label={`${name} vocoder controls`}
+      >
+        <Button
+          size="sm"
+          variant={value.vocoder ? "default" : "outline"}
+          className="min-h-11"
+          aria-pressed={!!value.vocoder}
+          onClick={() => onChange({ vocoder: !value.vocoder })}
+        >
+          Vocoder
+        </Button>
+        <Knob
+          label="CHARACTER"
+          value={value.formant ?? 0}
+          min={-12}
+          max={12}
+          step={1}
+          defaultValue={0}
+          format={(v) => `${octText(v)} st`}
+          ariaLabel={`${name} vocoder character`}
+          onChange={(v) => onChange({ formant: v, vocoder: true })}
+        />
+        <Knob
+          label="VOCODER MIX"
+          value={value.vocoderMix ?? 1}
+          min={0}
+          max={1}
+          step={0.01}
+          defaultValue={1}
+          format={pctText}
+          ariaLabel={`${name} vocoder mix`}
+          onChange={(v) => onChange({ vocoderMix: v, vocoder: true })}
+        />
+      </div>
       {release && (
         <Knob
           label="RELEASE"
@@ -537,7 +585,15 @@ export function MelodyMatch() {
       const words = c.words && spokenRef.current.voice;
       const buf =
         words && c.words
-          ? await renderWords(words.sample, vocalLine(m), bpm, m.steps, c.words, c.voiceCtl)
+          ? await renderWords(
+              words.sample,
+              vocalLine(m),
+              bpm,
+              m.steps,
+              c.words,
+              c.voiceCtl,
+              words.text,
+            )
           : await renderVoice(vocalLine(m), bpm, m.steps, c.voice, c.voiceCtl);
       return {
         kind: "audio",
@@ -823,7 +879,17 @@ export function MelodyMatch() {
   const heardBeat = useMemo(() => withoutSounds(beat, cfg.drumOff), [beat, cfg.drumOff]);
   const shownSample = useMemo(
     () => chopSample()?.sample ?? null,
-    [spoken.chop, robot, key, chopCtl.octave, chopCtl.breath], // eslint-disable-line react-hooks/exhaustive-deps
+    [
+      spoken.chop,
+      robot,
+      key,
+      chopCtl.octave,
+      chopCtl.breath,
+      chopCtl.pitch,
+      chopCtl.vocoder,
+      chopCtl.formant,
+      chopCtl.vocoderMix,
+    ], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (
@@ -951,8 +1017,10 @@ export function MelodyMatch() {
                     </div>
                     <p className="text-[11px] text-muted-foreground">
                       New words use 1 AI use (Powered by ElevenLabs); switching between Say and Sing
-                      or turning the knobs does not. Sung words are the spoken voice put on your
-                      melody's notes by the app, so they sound robotic, not like a human singer.
+                      or turning the knobs does not. Words are fitted to your melody’s rhythm. Sung
+                      words are the spoken voice put on your melody's notes by the app, so they
+                      sound robotic, not like a human singer. Word boundaries are estimated; long
+                      phrases in short beats can sound rushed.
                     </p>
                   </>
                 )}
@@ -971,6 +1039,11 @@ export function MelodyMatch() {
                   change({ voiceCtl: { ...cfgRef.current.voiceCtl, ...c } }, "voice")
                 }
               />
+              <p className="text-xs text-muted-foreground">
+                Say and Sing follow the melody’s attacks at the song BPM. Vocoder uses your voice to
+                shape a synth tone; PITCH changes the note, CHARACTER changes its colour, and
+                VOCODER MIX blends it with the voice. Knobs reuse the voice — no extra AI use.
+              </p>
               {buttons("voice", false)}
             </Card>
 

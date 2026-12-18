@@ -1,3 +1,8 @@
+# Dec 18 — On-beat Melody Match vocals and vocoder
+- [x] Fit typed Say/Sing to melody attacks, use all phrase pieces and preserve timing when pitch changes; browser audio checks confirm note attacks, rests and exact duration.
+- [x] Twelve-band vocoder with pitch, character and mix; existing preview channel updates keep the song running.
+- [x] 31 focused tests pass; phone/computer knobs and continuing playback verified with disposable test songs. Say/Sing renders measured with a stand-in voice, not real paid AI speech or a physical phone.
+
 # Dec 18 — Arrangement visibility and following
 - [x] Phone Close has a separate sticky header slot; both octave choices clicked and verified at 360×669 and 1280×1800.
 - [x] Default horizontal following, return to start and explicit Follow off checked during real playback on phone and desktop; Settings and shortcut share the rule.
