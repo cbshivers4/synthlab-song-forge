@@ -14,7 +14,7 @@ import { useStudio } from "@/lib/synclab/store";
 import { cn } from "@/lib/utils";
 import { MidiLearnStrip } from "../MidiLearn";
 import { PhoneEqButton, PhoneFxMenu, type TouchStripSize } from "./PhoneMixer";
-import { AUX_IDS, BUS_STRIPS, VCA_IDS } from "./shared";
+import { AUX_IDS, BUS_STRIPS, LevelDb, VCA_IDS } from "./shared";
 
 export type RouteKind = "bus" | "vca" | "aux";
 
@@ -35,7 +35,6 @@ export function PhoneMixerMenu({
   muted,
   clearSolo,
   unmuteAll,
-  outDb,
   desk,
 }: {
   show: Record<RouteKind, boolean>;
@@ -48,7 +47,6 @@ export function PhoneMixerMenu({
   muted: boolean;
   clearSolo: () => void;
   unmuteAll: () => void;
-  outDb: number;
   desk: ReactNode;
 }) {
   const { tracks, selectedId } = useStudio();
@@ -229,7 +227,9 @@ export function PhoneMixerMenu({
 
         <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
           Out{" "}
-          <span className="inline-block w-[4ch] text-right tabular-nums">{outDb.toFixed(0)}</span>{" "}
+          <span className="inline-block w-[4ch] text-right tabular-nums">
+            <LevelDb id="master" />
+          </span>{" "}
           dB · {tracks.length} channels
         </p>
       </DialogContent>

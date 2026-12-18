@@ -29,7 +29,7 @@ import {
   LabelRail,
   VCA_IDS,
   accentInk,
-  fracToDb,
+  LevelDb,
   useMeters,
 } from "./mixer/shared";
 
@@ -81,7 +81,7 @@ export function Mixer({
     "addTrack",
     "customBuses",
   ]);
-  const levels = useMeters(
+  useMeters(
     tracks,
     customBuses.map((b) => b.id),
   );
@@ -323,7 +323,6 @@ export function Mixer({
               muted={muted}
               clearSolo={clearSolo}
               unmuteAll={unmuteAll}
-              outDb={fracToDb(levels.master)}
               desk={
                 <DeskPicker
                   styleId={styleId}
@@ -585,7 +584,7 @@ export function Mixer({
               <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm bg-surface px-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                 <Palette className="size-3 shrink-0" /> Out
                 <span className="inline-block w-[4ch] text-right tabular-nums">
-                  {fracToDb(levels.master).toFixed(0)}
+                  <LevelDb id="master" />
                 </span>
                 dB
               </span>
@@ -639,7 +638,6 @@ export function Mixer({
         </div>
       ) : touchStrips ? (
         <PhoneTouchStrips
-          levels={levels}
           routing={routing}
           size={phone ? phoneView.size : "normal"}
           filter={phone ? trackFilter : "all"}
@@ -662,7 +660,6 @@ export function Mixer({
               t={t}
               index={tracks.indexOf(t)}
               narrow={isMobile || narrow}
-              level={t.muted ? 0 : (levels.tracks[t.id] ?? 0)}
               selected={t.id === selectedId}
               onSelect={() => {
                 select(t.id);
@@ -676,7 +673,6 @@ export function Mixer({
                 key={id}
                 id={id}
                 state={buses[id]}
-                level={levels.buses[id] ?? 0}
                 onChange={(p) => setBus(id, p)}
               />
             ))}
@@ -687,7 +683,6 @@ export function Mixer({
               name={b.name}
               color={b.color}
               state={b}
-              level={levels.buses[b.id] ?? 0}
               onChange={(p) => setBus(b.id, p)}
             />
           ))}
@@ -698,7 +693,6 @@ export function Mixer({
                 kind="VCA"
                 name={id}
                 state={vcas[id]}
-                level={levels.vcas[id] ?? 0}
                 memberCount={tracks.filter((t) => t.vca === id).length}
                 onChange={(patch) => setVca(id, patch)}
               />
@@ -710,12 +704,11 @@ export function Mixer({
                 kind="AUX"
                 name={id}
                 state={auxReturns[id]}
-                level={levels.aux[id] ?? 0}
                 onChange={(patch) => setAuxReturn(id, patch)}
               />
             ))}
           <div className={cn("mx-output-dock bg-surface", !isMobile && "sticky right-0 z-10")}>
-            <MasterStrip level={levels.master} />
+            <MasterStrip />
           </div>
         </div>
       )}

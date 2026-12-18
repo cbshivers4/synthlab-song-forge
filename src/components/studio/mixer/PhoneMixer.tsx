@@ -112,14 +112,6 @@ export function PhoneEqButton() {
  * sends, routing) at full size, so nothing from the desk is lost.
  */
 export type TouchStripSize = "narrow" | "normal" | "wide";
-type MixLevels = {
-  tracks: Record<string, number>;
-  buses: Record<string, number>;
-  vcas: Record<string, number>;
-  aux: Record<string, number>;
-  master: number;
-};
-
 const VCA_COLOR = "oklch(0.82 0.14 70)";
 const AUX_COLOR = "oklch(0.78 0.13 225)";
 
@@ -134,12 +126,10 @@ const FILTER_KIND: Record<Track["kind"], TrackFilter> = {
 };
 
 export function PhoneTouchStrips({
-  levels,
   routing,
   size = "normal",
   filter = "all",
 }: {
-  levels: MixLevels;
   routing?: { buses: TrackBusId[]; vcas: VcaId[]; aux: AuxId[] };
   size?: TouchStripSize;
   filter?: TrackFilter;
@@ -186,7 +176,7 @@ export function PhoneTouchStrips({
             onVolume={(volume) => updateTrack(t.id, { volume })}
             resetVolume={0.8}
             meterId={t.id}
-            level={t.muted ? 0 : (levels.tracks[t.id] ?? 0)}
+            meterMuted={!!t.muted}
             target={{ kind: "track", track: t, index: i }}
           >
             <StripButton
@@ -233,7 +223,7 @@ export function PhoneTouchStrips({
               volume={state.volume}
               onVolume={(volume) => setBus(id, { volume })}
               meterId={`bus:${id}`}
-              level={state.muted ? 0 : (levels.buses[id] ?? 0)}
+              meterMuted={!!state.muted}
               target={{ kind: "bus", id }}
               foot={`${tracks.filter((t) => t.bus === id).length} in`}
             >
@@ -262,7 +252,7 @@ export function PhoneTouchStrips({
               volume={state.volume}
               onVolume={(volume) => setVca(id, { volume })}
               meterId={`vca:${id}`}
-              level={state.muted ? 0 : (levels.vcas[id] ?? 0)}
+              meterMuted={!!state.muted}
               target={{ kind: "vca", id }}
               foot={`${members} ch`}
             >
@@ -290,7 +280,7 @@ export function PhoneTouchStrips({
               volume={state.volume}
               onVolume={(volume) => setAuxReturn(id, { volume })}
               meterId={`aux:${id}`}
-              level={state.muted ? 0 : (levels.aux[id] ?? 0)}
+              meterMuted={!!state.muted}
               target={{ kind: "aux", id }}
             >
               <StripButton
@@ -313,7 +303,6 @@ export function PhoneTouchStrips({
           volume={buses.master.volume}
           onVolume={(volume) => setBus("master", { volume })}
           meterId="master"
-          level={levels.master}
           target={{ kind: "master" }}
           foot="OUT"
         >
@@ -378,7 +367,7 @@ function TouchStrip({
   onVolume,
   resetVolume = 1,
   meterId,
-  level,
+  meterMuted,
   target,
   master = false,
   foot,
@@ -395,7 +384,7 @@ function TouchStrip({
   onVolume: (volume: number) => void;
   resetVolume?: number;
   meterId: string;
-  level: number;
+  meterMuted?: boolean;
   target: PhoneChannelTarget;
   master?: boolean;
   foot?: string;
@@ -470,7 +459,7 @@ function TouchStrip({
           }}
         >
           <span className="touch-mix-meter flex h-full shrink-0">
-            <Meter id={meterId} level={level} tall />
+            <Meter id={meterId} muted={!!meterMuted} tall />
           </span>
           <Slider
             aria-label={`${name} volume`}

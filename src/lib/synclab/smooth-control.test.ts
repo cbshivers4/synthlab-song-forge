@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FREE_MS,
   MAX_AHEAD,
+  MAX_STALL_AHEAD,
   MAX_REST_MS,
   WHEEL_SETTLE_MS,
   BRACE_MS,
@@ -36,7 +37,7 @@ describe("playback queues further ahead when the page stalls", () => {
     expect(scheduleAhead(0.3, 400)).toBeGreaterThan(0.3 + 0.4);
   });
   it("never queues more than the cap", () => {
-    expect(scheduleAhead(0.3, 60_000)).toBe(MAX_AHEAD);
+    expect(scheduleAhead(0.3, 60_000)).toBe(MAX_STALL_AHEAD);
   });
   it("remembers a stall, then lets it fade", () => {
     let stall = trackStall(0, 400);

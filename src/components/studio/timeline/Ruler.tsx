@@ -1,5 +1,5 @@
 import { usePlayStep } from "@/lib/synclab/playhead";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   stepsPerBar,
   getBeatsPerBar,
@@ -17,7 +17,8 @@ import { TimelineOptionsPanel } from "./EditToolbar";
 /** Density-aware measure numbering for the ruler: keeps bar labels readable
  *  past 100+ bars by numbering every Nth bar (snapped to 1/2/5/10/25/50/100)
  *  based on real pixels per bar, with ticks for the bars in between. */
-function BarNumbering({
+// Memoised: the ruler follows the playhead every step, but the bar numbers only change with the song length.
+const BarNumbering = memo(function BarNumbering({
   gridRef,
   bars,
   compact = false,
@@ -89,7 +90,7 @@ function BarNumbering({
       })}
     </div>
   );
-}
+});
 
 /**
  * Keeps the arrangement scrolling sideways while a ruler drag (loop markers, loop band, export

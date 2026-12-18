@@ -33,7 +33,6 @@ import {
   PANEL,
   ROW,
   Screw,
-  fracToDb,
   toDb,
 } from "./shared";
 
@@ -274,7 +273,7 @@ function MasterWidth({ color }: { color: string }) {
   );
 }
 
-export function MasterStrip({ level: peak }: { level: number }) {
+export function MasterStrip() {
   const { buses, setBus } = useStudio();
   const master = buses["master"] as BusState;
   const clip = useClipped("master");
@@ -399,8 +398,8 @@ export function MasterStrip({ level: peak }: { level: number }) {
           onDoubleClick={() => setBus("master", { volume: 1 })}
           onValueChange={([v = 0]) => setBus("master", { volume: faderGain(v) })}
         />
-        <Meter id="master" level={peak} tall />
-        <Meter id="master" level={peak} tall />
+        <Meter id="master" tall />
+        <Meter id="master" tall />
       </div>
       <div
         className={cn(

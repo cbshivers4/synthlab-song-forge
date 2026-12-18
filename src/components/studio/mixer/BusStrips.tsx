@@ -14,19 +14,17 @@ import { EQ_RANGE } from "@/lib/synclab/vca-link";
 import { cn } from "@/lib/utils";
 import { Scope } from "../Scope";
 import { InsertRack } from "./InsertRack";
-import { BUS_COLOR, ClipLed, FADER_CAP, Meter, PANEL, ROW, Screw, fracToDb, toDb } from "./shared";
+import { BUS_COLOR, ClipLed, FADER_CAP, LevelDb, Meter, PANEL, ROW, Screw, toDb } from "./shared";
 
 export function BusStrip({
   id,
   state,
-  level,
   onChange,
   name,
   color: ownColor,
 }: {
   id: TrackBusId;
   state: BusState;
-  level: number;
   onChange: (p: Partial<BusState>) => void;
   /** custom bus name; built-in buses show their id */
   name?: string;
@@ -132,7 +130,7 @@ export function BusStrip({
           onValueChange={([v = 0]) => onChange({ volume: faderGain(v) })}
         />
         <MidiLearnButton id={`bus:${id}`} param="volume" label={`${label} bus level`} />
-        <Meter id={`bus:${id}`} level={level} tall />
+        <Meter id={`bus:${id}`} tall />
       </div>
       <div
         className={cn(
@@ -238,14 +236,12 @@ export function ControlStrip({
   state,
   onChange,
   memberCount,
-  level,
 }: {
   kind: "VCA" | "AUX";
   name: string;
   state: BusState;
   onChange: (patch: Partial<BusState>) => void;
   memberCount?: number;
-  level: number;
 }) {
   const advanced = useApp().mode === "advanced";
   const aux = kind === "AUX";
@@ -387,7 +383,7 @@ export function ControlStrip({
           step={0.001}
           onValueChange={([value = 0]) => onChange({ volume: faderGain(value) })}
         />
-        <Meter id={`${aux ? "aux" : "vca"}:${name}`} level={level} tall />
+        <Meter id={`${aux ? "aux" : "vca"}:${name}`} tall />
       </div>
       <div
         className={cn(
@@ -397,7 +393,7 @@ export function ControlStrip({
       >
         <span>{toDb(state.volume).toFixed(1)}</span>
         <span className="inline-block w-[3ch] text-right tabular-nums">
-          {fracToDb(level).toFixed(0)}
+          <LevelDb id={`${aux ? "aux" : "vca"}:${name}`} />
         </span>
         <ClipLed id={`${aux ? "aux" : "vca"}:${name}`} compact />
       </div>

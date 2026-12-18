@@ -117,14 +117,12 @@ function ChannelMenu({ t }: { t: Track }) {
 
 export function Strip({
   t,
-  level,
   selected,
   narrow,
   index,
   onSelect,
 }: {
   t: Track;
-  level: number;
   selected: boolean;
   narrow: boolean;
   index: number;
@@ -386,7 +384,7 @@ export function Strip({
             </span>
           </div>
         )}
-        <Meter id={t.id} level={level} tall />
+        <Meter id={t.id} muted={t.muted} tall />
       </div>
 
       {/* fader dB + live peak dB */}

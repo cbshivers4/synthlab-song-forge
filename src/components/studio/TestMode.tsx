@@ -4,6 +4,7 @@ import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { getReelRecorder } from "@/lib/synclab/reel-recorder";
 import { getPlayStep } from "@/lib/synclab/playhead";
+import { missedSteps } from "@/lib/synclab/smooth-control";
 import {
   BASS_TEMPLATES,
   PROGRESSIONS,
@@ -221,6 +222,8 @@ export function TestModeHarness() {
           right: base64Float32(cap.right),
         };
       },
+      // Steps the song clock had to drop because the page was busy (0 = no audible gap).
+      getMissedSteps: () => missedSteps(),
       getReelState: () => ({ ...getReelRecorder().getSnapshot() }),
     };
     const w = window as typeof window & { __synclabTest?: typeof api };

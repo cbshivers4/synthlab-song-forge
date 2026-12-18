@@ -113,6 +113,7 @@ import { shownPassIndex, splitLoopPasses } from "./loop-takes";
 import { restoreArrangement, type ArrangementTemplate } from "./arrangement-template";
 import { getPlayStep, setPlayStep } from "./playhead";
 import {
+  BRACE_MS,
   EDIT_BRACE_MS,
   braceAfterEdit,
   braceForStall,
@@ -120,6 +121,9 @@ import {
   onBrace,
   scheduleAhead,
   trackStall,
+  noteMissedSteps,
+  liveEdits,
+  pacedCommits,
 } from "./smooth-control";
 import { undoSelection, undoTransport } from "./undo-in-place";
 import { cutTrackMaterial, removeTakeAndMaterial } from "./workflow";
@@ -323,6 +327,8 @@ function braceEdits(api: StudioApi): StudioApi {
 }
 
 /** Seconds of song audio queued ahead on the audio clock (see the scheduler). */
+/** Track fields a held fader or knob changes many times a second: heard at once, drawn paced. */
+const LIVE_MIX_KEYS = new Set(["volume", "pan", "gain", "sends"]);
 const SCHEDULE_AHEAD = 0.3;
 /** A step this late (s) is still played; later ones are skipped so a stall never bursts notes. */
 const LATE_OK = 0.05;
@@ -767,8 +773,42 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     restoreExternalRoutes();
   }, []);
 
+  // Knob and fader moves (screen or hardware) are heard at once and drawn a moment later: the
+  // waiting moves sit in trackEdits, and tracksRef — what the audio engine and the song clock
+  // read — always includes them, while the `tracks` state follows one paced redraw at a time.
+  const [trackEdits] = useState(() => liveEdits<Track[]>());
+  // Before a redraw known to be slow, every scheduler queues ahead (the moves are already heard,
+  // so nothing old is locked in), and the redraw never costs a beat.
+  const [commits] = useState(() =>
+    pacedCommits({ before: (ms) => braceForStall(Math.min(BRACE_MS, ms * 1.5)) }),
+  );
+  const tracksStateRef = useRef(tracks);
+  tracksStateRef.current = tracks;
   const tracksRef = useRef(tracks);
-  tracksRef.current = tracks;
+  tracksRef.current = trackEdits.view(tracks);
+  const liveTracks = useCallback(
+    (edit: (ts: Track[]) => Track[], hardware = false) => {
+      const before = tracksRef.current;
+      trackEdits.add(edit);
+      const next = trackEdits.view(tracksStateRef.current);
+      tracksRef.current = next;
+      if (next !== before && typeof window !== "undefined") {
+        const engine = getEngine();
+        engine.syncMix(next);
+        if (engine.ctx)
+          next.forEach((t, i) => {
+            if (t.plugins !== before[i]?.plugins) engine.setInserts(t.id, t.plugins ?? []);
+          });
+      }
+      commits.add(() => {
+        if (!trackEdits.size) return;
+        // Moves arriving before the redraw lands build on what is already heard.
+        tracksStateRef.current = tracksRef.current;
+        setTracks(trackEdits.take());
+      }, hardware);
+    },
+    [commits, trackEdits],
+  );
   // The scheduler now reads the edited tracks: queue ahead here, before the studio redraws below.
   editApplied();
   const transportRef = useRef(transport);
@@ -841,6 +881,23 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const [installedPlugins, setInstalledPlugins] = useState<PluginDef[]>(BUILT_IN_PLUGINS);
   const [fxChains, setFxChains] = useState<Record<string, PluginInstance[]>>({});
+  // Newest bus, return and bus-effect values, including hardware moves still waiting to be drawn.
+  const busesRef = useRef(buses);
+  busesRef.current = buses;
+  const auxReturnsRef = useRef(auxReturns);
+  auxReturnsRef.current = auxReturns;
+  const fxChainsRef = useRef(fxChains);
+  fxChainsRef.current = fxChains;
+  /** A hardware bus or master fader: the level changes now, the screen follows on the next redraw. */
+  const liveBus = useCallback(
+    (id: BusId, patch: Partial<BusState>) => {
+      const bus = { ...busesRef.current[id], ...patch };
+      busesRef.current = { ...busesRef.current, [id]: bus };
+      getEngine().setBus(id, bus.volume, bus.muted, bus.gain ?? 1);
+      commits.add(() => setBuses((b) => ({ ...b, [id]: { ...b[id], ...patch } })), true);
+    },
+    [commits],
+  );
   const [midiInputs, setMidiInputs] = useState<MidiPortInfo[]>([]);
   const [midiOutputs, setMidiOutputs] = useState<MidiPortInfo[]>([]);
   const midiInputsRef = useRef(midiInputs);
@@ -1372,6 +1429,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           toast(`Controller: tracks ${bank * 8 + 1}–${bank * 8 + 8}`);
         }
       };
+      /** Hardware knob/fader moves: heard at once, drawn when the hand rests (smooth-control.ts). */
+      const hwTracks = (edit: (ts: Track[]) => Track[]) => liveTracks(edit, true);
       const runStrip = (strip: number, param: StripParam, v: number) => {
         const track = tracksRef.current[stripTrackIndex(strip)];
         if (!track) return;
@@ -1384,7 +1443,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           setSelectedId(track.id);
           return;
         }
-        setTracks((ts) =>
+        // Faders and knobs are heard at once; buttons toggle through the normal path.
+        (param === "volume" || param === "pan" ? hwTracks : setTracks)((ts) =>
           ts.map((t) => {
             if (t.id !== track.id) return t;
             if (param === "volume") return { ...t, volume: faderGain(v) };
@@ -1525,7 +1585,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         } else if (act?.kind === "pan") {
           const track = tracksRef.current[stripTrackIndex(act.strip)];
           if (track)
-            setTracks((ts) =>
+            hwTracks((ts) =>
               ts.map((t) =>
                 t.id === track.id
                   ? { ...t, pan: Math.max(-1, Math.min(1, (t.pan ?? 0) + act.delta)) }
@@ -1537,7 +1597,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           runStrip(act.strip, act.param, 1);
           action = stripLabel(act.strip, act.param);
         } else if (act?.kind === "master") {
-          setBuses((b) => ({ ...b, master: { ...b.master, volume: faderGain(act.value) } }));
+          liveBus("master", { volume: faderGain(act.value) });
           action = "Master volume";
         } else if (act?.kind === "button") {
           runButton(act.button);
@@ -1665,20 +1725,29 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             const patch =
               target.param === "volume" ? { volume: faderGain(v) } : { muted: v >= 0.5 };
             if (kind === "bus" && ["drums", "synths", "vocals", "fx", "master"].includes(id))
-              setBuses((b) => ({ ...b, [id]: { ...b[id as BusId], ...patch } }));
+              liveBus(id as BusId, patch);
             if (kind === "bus" && isCustomBusId(id))
-              setCustomBuses((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+              commits.add(
+                () =>
+                  setCustomBuses((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c))),
+                true,
+              );
             if (kind === "vca" && ["A", "B", "C", "D"].includes(id))
               setVcaLinkedRef.current(id as VcaId, patch);
-            if (kind === "aux" && ["reverb", "delay", "chorus"].includes(id))
-              setAuxReturns((b) => ({ ...b, [id]: { ...b[id as AuxId], ...patch } }));
+            if (kind === "aux" && ["reverb", "delay", "chorus"].includes(id)) {
+              const aux = { ...auxReturnsRef.current[id as AuxId], ...patch };
+              auxReturnsRef.current = { ...auxReturnsRef.current, [id]: aux };
+              getEngine().setAuxReturn(id, aux.volume, aux.muted);
+              commits.add(
+                () => setAuxReturns((b) => ({ ...b, [id]: { ...b[id as AuxId], ...patch } })),
+                true,
+              );
+            }
             return;
           }
           if (target.id === "master") {
-            if (target.param === "volume")
-              setBuses((b) => ({ ...b, master: { ...b.master, volume: faderGain(v) } }));
-            else if (target.param === "gain")
-              setBuses((b) => ({ ...b, master: { ...b.master, gain: trimFromCc(v) } }));
+            if (target.param === "volume") liveBus("master", { volume: faderGain(v) });
+            else if (target.param === "gain") liveBus("master", { gain: trimFromCc(v) });
             else if (target.param === "mute" && v >= 0.5)
               setBuses((b) => ({ ...b, master: { ...b.master, muted: !b.master.muted } }));
             return;
@@ -1791,7 +1860,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             const edited = current && editSynth(current);
             if (current && edited?.patch && edited.patch !== current.patch)
               auditionEdit(current.id, edited.patch);
-            setTracks((ts) => ts.map(editSynth));
+            hwTracks((ts) => ts.map(editSynth));
             return;
           }
           if (target.param.startsWith("drum-trigger:")) {
@@ -1802,7 +1871,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             const [, padId, field] = target.param.split(":");
             const range = field ? drumRanges[field] : undefined;
             if (padId && field && range)
-              setTracks((ts) =>
+              hwTracks((ts) =>
                 ts.map((t) =>
                   t.id === target.id && t.pads
                     ? liveSound({
@@ -1843,7 +1912,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             };
             const range = ranges[field];
             if (field === "cutoff" || range)
-              setTracks((ts) =>
+              hwTracks((ts) =>
                 ts.map((t) => {
                   if (t.id !== target.id || !t.sampler) return t;
                   const value =
@@ -1866,7 +1935,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           if (target.param.startsWith("plugin:")) {
             const [, instanceId, paramId] = target.param.split(":");
             if (instanceId && paramId)
-              setTracks((ts) =>
+              hwTracks((ts) =>
                 ts.map((t) =>
                   t.id === target.id
                     ? {
@@ -1891,8 +1960,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           }
           if (target.param.startsWith("fx:")) {
             const [, instanceId, paramId] = target.param.split(":");
-            if (instanceId && paramId)
-              setFxChains((chains) => ({
+            if (instanceId && paramId) {
+              const edit = (chains: Record<string, PluginInstance[]>) => ({
                 ...chains,
                 [target.id]: (chains[target.id] ?? []).map((p) =>
                   p.id === instanceId
@@ -1906,7 +1975,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                       }
                     : p,
                 ),
-              }));
+              });
+              fxChainsRef.current = edit(fxChainsRef.current);
+              if (getEngine().ctx)
+                getEngine().setFxInserts(target.id, fxChainsRef.current[target.id] ?? []);
+              commits.add(() => setFxChains(edit), true);
+            }
             return;
           }
           if (target.id.startsWith("sampler-pad:") && target.param.startsWith("pad:")) {
@@ -1929,7 +2003,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             }
             return;
           }
-          setTracks((ts) =>
+          (["volume", "pan", "gain"].includes(target.param) ? hwTracks : setTracks)((ts) =>
             ts.map((t) =>
               t.id === target.id && ["volume", "pan", "mute", "solo", "gain"].includes(target.param)
                 ? target.param === "volume"
@@ -2254,8 +2328,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     // Live Drummer / Live Keys preview, a pad tap) builds its channel from this list, and a stale
     // list played new channels at full level and kept old fader/mute settings.
     const live = !!engine.ctx;
-    engine.syncMix(tracks);
-    if (live) for (const t of tracks) engine.setInserts(t.id, t.plugins ?? []);
+    // tracksRef also holds knob/fader moves still waiting to be drawn, so they are never undone here.
+    const heard = tracksRef.current;
+    engine.syncMix(heard);
+    if (live) for (const t of heard) engine.setInserts(t.id, t.plugins ?? []);
   }, [tracks]);
 
   // A new recording pass starts with an empty "played live" list, so earlier
@@ -2540,6 +2616,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
         if (nextTime < now - LATE_OK) nextTime = now + 0.02;
         lastScheduled = null;
+        noteMissedSteps(skipped);
       }
       while (nextTime < now + LOOKAHEAD) {
         const tp = transportRef.current;
@@ -2627,15 +2704,17 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       // A hand press of mute/solo outside a take replaces that button's recorded presses.
       const patch = manualSwitchPatch(rawPatch, isTakingSwitches());
       touchAutomation(id, patch);
-      setTracks((ts) =>
+      const edit = (ts: Track[]) =>
         ts.map((t) => {
           if (t.id !== id) return t;
           const next = { ...t, ...patch };
           return changesTrackSound(patch) ? liveSound(next) : next;
-        }),
-      );
+        });
+      // Fader, pan, gain and send moves are heard before the screen redraws.
+      if (Object.keys(patch).every((key) => LIVE_MIX_KEYS.has(key))) liveTracks(edit);
+      else setTracks(edit);
     },
-    [touchAutomation],
+    [touchAutomation, liveTracks],
   );
 
   // VCA groups move their members' own faders / pans / channel EQ (vca-link.ts), so the
@@ -4772,7 +4851,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       },
       updatePatch: (id, patch, audition = true) => {
         if (audition) auditionEdit(id, patch);
-        setTracks((ts) =>
+        liveTracks((ts) =>
           ts.map((t) =>
             t.id === id && t.patch ? liveSound({ ...t, patch: { ...t.patch, ...patch } }) : t,
           ),
@@ -4795,7 +4874,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           }),
         ),
       updatePad: (trackId, padId, patch) =>
-        setTracks((ts) =>
+        // Sound knobs are heard before the redraw; step edits go straight to the song.
+        (patch.steps ? setTracks : liveTracks)((ts) =>
           ts.map((t) =>
             t.id === trackId && t.pads
               ? liveSound({
@@ -5500,7 +5580,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
       },
       updateSampler: (trackId, patch) =>
-        setTracks((ts) =>
+        (Object.values(patch).every((v) => typeof v === "number") ? liveTracks : setTracks)((ts) =>
           ts.map((t) =>
             t.id === trackId && t.sampler
               ? {
@@ -5588,7 +5668,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setPluginParam: (trackId, instanceId, paramId, value) => {
         const automationParam = `plugin:${instanceId}:${paramId}` as AutomationParam;
         const gestureKey = `${trackId}:${automationParam}`;
-        setTracks((ts) =>
+        liveTracks((ts) =>
           ts.map((t) => {
             if (t.id !== trackId) return t;
             const plugins = (t.plugins ?? []).map((p) =>
@@ -5759,6 +5839,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     endSynthPitch,
     auditionEdit,
     setTransportState,
+    liveTracks,
   ]);
 
   apiRef.current = api; // hardware transport buttons call the newest actions

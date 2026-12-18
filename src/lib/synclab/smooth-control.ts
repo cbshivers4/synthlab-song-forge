@@ -6,8 +6,10 @@ export const FREE_MS = 24;
 export const MAX_REST_MS = 250;
 /** A wheel turn only moves a knob once nothing else has been scrolled for this long. */
 export const WHEEL_SETTLE_MS = 350;
-/** Steps scheduled ahead never exceed this, however long the page stalls. */
+/** Steps queued ahead for an announced redraw never exceed this… */
 export const MAX_AHEAD = 1.25;
+/** …except while the page really is stalling longer than that (a slow phone redrawing the desk). */
+export const MAX_STALL_AHEAD = 2.5;
 
 /**
  * How long a held control waits before pushing its next value, given how long the last push kept
@@ -26,9 +28,9 @@ export function restAfter(costMs: number): number {
  * remembered, so the look-ahead is back to normal as soon as that queue has played out.
  */
 export function scheduleAhead(base: number, stallMs: number): number {
-  const stall = Math.max(stallMs > 0 ? stallMs : 0, braced);
-  if (!(stall > 0)) return base;
-  return Math.min(Math.max(base, MAX_AHEAD), Math.max(base, base + (stall / 1000) * 1.25));
+  const ahead = (stall: number, cap: number) =>
+    stall > 0 ? Math.min(Math.max(base, cap), base + (stall / 1000) * 1.25) : base;
+  return Math.max(ahead(braced, MAX_AHEAD), ahead(stallMs, MAX_STALL_AHEAD));
 }
 
 /** Stall (ms) every scheduler assumes when the app announces a heavy redraw (braceForStall). */
@@ -45,6 +47,14 @@ const bracePumps = new Set<() => void>();
 export function trackStall(previousMs: number, lateMs: number): number {
   return Math.max(lateMs > 0 ? lateMs : 0, previousMs * 0.98);
 }
+
+let missed = 0;
+/** A scheduler had to drop steps that were already too late to play (an audible gap). */
+export function noteMissedSteps(count: number) {
+  if (count > 0) missed += count;
+}
+/** Steps dropped since the page opened; diagnostics and tests read this, it is never stored. */
+export const missedSteps = () => missed;
 
 /** A running scheduler registers its pass here so it can queue ahead before a known stall. */
 export function onBrace(pump: () => void): () => void {
@@ -275,4 +285,140 @@ export function usePacedValue<T>(
   }, []);
 
   return { shown: local ? local.v : value, change, settle };
+}
+
+/**
+ * Edits that are heard now and drawn a moment later (hardware knobs and faders, held controls).
+ * `view` is the saved state with every waiting edit applied — what the audio engine and the song
+ * scheduler read — and `take` hands the waiting edits to the screen as one update.
+ */
+export function liveEdits<T>() {
+  let edits: ((value: T) => T)[] = [];
+  let base: T | undefined;
+  let out: T | undefined;
+  let done = 0;
+  return {
+    add(edit: (value: T) => T) {
+      edits.push(edit);
+    },
+    view(state: T): T {
+      if (!edits.length) return state;
+      if (base !== state) {
+        base = state;
+        out = state;
+        done = 0;
+      }
+      for (; done < edits.length; done += 1) out = edits[done]!(out as T);
+      return out as T;
+    },
+    take(): (value: T) => T {
+      const run = edits;
+      edits = [];
+      base = undefined;
+      out = undefined;
+      done = 0;
+      return (value) => run.reduce((v, edit) => edit(v), value);
+    },
+    get size() {
+      return edits.length;
+    },
+  };
+}
+
+/** The next painted frame, or soon after when the window is hidden and frames are not drawn. */
+function nextFrame(run: () => void) {
+  let ran = false;
+  const once = () => {
+    if (ran) return;
+    ran = true;
+    clearTimeout(timer);
+    run();
+  };
+  const timer = setTimeout(once, 120);
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(once);
+}
+
+/** Longest pause between two paced redraws. */
+export const COMMIT_REST_MS = 600;
+/** A stream of hardware moves is drawn once the hand rests this long… */
+export const STREAM_QUIET_MS = 60;
+/** …or at the latest this long after the first undrawn move. */
+export const STREAM_HOLD_MS = 900;
+
+/**
+ * Gathers screen updates into one per frame and, when drawing one kept the page busy, rests as
+ * long as it took (restAfter). A stream of controller messages therefore costs one redraw at a
+ * time instead of one each, so they never queue up behind the screen or starve the song clock.
+ *
+ * `stream` marks hardware knob/fader moves, which are already heard: while redraws are slow they
+ * are drawn when the hand rests (STREAM_QUIET_MS) or a few redraw-lengths after the first undrawn
+ * move, because every redraw is a moment in which the next message cannot be heard.
+ */
+export function pacedCommits({
+  frame = nextFrame,
+  now = () => performance.now(),
+  later = (run, ms) => {
+    const id = setTimeout(run, ms);
+    return () => clearTimeout(id);
+  },
+  before,
+}: {
+  frame?: (run: () => void) => void;
+  now?: () => number;
+  later?: (run: () => void, ms: number) => () => void;
+  /** Called just before a redraw expected to keep the page busy, with how long the last one took. */
+  before?: (expectedMs: number) => void;
+} = {}) {
+  let queue: (() => void)[] = [];
+  let scheduled = false;
+  let framed = false;
+  let cancel: (() => void) | null = null;
+  let busyUntil = 0;
+  let lastCost = 0;
+  let deadline = 0;
+  const flush = () => {
+    scheduled = false;
+    framed = false;
+    cancel?.();
+    cancel = null;
+    if (!queue.length) return;
+    const run = queue;
+    queue = [];
+    if (lastCost > FREE_MS) before?.(lastCost);
+    const t0 = now();
+    for (const commit of run) commit();
+    frame(() => {
+      lastCost = now() - t0;
+      // A slow redraw is followed by as much free time as it took, so the page stays usable.
+      busyUntil = now() + (lastCost > FREE_MS ? Math.min(COMMIT_REST_MS, lastCost) : 0);
+    });
+  };
+  const toFrame = () => {
+    framed = true;
+    cancel = null;
+    frame(flush);
+  };
+  return {
+    add(commit: () => void, stream = false) {
+      queue.push(commit);
+      const t = now();
+      if (stream && lastCost > FREE_MS) {
+        if (framed) return;
+        if (!scheduled) {
+          scheduled = true;
+          deadline = t + Math.min(STREAM_HOLD_MS, lastCost * 3);
+        }
+        cancel?.();
+        cancel = later(toFrame, Math.max(0, busyUntil - t, Math.min(STREAM_QUIET_MS, deadline - t)));
+        return;
+      }
+      if (scheduled) return;
+      scheduled = true;
+      const wait = busyUntil - t;
+      if (wait > 0) cancel = later(toFrame, wait);
+      else toFrame();
+    },
+    /** Draw everything waiting right now. */
+    flush,
+  };
 }

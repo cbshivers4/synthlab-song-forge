@@ -22,3 +22,30 @@ export function sameMixerLevels(a: MixerLevels, b: MixerLevels) {
     sameRecord(a.aux, b.aux)
   );
 }
+
+/*
+ * Live meter readings, one value per meter id (a track id, `bus:…`, `vca:…`, `aux:…`, `master`).
+ * Each meter listens to its own value, so 20 readings a second redraw only the lit segments —
+ * never the mixer, its faders, knobs or menus, which would leave the song clock no room to run.
+ */
+const meterValues = new Map<string, number>();
+const meterListeners = new Map<string, Set<() => void>>();
+
+export function setMeterLevel(id: string, value: number) {
+  if (Object.is(meterValues.get(id) ?? 0, value)) return;
+  meterValues.set(id, value);
+  const listeners = meterListeners.get(id);
+  if (listeners) for (const listener of [...listeners]) listener();
+}
+
+export const meterLevel = (id: string) => meterValues.get(id) ?? 0;
+
+export function subscribeMeterLevel(id: string, listener: () => void): () => void {
+  let listeners = meterListeners.get(id);
+  if (!listeners) meterListeners.set(id, (listeners = new Set()));
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) meterListeners.delete(id);
+  };
+}

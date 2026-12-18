@@ -7,7 +7,14 @@ import {
   mixerFractionToDb,
   mixerSegmentDb,
 } from "@/lib/synclab/level-colors";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Knob } from "../Knob";
 import { Button } from "@/components/ui/button";
 import { getEngine } from "@/lib/synclab/audio-engine";
@@ -16,7 +23,7 @@ import { TrackIcon, TrackStylePicker } from "@/components/studio/TrackStyle";
 import type { AuxId, BusId, Track, VcaId } from "@/lib/synclab/types";
 import { cn } from "@/lib/utils";
 import { clearClip, reportLevel, useClipped } from "@/lib/synclab/clip-monitor";
-import { sameMixerLevels, type MixerLevels } from "@/lib/synclab/mixer-levels";
+import { meterLevel, setMeterLevel, subscribeMeterLevel } from "@/lib/synclab/mixer-levels";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import {
   TRIM_MAX_DB,
@@ -87,13 +94,6 @@ export function FaderScale() {
 export function useMeters(tracks: Track[], extraBusIds: string[] = []) {
   const extraRef = useRef(extraBusIds);
   extraRef.current = extraBusIds;
-  const [levels, setLevels] = useState<MixerLevels>({
-    tracks: {},
-    buses: {},
-    vcas: {},
-    aux: {},
-    master: 0,
-  });
   const smooth = useRef<Record<string, number>>({});
   const idsKey = tracks.map((track) => track.id).join(",");
   const tracksRef = useRef(tracks);
@@ -101,35 +101,42 @@ export function useMeters(tracks: Track[], extraBusIds: string[] = []) {
   useEffect(() => {
     const loop = () => {
       const engine = getEngine();
-      const tracks: Record<string, number> = {};
-      const buses: Record<string, number> = {};
-      const vcas: Record<string, number> = {};
-      const aux: Record<string, number> = {};
       const read = (id: string, raw: number) => {
         reportLevel(id, raw);
         const prev = smooth.current[id] ?? 0;
         const value = raw > prev ? raw : prev * 0.86;
         smooth.current[id] = value;
-        return dbToFrac(toDb(Math.max(value, 0.0005)));
+        setMeterLevel(id, dbToFrac(toDb(Math.max(value, 0.0005))));
       };
-      for (const track of tracksRef.current) {
-        const id = track.id;
-        tracks[id] = read(id, engine.getTrackLevel(id));
-      }
+      for (const track of tracksRef.current) read(track.id, engine.getTrackLevel(track.id));
       for (const id of [...BUS_STRIPS, ...extraRef.current])
-        buses[id] = read(`bus:${id}`, engine.getBusLevel(id));
-      for (const id of VCA_IDS) vcas[id] = read(`vca:${id}`, engine.getVcaLevel(id));
-      for (const id of AUX_IDS) aux[id] = read(`aux:${id}`, engine.getAuxLevel(id));
-      const next = { tracks, buses, vcas, aux, master: read("master", engine.getLevel()) };
-      setLevels((current) => (sameMixerLevels(current, next) ? current : next));
+        read(`bus:${id}`, engine.getBusLevel(id));
+      for (const id of VCA_IDS) read(`vca:${id}`, engine.getVcaLevel(id));
+      for (const id of AUX_IDS) read(`aux:${id}`, engine.getAuxLevel(id));
+      read("master", engine.getLevel());
     };
     return subscribeMeterClock(loop);
   }, [idsKey]);
-  return levels;
+}
+
+/** One meter's live reading (0–1 of the ladder); only the component that calls this redraws. */
+export function useMeterLevel(id: string) {
+  return useSyncExternalStore(
+    (listener) => subscribeMeterLevel(id, listener),
+    () => meterLevel(id),
+    () => 0,
+  );
+}
+
+/** The live level of one meter as a whole dB number, redrawn on its own. */
+export function LevelDb({ id }: { id: string }) {
+  return <>{fracToDb(useMeterLevel(id)).toFixed(0)}</>;
 }
 
 /** Segmented LED meter: green at normal levels, red after the channel clips. */
-export function Meter({ id, level, tall }: { id: string; level: number; tall?: boolean }) {
+export function Meter({ id, muted, tall }: { id: string; muted?: boolean; tall?: boolean }) {
+  const live = useMeterLevel(id);
+  const level = muted ? 0 : live;
   const segs = 32;
   const lit = Math.round(level * segs);
   const clipped = useClipped(id);
