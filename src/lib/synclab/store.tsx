@@ -2299,6 +2299,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     startSynthGate,
     endSynthPitch,
     auditionEdit,
+    liveTracks,
+    liveBus,
+    commits,
   ]);
 
   // A synth's HOLD letting go (switched off, or Stop): release its latched voices, arp keys,
@@ -4259,9 +4262,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         pendingHistoryRef.current?.();
         const done = restoreArrangement(template, tracksRef.current, stepsPerBar(), uid);
         setSections(done.sections);
-        setTransportState((t) => ({ ...t, bars: done.bars, fadeInBars: done.fadeInBars, fadeOutBars: done.fadeOutBars }));
+        setTransportState((t) => ({
+          ...t,
+          bars: done.bars,
+          fadeInBars: done.fadeInBars,
+          fadeOutBars: done.fadeOutBars,
+        }));
         toast.success("Arrangement template applied", {
-          description: done.missing.length ? `No matching track for: ${done.missing.join(", ")}. Your sounds and recordings were left alone.` : "Your sounds and recordings were left alone. Undo brings back the previous layout.",
+          description: done.missing.length
+            ? `No matching track for: ${done.missing.join(", ")}. Your sounds and recordings were left alone.`
+            : "Your sounds and recordings were left alone. Undo brings back the previous layout.",
         });
       },
       buildSong: (shapeId, from, loopLen) => {

@@ -409,7 +409,10 @@ export function pacedCommits({
           deadline = t + Math.min(STREAM_HOLD_MS, lastCost * 3);
         }
         cancel?.();
-        cancel = later(toFrame, Math.max(0, busyUntil - t, Math.min(STREAM_QUIET_MS, deadline - t)));
+        cancel = later(
+          toFrame,
+          Math.max(0, busyUntil - t, Math.min(STREAM_QUIET_MS, deadline - t)),
+        );
         return;
       }
       if (scheduled) return;
