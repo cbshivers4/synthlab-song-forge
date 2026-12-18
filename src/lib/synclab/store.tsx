@@ -110,6 +110,7 @@ import {
   type ArrangeResult,
 } from "./song-arranger";
 import { shownPassIndex, splitLoopPasses } from "./loop-takes";
+import { restoreArrangement, type ArrangementTemplate } from "./arrangement-template";
 import { getPlayStep, setPlayStep } from "./playhead";
 import {
   EDIT_BRACE_MS,
@@ -555,6 +556,7 @@ interface StudioApi extends StudioState {
   resizeSection: (id: string, dir: -1 | 1) => void;
   /** lay a loop out as a whole song; returns false when there is nothing to build from */
   buildSong: (shapeId: string, from: number, loopLen: number) => boolean;
+  applyArrangementTemplate: (template: ArrangementTemplate) => void;
   /** add a bridge right after a part; `rule` decides which channels play in it */
   addBridge: (afterId: string, length: number, rule: PartRule) => void;
   /** track folders shown as collapsible groups on the timeline */
@@ -4173,6 +4175,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           uid,
         );
         if (done) applyArrangement(done);
+      },
+      applyArrangementTemplate: (template) => {
+        pendingHistoryRef.current?.();
+        const done = restoreArrangement(template, tracksRef.current, stepsPerBar(), uid);
+        setSections(done.sections);
+        setTransportState((t) => ({ ...t, bars: done.bars, fadeInBars: done.fadeInBars, fadeOutBars: done.fadeOutBars }));
+        toast.success("Arrangement template applied", {
+          description: done.missing.length ? `No matching track for: ${done.missing.join(", ")}. Your sounds and recordings were left alone.` : "Your sounds and recordings were left alone. Undo brings back the previous layout.",
+        });
       },
       buildSong: (shapeId, from, loopLen) => {
         const shape = SONG_SHAPES.find((sh) => sh.id === shapeId);

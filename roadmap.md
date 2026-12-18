@@ -1,3 +1,6 @@
+# Dec 18 — Arrangement templates
+- [x] Named arrangements reuse parts, track choices, bridge pitch and fades through account-backed My presets.
+- [x] Three rule tests pass; save, apply, Undo and reload verified on phone/computer with disposable test songs. Live account syncing not exercised.
 # Dec 18 — Phone sampler and timeline
 - [x] Keep Easy pads source buttons and All controls together; opened full controls in both phone orientations.
 - [x] Show and check the right-edge track scrollbar on phone; tapping it reaches lower tracks in both orientations.

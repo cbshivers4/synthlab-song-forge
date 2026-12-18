@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ArrangementTemplates } from "./ArrangementTemplates";
 import { ListMusic, Plus, Shuffle, Volume2, Wand2, X } from "lucide-react";
 import { useStudioFields } from "@/lib/synclab/store";
 import { usePlayStep } from "@/lib/synclab/playhead";
@@ -296,6 +297,7 @@ export function SongArranger() {
               <Plus className="size-4" /> Add part
             </Button>
           </div>
+          <ArrangementTemplates />
           {parts.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">
               No song parts yet. Build a song above, or add a part and it appears here.
