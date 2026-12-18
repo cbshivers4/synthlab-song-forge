@@ -1,3 +1,6 @@
+# Dec 18 — Phone sampler and timeline
+- [x] Keep Easy pads source buttons and All controls together; opened full controls in both phone orientations.
+- [x] Show and check the right-edge track scrollbar on phone; tapping it reaches lower tracks in both orientations.
 # Dec 18 — Startup scan
 - [x] Real 0–100% checks, automatic exit and Skip verified on phone/computer. Three progress/failure/cancellation tests pass. No native plugin scan or audio permission request added.
 

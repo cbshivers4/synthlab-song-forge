@@ -982,6 +982,7 @@ export function Timeline({
             )}
           </div>
         </div>
+        {phone && compactPhone && <TimelineVScrollbar scrollRef={scrollRef} />}
       </div>
       {!phonePaged &&
         !compactPhone &&

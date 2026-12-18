@@ -1341,7 +1341,15 @@ export function PadSampler() {
                 </Button>
               ))}
             </div>
-            <div className="pad-easy-seg" role="group" aria-label="Pad bank">
+            <Button
+              type="button"
+              variant="secondary"
+              className="pad-easy-controls gap-1.5"
+              onClick={() => setFullUnit(true)}
+            >
+              <SlidersHorizontal className="size-4 shrink-0" /> All controls
+            </Button>
+            <div className="pad-easy-seg pad-easy-banks" role="group" aria-label="Pad bank">
               {BANKS.map((b, i) => (
                 <Button
                   key={b}
@@ -1356,14 +1364,6 @@ export function PadSampler() {
                 </Button>
               ))}
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              className="ml-auto gap-1.5"
-              onClick={() => setFullUnit(true)}
-            >
-              <SlidersHorizontal className="size-4 shrink-0" /> All controls
-            </Button>
           </div>
           <div
             className="pad-easy-grid"
