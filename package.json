@@ -28,7 +28,7 @@
     "@ai-sdk/openai": "^4.0.106",
     "@breezystack/lamejs": "^1.2.7",
     "@hookform/resolvers": "^5.2.2",
-    "@lovable.dev/ai-gateway": "^0.2.1",
+    "@lovable.dev/ai-gateway": "0.3.7",
     "@lovable.dev/cloud-auth-js": "^1.1.2",
     "@lovable.dev/mcp-js": "^3.5.0",
     "@paddle/paddle-node-sdk": "^3.12.0",

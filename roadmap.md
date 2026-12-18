@@ -1,3 +1,7 @@
+# Dec 18 — Linked track order
+- [x] Main timeline menu exposes whole-track up/down. Desktop and 360×669 phone checks confirm mixer order follows; 14 track-move tests pass; saved songs untouched.
+- [x] Removed phone-only forced header line break and wrapping; desktop header layout preserved.
+
 # Dec 16 — Google Ads paid-subscription measurement
 - [x] Regional privacy choice, separate analytics/advertising controls and consent-gated base tag; nine browser checks cover accept/reject/withdrawal, privacy and missing pages, browser privacy signals, outside-region opt-out and 579×942 layout. Seven rule tests pass; startup hydration warning removed. Simulated tag response only, not provider receipt.
 - [x] Linked Google Ads account Synclab App (tag AW-18639394901, owner chose it over AW-989577184); created "SYNCLAB paid subscription" conversion; live Paddle payments (trial→active or active at once) report once per subscription for consented Google-ad arrivals. Six rule tests + browser checks (click kept only with permission; new tag loads) pass. A real ad click and live payment reaching Google Ads is untested.

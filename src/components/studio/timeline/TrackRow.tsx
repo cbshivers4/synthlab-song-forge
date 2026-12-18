@@ -470,9 +470,9 @@ export function TrackRow({
       e.stopPropagation();
       const from = allTracks.findIndex((t) => t.id === movedId);
       if (from < 0 || movedId === track.id) return;
-      const delta = index - from;
-      for (let k = 0; k < Math.abs(delta); k++) moveTrack(movedId, delta < 0 ? -1 : 1);
-      toast(`Track moved to position ${index + 1}`);
+      const target = allTracks.findIndex((t) => t.id === track.id);
+      moveTrackToIndex(movedId, target);
+      toast(`Track and mixer channel moved to position ${target + 1}`);
       return;
     }
     const file = e.dataTransfer.files?.[0];
@@ -723,18 +723,22 @@ export function TrackRow({
     if (e.pointerType === "mouse") return; // desktop keeps the HTML5 drag above
     e.preventDefault();
     e.stopPropagation();
-    const from = index;
+    const from = allTracks.findIndex((t) => t.id === track.id);
     const rowAt = (clientY: number) => {
       const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-track-row]"));
-      return rows.findIndex((row) => {
+      const row = rows.find((row) => {
         const r = canvasRect(row);
         return clientY >= r.top && clientY < r.bottom;
       });
+      return allTracks.findIndex((t) => t.id === row?.dataset["trackRow"]);
     };
     const move = (ev: PointerEvent) => {
       const target = rowAt(canvasPoint(ev.clientX, ev.clientY).y);
-      document.querySelectorAll<HTMLElement>("[data-track-row]").forEach((row, i) => {
-        row.classList.toggle("track-drop-target", i === target);
+      document.querySelectorAll<HTMLElement>("[data-track-row]").forEach((row) => {
+        row.classList.toggle(
+          "track-drop-target",
+          row.dataset["trackRow"] === allTracks[target]?.id,
+        );
       });
     };
     const up = (ev: PointerEvent) => {
@@ -854,7 +858,9 @@ export function TrackRow({
             selectForEditing(canvasPoint(e.clientX, e.clientY));
           }}
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <div
+            className={`flex min-w-0 items-center gap-1 ${isMobile ? "flex-nowrap" : "flex-wrap"}`}
+          >
             <input
               type="checkbox"
               checked={isSelected}
@@ -924,7 +930,6 @@ export function TrackRow({
                 </span>
               </Button>
             )}
-            {isMobile && <div className="h-0 w-full" aria-hidden="true" />}
             {!renaming && (
               <Button
                 size="icon"
@@ -1010,6 +1015,18 @@ export function TrackRow({
                 style={trackMenuStyle(track.color)}
               >
                 <DropdownMenuLabel>{track.name}</DropdownMenuLabel>
+                <DropdownMenuItem
+                  disabled={allTracks[0]?.id === track.id}
+                  onClick={() => moveTrack(track.id, -1)}
+                >
+                  <ChevronUp className="size-4" /> Move track up
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={allTracks.at(-1)?.id === track.id}
+                  onClick={() => moveTrack(track.id, 1)}
+                >
+                  <ChevronDown className="size-4" /> Move track down
+                </DropdownMenuItem>
                 {((editorPanel === "synth" && track.patch) ||
                   editorPanel === "drums" ||
                   editorPanel === "pads") && (
@@ -1348,12 +1365,6 @@ export function TrackRow({
                     >
                       {track.hidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
                       {track.hidden ? "Show" : "Hide"}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => moveTrack(track.id, -1)}>
-                      <ChevronUp className="size-4" /> Move up
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => moveTrack(track.id, 1)}>
-                      <ChevronDown className="size-4" /> Move down
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>

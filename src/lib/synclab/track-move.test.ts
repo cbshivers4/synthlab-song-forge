@@ -31,6 +31,25 @@ describe("moveTrackToIndexIn", () => {
     expect(moveTrackToIndexIn(tracks, "a", 2).map((t) => t.id)).toEqual(["b", "c", "a"]);
   });
 
+  it("moves upward without changing channel identity, material or mixer settings", () => {
+    const channel = track("c", {
+      volume: 0.42,
+      pan: -0.3,
+      bus: "drums",
+      vca: "A",
+      notes: [{ id: "note", step: 8, length: 2, pitch: 60, velocity: 1 }],
+      clips: [{ id: "take", name: "take", peaks: [1], duration: 2, url: "blob:take" }],
+    });
+    const tracks = [track("a"), track("b"), channel];
+    const moved = moveTrackToIndexIn(tracks, "c", 0);
+    expect(moved.map((t) => t.id)).toEqual(["c", "a", "b"]);
+    expect(moved[0]).toBe(channel);
+    expect(moved[1]).toBe(tracks[0]);
+    expect(moved[2]).toBe(tracks[1]);
+    expect(tracks.map((t) => t.id)).toEqual(["a", "b", "c"]);
+    expect(moveTrackToIndexIn(moved, "c", 2)).toEqual(tracks);
+  });
+
   it("ignores out-of-range targets and keeps the order", () => {
     const tracks = [track("a"), track("b")];
     expect(moveTrackToIndexIn(tracks, "a", 5).map((t) => t.id)).toEqual(["a", "b"]);
