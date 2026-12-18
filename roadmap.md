@@ -1,3 +1,6 @@
+# Dec 18 — Startup scan
+- [x] Real 0–100% checks, automatic exit and Skip verified on phone/computer. Three progress/failure/cancellation tests pass. No native plugin scan or audio permission request added.
+
 # Dec 18 — On-beat Melody Match vocals and vocoder
 - [x] Fit typed Say/Sing to melody attacks, use all phrase pieces and preserve timing when pitch changes; browser audio checks confirm note attacks, rests and exact duration.
 - [x] Twelve-band vocoder with pitch, character and mix; existing preview channel updates keep the song running.

@@ -723,6 +723,9 @@ html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce
 }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 600px) and (max-width: 1100px) {
   .spin-logo { width: min(24vw, 180px); }
+  .startup-splash > p.mt-8 { margin-top: 12px; }
+  .startup-splash > div.mt-5 { margin-top: 12px; }
+  .startup-splash > button { margin-top: 10px; }
 }
 
 /* ---- Mix console desk finishes ---- */

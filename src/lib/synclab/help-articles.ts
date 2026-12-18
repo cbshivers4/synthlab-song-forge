@@ -1318,6 +1318,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "vst au vst3 clap plugin scan bridge native desktop",
     body: [
       "SYNCLAB's own instruments and effects work everywhere. The desktop app can scan your plugin folders and list what it finds.",
+      "The opening screen shows a 0–100% startup scan of the built-in plugin catalog, browser audio support, fonts and page resources. This does not scan native plugin folders or test your speakers. Skip takes you straight into the app.",
     ],
     can: ["List VST3, AU and CLAP plugins installed on your computer (desktop app)."],
     cant: [
