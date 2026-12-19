@@ -1,3 +1,7 @@
+# Dec 19 — Phone piano roll scrolling
+- [x] Every compact piano roll has a visible sideways-safe horizontal scrollbar above the grid; computer navigation unchanged.
+- [x] Browser: real touch thumb dragging, arrows, zoom, unchanged notes and drawing after scrolling pass at 360×670 and 740×360; standalone and synth rolls checked (Sync 4, Acid Bass, Poly Synth). Computer navigation remains visible at 1280×1800. Physical phones not tested.
+
 # Dec 19 — Phone track order and linked colours
 - [x] Larger touch-safe Up/Down buttons and a dedicated visible scrollbar keep lower tracks reachable.
 - [x] Phone mixer, channel window and timeline share the exact selected colour, including red (owner choice).

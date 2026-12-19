@@ -30,6 +30,7 @@ import { stepsPerBar } from "@/lib/synclab/timebase";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { TimelineHScrollbar } from "./timeline/HScrollbar";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import {
   Select,
@@ -90,7 +91,7 @@ export function PianoRoll({
   onPhoneClose,
 }: {
   track: Track;
-  /** The roll fits its phone box with no page scrolling; rows and bars move by buttons. */
+  /** The roll fits its phone box; bars scroll horizontally and pitches move by buttons. */
   compact?: boolean;
   onPhoneClose?: () => void;
   /** False when the roll is a tab inside an instrument screen: no actions menu pops up on open. */
@@ -1385,6 +1386,14 @@ export function PianoRoll({
       </div>
 
       {/* editor */}
+      {compact && (
+        <TimelineHScrollbar
+          scrollRef={scrollRef}
+          label="Scroll piano notes left and right"
+          controls={`piano-notes-${track.id}`}
+          className="pz-roll-hscroll"
+        />
+      )}
       <div
         className="sticky top-0 z-20 flex h-10 items-center gap-3 border border-border bg-surface-2 px-2"
         aria-label="Piano roll horizontal navigation"
@@ -1454,6 +1463,7 @@ export function PianoRoll({
 
         <div
           ref={scrollRef}
+          id={`piano-notes-${track.id}`}
           aria-label="Scrollable piano notes"
           className="relative min-w-0 flex-1 overflow-x-scroll"
           onScroll={(e) => setScrollPosition(e.currentTarget.scrollLeft)}
