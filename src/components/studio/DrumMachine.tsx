@@ -331,7 +331,8 @@ export function DrumMachine({ track }: { track: Track }) {
       return;
     switchSequence(next, true);
   };
-  const focusPad = pads.find((p) => p.id === focusPadId) ?? pads[0];
+  const focusPad =
+    pads.find((p) => p.id === (focusPadId ?? (isMobile ? view.padId : null))) ?? pads[0];
   // computer: the Sound page edits the drum last picked in the drum roll
   useEffect(() => {
     if (isMobile || phoneView !== "sound") return;
@@ -850,6 +851,9 @@ export function DrumMachine({ track }: { track: Track }) {
           aria-label="Selected pad controls"
         >
           <strong className="min-w-0 truncate text-sm">{focusPad.name}</strong>
+          <Button variant="outline" onClick={() => setPhoneView("sound")}>
+            Instrument controls
+          </Button>
           <MidiLearnButton
             id={track.id}
             param={`drum-trigger:${focusPad.id}`}
@@ -1243,6 +1247,29 @@ export function DrumMachine({ track }: { track: Track }) {
         className="drum-surface rounded-[3px] border border-border bg-background/70 p-2"
         data-desktop-view={!isMobile ? phoneView : undefined}
       >
+        {isMobile && phoneView === "sound" && (
+          <div
+            className="pz-drum-instruments flex flex-wrap gap-2"
+            role="group"
+            aria-label="Choose drum instrument"
+          >
+            {pads.map((pad) => (
+              <Button
+                key={pad.id}
+                variant={focusPad?.id === pad.id ? "default" : "outline"}
+                aria-label={`Edit ${pad.name} sound`}
+                aria-pressed={focusPad?.id === pad.id}
+                onClick={() => {
+                  setFocusPadId(pad.id);
+                  updateView({ padId: pad.id });
+                }}
+              >
+                <DrumInstrumentIcon kind={pad.kind} className="size-5" />
+                {pad.name}
+              </Button>
+            ))}
+          </div>
+        )}
         {/* Display strip */}
         <div className="drum-display mb-2 flex items-center justify-between rounded-[3px] border border-border bg-background/60 px-3 py-2">
           <span className="font-display text-lg font-bold tracking-wide text-foreground/90">

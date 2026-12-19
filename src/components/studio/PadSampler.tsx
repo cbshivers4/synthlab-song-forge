@@ -2596,6 +2596,10 @@ export function PadSampler() {
                   }}
                   onStop={() => stopPad(sel)}
                   onStopTarget={stopPad}
+                  onDestination={(id) => {
+                    setBank(Math.floor(id / PADS_PER_BANK));
+                    setSel(id);
+                  }}
                 />
               </>
             ) : (

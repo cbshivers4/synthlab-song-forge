@@ -37,7 +37,12 @@ import {
   tempoMatchPercent,
   trimmedMono,
 } from "@/lib/synclab/sample-finder";
-import { cropPadPeaks, distributePadChops, padChopRanges } from "@/lib/synclab/pad-chops";
+import {
+  cropPadPeaks,
+  distributePadChops,
+  firstPadChopTargets,
+  padChopRanges,
+} from "@/lib/synclab/pad-chops";
 import { getPadBank, setPadBank, type SavedPad } from "@/lib/synclab/pad-session";
 import { toast } from "sonner";
 
@@ -51,6 +56,7 @@ export function PadSampleTools({
   onPreview,
   onStop,
   onStopTarget,
+  onDestination,
 }: {
   id: number;
   pad: SavedPad;
@@ -62,9 +68,10 @@ export function PadSampleTools({
   onPreview: (start: number, end: number) => void;
   onStop: () => void;
   onStopTarget: (id: number) => void;
+  onDestination: (id: number) => void;
 }) {
   const [selected, setSelected] = useState<number[]>([]);
-  const [destination, setDestination] = useState(Math.floor(id / 16) === 0 ? 16 : 0);
+  const [destination, setDestination] = useState(-1);
   const [percent, setPercent] = useState(100);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -208,14 +215,20 @@ export function PadSampleTools({
   const send = (replace = false) => {
     try {
       const bank = getPadBank();
-      const next = distributePadChops(bank, id, chosen, destination);
-      if (!replace && chosen.some((_, i) => bank[destination + i])) {
+      const targets =
+        destination === -1
+          ? firstPadChopTargets(bank, id, chosen.length)
+          : chosen.map((_, i) => destination + i);
+      if (!replace && targets.some((target) => bank[target])) {
         setConfirm(true);
         return;
       }
-      chosen.forEach((_, i) => onStopTarget(destination + i));
+      const next = distributePadChops(bank, id, chosen, targets, replace);
+      targets.forEach(onStopTarget);
       setPadBank(next);
       setConfirm(false);
+      const first = targets[0];
+      if (first !== undefined) onDestination(first);
       toast.success(`${chosen.length} chops added to pads`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not add chops");
@@ -410,6 +423,7 @@ export function PadSampleTools({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="-1">Auto · A first</SelectItem>
                 {Array.from({ length: 64 }, (_, i) => (
                   <SelectItem key={i} value={String(i)}>
                     {"ABCD"[Math.floor(i / 16)]}
@@ -508,8 +522,9 @@ export function PadSampleTools({
           <AlertDialogHeader>
             <AlertDialogTitle>Replace pad sounds?</AlertDialogTitle>
             <AlertDialogDescription>
-              The destination contains loaded sounds. Selected chops will replace them; the source
-              pad stays unchanged.
+              Selected chops will replace loaded destination pads, including the source pad if it is
+              a destination. The original audio file is unchanged; each chop uses its own start and
+              end points.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

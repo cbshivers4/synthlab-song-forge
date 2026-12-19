@@ -23,22 +23,31 @@ export function distributePadChops(
   pads: Record<number, SavedPad>,
   source: number,
   selected: number[],
-  destination: number,
+  destination: number | number[],
+  replaceSource = false,
 ): Record<number, SavedPad> {
   const pad = pads[source];
   if (!pad) throw new Error("Source pad is empty");
   const ranges = padChopRanges(pad);
   const indices = [...new Set(selected)].sort((a, b) => a - b);
   if (!indices.length || indices.some((i) => !ranges[i])) throw new Error("Select chops first");
-  if (destination < 0 || destination + indices.length > 64)
+  const targets =
+    typeof destination === "number" ? indices.map((_, i) => destination + i) : destination;
+  if (
+    targets.length !== indices.length ||
+    targets.some((i) => i < 0 || i >= 64) ||
+    new Set(targets).size !== targets.length
+  )
     throw new Error("Not enough pads after the starting pad");
-  if (source >= destination && source < destination + indices.length)
+  if (!replaceSource && targets.includes(source))
     throw new Error("Choose other pads so the source stays untouched");
   const next = { ...pads };
   indices.forEach((index, offset) => {
     const range = ranges[index];
     if (!range) return;
-    next[destination + offset] = {
+    const target = targets[offset];
+    if (target === undefined) return;
+    next[target] = {
       ...pad,
       ...range,
       name: `${pad.name.slice(0, 12)} ${index + 1}`,
@@ -48,6 +57,20 @@ export function distributePadChops(
     };
   });
   return next;
+}
+
+/** Fill holes in A before B, C and D. The original chopping pad can become a chop after confirmation. */
+export function firstPadChopTargets(
+  pads: Record<number, SavedPad>,
+  source: number,
+  count: number,
+): number[] {
+  const targets = Array.from({ length: 64 }, (_, i) => i)
+    .filter((i) => !pads[i] || (i === source && !!pads[i]?.slices?.length))
+    .slice(0, count);
+  if (targets.length !== count)
+    throw new Error("Not enough empty pads — choose a starting pad to replace sounds");
+  return targets;
 }
 
 export function cropPadPeaks(pad: Pick<SavedPad, "peaks" | "start" | "end">): number[] {

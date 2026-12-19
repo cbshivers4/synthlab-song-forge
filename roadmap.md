@@ -1,3 +1,8 @@
+# Dec 19 — Sample bank order and phone drum controls
+- [x] Auto · A first fills available pads in A/B/C/D order, with source replacement confirmation and destination-bank selection; explicit destinations retained.
+- [x] Phone SOUND has named instrument buttons and shares the desktop Pitch/Filter/Amp/Sample/Shape/Choke controls. PADS exposes Instrument controls; STEPS selection carries into SOUND. Desktop unchanged.
+- [x] Browser at 360×670, 740×360 and 1280×1800: real import/16-chop/source-confirmation passes; phone A1–A16 populated and B empty. Kick/snare/hat edits preserve other drums and hit positions while playing. Bank-order tests cover A/B/C/D and holes. Saved songs untouched; physical devices not checked.
+
 # Dec 19 — Full piano-roll keyboard
 - [x] Full 128-note MIDI keyboard scrolls vertically on phone and desktop with a sideways-safe right scrollbar; key/grid alignment and existing notes retained.
 - [x] Browser at 360×670, 740×360 and 1280×1800: real vertical thumb drag, C2/C6 note entry on the same track, range endpoints, alignment, continuing playback and phone horizontal following pass. 19 focused tests pass; physical devices not tested.

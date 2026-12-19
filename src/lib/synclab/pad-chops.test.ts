@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cropPadPeaks, distributePadChops, padChopRanges, stretchPadPcm } from "./pad-chops";
+import {
+  cropPadPeaks,
+  distributePadChops,
+  firstPadChopTargets,
+  padChopRanges,
+  stretchPadPcm,
+} from "./pad-chops";
 import { wsolaStretch } from "./stretch";
 import type { SavedPad } from "./pad-session";
 
@@ -23,6 +29,35 @@ const source: SavedPad = {
 };
 
 describe("pad sample chopping", () => {
+  it("fills A first, including the source after explicit replacement, then B C D", () => {
+    const pad = { ...source, slices: Array.from({ length: 15 }, (_, i) => (i + 1) / 32 + 0.25) };
+    const targets = firstPadChopTargets({ 0: pad }, 0, 16);
+    expect(targets).toEqual(Array.from({ length: 16 }, (_, i) => i));
+    expect(() => distributePadChops({ 0: pad }, 0, targets, targets)).toThrow("source");
+    const a = distributePadChops({ 0: pad }, 0, targets, targets, true);
+    expect(a[0]?.url).toBe(pad.url);
+    expect(a[15]).toBeDefined();
+    expect(a[16]).toBeUndefined();
+    expect(firstPadChopTargets(a, 0, 16)).toEqual(Array.from({ length: 16 }, (_, i) => i + 16));
+    const b = {
+      ...a,
+      ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 16, source])),
+    };
+    expect(firstPadChopTargets(b, 0, 16)[0]).toBe(32);
+    const c = {
+      ...b,
+      ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 32, source])),
+    };
+    expect(firstPadChopTargets(c, 0, 16)[0]).toBe(48);
+  });
+  it("fills empty A pads before empty B pads without overwriting other sounds", () => {
+    const bank = { 0: source, 2: source, 15: source, 16: source };
+    expect(firstPadChopTargets(bank, 16, 3)).toEqual([1, 3, 4]);
+    const next = distributePadChops(bank, 16, [0, 1], [1, 3]);
+    expect(next[0]).toBe(source);
+    expect(next[2]).toBe(source);
+    expect(next[16]).toBe(source);
+  });
   it("short chopped samples retain nonzero audio when stretched", () => {
     const audio = Float32Array.from({ length: 960 }, (_, i) => Math.sin(i / 8));
     const result = stretchPadPcm(audio, 0.5);
