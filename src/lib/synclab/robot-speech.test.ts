@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ROBOT_VOICE,
+  ROBOT_CEILING,
   ROBOT_RANGES,
   ROBOT_TEXT_MAX,
   normalizeRobotVoice,
@@ -105,11 +106,27 @@ describe("robot voice sound", () => {
   it("gives the same samples for the same words and voice", () => {
     expect(differs(say("machine music").data, say("machine music").data)).toBe(false);
   });
+  it("every voice is loud: the spoken parts average well above a quarter of full level", () => {
+    for (const v of ROBOT_VOICES) {
+      const d = renderRobotSpeech("we are the robots", v.voice, SR).data;
+      const top = peak(d);
+      const spoken = [...d].filter((x) => Math.abs(x) > top * 0.05);
+      const level = Math.sqrt(spoken.reduce((t, x) => t + x * x, 0) / spoken.length);
+      expect(level, v.name).toBeGreaterThan(0.18);
+    }
+  });
+  it("the hiss of an S stays well under the spoken vowel, so it never sounds like added noise", () => {
+    const d = renderRobotSpeech("see", DEFAULT_ROBOT_VOICE, 44100).data;
+    const hiss = rms(d, 0, Math.floor(0.08 * 44100));
+    const vowel = rms(d, Math.floor(0.14 * 44100), Math.floor(0.28 * 44100));
+    expect(hiss).toBeGreaterThan(0.02);
+    expect(hiss).toBeLessThan(vowel * 0.35);
+  });
   it("is never silent, never clipped and starts and ends at zero", () => {
     for (const text of ["I am a robot", "Stop", "Three two one go", "System online"]) {
       const d = say(text).data;
       expect(peak(d)).toBeGreaterThan(0.6);
-      expect(peak(d)).toBeLessThanOrEqual(0.86);
+      expect(peak(d)).toBeLessThanOrEqual(ROBOT_CEILING + 0.001);
       expect(Math.abs(d[0] ?? 1)).toBeLessThan(0.01);
       expect(Math.abs(d[d.length - 1] ?? 1)).toBeLessThan(0.01);
     }
@@ -210,7 +227,7 @@ describe("ready-made robot voices", () => {
     );
     made.forEach((d, i) => {
       expect(peak(d), ROBOT_VOICES[i]?.name).toBeGreaterThan(0.6);
-      expect(peak(d)).toBeLessThanOrEqual(0.86);
+      expect(peak(d)).toBeLessThanOrEqual(ROBOT_CEILING + 0.001);
       for (let j = 0; j < i; j++) {
         const other = made[j];
         if (other)

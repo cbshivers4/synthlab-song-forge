@@ -3,7 +3,20 @@ export function phoneOutputDevice(userAgent: string): boolean {
   return /iPhone|iPod|Android.*Mobile/i.test(userAgent);
 }
 
-export const PHONE_OUTPUT_HEADROOM = 0.35;
+/**
+ * How much of the mix reaches the phone speaker. A busy kick-and-bass mix peaks near 1.7, so 0.55
+ * lands it just at the ceiling's knee: as loud as it can go while the wave is still passed unchanged.
+ */
+export const PHONE_OUTPUT_HEADROOM = 0.55;
+/**
+ * Seconds of sound a phone keeps ready. The smallest buffer ("interactive") runs dry on many
+ * Android phones when drums and bass play together, which is heard as crackle, hiss and short
+ * silences; a slightly deeper buffer plays cleanly and pads still answer quickly.
+ */
+export const PHONE_AUDIO_BUFFER = 0.05;
+/** Computers keep the fastest response; phones trade a few milliseconds for unbroken sound. */
+export const audioLatencyHint = (phone: boolean): AudioContextLatencyCategory | number =>
+  phone ? PHONE_AUDIO_BUFFER : "interactive";
 /** Remove subsonic energy that wastes the small speaker's cone travel, not the saved bass. */
 export const PHONE_OUTPUT_LOWCUT = 35;
 /** Queue extra notes on phones; live faders/knobs still change existing audio immediately. */

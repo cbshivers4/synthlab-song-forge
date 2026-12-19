@@ -746,3 +746,6 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [x] Restore whole-song playback and full-length loop markers while preserving sounds and recordings.
 - [x] Verified on phone and desktop: playback passes the old four-bar boundary and stops at the saved eight-bar end. All 13 template, transport and Undo tests pass.
 - [x] Rule: a loaded structure plays through its saved length, then stops. Reviewed the shared phone/desktop template picker, capture/restore, scheduler, manual project save/open, Undo/Redo, Live together bar sharing, whole-song export, CD rendering and mastering. All use the restored length; peer Loop controls and explicit export ranges stay local/user-chosen. Account template storage keeps the same data; no saved records changed.
+
+- [ ] Android phone: drums and bassline have noise/distortion, song cuts to silence, needs to be louder and clearer (Dec 19)
+- [ ] Robot Voice: louder, less hiss (measured; tests pending)

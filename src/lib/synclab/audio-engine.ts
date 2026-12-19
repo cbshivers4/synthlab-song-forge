@@ -37,7 +37,12 @@ import { clampTrim } from "./trim-gain";
 import { drumMakeup, drumVelocityGain } from "./drum-levels";
 import { keysSnapshot, subscribeKeys } from "./active-keys";
 import { watchOutput } from "./output-watch";
-import { connectPhoneOutput, phoneOutputDevice, watchPhoneAudio } from "./phone-output";
+import {
+  audioLatencyHint,
+  connectPhoneOutput,
+  phoneOutputDevice,
+  watchPhoneAudio,
+} from "./phone-output";
 import type { DrumKitId, DrumPad, PluginInstance, SynthPatch, Track } from "./types";
 import {
   getInputChannel,
@@ -199,7 +204,9 @@ export class SyncLabEngine {
     const Ctor: typeof AudioContext =
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext ??
       window.AudioContext;
-    const ctx = new Ctor({ latencyHint: "interactive" });
+    const ctx = new Ctor({
+      latencyHint: audioLatencyHint(phoneOutputDevice(navigator.userAgent)),
+    });
     const savedOut = getOutputDevice();
     const sinkCtx = ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> };
     if (savedOut && sinkCtx.setSinkId) void sinkCtx.setSinkId(savedOut).catch(() => undefined);

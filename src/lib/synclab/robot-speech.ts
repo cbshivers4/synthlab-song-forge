@@ -614,6 +614,10 @@ function timeline(segs: Seg[], count: number, grid: number) {
 
 const RADIATION = 0.82;
 const VOICE_GAIN = 2.2;
+/** Hissing consonants sit well under the spoken vowels, as in real speech, so they never read as added noise. */
+const HISS_GAIN = 0.42;
+/** The hiss keeps only the band around its own pitch; without this, plain white noise leaks through underneath. */
+const HISS_LOWCUT = 0.45;
 
 /** The formant synthesizer itself: segments in, mono samples out. */
 function synthesize(
@@ -655,6 +659,8 @@ function synthesize(
   let fricHz = 4000;
   let fricBw = 2000;
   let lp = 0;
+  let hissLow = 0;
+  let kh = 1;
   let pitch = voice.note + (melody.per[0] ?? 0);
   let si = 0;
   const level = 1 / Math.sqrt(chord.length);
@@ -692,6 +698,7 @@ function synthesize(
       r2.set(f2 * size, 100 + 300 * an, sr);
       r3.set(f3 * size, 160 + 500 * an, sr);
       rf.set(fricHz * Math.sqrt(size), fricBw, sr);
+      kh = 1 - Math.exp((-2 * Math.PI * HISS_LOWCUT * fricHz * Math.sqrt(size)) / sr);
     }
     const wobble = voice.vibrato > 0 ? 0.6 * voice.vibrato * Math.sin(2 * Math.PI * 5.6 * t) : 0;
     const n = noise();
@@ -703,7 +710,8 @@ function synthesize(
     lp += (buzz - lp) * tilt;
     const mouth = r4.tick(r3.tick(r2.tick(r1.tick(lp * av + n * ah * 0.25))));
     // Lip radiation: speech leaves the mouth brighter than the buzz that went in.
-    out[i] = (mouth - RADIATION * prev) * VOICE_GAIN + rf.tick(n) * af;
+    hissLow += (n - hissLow) * kh;
+    out[i] = (mouth - RADIATION * prev) * VOICE_GAIN + rf.tick(n - hissLow) * af * HISS_GAIN;
     prev = mouth;
   }
   return out;
@@ -734,15 +742,65 @@ function finish(data: Float32Array, sr: number, voice: RobotVoice) {
       out[i] = held;
     }
   }
-  let peak = 0;
-  for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i] ?? 0));
-  const gain = peak > 0 ? 0.85 / peak : 0;
+  loudAndClean(out, sr);
   const fade = Math.min(out.length >> 1, Math.round(sr * 0.004));
   for (let i = 0; i < out.length; i++) {
     const edge = Math.min(1, i / fade, (out.length - 1 - i) / fade);
-    out[i] = (out[i] ?? 0) * gain * edge;
+    out[i] = (out[i] ?? 0) * edge;
   }
   return out;
+}
+
+/** How loud the spoken parts end up (their average level), and the highest any sample may reach. */
+export const ROBOT_LOUDNESS = 0.36;
+export const ROBOT_CEILING = 0.92;
+
+/**
+ * Brings every voice to the same full loudness without clipping. The whole phrase is known in
+ * advance, so peaks are turned down smoothly before they arrive: the wave is never cut flat,
+ * which is what would add distortion.
+ */
+function loudAndClean(out: Float32Array, sr: number) {
+  let peak = 0;
+  for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i] ?? 0));
+  if (!(peak > 0)) return;
+  // Average level of the parts that are actually speaking, not the gaps between words.
+  let sum = 0;
+  let count = 0;
+  const floor = peak * 0.05;
+  for (let i = 0; i < out.length; i++) {
+    const v = out[i] ?? 0;
+    if (Math.abs(v) > floor) {
+      sum += v * v;
+      count++;
+    }
+  }
+  const lift = ROBOT_LOUDNESS / Math.sqrt(sum / Math.max(1, count));
+  // Loudest sample within a short window either side of each sample (two passes, no allocation per sample).
+  const reach = Math.max(1, Math.round(sr * 0.012));
+  const need = new Float32Array(out.length);
+  let run = 0;
+  const decay = Math.exp(-1 / (sr * 0.09));
+  for (let i = out.length - 1; i >= 0; i--) {
+    const v = Math.abs(out[i] ?? 0) * lift;
+    run = Math.max(v, run * Math.exp(-1 / reach));
+    need[i] = run;
+  }
+  run = 0;
+  for (let i = 0; i < out.length; i++) {
+    run = Math.max(need[i] ?? 0, run * decay);
+    need[i] = run;
+  }
+  let gain = 1;
+  const smooth = 1 - Math.exp(-1 / (sr * 0.003));
+  for (let i = 0; i < out.length; i++) {
+    const level = need[i] ?? 0;
+    const want = level > ROBOT_CEILING ? ROBOT_CEILING / level : 1;
+    gain += (want - gain) * smooth;
+    // The smoothed gain can lag a sudden peak by a hair; the exact limit still holds.
+    const v = (out[i] ?? 0) * lift * Math.min(gain, want);
+    out[i] = v;
+  }
 }
 
 export const ROBOT_SAMPLE_RATE = 44100;
