@@ -2,7 +2,7 @@
 - [x] Test mix exceeded full scale (1.68 peak); add phone-only listening headroom/compression, without changing mixer settings or exports.
 - [x] Attempt recovery from visible phone audio interruptions without stopping/restarting the song.
 - [x] Android-emulated browser: output peak below 0.88 with zero samples over full scale; simulated audio suspension resumes the same context, song stays playing, zero missed steps. Desktop has no protection chain. Nine focused tests pass. Recorded capture remains unchanged.
-- [ ] Diagnose the reported cut-out on the physical phone: awaiting whether the button shows PLAY, stays PAUSE, or the app restarts; physical speaker distortion cannot be verified here.
+- [ ] Diagnose the reported cut-out on the physical phone: owner is unsure whether the button changes. Await a recurrence after the phone audio protection is published; physical speaker distortion and the exact cut-out cause cannot be verified here.
 
 # Dec 19 — Phone piano roll follows playback
 - [x] Shared phone piano roll follows the live playhead during playback/recording, preserving desktop behaviour and stopped navigation.
