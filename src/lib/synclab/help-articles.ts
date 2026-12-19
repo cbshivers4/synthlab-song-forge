@@ -382,6 +382,31 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
+    id: "robot-voice",
+    category: "AI & smart tools",
+    title: "Robot Voice Generator",
+    tags: "robot voice vocoder talking machine speech chip sayings phrases electro techno bass detroit computer countdown pad sampler words",
+    body: [
+      "Open Robot Voice from the tools list (on the phone: Tools). It has 384 ready-made robot sayings in twelve groups, such as Robots & machines, Computer world, Motor City, Dance floor and Numbers & countdowns, and 59 voices.",
+      "Tap a saying to hear it, or type your own words in the box. Numbers are read out, so 808 is said as eight hundred eight. Search looks through every saying at once.",
+      "Pick a voice by kind: Talking chips, Vocoder chords, Deep machines, Small robots, Aliens & strange, Melodic and Broken & lo-fi. The arrows step through every voice, and New random voice makes one nobody has heard.",
+      "PITCH is the note the robot speaks on. Vocoder chord turns the voice into a synth chord shaped into words. Melody of the words makes each word step to a new note. SIZE makes a giant or a tiny robot, SPEED changes how fast it talks, BRIGHT its tone, VIBRATO a wobble, METAL a tube ring, RING a growl and GRIT the crunch of an old speech chip.",
+      "Timing puts each word on a 1/16 step, a 1/8 step or one word per beat at the song tempo, so the saying lands in time.",
+      "Add to song puts the voice on a ROBOT VOICE channel at the playhead. Send to Pad Sampler loads it on the first empty pad, bank A first. Download WAV saves it as a file.",
+      "Stars keep favorite sayings and voices on this device. Save words and Save voice keep your own in your account.",
+    ],
+    can: [
+      "Hundreds of robot sayings and dozens of robot and vocoder-style voices, free and unlimited, with no AI use.",
+      "Any typed words, on the beat, on a note or chord you choose.",
+      "Try voices and turn knobs while the song keeps playing.",
+    ],
+    cant: [
+      "The voices come from a talking machine built into SYNCLAB, not from recordings of people, so they sound like a machine and some words are harder to understand than others.",
+      "It speaks English. Made-up words and names are read by spelling rules; spell them the way they sound if they come out wrong.",
+      "It does not sing a melody you play on the keys; use Melody Match or the Vocoder for that.",
+    ],
+  },
+  {
     id: "pianoroll",
     category: "Timeline & editing",
     title: "Piano roll and notes",

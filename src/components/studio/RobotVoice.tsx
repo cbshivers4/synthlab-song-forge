@@ -345,7 +345,8 @@ export function RobotVoice() {
       const loaded = await getEngine().loadSampleFile(file, label);
       setPadBank({ ...getPadBank(), [free]: makePad(loaded) });
       toast.success(`“${label}” is on pad ${padName(free)}`, {
-        description: "Hold the pad to hear it; set the pad to One-shot to play it whole with a tap.",
+        description:
+          "Hold the pad to hear it; set the pad to One-shot to play it whole with a tap.",
         action: { label: "Open Pad Sampler", onClick: () => setPanel("pads") },
       });
     } catch {
@@ -371,8 +372,8 @@ export function RobotVoice() {
         <p className="text-xs text-muted-foreground">
           {ROBOT_PHRASE_COUNT} ready-made robot sayings and {ROBOT_VOICES.length} robot and
           vocoder-style voices for electro beats, plus any words you type. A talking machine built
-          into SYNCLAB makes every voice: not a recording of a person and not AI, so it is free
-          and unlimited. It speaks English and sounds like a machine on purpose.
+          into SYNCLAB makes every voice: not a recording of a person and not AI, so it is free and
+          unlimited. It speaks English and sounds like a machine on purpose.
         </p>
       </header>
 

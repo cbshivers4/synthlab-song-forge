@@ -205,7 +205,9 @@ describe("ready-made robot voices", () => {
     );
   });
   it("no two voices sound the same, and none is silent or clipped", () => {
-    const made = ROBOT_VOICES.map((v) => renderRobotSpeech("we are the robots", v.voice, 11025).data);
+    const made = ROBOT_VOICES.map(
+      (v) => renderRobotSpeech("we are the robots", v.voice, 11025).data,
+    );
     made.forEach((d, i) => {
       expect(peak(d), ROBOT_VOICES[i]?.name).toBeGreaterThan(0.6);
       expect(peak(d)).toBeLessThanOrEqual(0.86);

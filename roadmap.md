@@ -736,3 +736,7 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [ ] Step 2: more languages (owner asked for as many as possible) — add one dictionary file per language in src/lib/i18n/strings
 - [x] Japanese and Simplified Chinese: every existing translation key, browser-language selection and picker entries. Five rule tests pass; desktop Japanese and phone Chinese automatic selection, manual switching and refresh persistence checked with no overflow or page errors; both studio menu languages checked in disposable test mode
 - [ ] Step 3: owner chose "Everything in the studio" — translate screen by screen: start screen, top bar/transport, timeline + track menus, mixer, settings, help, instruments, effects, tools, pop-up messages, page titles
+
+## Dec 19 — Robot Voice Generator
+- [x] Built-in talking machine: 384 sayings in 12 groups, 59 voices in 7 kinds, typed words and numbers, 8 knobs, wave/chord/melody/timing menus, random voices, favorites, saved words and voices, Add to song, Send to Pad Sampler (bank A first), Download WAV. 23 rule tests pass; browser-checked on computer and both phone positions (spoken through the master, song kept playing, zero missed steps). Real phones not tested.
+- [ ] Could grow later: more sayings and voices, other languages (English only now).

@@ -29,7 +29,7 @@ import {
   Waves,
   Square,
 } from "lucide-react";
-import { Drum, Film, Guitar, Piano, Sparkles } from "lucide-react";
+import { Bot, Drum, Film, Guitar, Piano, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   getLocalFile,
