@@ -36,6 +36,7 @@ import { clampTrim } from "./trim-gain";
 import { drumMakeup, drumVelocityGain } from "./drum-levels";
 import { keysSnapshot, subscribeKeys } from "./active-keys";
 import { watchOutput } from "./output-watch";
+import { connectPhoneOutput, phoneOutputDevice, watchPhoneAudio } from "./phone-output";
 import type { DrumKitId, DrumPad, PluginInstance, SynthPatch, Track } from "./types";
 import {
   getInputChannel,
@@ -215,6 +216,10 @@ export class SyncLabEngine {
       window.addEventListener("keydown", resume);
     }
     this.buildGraph(ctx);
+    if (phoneOutputDevice(navigator.userAgent)) {
+      if (this.analyser) connectPhoneOutput(ctx, this.analyser);
+      watchPhoneAudio(ctx, () => document.visibilityState === "visible");
+    }
     this.unlockAudio();
     return ctx;
   }
