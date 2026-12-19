@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { captureArrangement, restoreArrangement } from "./arrangement-template";
+import { atSongEnd, nextPlayStep } from "./recording-region";
 import type { Track, Transport, SongSection } from "./types";
 
 const tracks = [
@@ -21,6 +22,22 @@ const sections: SongSection[] = [
 const transport = { bars: 8, fadeInBars: 2, fadeOutBars: 4 } as Transport;
 let id = 0;
 describe("arrangement templates", () => {
+  it("plays the full saved length instead of retaining the previous short loop", () => {
+    const saved = captureArrangement(tracks, sections, transport, 16);
+    const done = restoreArrangement(saved, tracks, 16, () => `new-${++id}`);
+    const previous = { bars: 4, loop: true, loopStart: 16, loopEnd: 32 };
+    const playback = { ...previous, ...done };
+    expect(playback).toMatchObject({ bars: 8, loop: false, loopStart: 0, loopEnd: 128 });
+    expect(nextPlayStep(31, playback)).toBe(32);
+    expect(nextPlayStep(127, playback)).toBe(128);
+    expect(atSongEnd(127, playback)).toBe(false);
+    expect(atSongEnd(128, playback)).toBe(true);
+  });
+  it("extends playback through the final part of an older template with a short bar count", () => {
+    const saved = captureArrangement(tracks, sections, { ...transport, bars: 1 }, 16);
+    const done = restoreArrangement(saved, tracks, 12, () => `new-${++id}`);
+    expect(done).toMatchObject({ bars: 3, loop: false, loopStart: 0, loopEnd: 36 });
+  });
   it("keeps part lengths, switches, bridge pitch and fades without storing music", () => {
     const saved = captureArrangement(tracks, sections, transport, 16);
     const restored = restoreArrangement(saved, tracks, 16, () => `new-${++id}`);

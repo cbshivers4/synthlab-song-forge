@@ -740,3 +740,9 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 ## Dec 19 — Robot Voice Generator
 - [x] Built-in talking machine: 384 sayings in 12 groups, 59 voices in 7 kinds, typed words and numbers, 8 knobs, wave/chord/melody/timing menus, random voices, favorites, saved words and voices, Add to song, Send to Pad Sampler (bank A first), Download WAV. 23 rule tests pass; browser-checked on computer and both phone positions (spoken through the master, song kept playing, zero missed steps). Real phones not tested.
 - [ ] Could grow later: more sayings and voices, other languages (English only now).
+
+## Dec 19 — Arrangement template playback length
+- [x] Reproduced: applying an eight-bar template left the old four-bar loop active.
+- [x] Restore whole-song playback and full-length loop markers while preserving sounds and recordings.
+- [x] Verified on phone and desktop: playback passes the old four-bar boundary and stops at the saved eight-bar end. All 13 template, transport and Undo tests pass.
+- [x] Rule: a loaded structure plays through its saved length, then stops. Reviewed the shared phone/desktop template picker, capture/restore, scheduler, manual project save/open, Undo/Redo, Live together bar sharing, whole-song export, CD rendering and mastering. All use the restored length; peer Loop controls and explicit export ranges stay local/user-chosen. Account template storage keeps the same data; no saved records changed.

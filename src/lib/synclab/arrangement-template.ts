@@ -70,12 +70,17 @@ export function restoreArrangement(
       return target ? [target] : [];
     }),
   }));
+  const bars = Math.min(
+    512,
+    Math.max(template.bars, ...sections.map((p) => Math.ceil((p.start + p.length) / bar))),
+  );
   return {
     sections,
-    bars: Math.min(
-      512,
-      Math.max(template.bars, ...sections.map((p) => Math.ceil((p.start + p.length) / bar))),
-    ),
+    bars,
+    // Applying a whole-song layout must not retain a previous short preview loop.
+    loop: false as const,
+    loopStart: 0,
+    loopEnd: bars * bar,
     fadeInBars: template.fadeInBars,
     fadeOutBars: template.fadeOutBars,
     missing: template.tracks.filter((t) => !mapping.has(t.id)).map((t) => t.name),

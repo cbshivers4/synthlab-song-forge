@@ -4304,6 +4304,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setTransportState((t) => ({
           ...t,
           bars: done.bars,
+          loop: done.loop,
+          loopStart: done.loopStart,
+          loopEnd: done.loopEnd,
           fadeInBars: done.fadeInBars,
           fadeOutBars: done.fadeOutBars,
         }));
