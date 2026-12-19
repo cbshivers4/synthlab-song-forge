@@ -1,4 +1,5 @@
-import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
+import { getPlayStep, subscribePlayStep, usePlayStep } from "@/lib/synclab/playhead";
+import { recordingFollowScroll } from "@/lib/synclab/recording-display";
 import {
   ClipboardPaste,
   Copy,
@@ -208,6 +209,33 @@ export function PianoRoll({
     measure();
     return () => observer.disconnect();
   }, [steps, zoom]);
+  useEffect(() => {
+    if (!compact || (!transport.playing && !transport.recording)) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    // The moving clock updates the viewport directly, not the entire note editor each step.
+    const follow = () => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      const left = recordingFollowScroll(
+        getPlayStep() % steps,
+        steps,
+        el.scrollWidth,
+        0,
+        el.clientWidth,
+        el.scrollLeft,
+      );
+      if (left !== el.scrollLeft) el.scrollLeft = left;
+    };
+    follow();
+    const unsubscribe = subscribePlayStep(follow);
+    const observer = new ResizeObserver(follow);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => {
+      unsubscribe();
+      observer.disconnect();
+    };
+  }, [compact, transport.playing, transport.recording, steps, zoom]);
   const scrollTo = (value: number) => {
     const el = scrollRef.current;
     if (el) el.scrollLeft = Math.max(0, Math.min(scrollMax, value));

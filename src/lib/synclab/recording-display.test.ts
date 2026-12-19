@@ -40,4 +40,15 @@ describe("recording measure display", () => {
   it("retains native scroll when the cursor is already visible", () => {
     expect(recordingFollowScroll(48, 128, 1800, 300, 600, 400)).toBe(400);
   });
+  it("follows later piano-roll notes without a scrolling key column", () => {
+    // Piano keys are outside the notes' scroll box; the playhead at step 64 is at 900px.
+    expect(recordingFollowScroll(64, 128, 1800, 0, 600, 0)).toBe(660);
+    expect(recordingFollowScroll(64, 128, 1800, 0, 600, 660)).toBe(660);
+  });
+  it("returns the piano-roll viewport to the beginning on a loop wrap", () => {
+    expect(recordingFollowScroll(0, 128, 1800, 0, 600, 1200)).toBe(0);
+  });
+  it("keeps the final piano-roll notes visible without scrolling past the end", () => {
+    expect(recordingFollowScroll(127, 128, 1800, 0, 600, 0)).toBe(1200);
+  });
 });

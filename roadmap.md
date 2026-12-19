@@ -1,3 +1,7 @@
+# Dec 19 — Phone piano roll follows playback
+- [x] Shared phone piano roll follows the live playhead during playback/recording, preserving desktop behaviour and stopped navigation.
+- [x] Actual playback, later bars, zoom and real loop wraps pass at 360×670 and 740×360 in Sync 4/Acid Bass/Poly Synth rolls; stopped scrolling and unchanged notes checked. Desktop does not auto-scroll at 1280×1800. 18 focused tests pass. Physical phones and recording not exercised.
+
 # Dec 19 — Phone piano roll scrolling
 - [x] Every compact piano roll has a visible sideways-safe horizontal scrollbar above the grid; computer navigation unchanged.
 - [x] Browser: real touch thumb dragging, arrows, zoom, unchanged notes and drawing after scrolling pass at 360×670 and 740×360; standalone and synth rolls checked (Sync 4, Acid Bass, Poly Synth). Computer navigation remains visible at 1280×1800. Physical phones not tested.
