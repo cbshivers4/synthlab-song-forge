@@ -61,6 +61,7 @@ import { useSkin } from "@/lib/synclab/skins";
 import { WaveformView } from "@/components/studio/WaveformView";
 import { LiveWave } from "@/components/studio/LiveWave";
 import { getPadBank, setPadBank, subscribePadBank, type SavedPad } from "@/lib/synclab/pad-session";
+import { emptyPadSteps, makePad } from "@/lib/synclab/pad-make";
 import { renderStarterSamples } from "@/lib/synclab/starter-samples";
 import { renderLibrarySound } from "@/lib/synclab/sample-library";
 import { SoundLibraryPicker } from "./SoundLibraryPicker";
@@ -187,30 +188,7 @@ const padSoundOptions = (pad: Pad) => ({
   syncToBpm: pad.syncToBpm,
 });
 
-const emptySteps = () => Array.from({ length: STEPS }, () => 0);
-
-const makePad = (
-  loaded: { url: string; name: string; peaks: number[]; duration: number },
-  start = 0,
-  end = 1,
-): Pad => ({
-  name: loaded.name.slice(0, 18),
-  url: loaded.url,
-  duration: loaded.duration,
-  peaks: loaded.peaks,
-  start,
-  end,
-  gain: 1,
-  pitch: 0,
-  reverse: false,
-  loop: false,
-  // Gate: new pads stop when you let go (One-shot is one click away in the pad's sound).
-  oneShot: false,
-  attack: 0.002,
-  release: 0.08,
-  choke: 0,
-  steps: emptySteps(),
-});
+const emptySteps = emptyPadSteps;
 
 function Row({
   label,

@@ -1,0 +1,104 @@
+/* Robot Voice Generator: dark readout and cards on the shared metal faceplate. */
+.robot-voice .robot-screen {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.robot-voice .robot-screen-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.robot-voice .robot-screen-voice {
+  font-weight: 700;
+  color: var(--primary);
+}
+.robot-voice .robot-screen-empty,
+.robot-voice .robot-screen-note {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.robot-voice .robot-screen-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.robot-voice .robot-screen-words [data-guessed="true"] {
+  text-decoration: underline dotted;
+}
+.robot-voice .robot-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.robot-voice .robot-card > h3 {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+.robot-voice .robot-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+.robot-voice .robot-chip {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.robot-voice .robot-chip[data-on="true"] {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+}
+.robot-voice .robot-chip-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: left;
+}
+.robot-voice .robot-chip-side {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  border-left: 1px solid var(--border);
+}
+.robot-voice .robot-chip-side[aria-pressed="true"] {
+  color: var(--primary);
+}
+.robot-voice .robot-chip :is(.robot-chip-main, .robot-chip-side) {
+  box-shadow: none;
+}
+.robot-voice .robot-knobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 12px 8px;
+  justify-items: center;
+}
+.robot-voice .robot-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}

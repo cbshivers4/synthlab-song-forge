@@ -185,6 +185,11 @@ const CoProducer = lazyStudioTool<
 >("CoProducer", () =>
   import("@/components/studio/CoProducer").then((module) => ({ default: module.CoProducer })),
 );
+const RobotVoice = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/RobotVoice").RobotVoice> & object
+>("RobotVoice", () =>
+  import("@/components/studio/RobotVoice").then((module) => ({ default: module.RobotVoice })),
+);
 const MelodyMatch = lazyStudioTool<
   ComponentProps<typeof import("@/components/studio/MelodyMatch").MelodyMatch> & object
 >("MelodyMatch", () =>
@@ -537,6 +542,7 @@ function Panels({
     "audio-converter": { title: "AUDIO CONVERTER", icon: <AudioLines className="size-4" /> },
     genstem: { title: "GENERATE STEM", icon: <Sparkles className="size-4" /> },
     melodymatch: { title: "MELODY MATCH", icon: <Sparkles className="size-4" /> },
+    robotvoice: { title: "ROBOT VOICE GENERATOR", icon: <Bot className="size-4" /> },
     bassgen: { title: "MELODY GENERATOR", icon: <AudioLines className="size-4" /> },
     drummer: { title: "LIVE DRUMMER", icon: <Disc3 className="size-4" /> },
     livekeys: { title: "LIVE KEYS", icon: <Piano className="size-4" /> },
@@ -744,6 +750,11 @@ function Panels({
                     <MelodyMatch />
                   </ToolErrorBoundary>
                 )}
+                {panel === "robotvoice" && (
+                  <ToolErrorBoundary name="Robot Voice Generator">
+                    <RobotVoice />
+                  </ToolErrorBoundary>
+                )}
                 {panel === "genstem" && (
                   <ToolErrorBoundary name="Generate Stem">
                     {TEST_MODE ? <TestModeOff name="Generate Stem" /> : <StemGenerator />}
@@ -913,6 +924,11 @@ function Panels({
               {panel === "melodymatch" && (
                 <ToolErrorBoundary name="Melody Match">
                   <MelodyMatch />
+                </ToolErrorBoundary>
+              )}
+              {panel === "robotvoice" && (
+                <ToolErrorBoundary name="Robot Voice Generator">
+                  <RobotVoice />
                 </ToolErrorBoundary>
               )}
               {panel === "genstem" && (

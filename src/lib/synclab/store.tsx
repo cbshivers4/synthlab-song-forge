@@ -473,6 +473,7 @@ export type PanelId =
   | "audio-converter"
   | "genstem"
   | "melodymatch"
+  | "robotvoice"
   | "bassgen"
   | "drummer"
   | "livekeys"

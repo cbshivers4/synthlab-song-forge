@@ -186,6 +186,12 @@ const TOOLS: Tool[] = [
     panel: "melodymatch",
   },
   {
+    id: "robotvoice",
+    label: "Robot Voice",
+    icon: <Bot className="size-4" />,
+    panel: "robotvoice",
+  },
+  {
     id: "bassgen",
     label: "Melody Generator",
     icon: <Music2 className="size-4" />,
@@ -236,6 +242,7 @@ const SECTIONS: Section[] = [
       "genstem",
       "bassgen",
       "melodymatch",
+      "robotvoice",
       "drummer",
       "livekeys",
       "drums",
