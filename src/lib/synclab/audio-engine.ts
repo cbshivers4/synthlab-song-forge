@@ -28,6 +28,7 @@ import {
   type GranularPatch,
   type GranularVoice,
 } from "./granular";
+import { playGuitarVoice, type GuitarPatch, type GuitarVoice } from "./guitar";
 import { MODULAR_SCOPE_TYPES, attachModularScope, modularScopeId } from "./modular-scopes";
 import { playbackPreferences } from "./preferences";
 import { encodeWav } from "./bounce";
@@ -2686,6 +2687,8 @@ export class SyncLabEngine {
     }
     this.granularLive.delete(id);
     this.granularActivity.delete(id);
+    this.guitarVoices.delete(id);
+    this.guitarStrum.delete(id);
     this.lastMidi.delete(id);
     if (!ch) return;
 
@@ -2750,6 +2753,9 @@ export class SyncLabEngine {
       const now = this.ctx?.currentTime ?? 0;
       for (const v of this.granularVoices.get(id) ?? []) v.stop(now);
       this.granularVoices.delete(id);
+      for (const v of this.guitarVoices.get(id) ?? []) v.stop(now);
+      this.guitarVoices.delete(id);
+      this.guitarStrum.delete(id);
     }
     for (const id of ids) {
       this.heldVoices.delete(id);
@@ -2863,6 +2869,43 @@ export class SyncLabEngine {
         voice.stop(t);
         clearTimeout(timer);
         set.delete(voice);
+      });
+  }
+
+  /* ---------------- guitars & basses ---------------- */
+  private guitarVoices = new Map<string, Set<GuitarVoice>>();
+  /** Notes started together on a channel, so STRUM can spread a chord string by string. */
+  private guitarStrum = new Map<string, { at: number; count: number }>();
+
+  private playGuitar(
+    trackId: string,
+    dest: AudioNode,
+    g: GuitarPatch,
+    midi: number,
+    duration: number,
+    velocity: number,
+    t0: number,
+    held = false,
+  ) {
+    const ctx = this.ctx as BaseAudioContext | null;
+    if (!ctx) return;
+    const last = this.guitarStrum.get(trackId);
+    const together = last && Math.abs(last.at - t0) < 0.004 ? last.count + 1 : 0;
+    this.guitarStrum.set(trackId, { at: t0, count: together });
+    const start = t0 + Math.min(together, 7) * (Math.max(0, g.strum) / 1000);
+    const voice = playGuitarVoice(ctx, dest, g, midi, duration, velocity, start, held);
+    const set = this.guitarVoices.get(trackId) ?? new Set<GuitarVoice>();
+    set.add(voice);
+    this.guitarVoices.set(trackId, set);
+    const timer = setTimeout(
+      () => set.delete(voice),
+      Math.max(0, voice.end - ctx.currentTime) * 1000 + 300,
+    );
+    if (held)
+      this.registerHeld(trackId, midi, (t) => {
+        voice.stop(t);
+        clearTimeout(timer);
+        setTimeout(() => set.delete(voice), 2500);
       });
   }
 
@@ -3985,6 +4028,10 @@ export class SyncLabEngine {
       !(typeof OfflineAudioContext !== "undefined" && ctx instanceof OfflineAudioContext);
     if (patch.granular) {
       this.playGranular(trackId, ch.input, patch.granular, midi, duration, velocity, t0, held);
+      return;
+    }
+    if (patch.guitar) {
+      this.playGuitar(trackId, ch.input, patch.guitar, midi, duration, velocity, t0, held);
       return;
     }
     if (patch.modular) {

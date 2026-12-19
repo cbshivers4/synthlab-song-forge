@@ -1,4 +1,5 @@
 import { vintageStyle } from "./vintage-presets";
+import { GUITAR_CATEGORY, guitarPresetType } from "./guitar";
 import { ACID_CLEAN_CATEGORY, POLY_CATEGORY_PREFIX, STANDARD_CATEGORIES } from "./preset-library";
 
 /** Which synth's preset menu lists a factory category. */
@@ -8,6 +9,9 @@ export function presetMatchesSynth(category: string, style: string): boolean {
   const poly = c === "poly synth" || c.startsWith(POLY_CATEGORY_PREFIX.toLowerCase());
   const modular = c === "modular tech";
   const granular = c === "granular";
+  const guitar = c === GUITAR_CATEGORY.toLowerCase();
+  if (style === "guitar") return guitar;
+  if (guitar) return false;
   if (style === "granular") return granular;
   if (style === "acid") return acid;
   if (style === "poly") return poly;
@@ -95,6 +99,7 @@ export function classifyPreset(
 ): { type: string; style?: string } {
   const label = presetCategoryLabel(entry.category);
   if (label === "Granular") return { type: granularTypes[entry.name] ?? "Texture" };
+  if (label === GUITAR_CATEGORY) return { type: guitarPresetType(entry.name) };
   // Sounds named after a classic synth ("Moog Style …") are also listed under that style.
   const vintage = vintageStyle(entry.name);
   if ((STANDARD_CATEGORIES as readonly string[]).includes(label))

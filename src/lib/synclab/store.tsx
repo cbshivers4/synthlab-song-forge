@@ -209,6 +209,7 @@ import { alignedTake, getInputLatencyMs, outputDelay, preRollTake } from "./late
 import { peaksSpanOf } from "./clip-peaks";
 import { addCut, cutNotesAt, deleteRegion, regionAt, unrollNotes } from "./note-cuts";
 import { GRANULAR_KNOBS } from "./granular";
+import { GUITAR_KNOBS } from "./guitar";
 import type { SharedSong } from "./collab/sync";
 import {
   externalNoteOff,
@@ -1774,6 +1775,20 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                     ...patch,
                     granular: {
                       ...patch.granular,
+                      [knob.id]: ccRange(v, knob.min, knob.max, knob.step),
+                    },
+                  },
+                });
+              }
+              if (field === "guitar" && path[1] && patch.guitar) {
+                const knob = GUITAR_KNOBS.find((k) => k.id === path[1]);
+                if (!knob) return t;
+                return liveSound({
+                  ...t,
+                  patch: {
+                    ...patch,
+                    guitar: {
+                      ...patch.guitar,
                       [knob.id]: ccRange(v, knob.min, knob.max, knob.step),
                     },
                   },

@@ -223,6 +223,6 @@ export const presetCharacters = (name: string): string[] => PRESET_CHARACTER[nam
 
 export function applyCharacters(p: SynthPatch, ids: readonly string[]): void {
   // Module and grain voices are built from their own patch, not from these controls.
-  if (p.modular || p.granular) return;
+  if (p.modular || p.granular || p.guitar) return;
   for (const id of ids) CHARACTERS[id]?.(p);
 }

@@ -14,7 +14,7 @@ const typeOf = (style: string, name: string) =>
 
 describe("synth preset browser categories", () => {
   it("puts every preset of every synth into exactly one sound type", () => {
-    for (const style of ["spec4", "acid", "poly", "modular", "granular"]) {
+    for (const style of ["spec4", "acid", "poly", "modular", "granular", "guitar"]) {
       const names = [
         ...new Set(
           SYNTH_PRESETS.filter((p) => presetMatchesSynth(p.category, style)).map((p) => p.name),

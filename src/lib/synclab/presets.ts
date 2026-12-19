@@ -2,6 +2,7 @@ import { kitExtraPads, kitPadName } from "./vintage-drums";
 import { applyCharacters, presetCharacters } from "./preset-character";
 import { WORLD_PADS } from "./world-drums";
 import { GRANULAR_PRESETS, defaultGranular } from "./granular";
+import { GUITAR_CATEGORY, GUITAR_PRESETS, defaultGuitar } from "./guitar";
 import { MODULAR_PRESETS } from "./modular";
 import {
   ACID_CLEAN_DEFS,
@@ -3568,6 +3569,15 @@ SYNTH_PRESETS.push(
     category: "Granular",
     mutate: (p: SynthPatch) => {
       p.granular = { ...defaultGranular(), ...g.set };
+      p.voiceMode = "poly";
+      p.arp = { ...p.arp, on: false };
+    },
+  })),
+  ...GUITAR_PRESETS.map((g) => ({
+    name: g.name,
+    category: GUITAR_CATEGORY,
+    mutate: (p: SynthPatch) => {
+      p.guitar = { ...defaultGuitar(g.model), ...g.set };
       p.voiceMode = "poly";
       p.arp = { ...p.arp, on: false };
     },

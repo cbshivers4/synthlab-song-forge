@@ -153,6 +153,8 @@ export interface SynthPatch {
   modular?: import("./modular").ModularPatch | undefined;
   /** Granular Synth patch; when set the voice is a grain cloud read from a source sound. */
   granular?: import("./granular").GranularPatch | undefined;
+  /** Guitars & Basses patch; when set the voice is a modelled plucked string. */
+  guitar?: import("./guitar").GuitarPatch | undefined;
   /** Piano engine layer (struck strings / tine / reed); plays through the voice's filter, envelope and effects. */
   piano?: import("./piano-voice").PianoEngine | undefined;
   fx: {
