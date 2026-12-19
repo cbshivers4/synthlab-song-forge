@@ -4499,6 +4499,22 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
     oklch(0.1 0.003 260);
 }
 
+/* Guitars & Basses: sunburst wood body, cream binding, chrome hardware. */
+[data-synth-style="guitar"] { --knob-accent: oklch(0.8 0.14 75); }
+.guitar-panel { container-type: inline-size; padding: 12px; border-radius: 12px; border: 2px solid oklch(0.9 0.04 90); color: oklch(0.95 0.03 85);
+  background: radial-gradient(120% 140% at 50% 30%, oklch(0.62 0.15 65), oklch(0.42 0.13 45) 45%, oklch(0.2 0.05 35) 85%);
+  box-shadow: inset 0 0 0 3px oklch(0.16 0.03 40), inset 0 1px 0 oklch(1 0 0 / 0.2), 0 8px 24px oklch(0 0 0 / 0.45); }
+.guitar-panel[data-family="bass"] { background: radial-gradient(120% 140% at 50% 30%, oklch(0.5 0.12 30), oklch(0.32 0.1 25) 45%, oklch(0.16 0.03 30) 85%); }
+.guitar-panel[data-family="electric"] { background: radial-gradient(120% 140% at 50% 30%, oklch(0.6 0.16 50), oklch(0.36 0.14 30) 45%, oklch(0.15 0.03 30) 85%); }
+.guitar-headstock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid oklch(0.7 0.02 80);
+  background: linear-gradient(180deg, oklch(0.14 0.01 60), oklch(0.09 0.005 60)); }
+.guitar-headstock strong { font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.95 0.06 90); }
+.guitar-headstock span { font-size: 13px; color: oklch(0.86 0.03 85); }
+.guitar-section { border-radius: 8px; border: 1px solid oklch(0.9 0.04 90 / 0.45); background: oklch(0.13 0.02 45 / 0.82); padding: 8px 6px 10px; box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08); }
+.guitar-section h4 { margin-bottom: 8px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.2em; color: oklch(0.93 0.06 88); border-bottom: 1px solid oklch(0.9 0.04 90 / 0.3); padding-bottom: 4px; }
+.guitar-panel :is(.hardware-knob-label, .label-xs) { color: oklch(0.95 0.03 85) !important; }
+.guitar-tip { flex: 1 1 260px; font-size: 13px; line-height: 1.4; color: oklch(0.95 0.03 85); }
+
 /* Granular Synth: smoked-copper anodised panel, black grain display with red source trace and hot grains. */
 .studio-wallpaper[data-synth-style="granular"] { --granular-face: oklch(0.24 0.025 50); --granular-face-2: oklch(0.19 0.02 45); --granular-edge: oklch(0.55 0.09 55); --granular-label: oklch(0.86 0.07 70); }
 [data-synth-style="granular"] { --lcd-hi: oklch(0.36 0.09 45); --lcd-lo: oklch(0.17 0.05 40); --lcd-ink: oklch(0.86 0.15 60); --lcd-bezel: oklch(0.5 0.06 55); --knob-accent: oklch(0.74 0.16 55); }

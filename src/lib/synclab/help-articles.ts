@@ -359,6 +359,29 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
+    id: "guitars",
+    category: "Synths & keys",
+    title: "Guitars and bass guitars",
+    tags: "guitar bass guitar acoustic electric nylon steel 12-string jazz funk crunch distortion fingered picked slap fretless upright chords strum melody",
+    body: [
+      "Add one from Add track (Guitar or Bass guitar), or from Guitar and Bass Guitar in the tools list.",
+      "Guitars: Nylon Classical, Steel Acoustic, 12-String Acoustic, Clean Electric, Jazz Hollow Body, Funk Muted, Crunch Electric and Lead Distortion. Bass guitars: Fingered, Picked, Slap, Fretless, Muted and Upright.",
+      "Play them from the on-screen keys, your computer keys or a MIDI keyboard, and write melodies and chords in the piano roll. The piano roll's Chord menu places a whole chord with one tap.",
+      "STRUM spreads the notes of a chord string by string; set it to Off to hit them together. TONE, SUSTAIN, PICK POSITION, BODY and DRIVE shape the sound, RELEASE sets how fast a string stops when you let go, and OCTAVE moves the keyboard up or down.",
+      "Bass guitars sound one octave below the key you press, like a real bass. Change OCTAVE if you want them higher or lower.",
+      "For more grit, add an amp or pedal to the channel from Amps & Pedals.",
+    ],
+    can: [
+      "Eight guitars and six bass guitars, each with its own sound.",
+      "Melodies and chords from keys, MIDI or the piano roll, with strumming.",
+      "Amps, pedals and every other effect on the channel.",
+    ],
+    cant: [
+      "These are modelled strings calculated by SYNCLAB, not recordings of real guitars, so they will not sound identical to a miked instrument.",
+      "Slides, bends and hammer-ons between notes are not modelled.",
+    ],
+  },
+  {
     id: "pianoroll",
     category: "Timeline & editing",
     title: "Piano roll and notes",

@@ -52,6 +52,8 @@ import { MidiLearnStrip } from "./MidiLearn";
 import { PitchWheels } from "./PitchWheels";
 import { ModularSynth } from "./ModularSynth";
 import { GranularSynth } from "./GranularSynth";
+import { GuitarPanel } from "./GuitarPanel";
+import { defaultGuitar } from "@/lib/synclab/guitar";
 import { GRANULAR_PRESET_TYPES, defaultGranular } from "@/lib/synclab/granular";
 import { AcidSequencer } from "./AcidSequencer";
 import { PresetNavigator } from "./PresetNavigator";
@@ -220,11 +222,13 @@ const SYNTH_MODELS = [
     preset: "Modular Tech Empty Rack",
   },
   { style: "granular", label: "Granular", name: "GRANULAR SYNTH", preset: "Granular Glass Cloud" },
+  { style: "guitar", label: "Guitars & Basses", name: "GUITAR", preset: "Guitar Steel Acoustic" },
 ] as const;
 type SynthStyle = (typeof SYNTH_MODELS)[number]["style"];
 
 function synthStyleOf(track: Pick<Track, "name" | "patch">): SynthStyle {
   const patch = track.patch;
+  if (patch?.guitar) return "guitar";
   if (patch?.granular) return "granular";
   if (patch?.modular) return "modular";
   if (patch?.name.startsWith("TD-3") || /ACID/i.test(track.name)) return "acid";
@@ -282,7 +286,11 @@ function SynthModelPicker({
           title="Add a Touch Synth channel to the song"
           onClick={() => {
             const found = synthTracks.find(
-              (t) => /^touch synth$/i.test(t.name) && !t.patch?.modular && !t.patch?.granular,
+              (t) =>
+                /^touch synth$/i.test(t.name) &&
+                !t.patch?.modular &&
+                !t.patch?.granular &&
+                !t.patch?.guitar,
             );
             if (found) select(found.id);
             else addTrack("instrument", "TOUCH SYNTH", "Cybotron Lead");
@@ -371,18 +379,21 @@ function SynthTrackEditor({
     loadPreset(track.id, name);
     previewNote(track.id, 60, 0.75, false, selectedPatch);
   };
-  const isAcid = (patch.name.startsWith("TD-3") || /ACID/i.test(track.name)) && !patch.granular;
+  const isAcid =
+    (patch.name.startsWith("TD-3") || /ACID/i.test(track.name)) && !patch.granular && !patch.guitar;
   const badge = (
     <div className="synth-badge" aria-hidden>
-      {patch.granular
-        ? "GRANULAR SYNTH · GRAIN CLOUD"
-        : patch.modular
-          ? "MODULAR TECH SYNTH"
-          : patch.name.startsWith("TD-3") || /ACID/i.test(track.name)
-            ? "ACID BASS · TD-3 STYLE"
-            : patch.name.startsWith("Poly Synth") || /POLY/i.test(track.name)
-              ? "POLY SYNTH · 8 VOICE"
-              : "SPEC 4 · ANALOG MODELING SYNTH"}
+      {patch.guitar
+        ? "GUITARS & BASSES"
+        : patch.granular
+          ? "GRANULAR SYNTH · GRAIN CLOUD"
+          : patch.modular
+            ? "MODULAR TECH SYNTH"
+            : patch.name.startsWith("TD-3") || /ACID/i.test(track.name)
+              ? "ACID BASS · TD-3 STYLE"
+              : patch.name.startsWith("Poly Synth") || /POLY/i.test(track.name)
+                ? "POLY SYNTH · 8 VOICE"
+                : "SPEC 4 · ANALOG MODELING SYNTH"}
     </div>
   );
   const presetNavigator = (
@@ -450,6 +461,13 @@ function SynthTrackEditor({
     <Button
       variant="outline"
       onClick={() => {
+        if (patch.guitar) {
+          updatePatch(track.id, { guitar: defaultGuitar(patch.guitar.model) });
+          toast.success("Instrument reset", {
+            description: "Every knob is back to this guitar's own starting sound.",
+          });
+          return;
+        }
         if (patch.granular) {
           updatePatch(track.id, { granular: defaultGranular() });
           toast.success("Granular Synth initialized", {
@@ -491,10 +509,19 @@ function SynthTrackEditor({
     />
   );
   // The Touch Synth plays from its own pad, so the fit layout gives it the keyboard's space.
-  const keysShown = showKeyboard && !(fit && page === "touch" && !patch.granular && !patch.modular);
+  const special = Boolean(patch.granular || patch.modular || patch.guitar);
+  const keysShown = showKeyboard && !(fit && page === "touch" && !special);
   const Pages = fit ? FitPages : PlainPages;
 
-  const pages = patch.granular ? (
+  const pages = patch.guitar ? (
+    fit ? (
+      <FitToBox label="Guitars and Basses controls" minScale={1}>
+        <GuitarPanel track={track} />
+      </FitToBox>
+    ) : (
+      <GuitarPanel track={track} />
+    )
+  ) : patch.granular ? (
     fit ? (
       <FitToBox label="Granular Synth controls" minScale={1}>
         <GranularSynth track={track} />
@@ -1659,7 +1686,7 @@ function SynthTrackEditor({
   );
 
   if (phone) {
-    const classic = !patch.granular && !patch.modular;
+    const classic = !special;
     const screens: [PhoneSynthScreen, string][] = classic
       ? [
           ["play", "PLAY"],
@@ -1866,8 +1893,12 @@ function SynthTrackEditor({
                     onChange={(v) => updateTrack(track.id, { volume: v })}
                   />
                   <p>
-                    {patch.granular ? "Granular Synth" : "Modular Tech"} sound controls are on the
-                    SOUND tab.
+                    {patch.guitar
+                      ? "Guitar and bass"
+                      : patch.granular
+                        ? "Granular Synth"
+                        : "Modular Tech"}{" "}
+                    sound controls are on the SOUND tab.
                   </p>
                 </div>
               )}

@@ -373,7 +373,11 @@ export const GUITAR_PRESETS: GuitarPreset[] = [
     model: "finger",
     set: { tone: 0.28, sustain: 0.3, pick: 0.8, release: 0.08 },
   },
-  { name: "Bass Guitar Detroit Funk", model: "slap", set: { tone: 0.6, sustain: 0.35, drive: 0.2 } },
+  {
+    name: "Bass Guitar Detroit Funk",
+    model: "slap",
+    set: { tone: 0.6, sustain: 0.35, drive: 0.2 },
+  },
   { name: "Bass Guitar Rock Pick", model: "picked", set: { drive: 0.45, tone: 0.62 } },
   { name: "Bass Guitar Deep Sub", model: "finger", set: { tone: 0.08, sustain: 0.8, body: 0.9 } },
 ];

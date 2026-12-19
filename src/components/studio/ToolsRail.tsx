@@ -43,6 +43,7 @@ import { useApp } from "@/lib/synclab/app-state";
 import type { TrackKind } from "@/lib/synclab/types";
 import { defsFromFiles } from "@/lib/synclab/plugins";
 import { toast } from "sonner";
+import { guitarModel } from "@/lib/synclab/guitar";
 
 interface Tool {
   id: string;
@@ -115,6 +116,20 @@ const TOOLS: Tool[] = [
     icon: <Sparkles className="size-4" />,
     panel: "synth",
     drag: { kind: "instrument", name: "Granular Synth", preset: "Granular Glass Cloud" },
+  },
+  {
+    id: "guitar",
+    label: "Guitar",
+    icon: <Guitar className="size-4" />,
+    panel: "synth",
+    drag: { kind: "instrument", name: "Guitar", preset: "Guitar Steel Acoustic" },
+  },
+  {
+    id: "bassguitar",
+    label: "Bass Guitar",
+    icon: <Guitar className="size-4" />,
+    panel: "synth",
+    drag: { kind: "instrument", name: "Bass Guitar", preset: "Bass Guitar Fingered" },
   },
   {
     id: "poly",
@@ -209,12 +224,23 @@ const SECTIONS: Section[] = [
   {
     id: "synths",
     label: "Synthesizers",
-    tools: ["synth", "touch", "acid", "poly", "modular", "granular"].map(tool),
+    tools: ["synth", "touch", "acid", "poly", "modular", "granular", "guitar", "bassguitar"].map(
+      tool,
+    ),
   },
   {
     id: "instruments",
     label: "Instruments",
-    tools: ["coproducer", "genstem", "bassgen", "melodymatch", "drummer", "livekeys", "drums", "beat"].map(tool),
+    tools: [
+      "coproducer",
+      "genstem",
+      "bassgen",
+      "melodymatch",
+      "drummer",
+      "livekeys",
+      "drums",
+      "beat",
+    ].map(tool),
   },
   { id: "mix", label: "Mix & Master", tools: ["mixer", "master", "stems", "voice"].map(tool) },
   { id: "amps", label: "Amps & Pedals", tools: ["amprig"].map(tool) },
@@ -433,7 +459,9 @@ export function ToolsRail() {
               t.id === "poly" ||
               t.id === "synth" ||
               t.id === "modular" ||
-              t.id === "granular") &&
+              t.id === "granular" ||
+              t.id === "guitar" ||
+              t.id === "bassguitar") &&
             t.drag
           ) {
             const prefix =
@@ -447,17 +475,22 @@ export function ToolsRail() {
             const found = tracks.find(
               (x) =>
                 x.kind === "instrument" &&
-                (t.id === "granular"
-                  ? Boolean(x.patch?.granular)
-                  : prefix
-                    ? x.patch?.name.startsWith(prefix) && !x.patch?.granular
-                    : !x.patch?.name.startsWith("TD-3") &&
-                      !x.patch?.name.startsWith("Poly Synth") &&
-                      !x.patch?.modular &&
-                      !x.patch?.granular),
+                !(x.patch?.guitar && t.id !== "guitar" && t.id !== "bassguitar") &&
+                (t.id === "guitar" || t.id === "bassguitar"
+                  ? Boolean(x.patch?.guitar) &&
+                    (guitarModel(x.patch?.guitar?.model ?? "").family === "bass") ===
+                      (t.id === "bassguitar")
+                  : t.id === "granular"
+                    ? Boolean(x.patch?.granular)
+                    : prefix
+                      ? x.patch?.name.startsWith(prefix) && !x.patch?.granular
+                      : !x.patch?.name.startsWith("TD-3") &&
+                        !x.patch?.name.startsWith("Poly Synth") &&
+                        !x.patch?.modular &&
+                        !x.patch?.granular),
             );
             if (found) select(found.id);
-            else if (prefix || t.id === "granular")
+            else if (prefix || t.id === "granular" || t.id === "guitar" || t.id === "bassguitar")
               addTrack("instrument", t.drag.name.toUpperCase(), t.drag.preset);
           }
           if (t.panel) setPanel(t.panel);

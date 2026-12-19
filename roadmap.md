@@ -1,3 +1,6 @@
+# Dec 19 — Guitars & Basses
+Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, panel on phone and desktop, Add track/tools entries, STRUM for chords, help article. Checked at 360x669, 740x360, 1280x1800 (add, pick type, chord playback audible, no missed steps). Physical devices not checked.
+
 # Dec 19 — Piano-roll chord entry
 - [x] Shared chord picker with single-note entry, individual editable chord notes and bounded placement; existing music preserved.
 - [x] 28 focused tests pass. Browser at 360×669, 740×360 and 1280×1800: Major, Minor, Minor 7th and single-note taps place expected pitches; menu choices preserve ongoing playback. Physical devices not tested.

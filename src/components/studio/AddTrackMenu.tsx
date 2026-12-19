@@ -1,4 +1,15 @@
-import { AudioLines, Cable, Disc3, Mic, Music2, Piano, Plus, Sparkles, Waves } from "lucide-react";
+import {
+  AudioLines,
+  Cable,
+  Disc3,
+  Guitar,
+  Mic,
+  Music2,
+  Piano,
+  Plus,
+  Sparkles,
+  Waves,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -56,6 +67,18 @@ export const TRACK_CHOICES: readonly {
     short: "Granular synth",
     icon: Sparkles,
     add: (add) => add("instrument", "GRANULAR SYNTH", "Granular Glass Cloud"),
+  },
+  {
+    label: "Guitar — acoustic and electric, modelled",
+    short: "Guitar",
+    icon: Guitar,
+    add: (add) => add("instrument", "GUITAR", "Guitar Steel Acoustic"),
+  },
+  {
+    label: "Bass guitar — fingered, slap, fretless",
+    short: "Bass guitar",
+    icon: Guitar,
+    add: (add) => add("instrument", "BASS GUITAR", "Bass Guitar Fingered"),
   },
   {
     label: "Drum machine",

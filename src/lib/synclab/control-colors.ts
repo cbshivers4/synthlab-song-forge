@@ -39,6 +39,11 @@ export const CONTROL_DEVICES = [
     label: "Granular Synth",
     scope: '.synth-hardware[data-synth-style="granular"]',
   },
+  {
+    id: "synth-guitar",
+    label: "Guitars & Basses",
+    scope: '.synth-hardware[data-synth-style="guitar"]',
+  },
   { id: "touch", label: "Touch Synth", scope: ".kaoss-face" },
   { id: "sampler", label: "Sampler", scope: ".sampler-device" },
   { id: "pads", label: "Sample pads", scope: '[data-studio-panel="pads"]' },

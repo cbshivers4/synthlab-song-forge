@@ -74,17 +74,20 @@ export const SYNTH_CHOICES = [
   { style: "poly", label: "Poly Synth", preset: "Poly Synth Brass" },
   { style: "modular", label: "Modular Tech Synth", preset: "Modular Tech Empty Rack" },
   { style: "granular", label: "Granular Synth", preset: "Granular Glass Cloud" },
+  { style: "guitar", label: "Guitars & Basses", preset: "Guitar Steel Acoustic" },
 ] as const;
 export const synthStyleOf = (t: Track) =>
-  t.patch?.granular
-    ? "granular"
-    : t.patch?.modular
-      ? "modular"
-      : t.patch?.name.startsWith("TD-3") || /ACID/i.test(t.name)
-        ? "acid"
-        : t.patch?.name.startsWith("Poly Synth") || /POLY/i.test(t.name)
-          ? "poly"
-          : "spec4";
+  t.patch?.guitar
+    ? "guitar"
+    : t.patch?.granular
+      ? "granular"
+      : t.patch?.modular
+        ? "modular"
+        : t.patch?.name.startsWith("TD-3") || /ACID/i.test(t.name)
+          ? "acid"
+          : t.patch?.name.startsWith("Poly Synth") || /POLY/i.test(t.name)
+            ? "poly"
+            : "spec4";
 
 /** Cut position in song steps: exact where you click when free (or Alt held on grid), otherwise on the snap grid. */
 export function cutPosition(frac: number, total: number, grid: number, altKey: boolean) {
