@@ -29,15 +29,24 @@ export function phoneCeilingCurve(points = 4097): Float32Array<ArrayBuffer> {
   return curve;
 }
 
+/**
+ * A ceiling with no memory: `level` scales what goes in, and only peaks past the knee are rounded.
+ * Used wherever sound needs a safety ceiling, because a limiter that reacts over time pumps.
+ */
+export function ceilingStage(ctx: BaseAudioContext, level = 1) {
+  const input = ctx.createGain();
+  input.gain.value = level / PHONE_CURVE_RANGE;
+  const output = ctx.createWaveShaper();
+  output.curve = phoneCeilingCurve();
+  input.connect(output);
+  return { input, output };
+}
+
 /** Build once before playback; native audio nodes do the work without a visual timer. */
 export function connectPhoneOutput(ctx: AudioContext, source: AudioNode) {
-  const headroom = ctx.createGain();
-  headroom.gain.value = PHONE_OUTPUT_HEADROOM / PHONE_CURVE_RANGE;
-  const ceiling = ctx.createWaveShaper();
-  ceiling.curve = phoneCeilingCurve();
+  const { input: headroom, output: ceiling } = ceilingStage(ctx, PHONE_OUTPUT_HEADROOM);
   source.disconnect(ctx.destination);
   source.connect(headroom);
-  headroom.connect(ceiling);
   ceiling.connect(ctx.destination);
   return { headroom, ceiling };
 }

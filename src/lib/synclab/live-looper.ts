@@ -3,6 +3,10 @@ import { getBeatsPerBar, stepsPerBar } from "./timebase";
 import { activeSongClock, nextSongBarTime } from "./song-clock";
 import { borrowActiveMic, openMic, releaseMic } from "./mic";
 import { encodeWav } from "./bounce";
+import { ceilingStage } from "./phone-output";
+
+/** The limiter this replaced added about 1 dB by itself; keep loops as loud against the song. */
+const LOOPER_LEVEL_MATCH = 1.13;
 
 /**
  * Loopy-style clip looper. Loops play on one shared cycle so they stay in time:
@@ -110,14 +114,11 @@ export class LiveLooper {
     this.bus.gain.value = 0.7;
     // Keep loop playback out of the app-output capture tap: routing it into
     // master would record the existing loops again on every new layer.
-    // A transparent safety limiter stops stacked layers clipping the output.
-    const limit = this.ctx.createDynamicsCompressor();
-    limit.threshold.value = -3;
-    limit.knee.value = 2;
-    limit.ratio.value = 20;
-    limit.attack.value = 0.002;
-    limit.release.value = 0.12;
-    this.bus.connect(limit).connect(this.ctx.destination);
+    // A fixed ceiling stops stacked layers clipping the output. It has no memory, so a loud
+    // layer can never turn the other loops down and back up (a reacting limiter did).
+    const limit = ceilingStage(this.ctx, LOOPER_LEVEL_MATCH);
+    this.bus.connect(limit.input);
+    limit.output.connect(this.ctx.destination);
     let savedColors: string[] = [];
     let savedNames: string[] = [];
     let count = DEFAULT_LOOPS;

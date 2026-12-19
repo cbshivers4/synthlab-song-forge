@@ -1,5 +1,6 @@
 # Dec 19 — Phone sound going in and out
 - [x] Measured cause: the phone-only compressor swung the level by ~18 dB on each kick. Replaced by fixed headroom plus a static ceiling curve (no time-varying gain); browser measurement confirms a steady level below full scale. Physical phone not tested.
+- [x] Same rule elsewhere: Live Looper's always-on reacting limiter replaced by the same fixed ceiling (level matched). User-set compressors, mastering and Sound Check rooms left as chosen.
 
 # Dec 19 — Android kick/bass distortion
 - [x] Test mix exceeded full scale (1.68 peak); add phone-only listening headroom/compression, without changing mixer settings or exports.
