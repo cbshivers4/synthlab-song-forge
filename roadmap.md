@@ -1,3 +1,7 @@
+# Dec 19 — Piano-roll chord entry
+- [x] Shared chord picker with single-note entry, individual editable chord notes and bounded placement; existing music preserved.
+- [x] 28 focused tests pass. Browser at 360×669, 740×360 and 1280×1800: Major, Minor, Minor 7th and single-note taps place expected pitches; menu choices preserve ongoing playback. Physical devices not tested.
+
 # Dec 19 — Sample bank order and phone drum controls
 - [x] Auto · A first fills available pads in A/B/C/D order, with source replacement confirmation and destination-bank selection; explicit destinations retained.
 - [x] Phone SOUND has named instrument buttons and shares the desktop Pitch/Filter/Amp/Sample/Shape/Choke controls. PADS exposes Instrument controls; STEPS selection carries into SOUND. Desktop unchanged.

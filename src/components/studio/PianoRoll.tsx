@@ -1,6 +1,7 @@
 import { getPlayStep, subscribePlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import { recordingFollowScroll } from "@/lib/synclab/recording-display";
 import { PIANO_PITCHES, pianoPitchScroll } from "@/lib/synclab/piano-keyboard";
+import { PIANO_CHORDS, pianoChordNotes } from "@/lib/synclab/piano-chords";
 import {
   ClipboardPaste,
   Copy,
@@ -149,6 +150,7 @@ export function PianoRoll({
   const low = 0;
   const [grid, setGrid] = useState(1); // steps per snap
   const [len, setLen] = useState(1);
+  const [chord, setChord] = useState("Single note");
   const [bars, setBars] = useState(() =>
     Math.max(1, Math.round((track.steps || stepsPerBar()) / stepsPerBar())),
   );
@@ -337,15 +339,11 @@ export function PianoRoll({
       if (!multi && !e.shiftKey && !e.ctrlKey && !e.metaKey) setSel([]);
       return;
     }
-    if (notes.some((n) => n.pitch === p.pitch && n.step === p.step)) return;
-    const n = capturedNote(
-      { id: uid(), pitch: p.pitch, step: p.step, length: len, velocity: 0.85 },
-      loopRegion(transport),
-    );
-    if (!n) return;
-    setNotes(track.id, [...notes, n]);
-    setSel([n.id]);
-    previewNote(track.id, p.pitch, 0.35, false);
+    const added = pianoChordNotes(chord, p.pitch, p.step, len, notes, loopRegion(transport), uid);
+    if (!added.length) return;
+    setNotes(track.id, [...notes, ...added]);
+    setSel(added.map((n) => n.id));
+    for (const n of added) previewNote(track.id, n.pitch, 0.35, false);
   };
 
   const onNoteDown = (e: React.PointerEvent, n: MidiNote, resize: boolean) => {
@@ -841,6 +839,29 @@ export function PianoRoll({
             <tool.icon className="size-4" />
           </Button>
         ))}
+        <Select
+          value={chord}
+          onValueChange={(value) => {
+            setChord(value);
+            setMode("draw");
+          }}
+        >
+          <SelectTrigger
+            className="h-10 w-44 shrink-0 text-xs"
+            aria-label="Chord type"
+            title="Choose a chord, then tap its root note on the grid"
+          >
+            <span className="mr-1 text-muted-foreground">Chord</span>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PIANO_CHORDS.map((c) => (
+              <SelectItem key={c.name} value={c.name}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {compact && (
           <>
             {(

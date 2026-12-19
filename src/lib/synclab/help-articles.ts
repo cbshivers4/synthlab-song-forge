@@ -362,9 +362,10 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "pianoroll",
     category: "Timeline & editing",
     title: "Piano roll and notes",
-    tags: "piano roll notes quantize grid snap draw select erase velocity humanize",
+    tags: "piano roll notes chords major minor seventh quantize grid snap draw select erase velocity humanize",
     body: [
       "Draw, Select and Erase modes sit above the grid. Drag notes to move them, drag the edge to resize, and use the lane below for velocity.",
+      "Choose a Chord type beside Draw, Select and Erase, then tap the grid at the chord's root note. Major, Minor, sevenths, suspended, diminished, augmented, sixths, ninths and power fifths place their notes together; each note stays individually editable. Single note returns to ordinary drawing. New chord notes use the current LEN and loop bounds, leave existing notes intact and do not duplicate notes at the same pitch and start. To hear every tone together, use a polyphonic synth sound rather than a mono bass sound.",
       "Quantize snaps notes to the grid; Humanize nudges them slightly off it again.",
       "Every editor shares one timebase, so a note at bar 3 beat 1 shows at bar 3 beat 1 everywhere.",
       "Move a group of notes: in Select mode drag a box over them (hold Shift or Ctrl/⌘ to add more), then drag any selected note and they all move together. The arrow keys nudge them one grid step left or right, or one note up or down.",
