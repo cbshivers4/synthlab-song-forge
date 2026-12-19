@@ -1,5 +1,6 @@
 import { getPlayStep, subscribePlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import { recordingFollowScroll } from "@/lib/synclab/recording-display";
+import { PIANO_PITCHES, pianoPitchScroll } from "@/lib/synclab/piano-keyboard";
 import {
   ClipboardPaste,
   Copy,
@@ -32,6 +33,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { TimelineHScrollbar } from "./timeline/HScrollbar";
+import { TimelineVScrollbar } from "./timeline/VScrollbar";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import {
   Select,
@@ -92,7 +94,7 @@ export function PianoRoll({
   onPhoneClose,
 }: {
   track: Track;
-  /** The roll fits its phone box; bars scroll horizontally and pitches move by buttons. */
+  /** The roll fits its phone box, with independent bar and full-keyboard scrolling. */
   compact?: boolean;
   onPhoneClose?: () => void;
   /** False when the roll is a tab inside an instrument screen: no actions menu pops up on open. */
@@ -120,9 +122,9 @@ export function PianoRoll({
   const litKeys = useSyncExternalStore(subscribeKeys, keysSnapshot, () => NO_KEYS);
   const ROW_H = compact ? 24 : 22;
   const RULER_H = compact ? 24 : 36;
-  // Phone: only as many note rows as fit, so the roll never scrolls up and down.
+  // Keep touch-sized rows; the full keyboard scrolls inside the fitted viewport.
   const [fitRows, setFitRows] = useState(7);
-  const rowCount = compact ? fitRows : ROWS;
+  const rowCount = PIANO_PITCHES.length;
   const [toolsOpen, setToolsOpen] = useState(false);
   // Phone: the velocity, bend and mod lanes take the grid's place instead of sitting below it.
   const [lanesOpen, setLanesOpen] = useState(false);
@@ -143,7 +145,8 @@ export function PianoRoll({
   const [cursor, setCursor] = useState(() => getPlayStep());
   const [clipboardCount, setClipboardCount] = useState(noteClipboard.length);
   const suppressClick = useRef(false);
-  const [low, setLow] = useState(48);
+  const [rangePitch, setRangePitch] = useState(48);
+  const low = 0;
   const [grid, setGrid] = useState(1); // steps per snap
   const [len, setLen] = useState(1);
   const [bars, setBars] = useState(() =>
@@ -187,6 +190,7 @@ export function PianoRoll({
   const [trackOct, setTrackOct] = useState(0);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const keysRef = useRef<HTMLDivElement | null>(null);
   const [scrollPosition, setScrollPosition] = useState(0);
   const [scrollMax, setScrollMax] = useState(0);
   const drag = useRef<Drag>(null);
@@ -265,27 +269,23 @@ export function PianoRoll({
   }, [track.notes, bars]);
   const notes = track.notes ?? [];
 
-  // when the roll opens on a track that already has notes, center the visible
-  // pitch range on those notes instead of leaving the user staring at empty rows
+  const showPitch = (pitch: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = pianoPitchScroll(pitch, ROW_H, (el.clientHeight - RULER_H) / ROW_H);
+    if (keysRef.current) keysRef.current.scrollTop = el.scrollTop;
+  };
+  // Centre only on opening/changing track, never during note entry or manual scrolling.
   useEffect(() => {
-    if (notes.length === 0) return;
-    const avg = notes.reduce((a, n) => a + n.pitch, 0) / notes.length;
-    // put the notes near the top of the window, then scroll the panel to them
-    if (compact) {
-      // the short phone window is centred on the notes; nothing scrolls
-      setLow(Math.max(0, Math.min(120 - rowCount, Math.round(avg - rowCount / 2))));
-      return;
-    }
-    setLow(Math.max(12, Math.min(96, Math.round(avg - ROWS + 6))));
-    requestAnimationFrame(() => {
-      gridRef.current?.querySelector("[data-note]")?.scrollIntoView({ block: "center" });
-    });
-    // only on open / track change — not on every note edit
+    const avg = notes.length ? notes.reduce((a, n) => a + n.pitch, 0) / notes.length : 60;
+    showPitch(avg);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [track.id, compact ? rowCount : 0]);
-  const pitches = Array.from({ length: rowCount }, (_, i) => low + rowCount - 1 - i);
-  const shiftRows = (dir: 1 | -1) =>
-    setLow((l) => Math.max(0, Math.min(120 - rowCount, l + dir * Math.max(1, rowCount - 2))));
+  }, [track.id, compact, fitRows]);
+  const pitches = PIANO_PITCHES;
+  const shiftRows = (dir: 1 | -1) => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop -= dir * Math.max(ROW_H, el.clientHeight - RULER_H - ROW_H * 2);
+  };
   // Phone reference: three bars across a full-width grid; zoom out fits the whole part.
   const minZoom = compact ? Math.min(1, 3 / bars) : 1;
   const pageNotes = (dir: 1 | -1) =>
@@ -309,7 +309,8 @@ export function PianoRoll({
       track.id,
       notes.map((n) => ({ ...n, pitch: Math.min(120, Math.max(12, n.pitch + dir * 12)) })),
     );
-    setLow((l) => Math.min(96, Math.max(12, l + dir * 12)));
+    const el = scrollRef.current;
+    if (el) el.scrollTop -= dir * 12 * ROW_H;
   };
 
   const posFromEvent = (e: React.PointerEvent | React.MouseEvent) => {
@@ -849,14 +850,14 @@ export function PianoRoll({
                   icon: ArrowUp,
                   label: "Show higher notes",
                   run: () => shiftRows(1),
-                  off: low >= 120 - rowCount,
+                  off: false,
                 },
                 {
                   id: "down",
                   icon: ArrowDown,
                   label: "Show lower notes",
                   run: () => shiftRows(-1),
-                  off: low <= 0,
+                  off: false,
                 },
                 {
                   id: "prev",
@@ -1083,12 +1084,18 @@ export function PianoRoll({
               ))}
             </SelectContent>
           </Select>
-          <Select value={String(low)} onValueChange={(v) => setLow(Number(v))}>
+          <Select
+            value={String(rangePitch)}
+            onValueChange={(v) => {
+              setRangePitch(Number(v));
+              showPitch(Number(v));
+            }}
+          >
             <SelectTrigger className="pr-oct-pick h-7 w-24 text-[10px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {[24, 36, 48, 60, 72].map((o) => (
+              {[0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120].map((o) => (
                 <SelectItem key={o} value={String(o)}>
                   OCT {Math.floor(o / 12) - 1}
                 </SelectItem>
@@ -1462,17 +1469,26 @@ export function PianoRoll({
       <div
         ref={boxRef}
         data-lanes={compact ? (lanesOpen ? "on" : "off") : undefined}
-        className={`flex overflow-hidden rounded-[2px] border border-border bg-background${compact ? " pz-roll-grid" : ""}`}
+        className={`pr-keyboard-viewport relative flex min-h-0 overflow-hidden rounded-[2px] border border-border bg-background${compact ? " pz-roll-grid" : ""}`}
+        style={compact ? undefined : { height: 600 }}
       >
-        <div className="w-16 shrink-0 border-r border-border bg-surface-2">
+        <div
+          ref={keysRef}
+          aria-label="Piano keyboard"
+          className="w-16 shrink-0 overflow-y-hidden border-r border-border bg-surface-2"
+          onWheel={(e) => {
+            if (scrollRef.current) scrollRef.current.scrollTop += e.deltaY;
+          }}
+        >
           <div
-            className={`flex ${compact ? "h-6" : "h-9"} items-center justify-center border-b border-border font-mono text-[10px] text-muted-foreground`}
+            className={`sticky top-0 z-20 flex ${compact ? "h-6" : "h-9"} items-center justify-center border-b border-border bg-surface-2 font-mono text-[10px] text-muted-foreground`}
           >
             BAR
           </div>
           {pitches.map((p) => (
             <button
               key={p}
+              aria-label={`Preview ${NOTE_NAMES[p % 12]}${Math.floor(p / 12) - 1}`}
               onClick={() => previewNote(track.id, p)}
               style={{ height: ROW_H }}
               className={`flex w-full items-center justify-end border-b border-background px-1 font-mono text-[8px] font-semibold transition-colors duration-75 ${
@@ -1493,8 +1509,11 @@ export function PianoRoll({
           ref={scrollRef}
           id={`piano-notes-${track.id}`}
           aria-label="Scrollable piano notes"
-          className="relative min-w-0 flex-1 overflow-x-scroll"
-          onScroll={(e) => setScrollPosition(e.currentTarget.scrollLeft)}
+          className="relative mr-7 min-h-0 min-w-0 flex-1 overflow-scroll overscroll-contain"
+          onScroll={(e) => {
+            setScrollPosition(e.currentTarget.scrollLeft);
+            if (keysRef.current) keysRef.current.scrollTop = e.currentTarget.scrollTop;
+          }}
         >
           <div
             style={
@@ -1512,7 +1531,7 @@ export function PianoRoll({
               aria-valuemax={steps}
               aria-valuenow={cursor + 1}
               aria-valuetext={`Bar ${Math.floor(cursor / stepsPerBar()) + 1}, step ${cursor + 1}`}
-              className={`relative ${compact ? "h-6" : "h-9"} touch-none select-none border-b border-border bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring`}
+              className={`sticky top-0 z-30 ${compact ? "h-6" : "h-9"} touch-none select-none border-b border-border bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring`}
               onPointerDown={(e) => {
                 e.preventDefault();
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -1813,6 +1832,11 @@ export function PianoRoll({
             </div>
           </div>
         </div>
+        <TimelineVScrollbar
+          scrollRef={scrollRef}
+          controls={`piano-notes-${track.id}`}
+          label="Scroll keyboard bass and treble"
+        />
       </div>
     </div>
   );

@@ -1,3 +1,7 @@
+# Dec 19 — Full piano-roll keyboard
+- [x] Full 128-note MIDI keyboard scrolls vertically on phone and desktop with a sideways-safe right scrollbar; key/grid alignment and existing notes retained.
+- [x] Browser at 360×670, 740×360 and 1280×1800: real vertical thumb drag, C2/C6 note entry on the same track, range endpoints, alignment, continuing playback and phone horizontal following pass. 19 focused tests pass; physical devices not tested.
+
 # Dec 19 — Phone dropouts, song end and timeline follow
 - [x] Stop non-looping playback at the heard song boundary (normal and late scheduler passes), park at the end and use the existing recording finalizer. Both layouts share the same scheduler; exports already render a finite non-looping range.
 - [x] Phone timeline always follows while playing; zoom/resize resubscribe and phone Follow controls agree. Stopped manual scroll and desktop Follow choice remain. Shared piano rolls already follow; no change to independent DJ/tape/looper playback.
