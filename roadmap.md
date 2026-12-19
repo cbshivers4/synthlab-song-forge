@@ -1,3 +1,6 @@
+# Dec 19 — Phone sound going in and out
+- [x] Measured cause: the phone-only compressor swung the level by ~18 dB on each kick. Replaced by fixed headroom plus a static ceiling curve (no time-varying gain); browser measurement confirms a steady level below full scale. Physical phone not tested.
+
 # Dec 19 — Android kick/bass distortion
 - [x] Test mix exceeded full scale (1.68 peak); add phone-only listening headroom/compression, without changing mixer settings or exports.
 - [x] Attempt recovery from visible phone audio interruptions without stopping/restarting the song.

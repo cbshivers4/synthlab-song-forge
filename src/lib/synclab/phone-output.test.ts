@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { connectPhoneOutput, phoneOutputDevice, PHONE_OUTPUT_HEADROOM, watchPhoneAudio } from "./phone-output";
+import {
+  connectPhoneOutput,
+  PHONE_CURVE_RANGE,
+  PHONE_OUTPUT_CEILING,
+  PHONE_OUTPUT_HEADROOM,
+  phoneCeiling,
+  phoneCeilingCurve,
+  phoneOutputDevice,
+  watchPhoneAudio,
+} from "./phone-output";
 
 describe("phone output protection", () => {
   it("applies only to phones, not desktop or Android tablets", () => {
@@ -8,24 +17,40 @@ describe("phone output protection", () => {
     expect(phoneOutputDevice("Windows NT 10.0 Chrome")).toBe(false);
     expect(phoneOutputDevice("Android 14; Tablet Safari")).toBe(false);
   });
-  it("adds headroom and fast compression only to the speaker branch", () => {
+  it("adds steady headroom and a ceiling only to the speaker branch", () => {
     const gain = { gain: { value: 1 }, connect: vi.fn() };
-    const compressor = {
-      threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 },
-      attack: { value: 0 }, release: { value: 0 }, connect: vi.fn(),
+    const shaper = { curve: null as Float32Array | null, connect: vi.fn() };
+    const createDynamicsCompressor = vi.fn();
+    const ctx = {
+      destination: {},
+      createGain: () => gain,
+      createWaveShaper: () => shaper,
+      createDynamicsCompressor,
     };
-    const ctx = { destination: {}, createGain: () => gain, createDynamicsCompressor: () => compressor };
     const source = { connect: vi.fn(), disconnect: vi.fn() };
     connectPhoneOutput(ctx as unknown as AudioContext, source as unknown as AudioNode);
     expect(PHONE_OUTPUT_HEADROOM).toBe(0.5);
-    expect(gain.gain.value).toBe(0.5);
+    expect(gain.gain.value * PHONE_CURVE_RANGE).toBe(0.5);
     expect(source.disconnect).toHaveBeenCalledExactlyOnceWith(ctx.destination);
     expect(source.connect).toHaveBeenCalledExactlyOnceWith(gain);
-    expect(gain.connect).toHaveBeenCalledExactlyOnceWith(compressor);
-    expect(compressor.connect).toHaveBeenCalledExactlyOnceWith(ctx.destination);
-    expect(compressor.threshold.value).toBe(-6);
-    expect(compressor.attack.value).toBe(0.003);
-    expect(compressor.ratio.value).toBe(20);
+    expect(gain.connect).toHaveBeenCalledExactlyOnceWith(shaper);
+    expect(shaper.connect).toHaveBeenCalledExactlyOnceWith(ctx.destination);
+    // Nothing that turns the song down and back up over time: that made the sound go in and out.
+    expect(createDynamicsCompressor).not.toHaveBeenCalled();
+  });
+  it("leaves normal levels untouched and never lets the speaker reach full volume", () => {
+    for (const level of [0, 0.1, -0.4, 0.8, -0.8]) expect(phoneCeiling(level)).toBe(level);
+    for (const level of [0.9, 1, 1.7, 4, -1.2, -9]) {
+      expect(Math.abs(phoneCeiling(level))).toBeLessThanOrEqual(PHONE_OUTPUT_CEILING);
+      expect(Math.abs(phoneCeiling(level))).toBeGreaterThan(0.8);
+    }
+    expect(phoneCeiling(1.2)).toBeGreaterThan(phoneCeiling(0.9));
+    const curve = phoneCeilingCurve(4097);
+    expect(curve[2048]).toBe(0);
+    expect(curve[4096]).toBeCloseTo(phoneCeiling(PHONE_CURVE_RANGE), 6);
+    expect(curve[0]).toBeCloseTo(-curve[4096]!, 6);
+    // Table point for a level of 0.5 (inside the untouched range) is exactly 0.5.
+    expect(curve[2048 + 512]).toBeCloseTo(0.5, 6);
   });
   it("resumes a visible interrupted phone once without restarting its context", async () => {
     const ctx = Object.assign(new EventTarget(), { state: "interrupted", resume: vi.fn().mockResolvedValue(undefined) });

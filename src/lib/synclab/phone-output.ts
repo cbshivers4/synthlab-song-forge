@@ -4,22 +4,42 @@ export function phoneOutputDevice(userAgent: string): boolean {
 }
 
 export const PHONE_OUTPUT_HEADROOM = 0.5;
+/** Level the ceiling curve leaves untouched, and the most it ever lets through. */
+export const PHONE_OUTPUT_KNEE = 0.8;
+export const PHONE_OUTPUT_CEILING = 0.98;
+/** The curve table spans this many times full scale, so even a very hot mix is rounded, not cut. */
+export const PHONE_CURVE_RANGE = 2;
+
+/**
+ * Fixed level in, fixed level out: unchanged up to the knee, then rounded off towards the ceiling.
+ * Nothing here follows the music over time, so a kick can never duck the rest of the song.
+ */
+export function phoneCeiling(level: number): number {
+  const size = Math.abs(level);
+  if (size <= PHONE_OUTPUT_KNEE) return level;
+  const room = PHONE_OUTPUT_CEILING - PHONE_OUTPUT_KNEE;
+  return Math.sign(level) * (PHONE_OUTPUT_KNEE + room * Math.tanh((size - PHONE_OUTPUT_KNEE) / room));
+}
+
+export function phoneCeilingCurve(points = 4097): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(points);
+  for (let i = 0; i < points; i++) {
+    curve[i] = phoneCeiling(((i / (points - 1)) * 2 - 1) * PHONE_CURVE_RANGE);
+  }
+  return curve;
+}
 
 /** Build once before playback; native audio nodes do the work without a visual timer. */
 export function connectPhoneOutput(ctx: AudioContext, source: AudioNode) {
   const headroom = ctx.createGain();
-  headroom.gain.value = PHONE_OUTPUT_HEADROOM;
-  const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.value = -6;
-  compressor.knee.value = 6;
-  compressor.ratio.value = 20;
-  compressor.attack.value = 0.003;
-  compressor.release.value = 0.15;
+  headroom.gain.value = PHONE_OUTPUT_HEADROOM / PHONE_CURVE_RANGE;
+  const ceiling = ctx.createWaveShaper();
+  ceiling.curve = phoneCeilingCurve();
   source.disconnect(ctx.destination);
   source.connect(headroom);
-  headroom.connect(compressor);
-  compressor.connect(ctx.destination);
-  return { headroom, compressor };
+  headroom.connect(ceiling);
+  ceiling.connect(ctx.destination);
+  return { headroom, ceiling };
 }
 
 /** A brief OS interruption must not change the song's transport or recreate its audio graph. */
