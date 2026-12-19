@@ -40,6 +40,7 @@ import {
   loopKeepsRecording,
   loopRegion,
   nextPlayStep,
+  playStartStep,
   snapRecordedStep,
 } from "./recording-region";
 import { liveNoteTarget } from "./live-note-target";
@@ -5011,7 +5012,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setTransport: (t) => setTransportState((s) => ({ ...s, ...t })),
       togglePlay: () => {
         getEngine().init();
-        setTransportState((s) => ({ ...s, playing: !s.playing, paused: s.playing }));
+        const start = playStartStep(transportRef.current);
+        // The moving playhead store still holds the old final step during this render;
+        // hand the restart to the scheduler explicitly instead of letting that step win.
+        if (!transportRef.current.playing && start !== (transportRef.current.step ?? 0))
+          seekStepRef.current = start;
+        setTransportState((s) =>
+          s.playing
+            ? { ...s, playing: false, paused: true }
+            : { ...s, playing: true, paused: false, step: playStartStep(s) },
+        );
       },
       pause: () => setTransportState((s) => ({ ...s, playing: false, paused: true })),
       toggleRecord: () => {
