@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrangementTemplates } from "./ArrangementTemplates";
+import { BridgeMusic } from "./BridgeMusic";
+import { useLoopPreview } from "@/lib/synclab/use-loop-preview";
 import { ListMusic, Plus, Shuffle, Volume2, Wand2, X } from "lucide-react";
 import { useStudioFields } from "@/lib/synclab/store";
 import { usePlayStep } from "@/lib/synclab/playhead";
@@ -119,6 +121,12 @@ export function SongArranger() {
   const [shapeId, setShapeId] = useState<string>(SONG_SHAPES[0]!.id);
   const [fromBar, setFromBar] = useState(1);
   const [loopBars, setLoopBars] = useState(4);
+  const preview = useLoopPreview();
+  const [previewPart, setPreviewPart] = useState<string | null>(null);
+  const stopPreview = preview.stop;
+  useEffect(() => {
+    if (!open || (previewPart && !sections.some((p) => p.id === previewPart))) stopPreview();
+  }, [open, previewPart, sections, stopPreview]);
 
   const bar = stepsPerBar();
   const songBars = Math.max(1, transport.bars);
@@ -632,6 +640,13 @@ export function SongArranger() {
                         Remove bridge
                       </Button>
                     </div>
+                    <BridgeMusic
+                      part={p}
+                      bar={bar}
+                      preview={preview}
+                      previewPart={previewPart}
+                      selectPreview={setPreviewPart}
+                    />
                   </div>
                 );
               })}

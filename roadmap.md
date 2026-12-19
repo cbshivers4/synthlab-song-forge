@@ -1,3 +1,8 @@
+# Dec 19 — New matching bridge music
+- [x] Style, source-note track/key, bassline and melody pattern choices per bridge.
+- [x] Rule tests cover matching, absolute takes, meter, distinct choices and bounded placement.
+- [x] Phone/computer: audible preview signal, live choices, bounded notes, replacement, preserved source notes, one active bridge preview and manual key verified. 33 focused tests pass; physical devices/listening by ear not checked.
+
 # Dec 18 — Arrangement templates
 - [x] Named arrangements reuse parts, track choices, bridge pitch and fades through account-backed My presets.
 - [x] Three rule tests pass; save, apply, Undo and reload verified on phone/computer with disposable test songs. Live account syncing not exercised.

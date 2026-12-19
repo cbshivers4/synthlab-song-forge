@@ -1180,6 +1180,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "3. Bridge: choose the part the bridge follows and how long it is, then press Add bridge. SYNCLAB looks at your tracks and the parts around that spot and picks a change that stands out (for example Breakdown, where the drums drop out). Edit it any time: pick another feel (Breakdown, Drums & bass, Music only, Drums only, Lighter, Everything), move the key up or down, make it longer or shorter, or switch single tracks with the ON/OFF boxes. A bridge made by Build song can be edited the same way.",
       "Octave up / Octave down in the bridge changes synths and Melody Generator parts together. Generated single notes, chords and arps on the timeline follow it, as does Run pattern while the song is playing. Running the generator alone keeps its chosen octave. Drums, samples and audio-only recordings stay at their original pitch.",
       "Change bassline in an existing bridge chooses which bass track from the timeline plays there, or No bass in this bridge. It switches the other bass tracks off only for that part and keeps your drums and other music choices. It does not create new notes or change the bass sound.",
+      "New matching basslines & music below each bridge lets you choose a style, a recorded note track to match, Bassline or Music / melody, and one of three patterns. Preview new music plays without starting or stopping the song; changing choices updates that preview. Use in this bridge puts editable notes only inside that bridge. Another choice replaces that generated part, not your recording. Bass switches the other bass tracks off in this bridge; music layers with your ON tracks. Matching follows the lowest notes, not automatic audio or genre recognition: choose the style yourself and choose a key for audio-only recordings. Save the song separately.",
       "4. Fade the song in and out: pick how many bars the song takes to rise from silence at the start and to die away at the end, or Off. You hear the fades when you play with Loop off, and every export has them. With export flags set, the fades follow the flags.",
     ],
     can: [
@@ -1191,7 +1192,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Fade the whole song in and out automatically, in playback and in exports.",
     ],
     cant: [
-      "It does not write new music: every part plays your own loop, with tracks switched on or off.",
+      "New bridge music uses original rule-based synth patterns; it does not recognize a genre or extract the key from audio recordings.",
       "A long note or echo that starts before a switched-off part can still ring into it.",
       "Drum pattern chains are not rearranged when parts are moved.",
       "A bridge key change moves notes written on synth tracks only; drums, samples and recorded sound (including printed synth takes) keep their key.",
