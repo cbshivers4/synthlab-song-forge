@@ -15,7 +15,7 @@ export interface PhoneColors {
   accent: string;
   /** Record button and recording highlights: classic red, or the accent colour. */
   record: "red" | "accent";
-  /** The eight phone track colours (--track-1 … --track-8). Red is kept for recording only. */
+  /** The eight fallback phone track colours (--track-1 … --track-8). */
   tracks: string[];
 }
 
@@ -83,7 +83,7 @@ export function sanitizePhoneColors(raw: unknown): PhoneColors {
     record: r.record === "accent" ? "accent" : "red",
     tracks: PHONE_TRACK_COLORS.map((fallback, i) => {
       const picked = hexOr(Array.isArray(r.tracks) ? r.tracks[i] : undefined, fallback);
-      return looksRed(picked) ? fallback : picked;
+      return picked;
     }),
   };
 }
@@ -112,8 +112,8 @@ export function looksRed(hex: string): boolean {
 }
 
 /**
- * The colour a track shows on the phone timeline: its own colour, unless that is red (or not a
- * plain colour), when it takes the phone palette slot for its row instead.
+ * Mixer and timeline show the exact channel colour, including red. Only a missing channel
+ * colour falls back to the phone palette slot.
  */
 export function phoneTrackColor(
   own: string | undefined,
@@ -121,7 +121,7 @@ export function phoneTrackColor(
   palette: readonly string[],
 ) {
   const slot = palette[((index % 8) + 8) % 8] ?? PHONE_TRACK_COLORS[0];
-  return own && !looksRed(own) ? own : slot;
+  return own || slot;
 }
 
 const channels = (hex: string): [number, number, number] => {

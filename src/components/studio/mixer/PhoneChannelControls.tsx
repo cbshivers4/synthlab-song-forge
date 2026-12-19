@@ -37,6 +37,7 @@ import { useMasterFx } from "./MasterStrip";
 import { BUSES, BUS_COLOR, SEND_KEYS, VCA_IDS, toDb } from "./shared";
 import { BusTemplateMenu } from "./BusTemplates";
 import { EQ_RANGE } from "@/lib/synclab/vca-link";
+import { phoneTrackColor, usePhoneColors } from "@/lib/synclab/phone-colors";
 
 /**
  * Phone mixer "⋯" window: every control from the top of the desk strip (gain, EQ, inserts, sends,
@@ -140,6 +141,7 @@ function Body({
 }) {
   const { tracks, buses, vcas, auxReturns, busStateOf, customBuses } = useStudio();
   // Read the live track so edits made here show at once.
+  const palette = usePhoneColors().tracks;
   const track = target.kind === "track" ? tracks.find((t) => t.id === target.track.id) : undefined;
   if (target.kind === "track" && !track) return null;
   const meterId =
@@ -150,7 +152,7 @@ function Body({
         : `${target.kind}:${target.id}`;
   const color =
     target.kind === "track"
-      ? track!.color
+      ? phoneTrackColor(track!.color, tracks.indexOf(track!), palette)
       : target.kind === "master"
         ? BUS_COLOR["master"]!
         : target.kind === "bus"

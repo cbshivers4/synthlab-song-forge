@@ -51,29 +51,33 @@ describe("phone colour settings", () => {
 });
 
 describe("phone track colours", () => {
-  it("red is used only for recording: no palette colour is red", () => {
+  it("the default palette stays distinct from the recording colour", () => {
     expect(looksRed(PHONE_RECORD_RED)).toBe(true);
     expect(PHONE_TRACK_COLORS.some(looksRed)).toBe(false);
   });
 
-  it("a red track shows its palette colour on the phone; other tracks keep their own", () => {
-    expect(phoneTrackColor("#ef4444", 0, PHONE_TRACK_COLORS)).toBe(PHONE_TRACK_COLORS[0]);
-    expect(phoneTrackColor("#ff3b5c", 9, PHONE_TRACK_COLORS)).toBe(PHONE_TRACK_COLORS[1]);
+  it("mixer and timeline retain the exact chosen colour, including red, after reordering", () => {
+    expect(phoneTrackColor("#ef4444", 0, PHONE_TRACK_COLORS)).toBe("#ef4444");
+    expect(phoneTrackColor("#ff3b5c", 9, PHONE_TRACK_COLORS)).toBe("#ff3b5c");
     expect(phoneTrackColor("#facc15", 3, PHONE_TRACK_COLORS)).toBe("#facc15");
-    // The built-in red track colour is swapped too; the built-in teal is kept.
+    // Built-in red and teal are both kept.
     expect(phoneTrackColor("oklch(0.75 0.19 30)", 5, PHONE_TRACK_COLORS)).toBe(
-      PHONE_TRACK_COLORS[5],
+      "oklch(0.75 0.19 30)",
     );
     expect(phoneTrackColor("oklch(0.78 0.16 195)", 0, PHONE_TRACK_COLORS)).toBe(
       "oklch(0.78 0.16 195)",
     );
   });
 
-  it("a red picked for the palette falls back to that slot's default", () => {
+  it("allows red in the phone channel palette", () => {
     const colors = sanitizePhoneColors({ tracks: ["#ff0000", "#00ff88"] });
-    expect(colors.tracks[0]).toBe(PHONE_TRACK_COLORS[0]);
+    expect(colors.tracks[0]).toBe("#ff0000");
     expect(colors.tracks[1]).toBe("#00ff88");
     expect(phoneColorVars(colors)["--track-2"]).toBe("#00ff88");
+  });
+
+  it("uses the palette only when a track has no colour", () => {
+    expect(phoneTrackColor(undefined, 9, PHONE_TRACK_COLORS)).toBe(PHONE_TRACK_COLORS[1]);
   });
 });
 

@@ -142,7 +142,7 @@ export function TrackRow({
 }) {
   const isMobile = useIsMobile();
   const phonePalette = usePhoneColors().tracks;
-  // Phone clips never show red (red means recording there); other views use the track's own colour.
+  // Phone mixer and timeline share the exact channel colour, with a fallback for older tracks.
   const shownColor = compact ? phoneTrackColor(track.color, index, phonePalette) : track.color;
   const [sheetOpen, setSheetOpen] = useState(false);
   const {

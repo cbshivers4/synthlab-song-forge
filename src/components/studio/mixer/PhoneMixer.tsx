@@ -1,4 +1,5 @@
 import { faderGain, faderPosition } from "@/lib/synclab/fader-taper";
+import { phoneTrackColor, usePhoneColors } from "@/lib/synclab/phone-colors";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { MoreHorizontal, Settings2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
@@ -150,6 +151,7 @@ export function PhoneTouchStrips({
     select,
   } = useStudio();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const palette = usePhoneColors().tracks;
   const shown = tracks
     .map((track, index) => ({ track, index }))
     .filter(({ track }) => filter === "all" || FILTER_KIND[track.kind] === filter);
@@ -168,7 +170,7 @@ export function PhoneTouchStrips({
             key={t.id}
             name={t.name}
             shown={`${i + 1}. ${t.name}`}
-            color={t.color}
+            color={phoneTrackColor(t.color, i, palette)}
             icon={<TrackIcon track={t} className="size-4 shrink-0" />}
             selected={t.id === selectedId}
             onSelect={() => select(t.id)}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudio, useStudioFields } from "@/lib/synclab/store";
+import { EffectScroll } from "./EffectScroll";
 import { TRACK_CHOICES } from "./AddTrackMenu";
 import { useWorkflowActions } from "./WorkflowBar";
 import { openSongArranger } from "./SongArranger";
@@ -182,36 +183,38 @@ export function PhoneAddTrack({ onDone }: { onDone: () => void }) {
 
 /** Whole-channel ordering, not moving clips into another channel. */
 export function PhoneTrackOrder() {
-  const { tracks, moveTrack } = useStudio();
+  const { tracks, moveTrack } = useStudioFields(["tracks", "moveTrack"]);
   return (
-    <div className="pz-track-order">
-      <p>Move a whole track. Its mixer channel moves with it.</p>
-      <ol aria-label="Track order">
-        {tracks.map((track, index) => (
-          <li key={track.id}>
-            <span>
-              {index + 1}. {track.name}
-            </span>
-            <Button
-              variant="outline"
-              disabled={index === 0}
-              aria-label={`Move ${track.name} up`}
-              onClick={() => moveTrack(track.id, -1)}
-            >
-              <ArrowUp /> Up
-            </Button>
-            <Button
-              variant="outline"
-              disabled={index === tracks.length - 1}
-              aria-label={`Move ${track.name} down`}
-              onClick={() => moveTrack(track.id, 1)}
-            >
-              <ArrowDown /> Down
-            </Button>
-          </li>
-        ))}
-      </ol>
-      {!tracks.length && <p>Add a track first.</p>}
-    </div>
+    <EffectScroll label="Scroll track order up and down">
+      <div className="pz-track-order">
+        <p>Move a whole track. Its mixer channel moves with it.</p>
+        <ol aria-label="Track order">
+          {tracks.map((track, index) => (
+            <li key={track.id}>
+              <span>
+                {index + 1}. {track.name}
+              </span>
+              <Button
+                variant="outline"
+                disabled={index === 0}
+                aria-label={`Move ${track.name} up`}
+                onClick={() => moveTrack(track.id, -1)}
+              >
+                <ArrowUp /> Up
+              </Button>
+              <Button
+                variant="outline"
+                disabled={index === tracks.length - 1}
+                aria-label={`Move ${track.name} down`}
+                onClick={() => moveTrack(track.id, 1)}
+              >
+                <ArrowDown /> Down
+              </Button>
+            </li>
+          ))}
+        </ol>
+        {!tracks.length && <p>Add a track first.</p>}
+      </div>
+    </EffectScroll>
   );
 }

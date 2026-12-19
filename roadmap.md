@@ -1,3 +1,8 @@
+# Dec 19 — Phone track order and linked colours
+- [x] Larger touch-safe Up/Down buttons and a dedicated visible scrollbar keep lower tracks reachable.
+- [x] Phone mixer, channel window and timeline share the exact selected colour, including red (owner choice).
+- [x] Browser: repeated Up/Down while playing, matching mixer order, red/purple picker colours and 11-track scrolling pass at 360×670 and 740×360. 24 focused tests pass. Real phone hardware not tested; desktop presentation unchanged.
+
 # Dec 19 — New matching bridge music
 - [x] Style, source-note track/key, bassline and melody pattern choices per bridge.
 - [x] Rule tests cover matching, absolute takes, meter, distinct choices and bounded placement.
