@@ -1,5 +1,6 @@
 import { getPlayStep } from "@/lib/synclab/playhead";
-import { timelineFollowEnabled } from "@/lib/synclab/recording-display";
+import { timelineFollowEnabled, timelineShouldFollow } from "@/lib/synclab/recording-display";
+import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import { useEffect, useRef, useState } from "react";
 import { stepsPerBar, songSteps, stepSeconds } from "@/lib/synclab/timebase";
 import {
@@ -46,6 +47,7 @@ import { parseMidiFile } from "@/lib/synclab/midi-file";
 import { GRID_OPTIONS, RazorIcon, SNAP_OPTIONS, setCutFree, useCutFree } from "./shared";
 
 export function EditToolbar() {
+  const phone = useIsLandscapePhone();
   const {
     setPanel,
     editTool,
@@ -620,10 +622,10 @@ export function EditToolbar() {
             </Select>
             <Button
               size="sm"
-              variant={timelineFollowEnabled(transport.follow) ? "default" : "ghost"}
+              variant={timelineShouldFollow(phone, transport.follow) ? "default" : "ghost"}
               className="h-6 gap-1 px-2 text-[10px]"
               title="Follow the playhead while the song plays"
-              onClick={() => setTransport({ follow: !timelineFollowEnabled(transport.follow) })}
+              onClick={() => setTransport({ follow: phone || !timelineFollowEnabled(transport.follow) })}
             >
               <Eye className="size-3" /> Follow
             </Button>

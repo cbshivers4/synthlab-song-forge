@@ -1,5 +1,5 @@
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
-import { timelineFollowEnabled } from "@/lib/synclab/recording-display";
+import { timelineShouldFollow } from "@/lib/synclab/recording-display";
 import { getInputLatencyMs, setInputLatencyMs } from "@/lib/synclab/latency";
 import { stepsPerBar } from "@/lib/synclab/timebase";
 import { midiClockPrefs, onMidiClockPrefs, setMidiClockPrefs } from "@/lib/synclab/midi-clock";
@@ -49,7 +49,7 @@ import {
   saveMobileAccessibility,
   useMobileAccessibility,
 } from "@/lib/synclab/mobile-accessibility";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile, useIsLandscapePhone } from "@/hooks/use-mobile";
 import { MidiSettingsPanel } from "./MidiSettingsPanel";
 import { LibraryPanel } from "./LibraryPanel";
 import { useApp } from "@/lib/synclab/app-state";
@@ -273,6 +273,7 @@ function LatencyOffset() {
 
 export function Settings() {
   const isMobile = useIsMobile();
+  const phone = useIsLandscapePhone();
   const [activeTab, setActiveTab] = useState("audio");
   const { transport, setTransport, midiInputs, midiInputId, enableMidi, setMidiInput, setPanel } =
     useStudio();
@@ -984,7 +985,8 @@ export function Settings() {
         </Row>
         <Row label="Follow playhead" hint="Scrolls the timeline to keep the playhead in view">
           <Switch
-            checked={timelineFollowEnabled(transport.follow)}
+            checked={timelineShouldFollow(phone, transport.follow)}
+            disabled={phone}
             onCheckedChange={(v) => setTransport({ follow: v })}
           />
         </Row>

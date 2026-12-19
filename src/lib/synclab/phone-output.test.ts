@@ -4,6 +4,8 @@ import {
   PHONE_CURVE_RANGE,
   PHONE_OUTPUT_CEILING,
   PHONE_OUTPUT_HEADROOM,
+  PHONE_OUTPUT_LOWCUT,
+  playbackScheduleAhead,
   phoneCeiling,
   phoneCeilingCurve,
   phoneOutputDevice,
@@ -20,23 +22,33 @@ describe("phone output protection", () => {
   it("adds steady headroom and a ceiling only to the speaker branch", () => {
     const gain = { gain: { value: 1 }, connect: vi.fn() };
     const shaper = { curve: null as Float32Array | null, connect: vi.fn() };
+    const lowcut = { type: "", frequency: { value: 0 }, Q: { value: 0 }, connect: vi.fn() };
     const createDynamicsCompressor = vi.fn();
     const ctx = {
       destination: {},
       createGain: () => gain,
       createWaveShaper: () => shaper,
+      createBiquadFilter: () => lowcut,
       createDynamicsCompressor,
     };
     const source = { connect: vi.fn(), disconnect: vi.fn() };
     connectPhoneOutput(ctx as unknown as AudioContext, source as unknown as AudioNode);
-    expect(PHONE_OUTPUT_HEADROOM).toBe(0.5);
-    expect(gain.gain.value * PHONE_CURVE_RANGE).toBe(0.5);
+    expect(PHONE_OUTPUT_HEADROOM).toBe(0.35);
+    expect(gain.gain.value * PHONE_CURVE_RANGE).toBe(0.35);
     expect(source.disconnect).toHaveBeenCalledExactlyOnceWith(ctx.destination);
-    expect(source.connect).toHaveBeenCalledExactlyOnceWith(gain);
+    expect(source.connect).toHaveBeenCalledExactlyOnceWith(lowcut);
+    expect(lowcut.type).toBe("highpass");
+    expect(lowcut.frequency.value).toBe(PHONE_OUTPUT_LOWCUT);
+    expect(lowcut.Q.value).toBe(-3);
+    expect(lowcut.connect).toHaveBeenCalledExactlyOnceWith(gain);
     expect(gain.connect).toHaveBeenCalledExactlyOnceWith(shaper);
     expect(shaper.connect).toHaveBeenCalledExactlyOnceWith(ctx.destination);
     // Nothing that turns the song down and back up over time: that made the sound go in and out.
     expect(createDynamicsCompressor).not.toHaveBeenCalled();
+  });
+  it("gives phone playback more scheduling reserve without changing the desktop", () => {
+    expect(playbackScheduleAhead(true)).toBe(0.6);
+    expect(playbackScheduleAhead(false)).toBe(0.3);
   });
   it("leaves normal levels untouched and never lets the speaker reach full volume", () => {
     for (const level of [0, 0.1, -0.4, 0.8, -0.8]) expect(phoneCeiling(level)).toBe(level);

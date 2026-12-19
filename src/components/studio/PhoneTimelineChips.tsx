@@ -6,7 +6,6 @@ import { EffectScroll } from "./EffectScroll";
 import { TRACK_CHOICES } from "./AddTrackMenu";
 import { useWorkflowActions } from "./WorkflowBar";
 import { openSongArranger } from "./SongArranger";
-import { timelineFollowEnabled } from "@/lib/synclab/recording-display";
 
 const view = (command: string) => () =>
   window.dispatchEvent(new CustomEvent("synclab:timeline-view", { detail: command }));
@@ -121,8 +120,11 @@ export function PhoneTimelineChips({
         </Button>
         <Button
           className="pz-tl-chip"
-          aria-pressed={timelineFollowEnabled(transport.follow)}
-          onClick={() => setTransport({ follow: !timelineFollowEnabled(transport.follow) })}
+          aria-pressed={true}
+          onClick={() => {
+            setTransport({ follow: true });
+            view("playhead")();
+          }}
         >
           Follow
         </Button>

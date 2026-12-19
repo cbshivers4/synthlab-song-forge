@@ -7,7 +7,7 @@ export function loopRegion(
   const start = Math.max(0, Math.min(total - 1, tp.loopStart ?? 0));
   return [start, Math.min(total, Math.max(start + 1, tp.loopEnd ?? total))];
 }
-/** The step the scheduler plays after `step`: wraps inside the loop only while loop is on, otherwise at the song end. */
+/** Loop on wraps at its markers; Loop off reaches the song-end sentinel and never wraps. */
 export function nextPlayStep(
   step: number,
   tp: Pick<Transport, "bars" | "loop" | "loopStart" | "loopEnd">,
@@ -18,7 +18,11 @@ export function nextPlayStep(
     const [lo, hi] = loopRegion(tp);
     return next >= hi ? lo : next;
   }
-  return next >= total ? 0 : next;
+  return Math.min(next, total);
+}
+/** Never hand the first beat of another pass to the audio clock when Loop is off. */
+export function atSongEnd(step: number, tp: Pick<Transport, "bars" | "loop">): boolean {
+  return !tp.loop && step >= songSteps(tp.bars);
 }
 /**
  * Does a take keep going when the loop jumps back to its start? Only Overdub keeps going round

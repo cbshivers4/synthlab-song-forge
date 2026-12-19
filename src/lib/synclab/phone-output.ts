@@ -3,7 +3,11 @@ export function phoneOutputDevice(userAgent: string): boolean {
   return /iPhone|iPod|Android.*Mobile/i.test(userAgent);
 }
 
-export const PHONE_OUTPUT_HEADROOM = 0.5;
+export const PHONE_OUTPUT_HEADROOM = 0.35;
+/** Remove subsonic energy that wastes the small speaker's cone travel, not the saved bass. */
+export const PHONE_OUTPUT_LOWCUT = 35;
+/** Queue extra notes on phones; live faders/knobs still change existing audio immediately. */
+export const playbackScheduleAhead = (phone: boolean) => phone ? 0.6 : 0.3;
 /** Level the ceiling curve leaves untouched, and the most it ever lets through. */
 export const PHONE_OUTPUT_KNEE = 0.8;
 export const PHONE_OUTPUT_CEILING = 0.98;
@@ -45,10 +49,16 @@ export function ceilingStage(ctx: BaseAudioContext, level = 1) {
 /** Build once before playback; native audio nodes do the work without a visual timer. */
 export function connectPhoneOutput(ctx: AudioContext, source: AudioNode) {
   const { input: headroom, output: ceiling } = ceilingStage(ctx, PHONE_OUTPUT_HEADROOM);
+  const lowcut = ctx.createBiquadFilter();
+  lowcut.type = "highpass";
+  lowcut.frequency.value = PHONE_OUTPUT_LOWCUT;
+  lowcut.Q.value = -3;
+  ceiling.oversample = "2x";
   source.disconnect(ctx.destination);
-  source.connect(headroom);
+  source.connect(lowcut);
+  lowcut.connect(headroom);
   ceiling.connect(ctx.destination);
-  return { headroom, ceiling };
+  return { headroom, ceiling, lowcut };
 }
 
 /** A brief OS interruption must not change the song's transport or recreate its audio graph. */

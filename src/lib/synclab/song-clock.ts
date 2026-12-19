@@ -14,6 +14,10 @@ let clock: SongClock | null = null;
 export function setSongClock(next: SongClock) {
   clock = next;
 }
+/** Song followers must see Stop immediately, not the final cached clock for another half second. */
+export function clearSongClock() {
+  clock = null;
+}
 
 /** The song clock while the song is actually playing (the scheduler keeps it fresh every step). */
 export function activeSongClock(now: number): SongClock | null {

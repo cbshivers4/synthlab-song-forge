@@ -7,7 +7,7 @@ import { faderGain } from "./fader-taper";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { editorPanelFor, isPadSamplerTrack } from "./track-editor";
 import { markTakeFailed } from "./take-status";
-import { setSongClock } from "./song-clock";
+import { setSongClock, clearSongClock } from "./song-clock";
 import { sendClockForStep, sendTransportStart, sendTransportStop } from "./midi-clock";
 import { INPUT_CHANGED_EVENT, INPUT_FALLBACK_EVENT, INPUT_LOST_EVENT } from "./mic";
 import {
@@ -33,6 +33,7 @@ function cloneTrack(t: Track): Track {
 }
 import { createRecordingFinalizer } from "./recording-finalizer";
 import {
+  atSongEnd,
   capturedNote,
   heardNoteSteps,
   isLoopWrap,
@@ -52,6 +53,7 @@ import { previewTrack } from "./note-preview";
 import { bendCents, playbackPreferences } from "./preferences";
 import { toast } from "sonner";
 import { getEngine } from "./audio-engine";
+import { phoneOutputDevice, playbackScheduleAhead } from "./phone-output";
 import {
   stepsPerBar,
   setBeatsPerBar,
@@ -326,10 +328,8 @@ function braceEdits(api: StudioApi): StudioApi {
   return out as unknown as StudioApi;
 }
 
-/** Seconds of song audio queued ahead on the audio clock (see the scheduler). */
 /** Track fields a held fader or knob changes many times a second: heard at once, drawn paced. */
 const LIVE_MIX_KEYS = new Set(["volume", "pan", "gain", "sends"]);
-const SCHEDULE_AHEAD = 0.3;
 /** A step this late (s) is still played; later ones are skipped so a stall never bursts notes. */
 const LATE_OK = 0.05;
 
@@ -2423,6 +2423,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     /** the take ends at the loop end: the next pass is never queued, so nothing recorded plays back */
     let heldAtLoopEnd = false;
+    let heldAtSongEnd = false;
     let lastScheduled: number | null = null;
     /** steps already handed to the audio clock, drained by the visual loop */
     const queue: { step: number; time: number }[] = [];
@@ -2460,6 +2461,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const list = tracksRef.current;
       const anySolo = list.some((t) => t.solo);
       const totalSteps = songSteps(tp.bars);
+      if (atSongEnd(n, tp)) {
+        // Stop at the heard boundary, not when look-ahead first queues it. Keep the
+        // final position until all pending input/note takes have been finalized.
+        cancelled = true;
+        loopEndStepRef.current = totalSteps;
+        stopLiveArps();
+        releaseLatched();
+        void endRecordingRef.current?.(totalSteps - 1);
+        return;
+      }
       const at = n % totalSteps;
       // a loop wrap ends the take: recording never runs past the selected bars
       if (tp.loop && prevAt >= 0 && at < prevAt) {
@@ -2597,12 +2608,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     };
 
     const pump = () => {
-      if (cancelled || heldAtLoopEnd) return;
+      if (cancelled || heldAtLoopEnd || heldAtSongEnd) return;
       const now = ctx.currentTime;
       const wall = performance.now();
       stallMs = trackStall(stallMs, wall - lastPump - TICK);
       lastPump = wall;
-      const LOOKAHEAD = scheduleAhead(SCHEDULE_AHEAD, stallMs);
+      const LOOKAHEAD = scheduleAhead(
+        playbackScheduleAhead(phoneOutputDevice(navigator.userAgent)),
+        stallMs,
+      );
       // After a stall longer than the look-ahead, steps that are already too late are skipped
       // along the song grid (never rescheduled from the heard step, which would play the steps
       // already queued a second time). They still reach the playhead so punch/automation run.
@@ -2611,6 +2625,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         while (nextTime < now - LATE_OK && skipped < 4096) {
           const tp = transportRef.current;
           const total = songSteps(tp.bars);
+          if (atSongEnd(step, tp)) break;
           queue.push({ step: step % total, time: nextTime });
           if (queue.length > 64) queue.shift();
           nextTime += stepSeconds(tp.bpm);
@@ -2625,6 +2640,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const tp = transportRef.current;
         const total = songSteps(tp.bars);
         const stepDur = stepSeconds(tp.bpm);
+        if (atSongEnd(step, tp)) {
+          queue.push({ step: total, time: nextTime });
+          heldAtSongEnd = true;
+          break;
+        }
         if (
           tp.recording &&
           isLoopWrap(lastScheduled, step % total, tp) &&
@@ -2656,8 +2676,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const now = ctx.currentTime;
       // Every heard step runs, even after a stall, so punch markers, automation and recorded
       // mute presses between frames are never skipped.
-      while (queue.length > 0 && queue[0]!.time <= now) reachStep(queue.shift()!.step);
-      raf = requestAnimationFrame(frame);
+      while (!cancelled && queue.length > 0 && queue[0]!.time <= now)
+        reachStep(queue.shift()!.step);
+      if (!cancelled) raf = requestAnimationFrame(frame);
     };
 
     void ctx.resume?.();
@@ -2670,6 +2691,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       offBrace();
       cancelAnimationFrame(raf);
       window.clearInterval(interval);
+      clearSongClock();
       engine.silenceChannels(tracksRef.current.map((track) => track.id));
       engine.clearSongFade();
       engine.removeChannel("metronome");

@@ -1,3 +1,9 @@
+# Dec 19 — Phone dropouts, song end and timeline follow
+- [x] Stop non-looping playback at the heard song boundary (normal and late scheduler passes), park at the end and use the existing recording finalizer. Both layouts share the same scheduler; exports already render a finite non-looping range.
+- [x] Phone timeline always follows while playing; zoom/resize resubscribe and phone Follow controls agree. Stopped manual scroll and desktop Follow choice remain. Shared piano rolls already follow; no change to independent DJ/tape/looper playback.
+- [x] Phone-only 0.35 fixed headroom, 35 Hz sub-bass cut and oversampled ceiling; 0.6 s song scheduling reserve, without changing live faders/knobs, saved music or exports. Browser at 360×670 / 740×360: no silent capture blocks, peaks <0.60, zero missed steps, suspension recovery, non-looping end and Loop-on wrap pass. Desktop end/wrap pass at 1280×1800. 46 focused tests pass.
+- [ ] Physical Android speaker dropouts/distortion remain unconfirmed; owner hears them on the phone speaker. Waiting for a physical-phone retest or a short recording showing the cut-out; simulated playback cannot confirm speaker distortion.
+
 # Dec 19 — Phone sound going in and out
 - [x] Measured cause: the phone-only compressor swung the level by ~18 dB on each kick. Replaced by fixed headroom plus a static ceiling curve (no time-varying gain); browser measurement confirms a steady level below full scale. Physical phone not tested.
 - [x] Same rule elsewhere: Live Looper's always-on reacting limiter replaced by the same fixed ceiling (level matched). User-set compressors, mastering and Sound Check rooms left as chosen.
@@ -6,7 +12,7 @@
 - [x] Test mix exceeded full scale (1.68 peak); add phone-only listening headroom/compression, without changing mixer settings or exports.
 - [x] Attempt recovery from visible phone audio interruptions without stopping/restarting the song.
 - [x] Android-emulated browser: output peak below 0.88 with zero samples over full scale; simulated audio suspension resumes the same context, song stays playing, zero missed steps. Desktop has no protection chain. Nine focused tests pass. Recorded capture remains unchanged.
-- [ ] Diagnose the reported cut-out on the physical phone: owner is unsure whether the button changes. Await a recurrence after the phone audio protection is published; physical speaker distortion and the exact cut-out cause cannot be verified here.
+- [ ] Physical cut-out diagnosis continues in the current phone-playback task above; a recording or physical-phone retest is needed. Do not call simulated browser checks a physical-speaker fix.
 
 # Dec 19 — Phone piano roll follows playback
 - [x] Shared phone piano roll follows the live playhead during playback/recording, preserving desktop behaviour and stopped navigation.

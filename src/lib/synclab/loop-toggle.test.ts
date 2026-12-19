@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { nextPlayStep } from "./recording-region";
+import { atSongEnd, nextPlayStep } from "./recording-region";
 import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
 import type { Track, Transport } from "./types";
 
@@ -72,7 +72,12 @@ describe("loop button during playback", () => {
     expect(nextPlayStep(15, tp)).toBe(0);
     const off = { ...tp, loop: false };
     expect(nextPlayStep(15, off)).toBe(16);
-    expect(nextPlayStep(63, off)).toBe(0);
+    expect(nextPlayStep(63, off)).toBe(64);
+    expect(nextPlayStep(64, off)).toBe(64);
+    expect(atSongEnd(63, off)).toBe(false);
+    expect(atSongEnd(64, off)).toBe(true);
+    expect(atSongEnd(100, off)).toBe(true);
+    expect(atSongEnd(64, tp)).toBe(false);
   });
   it("turning loop back on mid-song returns the playhead to the loop start at the loop end", () => {
     expect(nextPlayStep(40, tp)).toBe(0);

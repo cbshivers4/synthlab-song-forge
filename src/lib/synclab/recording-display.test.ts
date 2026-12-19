@@ -3,9 +3,15 @@ import {
   recordingFollowScroll,
   recordingPosition,
   timelineFollowEnabled,
+  timelineShouldFollow,
 } from "./recording-display";
 
 describe("recording measure display", () => {
+  it("phone timeline follows even a saved Follow-off song; desktop keeps its choice", () => {
+    expect(timelineShouldFollow(true, false)).toBe(true);
+    expect(timelineShouldFollow(false, false)).toBe(false);
+    expect(timelineShouldFollow(false, undefined)).toBe(true);
+  });
   it("follows by default on phone and desktop, while respecting explicit off", () => {
     expect(timelineFollowEnabled(undefined)).toBe(true);
     expect(timelineFollowEnabled(true)).toBe(true);

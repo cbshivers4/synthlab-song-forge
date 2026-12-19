@@ -1,5 +1,8 @@
 /** Presentation only: the transport remains the single musical clock. */
 export const timelineFollowEnabled = (follow: boolean | undefined) => follow !== false;
+/** Phone playback always follows; desktop retains the user's explicit Follow choice. */
+export const timelineShouldFollow = (phone: boolean, follow: boolean | undefined) =>
+  phone || timelineFollowEnabled(follow);
 
 export function recordingPosition(step: number, beatsPerBar: number) {
   const beats = Math.max(1, beatsPerBar);
