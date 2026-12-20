@@ -103,7 +103,7 @@ export function RackEffect({
   const gear = form ? undefined : gearSpec(p);
   // A device with few controls is a smaller box, not a wide panel with empty space.
   const fit = gear
-    ? gearFitWidth(gear.chassis, gearControlCount(p))
+    ? Math.min(gearFitWidth(gear.chassis, gearControlCount(p)), p.kind === "sixfx" ? 720 : Infinity)
     : form === "pedal"
       ? PEDAL_FIT_WIDTH
       : undefined;

@@ -175,7 +175,7 @@ function GearPanel({
                         ? (v: number) => studioChoice(plugin.kind, p.id, v) ?? ""
                         : undefined
                     }
-                    size={gearKnobSize(spec.chassis, lead)}
+                    size={plugin.kind === "sixfx" ? 42 : gearKnobSize(spec.chassis, lead)}
                     onChange={(v) => onParam(p.id, v)}
                     midiTarget={{ id: midiId, param: `${midiPrefix}:${plugin.id}:${p.id}` }}
                   />

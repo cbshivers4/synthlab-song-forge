@@ -183,7 +183,7 @@ function EffectWindow({
   const gear = effectForm(p.kind) ? undefined : gearSpec(p);
   // The window is only as wide as the device's controls need.
   const fit = gear
-    ? gearFitWidth(gear.chassis, gearControlCount(p))
+    ? Math.min(gearFitWidth(gear.chassis, gearControlCount(p)), p.kind === "sixfx" ? 720 : Infinity)
     : effectForm(p.kind) === "pedal"
       ? PEDAL_FIT_WIDTH
       : undefined;

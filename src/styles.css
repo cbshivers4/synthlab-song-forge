@@ -7269,7 +7269,7 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-screens:empty { display: none; }
 .gear-screens > * { flex: 1 1 200px; min-width: 0; max-width: 460px; }
 .gear-screens > .effect-live-scope { border: 3px solid oklch(0.05 0 0); border-radius: 4px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.25); background: oklch(0.04 0 0); }
-.gear-sections { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 0; min-width: 0; }
+.gear-sections { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px 0; min-width: 0; }
 .gear-section { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
 .gear-section + .gear-section { box-shadow: -1px 0 0 var(--gear-line); }
 .gear-section[data-lead] { flex-grow: 3; }
@@ -7283,10 +7283,12 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-choice { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 132px; color: var(--gear-ink); font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .gear-choice select { height: 40px; padding: 0 6px; border: 1px solid var(--gear-line); border-radius: 4px; background: oklch(0.14 0.01 260); color: oklch(0.96 0 0); font: 600 12px var(--font-sans, inherit); text-transform: none; letter-spacing: 0; }
 /* Six FX: each slot's effect menu sits beside its Amount knob. */
-.gear-panel[data-gear-kind="sixfx"] .gear-sections { flex-direction: column; gap: 10px; }
+.gear-panel[data-gear-kind="sixfx"] .gear-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.gear-panel[data-gear-kind="sixfx"] .gear-section { flex: none; }
 .gear-panel[data-gear-kind="sixfx"] .gear-section + .gear-section { box-shadow: none; }
-.gear-panel[data-gear-kind="sixfx"] .gear-section[data-lead] .gear-knobs { display: grid; grid-template-columns: repeat(auto-fill, 136px 78px); justify-content: center; align-items: center; gap: 10px 8px; }
-.gear-panel[data-gear-kind="sixfx"] .gear-choice { width: 136px; }
+.gear-panel[data-gear-kind="sixfx"] .gear-section[data-lead] .gear-knobs { display: grid; grid-template-columns: repeat(auto-fill, 128px 64px); justify-content: center; align-items: center; gap: 6px; }
+.gear-panel[data-gear-kind="sixfx"] .gear-choice { width: 128px; }
+.gear-panel[data-gear-kind="sixfx"] .gear-knobs .hardware-knob { width: 64px; }
 .gear-panel .hardware-knob-label { color: var(--gear-ink); font-size: 9px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
 .gear-panel .hardware-knob-value { color: var(--gear-soft); }
 .gear-steps .fx-step-faders { padding: 4px 0 0; }
@@ -7302,16 +7304,16 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-unit[data-gear-chassis="1u"] .gear-section h4 { margin-bottom: 2px; font-size: 8px; }
 .gear-unit[data-gear-chassis="1u"] .gear-footer { border-top: 0; }
 /* 3U: tall, with the screen beside the controls when there is room. */
-.gear-unit[data-gear-chassis="3u"] .gear-panel { gap: 12px; padding-block: 14px 8px; }
-.gear-unit[data-gear-chassis="3u"] .gear-knobs { gap: 12px 8px; }
+.gear-unit[data-gear-chassis="3u"] .gear-panel { gap: 8px; padding-block: 6px 4px; }
+.gear-unit[data-gear-chassis="3u"] .gear-knobs { gap: 6px 8px; }
 .gear-unit[data-gear-chassis="3u"] .gear-knobs .hardware-knob { width: 82px; }
 /* Module: a narrow strip, controls stacked top to bottom. */
-.gear-unit[data-gear-chassis="lunch"] .gear-sections { flex-direction: column; gap: 10px; }
+.gear-unit[data-gear-chassis="lunch"] .gear-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .gear-unit[data-gear-chassis="lunch"] .gear-section + .gear-section { box-shadow: none; }
 .gear-unit[data-gear-chassis="lunch"] .gear-knobs .hardware-knob { width: 46%; }
 /* Desktop box: big controls with air around them. */
-.gear-unit[data-gear-chassis="desk"] .gear-panel { padding: 14px 16px 8px; }
-.gear-unit[data-gear-chassis="desk"] .gear-knobs { gap: 12px 10px; }
+.gear-unit[data-gear-chassis="desk"] .gear-panel { padding: 6px 10px 4px; }
+.gear-unit[data-gear-chassis="desk"] .gear-knobs { gap: 6px 8px; }
 .gear-unit[data-gear-chassis="desk"] .gear-knobs .hardware-knob { width: 84px; }
 
 /* Knob styles. */

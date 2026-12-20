@@ -1,3 +1,7 @@
+# Dec 20 — Compact effect faceplates
+- [ ] Remove Six FX's stretched empty section height, tighten tall/desktop/module panels, and retain all controls and fixed exits.
+- [ ] Check Six FX and other chassis in phone/desktop windows and the FX rack; confirm scrolling and edits while playing.
+
 # Dec 20 — Phone drum-roll tools
 - [x] Expose desktop quick-fill/sample/rhythm/probability controls in phone drum roll; drum-name tap opens Tools, desktop actions unchanged.
 - [x] Browser at 360×670, 740×360 and 1280×1800: quick fill, Flam, Roll and Probability update the real drum while playback continues; no page errors. Eleven existing drum-action tests pass. Physical phone and sample-file import not tested.
