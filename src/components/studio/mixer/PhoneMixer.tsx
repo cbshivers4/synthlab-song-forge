@@ -1,8 +1,7 @@
-import { faderGain, faderPosition } from "@/lib/synclab/fader-taper";
+import { faderGain } from "@/lib/synclab/fader-taper";
 import { phoneTrackColor, usePhoneColors } from "@/lib/synclab/phone-colors";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { MoreHorizontal, Settings2 } from "lucide-react";
-import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,7 +25,7 @@ import { EffectScroll } from "../EffectScroll";
 import { ChannelPresets } from "./ChannelPresets";
 import { PhoneChannelControls, type PhoneChannelTarget } from "./PhoneChannelControls";
 import { toast } from "sonner";
-import { BUS_COLOR, FADER_CAP, Meter, toDb } from "./shared";
+import { BUS_COLOR, FADER_CAP, Meter, toDb, LiveFader } from "./shared";
 
 /** Phone mixer: add effects to the selected channel from one menu. */
 export function PhoneFxMenu() {
@@ -463,12 +462,13 @@ function TouchStrip({
           <span className="touch-mix-meter flex h-full shrink-0">
             <Meter id={meterId} muted={!!meterMuted} tall />
           </span>
-          <Slider
+          <LiveFader
+            liveId={meterId}
+            volume={volume}
             aria-label={`${name} volume`}
             aria-valuetext={volume === 0 ? "Silent" : `${db} decibels`}
             orientation="vertical"
             className={cn("touch-mix-fader h-full shrink-0", FADER_CAP)}
-            value={[faderPosition(volume)]}
             min={0}
             max={1}
             step={0.001}

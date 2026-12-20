@@ -1,10 +1,8 @@
-import { faderGain, faderPosition } from "@/lib/synclab/fader-taper";
+import { faderGain } from "@/lib/synclab/fader-taper";
 import { availableEffects } from "@/lib/synclab/effect-catalog";
 import { EffectPicker } from "../EffectPicker";
 import { type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, MoreVertical } from "lucide-react";
-import { Slider } from "@/components/ui/slider";
-import { Knob } from "../Knob";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { trackMenuStyle } from "@/lib/synclab/color-prefs";
@@ -44,6 +42,8 @@ import {
   VCA_IDS,
   fracToDb,
   toDb,
+  LiveFader,
+  LivePan,
 } from "./shared";
 
 const panText = (p: number) =>
@@ -330,7 +330,8 @@ export function Strip({
         style={{ "--primary": t.color } as CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
-        <Knob
+        <LivePan
+          liveId={t.id}
           label="PAN"
           ariaLabel={`${t.name} pan`}
           layout="inline"
@@ -354,12 +355,13 @@ export function Strip({
         style={{ "--primary": t.color } as CSSProperties}
       >
         {!narrow && <FaderScale />}
-        <Slider
+        <LiveFader
+          liveId={t.id}
+          volume={t.volume}
           aria-label={`${t.name} volume`}
           aria-valuetext={t.volume === 0 ? "Silent" : `${toDb(t.volume).toFixed(1)} decibels`}
           orientation="vertical"
           className={cn("h-full w-8", FADER_CAP)}
-          value={[faderPosition(t.volume)]}
           min={0}
           max={1}
           step={0.001}

@@ -6,6 +6,7 @@ import {
 } from "./voice-saturation";
 import { builtInDecay, builtInTail } from "./pad-wake";
 import { meterWindowSize } from "./meter-window";
+import { lightReverb } from "./light-reverb";
 import { nativeInsertMode } from "./native-insert";
 import { lfoHz } from "./synth-timing";
 import { centerOneSided } from "./one-sided-audio";
@@ -39,6 +40,7 @@ import { keysSnapshot, subscribeKeys } from "./active-keys";
 import { watchOutput } from "./output-watch";
 import {
   audioLatencyHint,
+  connectOutputCeiling,
   connectPhoneOutput,
   phoneOutputDevice,
   watchPhoneAudio,
@@ -114,7 +116,15 @@ const RESONATOR_WET = 1.6;
 export class SyncLabEngine {
   ctx: AudioContext | null = null;
   master: GainNode | null = null;
-  reverb: ConvolverNode | null = null;
+  reverb: AudioNode | null = null;
+  /**
+   * True on phones: the live song uses a lighter reverb and leaner notes, because a phone that
+   * cannot finish the sound in time plays silence and crackle. Exports never use it.
+   */
+  private lightListening = false;
+  private lightFor(ctx: BaseAudioContext) {
+    return this.lightListening && ctx === this.ctx;
+  }
   reverbSend: GainNode | null = null;
   delaySend: GainNode | null = null;
   chorusSend: GainNode | null = null;
@@ -211,6 +221,7 @@ export class SyncLabEngine {
     const sinkCtx = ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> };
     if (savedOut && sinkCtx.setSinkId) void sinkCtx.setSinkId(savedOut).catch(() => undefined);
     this.ctx = ctx;
+    this.lightListening = phoneOutputDevice(navigator.userAgent);
     watchOutput(ctx);
     if (!this.resumeListenersInstalled) {
       this.resumeListenersInstalled = true;
@@ -227,7 +238,7 @@ export class SyncLabEngine {
     if (phoneOutputDevice(navigator.userAgent)) {
       if (this.analyser) connectPhoneOutput(ctx, this.analyser);
       watchPhoneAudio(ctx, () => document.visibilityState === "visible");
-    }
+    } else if (this.analyser) connectOutputCeiling(ctx, this.analyser);
     this.unlockAudio();
     return ctx;
   }
@@ -264,18 +275,26 @@ export class SyncLabEngine {
     this.masterL = anL;
     this.masterR = anR;
 
-    // simple algorithmic reverb
-    const conv = ctx.createConvolver();
-    const len = ctx.sampleRate * 2.2;
-    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
-    }
-    conv.buffer = buf;
+    // Studio reverb: a two-second stereo room. Phones listen through the lighter one.
     const send = ctx.createGain();
     send.gain.value = 1;
-    send.connect(conv);
+    let conv: AudioNode;
+    if (this.lightFor(ctx)) {
+      const light = lightReverb(ctx);
+      send.connect(light.input);
+      conv = light.output;
+    } else {
+      const room = ctx.createConvolver();
+      const len = ctx.sampleRate * 2.2;
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+      }
+      room.buffer = buf;
+      send.connect(room);
+      conv = room;
+    }
     const reverbReturn = ctx.createGain();
     conv.connect(reverbReturn);
     const reverbMeter = ctx.createAnalyser();
@@ -4330,7 +4349,7 @@ export class SyncLabEngine {
       spread: number;
       source: OscillatorNode | AudioBufferSourceNode;
       gain: GainNode;
-      pan: StereoPannerNode;
+      pan: StereoPannerNode | null;
     }[] = [];
     const oscNodes: (OscillatorNode | null)[][] = patch.oscillators.map(() => []);
     const rootFreq = midiToFreq(midi);
@@ -4339,7 +4358,15 @@ export class SyncLabEngine {
     const doGlide =
       glide > 0 && prevMidi !== undefined && (patch.glideMode !== "legato" || mode !== "poly");
 
-    const light = patch.lightVoices === true;
+    const lean = this.lightFor(ctx);
+    const light = patch.lightVoices === true || lean;
+    // Phones: oscillators that sit in the middle share one centre level instead of a panner each,
+    // so the filter and shapers after them work on one channel, not two.
+    const centre = lean ? ctx.createGain() : null;
+    if (centre) {
+      centre.gain.value = Math.SQRT1_2;
+      centre.connect(filterIn);
+    }
     const fmAny = fixedMod("fmAmount") > 0;
     const ringCarrier = patch.oscillators.some((x, j) => j > 0 && x.on && x.ring);
     patch.oscillators.forEach((osc, oi) => {
@@ -4351,10 +4378,13 @@ export class SyncLabEngine {
         const spread = voices === 1 ? 0 : (u / (voices - 1) - 0.5) * 2;
         const g = ctx.createGain();
         g.gain.value = (osc.on ? osc.level * levelMod * unisonCopyScale(voices) : 0) * velocity;
-        const p = ctx.createStereoPanner();
-        p.pan.value = clamp(osc.pan + spread * patch.unison.width, -1, 1);
-        g.connect(p);
-        p.connect(filterIn);
+        const panTo = clamp(osc.pan + spread * patch.unison.width, -1, 1);
+        const p = centre && panTo === 0 ? null : ctx.createStereoPanner();
+        if (p) {
+          p.pan.value = panTo;
+          g.connect(p);
+          p.connect(filterIn);
+        } else if (centre) g.connect(centre);
 
         if (osc.wave === "noise") {
           const src = this.noiseSource(ctx, t0, life);
@@ -4736,7 +4766,8 @@ export class SyncLabEngine {
             control.gain.gain,
             osc.on ? osc.level * levelMod * unisonCopyScale(voices) * velocity : 0,
           );
-          glideParam(control.pan.pan, clamp(osc.pan + control.spread * next.unison.width, -1, 1));
+          if (control.pan)
+            glideParam(control.pan.pan, clamp(osc.pan + control.spread * next.unison.width, -1, 1));
           if (control.source instanceof OscillatorNode) {
             const source = control.source;
             const prev = old.oscillators[control.index];

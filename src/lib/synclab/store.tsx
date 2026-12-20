@@ -1,3 +1,4 @@
+import { clearLiveMix, showLiveMix, showLiveMixChanges } from "./live-mix";
 import { createContext, useContext, useContextSelector, type Context } from "use-context-selector";
 import { wakePad } from "./pad-wake";
 import { changesTrackSound, editableTakeSound } from "./editable-take";
@@ -790,11 +791,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const tracksRef = useRef(tracks);
   tracksRef.current = trackEdits.view(tracks);
   const liveTracks = useCallback(
-    (edit: (ts: Track[]) => Track[], hardware = false) => {
+    (edit: (ts: Track[]) => Track[], hardware: boolean | "rest" = false) => {
       const before = tracksRef.current;
       trackEdits.add(edit);
       const next = trackEdits.view(tracksStateRef.current);
       tracksRef.current = next;
+      // The on-screen fader or knob follows the hand now; the rest of the studio redraws later.
+      if (hardware && next !== before) showLiveMixChanges(before, next);
       if (next !== before && typeof window !== "undefined") {
         const engine = getEngine();
         engine.syncMix(next);
@@ -808,6 +811,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         // Moves arriving before the redraw lands build on what is already heard.
         tracksStateRef.current = tracksRef.current;
         setTracks(trackEdits.take());
+        clearLiveMix();
       }, hardware);
     },
     [commits, trackEdits],
@@ -897,7 +901,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const bus = { ...busesRef.current[id], ...patch };
       busesRef.current = { ...busesRef.current, [id]: bus };
       getEngine().setBus(id, bus.volume, bus.muted, bus.gain ?? 1);
-      commits.add(() => setBuses((b) => ({ ...b, [id]: { ...b[id], ...patch } })), true);
+      if (patch.volume !== undefined)
+        showLiveMix(id === "master" ? "master" : `bus:${id}`, "volume", patch.volume);
+      commits.add(() => {
+        setBuses((b) => ({ ...b, [id]: { ...b[id], ...patch } }));
+        clearLiveMix();
+      }, patch.volume !== undefined ? "rest" : true);
     },
     [commits],
   );
@@ -1434,6 +1443,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       };
       /** Hardware knob/fader moves: heard at once, drawn when the hand rests (smooth-control.ts). */
       const hwTracks = (edit: (ts: Track[]) => Track[]) => liveTracks(edit, true);
+      /** Level, pan and input gain: the on-screen control follows at once, the studio when the hand rests. */
+      const hwMix = (edit: (ts: Track[]) => Track[]) => liveTracks(edit, "rest");
       const runStrip = (strip: number, param: StripParam, v: number) => {
         const track = tracksRef.current[stripTrackIndex(strip)];
         if (!track) return;
@@ -1447,7 +1458,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           return;
         }
         // Faders and knobs are heard at once; buttons toggle through the normal path.
-        (param === "volume" || param === "pan" ? hwTracks : setTracks)((ts) =>
+        (param === "volume" || param === "pan" ? hwMix : setTracks)((ts) =>
           ts.map((t) => {
             if (t.id !== track.id) return t;
             if (param === "volume") return { ...t, volume: faderGain(v) };
@@ -1588,7 +1599,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         } else if (act?.kind === "pan") {
           const track = tracksRef.current[stripTrackIndex(act.strip)];
           if (track)
-            hwTracks((ts) =>
+            hwMix((ts) =>
               ts.map((t) =>
                 t.id === track.id
                   ? { ...t, pan: Math.max(-1, Math.min(1, (t.pan ?? 0) + act.delta)) }
@@ -2020,7 +2031,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             }
             return;
           }
-          (["volume", "pan", "gain"].includes(target.param) ? hwTracks : setTracks)((ts) =>
+          (["volume", "pan", "gain"].includes(target.param) ? hwMix : setTracks)((ts) =>
             ts.map((t) =>
               t.id === target.id && ["volume", "pan", "mute", "solo", "gain"].includes(target.param)
                 ? target.param === "volume"

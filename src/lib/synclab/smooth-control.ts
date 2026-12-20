@@ -344,15 +344,24 @@ export const COMMIT_REST_MS = 600;
 export const STREAM_QUIET_MS = 60;
 /** …or at the latest this long after the first undrawn move. */
 export const STREAM_HOLD_MS = 900;
+/** While a hardware knob keeps turning, the studio is redrawn at most this often. */
+export const STREAM_MIN_HOLD_MS = 150;
+/**
+ * Mixer faders and pan knobs show their own position straight away (live-mix.ts), so the studio
+ * itself is redrawn only once the hand has rested this long, or after a very long move.
+ */
+export const REST_QUIET_MS = 120;
+export const REST_HOLD_MS = 4000;
 
 /**
  * Gathers screen updates into one per frame and, when drawing one kept the page busy, rests as
  * long as it took (restAfter). A stream of controller messages therefore costs one redraw at a
  * time instead of one each, so they never queue up behind the screen or starve the song clock.
  *
- * `stream` marks hardware knob/fader moves, which are already heard: while redraws are slow they
- * are drawn when the hand rests (STREAM_QUIET_MS) or a few redraw-lengths after the first undrawn
- * move, because every redraw is a moment in which the next message cannot be heard.
+ * `stream` marks hardware knob/fader moves, which are already heard: they are drawn when the hand
+ * rests (STREAM_QUIET_MS) or a little after the first undrawn move, never once per message or per
+ * frame, because every redraw is a moment in which the next message cannot be heard.
+ * `"rest"` is for moves whose own control already follows the hand: drawn only when it rests.
  */
 export function pacedCommits({
   frame = nextFrame,
@@ -399,23 +408,35 @@ export function pacedCommits({
     frame(flush);
   };
   return {
-    add(commit: () => void, stream = false) {
+    add(commit: () => void, stream: boolean | "rest" = false) {
       queue.push(commit);
       const t = now();
-      if (stream && lastCost > FREE_MS) {
+      if (stream) {
         if (framed) return;
+        const rest = stream === "rest";
         if (!scheduled) {
           scheduled = true;
-          deadline = t + Math.min(STREAM_HOLD_MS, lastCost * 3);
+          deadline =
+            t +
+            (rest
+              ? REST_HOLD_MS
+              : Math.min(STREAM_HOLD_MS, Math.max(STREAM_MIN_HOLD_MS, lastCost * 3)));
         }
         cancel?.();
         cancel = later(
           toFrame,
-          Math.max(0, busyUntil - t, Math.min(STREAM_QUIET_MS, deadline - t)),
+          Math.max(
+            0,
+            busyUntil - t,
+            Math.min(rest ? REST_QUIET_MS : STREAM_QUIET_MS, deadline - t),
+          ),
         );
         return;
       }
-      if (scheduled) return;
+      if (framed) return;
+      // An on-screen edit never waits behind a controller move that is still being held back.
+      cancel?.();
+      cancel = null;
       scheduled = true;
       const wait = busyUntil - t;
       if (wait > 0) cancel = later(toFrame, wait);

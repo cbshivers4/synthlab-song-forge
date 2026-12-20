@@ -1,4 +1,4 @@
-import { faderGain, faderPosition } from "@/lib/synclab/fader-taper";
+import { faderGain } from "@/lib/synclab/fader-taper";
 import {
   TRIM_MAX_DB,
   TRIM_MIN_DB,
@@ -11,7 +11,6 @@ import { availableEffects } from "@/lib/synclab/effect-catalog";
 import { EffectPicker } from "../EffectPicker";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronRight, Power, Sliders, Speaker, Trash2, Volume2 } from "lucide-react";
-import { Slider } from "@/components/ui/slider";
 import { Knob } from "../Knob";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -34,6 +33,7 @@ import {
   ROW,
   Screw,
   toDb,
+  LiveFader,
 } from "./shared";
 
 /** Master insert chain with one-tap mastering effects (limiter first). */
@@ -384,14 +384,15 @@ export function MasterStrip() {
         style={{ "--primary": color } as CSSProperties}
       >
         <FaderScale />
-        <Slider
+        <LiveFader
+          liveId="master"
+          volume={master.volume}
           aria-label="Master volume"
           aria-valuetext={
             master.volume === 0 ? "Silent" : `${toDb(master.volume).toFixed(1)} decibels`
           }
           orientation="vertical"
           className={cn("h-full w-8", FADER_CAP)}
-          value={[faderPosition(master.volume)]}
           min={0}
           max={1}
           step={0.001}

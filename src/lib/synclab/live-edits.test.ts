@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { STREAM_HOLD_MS, STREAM_QUIET_MS, liveEdits, pacedCommits } from "./smooth-control";
+import {
+  REST_QUIET_MS,
+  STREAM_HOLD_MS,
+  STREAM_MIN_HOLD_MS,
+  STREAM_QUIET_MS,
+  liveEdits,
+  pacedCommits,
+} from "./smooth-control";
 
 describe("liveEdits (heard now, drawn a moment later)", () => {
   it("shows the saved state with every waiting move applied, in order", () => {
@@ -120,7 +127,8 @@ describe("pacedCommits (one redraw at a time)", () => {
     const r = rig();
     let draws = 0;
     r.commits.add(() => (draws += 1), true);
-    r.frame(); // first move is drawn at once
+    r.timers()[0]!.run(); // the first move is drawn once the hand pauses
+    r.frame();
     r.advance(100); // …and that redraw took 100 ms
     r.frame();
     r.advance(100); // rested
@@ -131,10 +139,11 @@ describe("pacedCommits (one redraw at a time)", () => {
       expect(r.frames).toHaveLength(0);
     }
     expect(draws).toBe(1);
-    expect(r.timers()).toHaveLength(1);
+    // (The first timer is the one already run above; the rig keeps fired timers listed.)
+    expect(r.timers()).toHaveLength(2);
     // The hand stops: 60 ms after the last message the screen catches up in one redraw.
-    expect(r.timers()[0]!.at).toBe(200 + 190 + STREAM_QUIET_MS);
-    r.timers()[0]!.run();
+    expect(r.timers()[1]!.at).toBe(200 + 190 + STREAM_QUIET_MS);
+    r.timers()[1]!.run();
     r.frame();
     expect(draws).toBe(21);
   });
@@ -160,5 +169,51 @@ describe("pacedCommits (one redraw at a time)", () => {
     }
     expect(fired).toBeGreaterThan(0);
     expect(fired).toBeLessThanOrEqual(STREAM_HOLD_MS + 10);
+  });
+
+  it("on a fast page too, a turning hardware knob is not redrawn for every message or frame", () => {
+    const r = rig();
+    let draws = 0;
+    // A knob sweep: a message every 10 ms for 100 ms. Nothing is drawn in between.
+    for (let i = 0; i < 10; i += 1) {
+      r.commits.add(() => (draws += 1), true);
+      r.advance(10);
+      expect(r.frames).toHaveLength(0);
+    }
+    expect(draws).toBe(0);
+    expect(r.timers()).toHaveLength(1);
+    // Still turning: drawn once, a short hold after the first move.
+    expect(r.timers()[0]!.at).toBeLessThanOrEqual(STREAM_MIN_HOLD_MS);
+    r.timers()[0]!.run();
+    r.frame();
+    expect(draws).toBe(10);
+  });
+
+  it("a mixer fader sweep redraws the studio only after the hand rests", () => {
+    const r = rig();
+    let draws = 0;
+    // One second of fader messages, 10 ms apart.
+    for (let i = 0; i < 100; i += 1) {
+      r.commits.add(() => (draws += 1), "rest");
+      r.advance(10);
+    }
+    expect(draws).toBe(0);
+    expect(r.frames).toHaveLength(0);
+    expect(r.timers()).toHaveLength(1);
+    expect(r.timers()[0]!.at).toBe(990 + REST_QUIET_MS);
+    r.timers()[0]!.run();
+    r.frame();
+    expect(draws).toBe(100);
+  });
+
+  it("an on-screen edit is drawn on the next frame even while a controller move is held back", () => {
+    const r = rig();
+    let draws = 0;
+    r.commits.add(() => (draws += 1), "rest");
+    r.advance(10);
+    r.commits.add(() => (draws += 1));
+    expect(r.timers()).toHaveLength(0);
+    r.frame();
+    expect(draws).toBe(2);
   });
 });

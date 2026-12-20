@@ -74,6 +74,20 @@ export function connectPhoneOutput(ctx: AudioContext, source: AudioNode) {
   return { headroom, ceiling, lowcut };
 }
 
+/**
+ * Computers: what is heard goes through the same ceiling at full level. A mix below the knee is
+ * passed exactly as it is; one that runs past full scale is rounded off instead of being chopped
+ * flat by the sound card, which is the harsh distortion of a clipped master. Listening only:
+ * meters, recordings and exports are taken before it.
+ */
+export function connectOutputCeiling(ctx: AudioContext, source: AudioNode) {
+  const { input, output } = ceilingStage(ctx, 1);
+  source.disconnect(ctx.destination);
+  source.connect(input);
+  output.connect(ctx.destination);
+  return { input, output };
+}
+
 /** A brief OS interruption must not change the song's transport or recreate its audio graph. */
 export function watchPhoneAudio(ctx: AudioContext, visible: () => boolean) {
   let resuming = false;

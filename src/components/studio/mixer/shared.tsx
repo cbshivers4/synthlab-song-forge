@@ -1,4 +1,7 @@
-import { faderTickPosition } from "@/lib/synclab/fader-taper";
+import { faderPosition, faderTickPosition } from "@/lib/synclab/fader-taper";
+import { useLiveMix } from "@/lib/synclab/live-mix";
+import { Slider } from "@/components/ui/slider";
+import type { ComponentProps } from "react";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import {
   dbColor,
@@ -133,30 +136,83 @@ export function LevelDb({ id }: { id: string }) {
   return <>{fracToDb(useMeterLevel(id)).toFixed(0)}</>;
 }
 
-/** Segmented LED meter: green at normal levels, red after the channel clips. */
+const METER_SEGS = 32;
+/** Printed hot zone like a hardware LED ladder: the top segments are amber/red even when unlit. */
+const METER_SEGMENTS = Array.from({ length: METER_SEGS }, (_, i) => {
+  const db = mixerSegmentDb(i, METER_SEGS);
+  const zone = db >= -1 ? "red" : db >= -6 ? "amber" : "green";
+  return {
+    on: dbColor(db),
+    off:
+      zone === "red"
+        ? "oklch(0.32 0.09 27 / 0.55)"
+        : zone === "amber"
+          ? "oklch(0.38 0.08 55 / 0.35)"
+          : "",
+  };
+});
+const METER_DB_TICKS = [6, 0, -6, -12, -24, -36, -48];
+
+/**
+ * Segmented LED meter: green at normal levels, red after the channel clips.
+ * The ladder is drawn once; each reading only recolours the segments that changed, straight on
+ * the page, so twenty readings a second on every channel never make the app redraw anything —
+ * that redrawing is what starved the song and hardware controls on phones.
+ */
 export function Meter({ id, muted, tall }: { id: string; muted?: boolean; tall?: boolean }) {
-  const live = useMeterLevel(id);
-  const level = muted ? 0 : live;
-  const segs = 32;
-  const lit = Math.round(level * segs);
   const clipped = useClipped(id);
-  const hold = useRef(0);
-  const [held, setHeld] = useState(0);
-  if (level > hold.current) hold.current = level;
-  useEffect(
-    () =>
-      subscribeMeterClock(() => {
-        hold.current = Math.max(0, hold.current - 0.0125);
-        setHeld(hold.current);
-      }),
-    [],
-  );
-  const holdSeg = Math.round(Math.max(held, hold.current) * segs) - 1;
-  const DB_TICKS = [6, 0, -6, -12, -24, -36, -48];
+  const ladder = useRef<HTMLDivElement>(null);
+  const live = useRef({ muted: !!muted, clipped });
+  live.current = { muted: !!muted, clipped };
+  const paint = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    let hold = 0;
+    let shown: string[] = [];
+    const draw = () => {
+      const cells = ladder.current?.children;
+      if (!cells) return;
+      const level = live.current.muted ? 0 : meterLevel(id);
+      if (level > hold) hold = level;
+      const lit = Math.round(level * METER_SEGS);
+      const holdSeg = Math.round(hold * METER_SEGS) - 1;
+      for (let i = 0; i < METER_SEGS; i++) {
+        const seg = METER_SEGMENTS[i];
+        const cell = cells[i] as HTMLElement | undefined;
+        if (!seg || !cell) continue;
+        const on = i < lit;
+        const isHold = i === holdSeg;
+        const colour =
+          on || isHold
+            ? live.current.clipped && i >= METER_SEGS - 2
+              ? LEVEL_RED
+              : seg.on
+            : seg.off;
+        const key = `${colour}|${isHold && !on ? 1 : 0}`;
+        if (shown[i] === key) continue;
+        shown[i] = key;
+        cell.style.background = colour;
+        cell.style.opacity = isHold && !on ? "0.7" : "";
+      }
+    };
+    paint.current = draw;
+    draw();
+    const stopLevel = subscribeMeterLevel(id, draw);
+    const stopClock = subscribeMeterClock(() => {
+      if (hold <= 0) return;
+      hold = Math.max(0, hold - 0.0125);
+      draw();
+    });
+    return () => {
+      stopLevel();
+      stopClock();
+      shown = [];
+    };
+  }, [id]);
+  useEffect(() => paint.current(), [muted, clipped]);
   return (
     <div className={cn("flex items-stretch gap-0.5", tall ? "h-full min-h-0" : "h-44")}>
       <div className="relative w-5 shrink-0" aria-hidden>
-        {DB_TICKS.map((db) => (
+        {METER_DB_TICKS.map((db) => (
           <div
             key={db}
             className="absolute right-0 flex items-center gap-px"
@@ -167,47 +223,42 @@ export function Meter({ id, muted, tall }: { id: string; muted?: boolean; tall?:
           </div>
         ))}
       </div>
-      <div className="flex w-4 flex-col-reverse gap-px rounded-[3px] border border-black/60 bg-black/60 p-[3px] shadow-inner">
-        {Array.from({ length: segs }, (_, i) => {
-          const on = i < lit;
-          const isHold = i === holdSeg;
-          // Printed hot zone like a hardware LED ladder: the top segments are
-          // physically amber/red even when unlit, so the clipping area reads as
-          // a marked danger region instead of a flat recolour.
-          const segDb = mixerSegmentDb(i, segs);
-          const zone = segDb >= -1 ? "red" : segDb >= -6 ? "amber" : "green";
-          const unlitZone =
-            zone === "red"
-              ? "oklch(0.32 0.09 27 / 0.55)"
-              : zone === "amber"
-                ? "oklch(0.38 0.08 55 / 0.35)"
-                : undefined;
-          return (
-            <div
-              key={i}
-              className={cn(
-                "flex-1 rounded-[1px] transition-colors duration-75",
-                !on && !isHold && !unlitZone && "bg-surface-2/70",
-                isHold && !on && "opacity-70",
-              )}
-              style={
-                on || isHold
-                  ? { background: clipped && i >= segs - 2 ? LEVEL_RED : dbColor(segDb) }
-                  : unlitZone
-                    ? { background: unlitZone }
-                    : undefined
-              }
-            />
-          );
-        })}
+      <div
+        ref={ladder}
+        className="flex w-4 flex-col-reverse gap-px rounded-[3px] border border-black/60 bg-black/60 p-[3px] shadow-inner"
+      >
+        {METER_SEGMENTS.map((_, i) => (
+          <div key={i} className="flex-1 rounded-[1px] bg-surface-2/70" />
+        ))}
       </div>
     </div>
   );
 }
 
+/** A volume fader that follows a hardware controller at once, ahead of the studio's own redraw. */
+export function LiveFader({
+  liveId,
+  volume,
+  ...props
+}: { liveId: string; volume: number } & Omit<ComponentProps<typeof Slider>, "value">) {
+  const shown = useLiveMix(liveId, "volume", volume);
+  return <Slider {...props} value={[faderPosition(shown)]} />;
+}
+
+/** A pan knob that follows a hardware controller at once, ahead of the studio's own redraw. */
+export function LivePan({
+  liveId,
+  value,
+  ...props
+}: { liveId: string } & ComponentProps<typeof Knob>) {
+  return <Knob {...props} value={useLiveMix(liveId, "pan", value)} />;
+}
+
 /** Pre-fader GAIN trim at the top of every channel strip — real input gain into the channel. */
 export function ChannelGain({ t, narrow }: { t: Track; narrow?: boolean }) {
   const { updateTrack } = useStudioFields(["updateTrack"]);
+  // Follows a hardware gain knob at once, ahead of the studio's own redraw.
+  const liveGain = useLiveMix(t.id, "gain", t.gain ?? 1);
   return (
     <div
       className="mx-header-gain flex shrink-0 items-center justify-center"
@@ -216,7 +267,7 @@ export function ChannelGain({ t, narrow }: { t: Track; narrow?: boolean }) {
     >
       <Knob
         label={`${t.name} gain`}
-        value={trimDb(t.gain)}
+        value={trimDb(liveGain)}
         min={TRIM_MIN_DB}
         max={TRIM_MAX_DB}
         step={0.5}
