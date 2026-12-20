@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { wakePatch } from "@/lib/synclab/synth-wake";
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
@@ -134,6 +134,14 @@ function EnvelopeGraph({ env }: { env: EnvelopeParams }) {
         <span>R</span>
       </div>
     </div>
+  );
+}
+
+function PhoneGuitarScroll({ children }: { children: ReactNode }) {
+  return (
+    <EffectScroll label="Scroll Guitar up and down">
+      <div className="pz-guitar-scroll-content">{children}</div>
+    </EffectScroll>
   );
 }
 
@@ -520,6 +528,10 @@ function SynthTrackEditor({
       <FitToBox label="Guitars and Basses controls" minScale={1}>
         <GuitarPanel track={track} />
       </FitToBox>
+    ) : phone ? (
+      <PhoneGuitarScroll>
+        <GuitarPanel track={track} />
+      </PhoneGuitarScroll>
     ) : (
       <GuitarPanel track={track} />
     )
@@ -1711,6 +1723,7 @@ function SynthTrackEditor({
       else if (next === "sound" && (page === "fx" || page === "arp")) setPage("oscillators");
     };
     const pagesShown = shown === "sound" || shown === "fx" || shown === "arp" || shown === "lfos";
+    const PlayViewport = patch.guitar ? PhoneGuitarScroll : Fragment;
     return (
       <div
         className="pz-synth studio-wallpaper hardware-device synth-hardware"
@@ -1790,145 +1803,147 @@ function SynthTrackEditor({
           </Dialog>
         </div>
         {shown === "play" && (
-          <div className="pz-synth-play">
-            <div className="pz-synth-controls">
-              {classic ? (
-                <>
+          <PlayViewport>
+            <div className="pz-synth-play">
+              <div className="pz-synth-controls">
+                {classic ? (
+                  <>
+                    <div className="pz-synth-knobs" role="group" aria-label="Main sound knobs">
+                      <Knob
+                        size={38}
+                        label="CUTOFF"
+                        midiTarget={{ id: track.id, param: "synth:cutoff" }}
+                        min={40}
+                        max={16000}
+                        step={10}
+                        value={patch.cutoff}
+                        onChange={(v) => set({ cutoff: v })}
+                      />
+                      <Knob
+                        size={38}
+                        label="RES"
+                        midiTarget={{ id: track.id, param: "synth:resonance" }}
+                        min={0}
+                        max={28}
+                        step={0.5}
+                        value={patch.resonance}
+                        onChange={(v) => set({ resonance: v })}
+                      />
+                      <Knob
+                        size={38}
+                        label="ATTACK"
+                        midiTarget={{ id: track.id, param: "synth:amp:attack" }}
+                        min={0}
+                        max={3}
+                        value={patch.amp.attack}
+                        onChange={(v) => set({ amp: { ...patch.amp, attack: v } })}
+                      />
+                      <Knob
+                        size={38}
+                        label="RELEASE"
+                        midiTarget={{ id: track.id, param: "synth:amp:release" }}
+                        min={0}
+                        max={3}
+                        value={patch.amp.release}
+                        onChange={(v) => set({ amp: { ...patch.amp, release: v } })}
+                      />
+                      <Knob
+                        size={38}
+                        label="DETUNE"
+                        midiTarget={{ id: track.id, param: "synth:unison:detune" }}
+                        min={0}
+                        max={60}
+                        step={1}
+                        value={patch.unison.detune}
+                        onChange={(v) => set({ unison: { ...patch.unison, detune: v } })}
+                      />
+                      <Knob
+                        size={38}
+                        label="DRIVE"
+                        midiTarget={{ id: track.id, param: "synth:drive" }}
+                        value={patch.drive}
+                        onChange={(v) => set({ drive: v })}
+                      />
+                      <Knob
+                        size={38}
+                        label="REVERB"
+                        midiTarget={{ id: track.id, param: "synth:fx:reverb" }}
+                        value={patch.fx.reverb ?? 0}
+                        onChange={(v) => set({ fx: { ...patch.fx, reverb: v } })}
+                      />
+                      <Knob
+                        size={38}
+                        label="VOLUME"
+                        value={track.volume}
+                        onChange={(v) => updateTrack(track.id, { volume: v })}
+                      />
+                    </div>
+                    <div className="pz-synth-xy">
+                      <SynthXYPad
+                        x={{
+                          label: "Cutoff",
+                          value: patch.cutoff,
+                          min: 40,
+                          max: 16000,
+                          step: 1,
+                          logarithmic: true,
+                          unit: "Hz",
+                        }}
+                        y={{
+                          label: "Resonance",
+                          value: patch.resonance,
+                          min: 0,
+                          max: 28,
+                          step: 0.5,
+                        }}
+                        onChange={(cutoff, resonance) => set({ cutoff, resonance })}
+                      />
+                    </div>
+                  </>
+                ) : (
                   <div className="pz-synth-knobs" role="group" aria-label="Main sound knobs">
-                    <Knob
-                      size={38}
-                      label="CUTOFF"
-                      midiTarget={{ id: track.id, param: "synth:cutoff" }}
-                      min={40}
-                      max={16000}
-                      step={10}
-                      value={patch.cutoff}
-                      onChange={(v) => set({ cutoff: v })}
-                    />
-                    <Knob
-                      size={38}
-                      label="RES"
-                      midiTarget={{ id: track.id, param: "synth:resonance" }}
-                      min={0}
-                      max={28}
-                      step={0.5}
-                      value={patch.resonance}
-                      onChange={(v) => set({ resonance: v })}
-                    />
-                    <Knob
-                      size={38}
-                      label="ATTACK"
-                      midiTarget={{ id: track.id, param: "synth:amp:attack" }}
-                      min={0}
-                      max={3}
-                      value={patch.amp.attack}
-                      onChange={(v) => set({ amp: { ...patch.amp, attack: v } })}
-                    />
-                    <Knob
-                      size={38}
-                      label="RELEASE"
-                      midiTarget={{ id: track.id, param: "synth:amp:release" }}
-                      min={0}
-                      max={3}
-                      value={patch.amp.release}
-                      onChange={(v) => set({ amp: { ...patch.amp, release: v } })}
-                    />
-                    <Knob
-                      size={38}
-                      label="DETUNE"
-                      midiTarget={{ id: track.id, param: "synth:unison:detune" }}
-                      min={0}
-                      max={60}
-                      step={1}
-                      value={patch.unison.detune}
-                      onChange={(v) => set({ unison: { ...patch.unison, detune: v } })}
-                    />
-                    <Knob
-                      size={38}
-                      label="DRIVE"
-                      midiTarget={{ id: track.id, param: "synth:drive" }}
-                      value={patch.drive}
-                      onChange={(v) => set({ drive: v })}
-                    />
-                    <Knob
-                      size={38}
-                      label="REVERB"
-                      midiTarget={{ id: track.id, param: "synth:fx:reverb" }}
-                      value={patch.fx.reverb ?? 0}
-                      onChange={(v) => set({ fx: { ...patch.fx, reverb: v } })}
-                    />
                     <Knob
                       size={38}
                       label="VOLUME"
                       value={track.volume}
                       onChange={(v) => updateTrack(track.id, { volume: v })}
                     />
+                    {patch.guitar && (
+                      <Button
+                        variant="secondary"
+                        className="min-h-11"
+                        aria-pressed={guitarKeys}
+                        onClick={() => setGuitarKeys((v) => !v)}
+                      >
+                        {guitarKeys ? "Show guitar neck" : "Show keyboard"}
+                      </Button>
+                    )}
+                    <p>
+                      {patch.guitar
+                        ? "Guitar and bass"
+                        : patch.granular
+                          ? "Granular Synth"
+                          : "Modular Tech"}{" "}
+                      sound controls are on the SOUND tab.
+                    </p>
                   </div>
-                  <div className="pz-synth-xy">
-                    <SynthXYPad
-                      x={{
-                        label: "Cutoff",
-                        value: patch.cutoff,
-                        min: 40,
-                        max: 16000,
-                        step: 1,
-                        logarithmic: true,
-                        unit: "Hz",
-                      }}
-                      y={{
-                        label: "Resonance",
-                        value: patch.resonance,
-                        min: 0,
-                        max: 28,
-                        step: 0.5,
-                      }}
-                      onChange={(cutoff, resonance) => set({ cutoff, resonance })}
-                    />
-                  </div>
-                </>
+                )}
+                <div className="pz-synth-side">
+                  <SynthHoldButton track={track} />
+                  {auditionButton}
+                </div>
+              </div>
+              {patch.guitar && !guitarKeys ? (
+                <div className="pz-synth-keys" data-neck aria-label="Guitar neck">
+                  <GuitarNeckFor track={track} />
+                </div>
               ) : (
-                <div className="pz-synth-knobs" role="group" aria-label="Main sound knobs">
-                  <Knob
-                    size={38}
-                    label="VOLUME"
-                    value={track.volume}
-                    onChange={(v) => updateTrack(track.id, { volume: v })}
-                  />
-                  {patch.guitar && (
-                    <Button
-                      variant="secondary"
-                      className="min-h-11"
-                      aria-pressed={guitarKeys}
-                      onClick={() => setGuitarKeys((v) => !v)}
-                    >
-                      {guitarKeys ? "Show guitar neck" : "Show keyboard"}
-                    </Button>
-                  )}
-                  <p>
-                    {patch.guitar
-                      ? "Guitar and bass"
-                      : patch.granular
-                        ? "Granular Synth"
-                        : "Modular Tech"}{" "}
-                    sound controls are on the SOUND tab.
-                  </p>
+                <div className="pz-synth-keys" aria-label="Synth keyboard">
+                  <Keyboard track={track} skinKey="synth-keyboard" compact />
                 </div>
               )}
-              <div className="pz-synth-side">
-                <SynthHoldButton track={track} />
-                {auditionButton}
-              </div>
             </div>
-            {patch.guitar && !guitarKeys ? (
-              <div className="pz-synth-keys" data-neck aria-label="Guitar neck">
-                <GuitarNeckFor track={track} />
-              </div>
-            ) : (
-              <div className="pz-synth-keys" aria-label="Synth keyboard">
-                <Keyboard track={track} skinKey="synth-keyboard" compact />
-              </div>
-            )}
-          </div>
+          </PlayViewport>
         )}
         {/* Stays mounted on every screen so Touch loops keep playing while you play keys or edit notes. */}
         <div className="pz-synth-pages @container" hidden={!pagesShown}>

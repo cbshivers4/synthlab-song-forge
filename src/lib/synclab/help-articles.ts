@@ -366,6 +366,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     body: [
       "Add one from Add track (Guitar) or from Guitar in the tools list. Bass guitars are inside the same Guitar instrument: pick one under BASS GUITARS or SPACE AGE.",
       "The neck on the screen is playable: tap a fret to play that note, slide across the strings to strum, and tap a string over the body to play it open. Guitars show six strings, bass guitars four. What you play is recorded like the keys.",
+      "On the phone, drag or tap the vertical scrollbar on the right of PLAY and SOUND to reach the rest of the Guitar section without dragging across its controls.",
       "Guitars: Nylon Classical, Steel Acoustic, 12-String Acoustic, Clean Electric, Jazz Hollow Body, Funk Muted, Crunch Electric and Lead Distortion. Bass guitars: Fingered, Picked, Slap, Fretless, Muted and Upright. Space Age Guitar and Space Age Bass are futuristic-sounding and wear neon colours.",
       "Play them from the on-screen keys, your computer keys or a MIDI keyboard, and write melodies and chords in the piano roll. The piano roll's Chord menu places a whole chord with one tap.",
       "STRUM spreads the notes of a chord string by string; set it to Off to hit them together. TONE, SUSTAIN, PICK POSITION, BODY and DRIVE shape the sound, RELEASE sets how fast a string stops when you let go, and OCTAVE moves the keyboard up or down.",
