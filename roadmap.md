@@ -751,3 +751,9 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [x] Controller faders/knobs: sound and on-screen control follow at once; the full redraw waits for the hand to rest (Dec 20)
 - [x] Computers: a mix past full scale is rounded off for listening instead of hard-clipped (Dec 20). Note: a default drum track still peaks above 0 dB on the master meter; lowering default levels would change saved songs, so it was left.
 - [x] Robot Voice: louder, less hiss (Dec 19)
+
+## Dec 20 — Guitar neck, template removal, smaller effect devices
+- [x] Separate Bass Guitar entry removed from Add track and the tools list on phone and computer; bass guitars stay inside Guitar (owner confirmed).
+- [x] Playable guitar neck (six strings; four on basses) on the computer panel and the phone PLAY screen, next to the keyboard; Space Age Guitar and Space Age Bass with neon colours. Played in a test browser on computer and both phone positions: frets and strumming sound through the master. Real phones not tested.
+- [x] Arrangement templates: Remove template with a confirmation, and a line showing each template's parts and full length (owner confirmed layout and full length only, no music). Checked on computer and phone.
+- [x] Effect devices with few knobs are smaller boxes; graphs, scopes and readout windows are smaller in the rack, effect windows and the strip under the timeline. Checked in the FX Rack and the strip on a computer; phone effect windows and amps were not looked at.

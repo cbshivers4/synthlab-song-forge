@@ -1,4 +1,9 @@
-import { gearSpec } from "@/lib/synclab/effect-gear";
+import {
+  PEDAL_FIT_WIDTH,
+  gearControlCount,
+  gearFitWidth,
+  gearSpec,
+} from "@/lib/synclab/effect-gear";
 import {
   availableEffects,
   effectBrand,
@@ -176,6 +181,12 @@ function EffectWindow({
 }) {
   const win = useMovableWindow(`fx:${midiId}:${p.id}`);
   const gear = effectForm(p.kind) ? undefined : gearSpec(p);
+  // The window is only as wide as the device's controls need.
+  const fit = gear
+    ? gearFitWidth(gear.chassis, gearControlCount(p))
+    : effectForm(p.kind) === "pedal"
+      ? PEDAL_FIT_WIDTH
+      : undefined;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
@@ -189,7 +200,7 @@ function EffectWindow({
         data-gear-finish={gear?.finish}
         data-gear-knob={gear?.knob}
         overlayClassName="bg-black/25"
-        style={win.style}
+        style={fit ? { ...win.style, maxWidth: fit } : win.style}
         className={`fx-editor phone-strip-dialog flex max-h-[86vh] w-[min(97vw,58rem)] max-w-none flex-col overflow-hidden${gear ? " gear-unit" : ""}`}
       >
         <DialogHeader

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captureArrangement, restoreArrangement } from "./arrangement-template";
+import { arrangementSummary, captureArrangement, restoreArrangement } from "./arrangement-template";
 import { atSongEnd, nextPlayStep } from "./recording-region";
 import type { Track, Transport, SongSection } from "./types";
 
@@ -22,6 +22,17 @@ const sections: SongSection[] = [
 const transport = { bars: 8, fadeInBars: 2, fadeOutBars: 4 } as Transport;
 let id = 0;
 describe("arrangement templates", () => {
+  it("lists every saved part and the full song length", () => {
+    const saved = captureArrangement(tracks, sections, transport, 16);
+    expect(arrangementSummary(saved)).toEqual({
+      parts: 2,
+      bars: 8,
+      names: ["INTRO 2", "BRIDGE 1"],
+    });
+    // A part that runs past the saved bar count still counts toward the length.
+    const long = { ...saved, bars: 1 };
+    expect(arrangementSummary(long).bars).toBe(3);
+  });
   it("plays the full saved length instead of retaining the previous short loop", () => {
     const saved = captureArrangement(tracks, sections, transport, 16);
     const done = restoreArrangement(saved, tracks, 16, () => `new-${++id}`);

@@ -41,7 +41,7 @@ export const CONTROL_DEVICES = [
   },
   {
     id: "synth-guitar",
-    label: "Guitars & Basses",
+    label: "Guitar",
     scope: '.synth-hardware[data-synth-style="guitar"]',
   },
   { id: "touch", label: "Touch Synth", scope: ".kaoss-face" },

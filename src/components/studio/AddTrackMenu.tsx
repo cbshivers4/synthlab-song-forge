@@ -69,16 +69,10 @@ export const TRACK_CHOICES: readonly {
     add: (add) => add("instrument", "GRANULAR SYNTH", "Granular Glass Cloud"),
   },
   {
-    label: "Guitar — acoustic and electric, modelled",
+    label: "Guitar — acoustic, electric and bass, playable neck",
     short: "Guitar",
     icon: Guitar,
     add: (add) => add("instrument", "GUITAR", "Guitar Steel Acoustic"),
-  },
-  {
-    label: "Bass guitar — fingered, slap, fretless",
-    short: "Bass guitar",
-    icon: Guitar,
-    add: (add) => add("instrument", "BASS GUITAR", "Bass Guitar Fingered"),
   },
   {
     label: "Drum machine",

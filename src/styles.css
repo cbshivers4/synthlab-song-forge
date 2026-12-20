@@ -2959,9 +2959,9 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .fx-face[data-fx-skin] { border-top-width: 4px; border-bottom: 3px solid var(--hardware-black); background: var(--hardware-brush), var(--hardware-face); }
 .fx-face .fx-nameplate h3 { font-size: 20px; text-transform: uppercase; }
 .fx-face .fx-nameplate { border-left: 3px solid var(--hardware-trim); padding-left: 10px; }
-.fx-parameter-window { min-width: 108px; padding: 5px 10px; border: 2px solid var(--hardware-rubber-edge); border-radius: 3px; background: var(--display-black); box-shadow: var(--hardware-pressed-shadow); }
+.fx-parameter-window { min-width: 78px; padding: 3px 8px; border: 2px solid var(--hardware-rubber-edge); border-radius: 3px; background: var(--display-black); box-shadow: var(--hardware-pressed-shadow); }
 .fx-parameter-window > span { display: block; font: 8px var(--font-mono); text-transform: uppercase; color: var(--hardware-silver); }
-.fx-parameter-window strong { display: block; font: 22px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--hardware-trim); }
+.fx-parameter-window strong { display: block; font: 16px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--hardware-trim); }
 .fx-parameter-window small { margin-left: 5px; font-size: 10px; }
 .fx-control-deck { padding: 12px 10px; border: 1px solid var(--hardware-rubber-edge); background: var(--hardware-brush), var(--fx-deck); border-radius: 4px; box-shadow: var(--hardware-case-shadow); --foreground: var(--fx-deck-ink); --muted-foreground: var(--fx-deck-ink); }
 .fx-control-deck .hardware-knob { width: 62px; }
@@ -3674,7 +3674,7 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .fx-workbench .fx-section-display, .fx-workbench[data-display-kind="delay"] .fx-section-display { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(160px,1fr); align-items: center; }
 .fx-workbench .fx-section-display h4 { grid-column: 1 / -1; }
 .fx-workbench .effect-live-scope { width: 100%; }
-.fx-workbench .fx-section-display > .effect-live-scope { height: 112px !important; }
+.fx-workbench .fx-section-display > .effect-live-scope { height: 76px !important; }
 .fx-editor:is([data-fx-skin="gain"],[data-fx-skin="width"],[data-fx-skin="tremolo"],[data-fx-skin="autopan"]) { width: min(97vw,620px); }
 .plugin-rack-workstation { max-width: 1060px; margin-inline: auto; gap: 10px; }
 .plugin-rack-cabinet { padding: 10px; }
@@ -4465,7 +4465,7 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .fx-pedal-led[data-on="true"] { background: oklch(0.68 0.24 25); box-shadow: 0 0 10px oklch(0.68 0.24 25), 0 0 0 2px oklch(0.1 0 0); }
 .fx-pedal-state { min-width: 34px; font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--foreground); }
 [data-fx-form="pedal"] .fx-workbench .fx-footswitch.fx-footswitch.fx-footswitch {
-  position: relative; flex: 1 1 auto; max-width: 520px; height: 92px; border-radius: 6px !important; cursor: pointer;
+  position: relative; flex: 1 1 auto; max-width: 360px; height: 60px; border-radius: 6px !important; cursor: pointer;
   background: repeating-linear-gradient(0deg, oklch(0.2 0.003 260) 0 3px, oklch(0.12 0.003 260) 3px 6px) !important;
   border: 3px solid oklch(0.04 0 0) !important;
   box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.12), inset 0 -4px 0 oklch(0 0 0 / 0.5), 0 6px 10px oklch(0 0 0 / 0.5) !important;
@@ -4514,6 +4514,49 @@ html.phone-console-active [role="option"] { min-height: 44px; font-size: 15px; }
 .guitar-section h4 { margin-bottom: 8px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.2em; color: oklch(0.93 0.06 88); border-bottom: 1px solid oklch(0.9 0.04 90 / 0.3); padding-bottom: 4px; }
 .guitar-panel :is(.hardware-knob-label, .label-xs) { color: oklch(0.95 0.03 85) !important; }
 .guitar-tip { flex: 1 1 260px; font-size: 13px; line-height: 1.4; color: oklch(0.95 0.03 85); }
+
+/* Playable neck: headstock, fretboard and body. Strings thicken toward the low string. */
+.guitar-neck { --neck-wood: oklch(0.27 0.05 45); --neck-wood-2: oklch(0.2 0.04 40); --neck-fret: oklch(0.82 0.02 90); --neck-string: oklch(0.9 0.03 90); --neck-dot: oklch(0.93 0.03 90); --neck-lit: oklch(0.85 0.17 85); --neck-body: oklch(0.5 0.14 55); --neck-body-2: oklch(0.24 0.07 35); --neck-ink: oklch(0.96 0.02 90);
+  display: flex; align-items: stretch; min-width: 0; overflow-x: auto; border-radius: 10px; border: 1px solid oklch(0.9 0.04 90 / 0.5); background: oklch(0.1 0.01 45); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.1); }
+.guitar-neck[data-family="bass"] { --neck-body: oklch(0.42 0.13 28); --neck-body-2: oklch(0.2 0.06 28); }
+.guitar-neck[data-family="acoustic"] { --neck-body: oklch(0.7 0.11 75); --neck-body-2: oklch(0.5 0.1 60); }
+.guitar-neck-head { flex: 0 0 46px; display: grid; align-content: space-around; justify-items: center; padding: 6px 0 26px; background: linear-gradient(90deg, var(--neck-body-2), var(--neck-body)); clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 88%); }
+.guitar-neck-head i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, oklch(0.98 0 0), oklch(0.6 0.005 260) 60%, oklch(0.3 0.005 260)); box-shadow: 0 1px 2px oklch(0 0 0 / 0.6); }
+.guitar-neck-board { position: relative; flex: 1 1 0; display: grid; grid-template-rows: repeat(var(--guitar-strings), minmax(34px, 1fr)) 22px; min-width: 620px; background: linear-gradient(180deg, var(--neck-wood), var(--neck-wood-2)); touch-action: none; user-select: none; }
+.guitar-neck-string, .guitar-neck-numbers { display: grid; grid-template-columns: 46px repeat(12, minmax(34px, 1fr)) minmax(132px, 1.7fr); }
+.guitar-neck-string { position: relative; z-index: 1; }
+.guitar-neck-string::before { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--string-size); transform: translateY(-50%); background: linear-gradient(180deg, oklch(1 0 0 / 0.9), var(--neck-string) 45%, oklch(0.45 0.01 90)); box-shadow: 0 2px 2px oklch(0 0 0 / 0.45); pointer-events: none; }
+.guitar-neck-string button { position: relative; display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-right: 3px solid var(--neck-fret); border-radius: 0; background: transparent; color: var(--neck-ink); cursor: pointer; }
+.guitar-neck-string button[data-open] { border-right: 7px solid oklch(0.95 0.02 90); background: oklch(0 0 0 / 0.35); }
+.guitar-neck-string button[data-pluck] { border-right: 0; }
+.guitar-neck-string button span { position: relative; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 700 10px var(--font-mono, monospace); background: oklch(0 0 0 / 0.55); color: var(--neck-ink); opacity: 0.55; pointer-events: none; }
+.guitar-neck-string button:hover span { opacity: 1; }
+.guitar-neck-string button[data-on] span { opacity: 1; background: var(--neck-lit); color: oklch(0.15 0.02 60); box-shadow: 0 0 10px var(--neck-lit); }
+.guitar-neck-string button[data-pluck][data-on]::after { content: ""; position: absolute; inset: 35% 0; background: color-mix(in oklab, var(--neck-lit) 55%, transparent); filter: blur(4px); }
+.guitar-neck-string button:focus-visible { outline: 2px solid var(--neck-lit); outline-offset: -2px; }
+.guitar-neck-numbers { background: oklch(0.08 0.005 45); }
+.guitar-neck-numbers span { display: grid; place-items: center; font: 700 9px var(--font-mono, monospace); letter-spacing: 0.08em; color: oklch(0.8 0.02 90); }
+.guitar-neck-numbers span[data-dot] { color: oklch(0.14 0.02 60); background: radial-gradient(circle, var(--neck-dot) 0 8px, transparent 9px); }
+/* The body under the last column: sound hole on acoustics, pickups on electrics and basses. */
+.guitar-neck-body { position: absolute; inset-block: 0 22px; right: 0; width: calc((100% - 46px) * 1.7 / 13.7); min-width: 132px; display: flex; align-items: center; justify-content: space-evenly; background: radial-gradient(120% 120% at 30% 40%, var(--neck-body), var(--neck-body-2)); box-shadow: inset 6px 0 10px oklch(0 0 0 / 0.45); pointer-events: none; }
+.guitar-neck-body span { width: 16px; height: 78%; border-radius: 4px; background: linear-gradient(90deg, oklch(0.12 0 0), oklch(0.3 0 0), oklch(0.12 0 0)); box-shadow: 0 0 0 2px oklch(0.75 0.01 90); }
+.guitar-neck[data-family="acoustic"] .guitar-neck-body span:first-child { width: min(96px, 62%); height: auto; aspect-ratio: 1; border-radius: 50%; background: oklch(0.07 0.01 40); box-shadow: 0 0 0 4px oklch(0.3 0.06 45), 0 0 0 6px oklch(0.85 0.05 85); }
+.guitar-neck[data-family="acoustic"] .guitar-neck-body span:last-child { display: none; }
+
+/* Space Age guitar and bass: neon on deep violet, glowing strings. */
+.guitar-panel[data-look="space"] { border-color: oklch(0.82 0.16 200); color: oklch(0.96 0.03 200);
+  background: radial-gradient(120% 140% at 20% 10%, oklch(0.42 0.2 300), oklch(0.24 0.14 280) 45%, oklch(0.12 0.06 265) 85%);
+  box-shadow: inset 0 0 0 3px oklch(0.14 0.05 280), inset 0 0 40px oklch(0.7 0.2 330 / 0.25), 0 8px 24px oklch(0 0 0 / 0.45), 0 0 22px oklch(0.8 0.16 200 / 0.35); --knob-accent: oklch(0.84 0.17 195); }
+.guitar-panel[data-look="space"] .guitar-headstock { border-color: oklch(0.82 0.16 200); background: linear-gradient(180deg, oklch(0.16 0.07 285), oklch(0.09 0.04 280)); }
+.guitar-panel[data-look="space"] .guitar-headstock strong { color: oklch(0.88 0.16 195); text-shadow: 0 0 10px oklch(0.8 0.17 195 / 0.8); }
+.guitar-panel[data-look="space"] .guitar-section { border-color: oklch(0.72 0.22 330 / 0.6); background: oklch(0.12 0.05 285 / 0.85); }
+.guitar-panel[data-look="space"] .guitar-section h4 { color: oklch(0.82 0.2 330); border-bottom-color: oklch(0.72 0.22 330 / 0.5); }
+.guitar-neck[data-look="space"] { --neck-wood: oklch(0.17 0.07 285); --neck-wood-2: oklch(0.1 0.05 275); --neck-fret: oklch(0.72 0.24 330); --neck-string: oklch(0.86 0.16 195); --neck-dot: oklch(0.86 0.18 150); --neck-lit: oklch(0.9 0.2 150); --neck-body: oklch(0.6 0.25 320); --neck-body-2: oklch(0.3 0.18 275); --neck-ink: oklch(0.95 0.06 195);
+  border-color: oklch(0.82 0.16 200); box-shadow: 0 0 18px oklch(0.8 0.16 200 / 0.35); }
+.guitar-neck[data-look="space"] .guitar-neck-string::before { background: var(--neck-string); box-shadow: 0 0 6px var(--neck-string), 0 0 12px oklch(0.8 0.16 200 / 0.6); }
+.guitar-neck[data-look="space"] .guitar-neck-head { clip-path: polygon(0 50%, 100% 0, 100% 100%); background: linear-gradient(90deg, oklch(0.84 0.17 195), oklch(0.6 0.25 320)); }
+.guitar-neck[data-look="space"] .guitar-neck-body { background: linear-gradient(135deg, oklch(0.62 0.25 320), oklch(0.36 0.2 285) 55%, oklch(0.7 0.16 200)); }
+.guitar-neck[data-look="space"] .guitar-neck-body span { background: linear-gradient(90deg, oklch(0.1 0.04 280), oklch(0.86 0.18 150), oklch(0.1 0.04 280)); box-shadow: 0 0 10px oklch(0.86 0.18 150 / 0.8); }
 
 /* Granular Synth: smoked-copper anodised panel, black grain display with red source trace and hot grains. */
 .studio-wallpaper[data-synth-style="granular"] { --granular-face: oklch(0.24 0.025 50); --granular-face-2: oklch(0.19 0.02 45); --granular-edge: oklch(0.55 0.09 55); --granular-label: oklch(0.86 0.07 70); }
@@ -6762,6 +6805,11 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .phone-zones .pz-synth-side { display: flex; flex-shrink: 0; flex-direction: column; justify-content: center; gap: 6px; width: 88px; }
 .phone-zones .pz-synth-side button { width: 100%; height: 44px !important; min-height: 44px !important; }
 .phone-zones .pz-synth-keys { flex: 0 0 40%; min-height: 104px; max-height: 190px; }
+.phone-zones .pz-synth-keys[data-neck] { flex: 1 1 60%; max-height: none; min-height: 150px; display: flex; }
+.phone-zones .pz-synth-keys[data-neck] .guitar-neck { flex: 1; min-height: 0; }
+.phone-zones .guitar-neck-board { grid-template-rows: repeat(var(--guitar-strings), minmax(24px, 1fr)) 18px; min-width: 560px; }
+.phone-zones .guitar-neck-string button span { width: 20px; height: 20px; font-size: 9px; }
+.phone-zones .guitar-neck-body { inset-block: 0 18px; }
 .phone-zones .pz-synth[data-learn-buttons="off"] .pz-synth-knobs .hardware-knob { width: 100%; gap: 1px; }
 .phone-zones .pz-synth[data-learn-buttons="off"] .pz-synth-knobs .hardware-knob-label { font-size: 10px; }
 .phone-zones .pz-synth[data-learn-buttons="off"] .pz-synth-knobs .hardware-knob-value { min-height: 0; padding: 0 4px; font-size: 11px; line-height: 14px; }
@@ -7214,9 +7262,9 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 /* Front panel. */
 .gear-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px 6px; }
 .fx-editor .gear-panel { padding: 4px 2px 0; }
-.gear-screens { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; min-width: 0; }
+.gear-screens { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 8px; min-width: 0; }
 .gear-screens:empty { display: none; }
-.gear-screens > * { flex: 1 1 240px; min-width: 0; }
+.gear-screens > * { flex: 1 1 200px; min-width: 0; max-width: 460px; }
 .gear-screens > .effect-live-scope { border: 3px solid oklch(0.05 0 0); border-radius: 4px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.25); background: oklch(0.04 0 0); }
 .gear-sections { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 0; min-width: 0; }
 .gear-section { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
@@ -7326,9 +7374,9 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .live-device[data-gear-finish] .live-device-title { background: linear-gradient(180deg, oklch(0 0 0 / 0.05), oklch(0 0 0 / 0.22)); border-bottom-color: var(--gear-line); }
 .live-device[data-gear-finish] .live-device-name { color: var(--gear-ink); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .live-device[data-gear-finish] .live-device-remove { color: var(--gear-ink); }
-.live-device[data-gear-finish] .live-device-body { grid-template-columns: var(--gear-screen-w, 214px) auto; justify-content: center; }
-.live-device[data-gear-chassis="3u"] { --gear-screen-w: 258px; }
-.live-device:is([data-gear-chassis="half"], [data-gear-chassis="desk"]) { --gear-screen-w: 184px; }
+.live-device[data-gear-finish] .live-device-body { grid-template-columns: var(--gear-screen-w, 164px) auto; justify-content: center; }
+.live-device[data-gear-chassis="3u"] { --gear-screen-w: 196px; }
+.live-device:is([data-gear-chassis="half"], [data-gear-chassis="desk"]) { --gear-screen-w: 148px; }
 .live-device[data-gear-screen="none"] .live-device-body { grid-template-columns: auto; }
 .live-device[data-gear-finish] .live-device-display { border-color: oklch(0 0 0 / 0.6); }
 .live-device[data-gear-finish] .live-device-dials { grid-template-columns: repeat(var(--dial-cols, 4), 64px); justify-content: center; }
@@ -7355,7 +7403,7 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .fx-editor.gear-unit .fx-editor-header .text-muted-foreground { color: var(--gear-soft); }
 .gear-panel .effect-response-window > :is(.eq-titlebar, .label-xs), .gear-panel .effect-response-window .eq-titlebar .label-xs { color: var(--gear-soft); }
 /* Module units are narrow: the name gets its own line above the keys. */
-.fx-face.gear-unit[data-gear-chassis="lunch"] .fx-nameplate { order: -1; flex: 1 0 100%; }
+.fx-face.gear-unit[data-gear-chassis="lunch"] .fx-nameplate, .fx-face[data-gear-narrow] .fx-nameplate { order: -1; flex: 1 0 100%; }
 .fx-face.gear-unit[data-gear-chassis="lunch"] .fx-nameplate h3 { font-size: 13px; overflow-wrap: normal; word-break: normal; }
 [data-device-kind="preq"] { --device-accent: var(--chart-1); }
 [data-device-kind="studiocomp"] { --device-accent: var(--amber); }

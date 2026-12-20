@@ -16,7 +16,13 @@ import { effectBrand, effectCategory, effectForm } from "@/lib/synclab/effect-ca
 import { BypassButton } from "./HardwareBypass";
 import { studioChoice } from "@/lib/synclab/studio-fx";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
-import { gearSpec } from "@/lib/synclab/effect-gear";
+import {
+  GEAR_NARROW,
+  PEDAL_FIT_WIDTH,
+  gearControlCount,
+  gearFitWidth,
+  gearSpec,
+} from "@/lib/synclab/effect-gear";
 
 /** One post-insert signal, not a simulated stereo or input meter. */
 function RackMeter({ plugin }: { plugin: PluginInstance }) {
@@ -95,6 +101,12 @@ export function RackEffect({
   // Pedals and amps keep their enclosure skins; every other effect is its own piece of gear.
   const form = effectForm(p.kind);
   const gear = form ? undefined : gearSpec(p);
+  // A device with few controls is a smaller box, not a wide panel with empty space.
+  const fit = gear
+    ? gearFitWidth(gear.chassis, gearControlCount(p))
+    : form === "pedal"
+      ? PEDAL_FIT_WIDTH
+      : undefined;
   return (
     <section
       aria-label={`${p.name} rack module`}
@@ -108,6 +120,8 @@ export function RackEffect({
       data-gear-finish={gear?.finish}
       data-gear-knob={gear?.knob}
       data-bypassed={p.bypass}
+      data-gear-narrow={fit && fit < GEAR_NARROW ? true : undefined}
+      style={fit ? { maxWidth: fit, marginInline: "auto", width: "100%" } : undefined}
       className={`fx-face hardware-device relative border-y border-border bg-surface${gear ? " gear-unit" : ""}`}
     >
       {(["left", "right"] as const).map((side) => (
@@ -215,7 +229,7 @@ export function RackEffect({
             <div className="min-w-0 space-y-2 border-t border-border p-2">
               <EffectDisplay
                 plugin={p}
-                height={200}
+                height={132}
                 onParam={(id, value) => setPluginParam(trackId, p.id, id, value)}
               />
               <div className="flex flex-wrap justify-center gap-2">

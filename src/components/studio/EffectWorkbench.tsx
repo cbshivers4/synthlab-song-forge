@@ -118,14 +118,14 @@ function GearPanel({
         {graph && (
           <EffectDisplay
             plugin={plugin}
-            height={spec.chassis === "3u" ? 150 : 104}
+            height={spec.chassis === "3u" ? 96 : 72}
             onParam={onParam}
           />
         )}
         {scope && (
           <Scope
             scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
-            height={spec.chassis === "3u" ? 84 : 60}
+            height={spec.chassis === "3u" ? 48 : 38}
             effectKind={plugin.kind}
           />
         )}
@@ -343,10 +343,10 @@ function EnclosureWorkbench({
                   : "SIGNAL RESPONSE"}
         </h4>
         <FxLiveMeter plugin={plugin} />
-        <EffectDisplay plugin={plugin} height={112} onParam={onParam} />
+        <EffectDisplay plugin={plugin} height={76} onParam={onParam} />
         <Scope
           scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
-          height={52}
+          height={40}
           effectKind={plugin.kind}
         />
       </div>

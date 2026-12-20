@@ -52,7 +52,7 @@ import { MidiLearnStrip } from "./MidiLearn";
 import { PitchWheels } from "./PitchWheels";
 import { ModularSynth } from "./ModularSynth";
 import { GranularSynth } from "./GranularSynth";
-import { GuitarPanel } from "./GuitarPanel";
+import { GuitarNeckFor, GuitarPanel } from "./GuitarPanel";
 import { defaultGuitar } from "@/lib/synclab/guitar";
 import { GRANULAR_PRESET_TYPES, defaultGranular } from "@/lib/synclab/granular";
 import { AcidSequencer } from "./AcidSequencer";
@@ -222,7 +222,7 @@ const SYNTH_MODELS = [
     preset: "Modular Tech Empty Rack",
   },
   { style: "granular", label: "Granular", name: "GRANULAR SYNTH", preset: "Granular Glass Cloud" },
-  { style: "guitar", label: "Guitars & Basses", name: "GUITAR", preset: "Guitar Steel Acoustic" },
+  { style: "guitar", label: "Guitar", name: "GUITAR", preset: "Guitar Steel Acoustic" },
 ] as const;
 type SynthStyle = (typeof SYNTH_MODELS)[number]["style"];
 
@@ -341,6 +341,8 @@ function SynthTrackEditor({
     useStudio();
   const [presetName, setPresetName] = useState("");
   const [screen, setScreen] = useState<PhoneSynthScreen>("play");
+  // Phone guitars play from the neck first; the keys are one tap away.
+  const [guitarKeys, setGuitarKeys] = useState(false);
   const [showKeyboard, setShowKeyboard] = useState(true);
   // Computer layout: each knob's own MIDI LEARN button shows on demand (assigned ones always show).
   const [learnButtons, setLearnButtons] = useState(false);
@@ -384,7 +386,7 @@ function SynthTrackEditor({
   const badge = (
     <div className="synth-badge" aria-hidden>
       {patch.guitar
-        ? "GUITARS & BASSES"
+        ? "GUITAR · MODELLED STRINGS"
         : patch.granular
           ? "GRANULAR SYNTH · GRAIN CLOUD"
           : patch.modular
@@ -1892,6 +1894,16 @@ function SynthTrackEditor({
                     value={track.volume}
                     onChange={(v) => updateTrack(track.id, { volume: v })}
                   />
+                  {patch.guitar && (
+                    <Button
+                      variant="secondary"
+                      className="min-h-11"
+                      aria-pressed={guitarKeys}
+                      onClick={() => setGuitarKeys((v) => !v)}
+                    >
+                      {guitarKeys ? "Show guitar neck" : "Show keyboard"}
+                    </Button>
+                  )}
                   <p>
                     {patch.guitar
                       ? "Guitar and bass"
@@ -1907,9 +1919,15 @@ function SynthTrackEditor({
                 {auditionButton}
               </div>
             </div>
-            <div className="pz-synth-keys" aria-label="Synth keyboard">
-              <Keyboard track={track} skinKey="synth-keyboard" compact />
-            </div>
+            {patch.guitar && !guitarKeys ? (
+              <div className="pz-synth-keys" data-neck aria-label="Guitar neck">
+                <GuitarNeckFor track={track} />
+              </div>
+            ) : (
+              <div className="pz-synth-keys" aria-label="Synth keyboard">
+                <Keyboard track={track} skinKey="synth-keyboard" compact />
+              </div>
+            )}
           </div>
         )}
         {/* Stays mounted on every screen so Touch loops keep playing while you play keys or edit notes. */}

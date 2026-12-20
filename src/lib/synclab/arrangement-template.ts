@@ -86,3 +86,17 @@ export function restoreArrangement(
     missing: template.tracks.filter((t) => !mapping.has(t.id)).map((t) => t.name),
   };
 }
+
+/** What a saved template holds, for the list: how many parts and how long the whole song is. */
+export function arrangementSummary(template: ArrangementTemplate) {
+  const end = Math.max(0, ...template.sections.map((p) => p.start + p.length));
+  const bars = Math.max(template.bars, Math.ceil(end / Math.max(1, template.bar)));
+  return {
+    parts: template.sections.length,
+    bars,
+    names: template.sections
+      .slice()
+      .sort((a, b) => a.start - b.start)
+      .map((p) => `${p.name} ${Math.max(1, Math.round(p.length / Math.max(1, template.bar)))}`),
+  };
+}

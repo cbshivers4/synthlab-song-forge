@@ -74,7 +74,7 @@ export const SYNTH_CHOICES = [
   { style: "poly", label: "Poly Synth", preset: "Poly Synth Brass" },
   { style: "modular", label: "Modular Tech Synth", preset: "Modular Tech Empty Rack" },
   { style: "granular", label: "Granular Synth", preset: "Granular Glass Cloud" },
-  { style: "guitar", label: "Guitars & Basses", preset: "Guitar Steel Acoustic" },
+  { style: "guitar", label: "Guitar", preset: "Guitar Steel Acoustic" },
 ] as const;
 export const synthStyleOf = (t: Track) =>
   t.patch?.guitar

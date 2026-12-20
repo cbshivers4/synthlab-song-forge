@@ -38,6 +38,8 @@ type ModelDef = {
   slide?: number;
   /** Soft start in ms (bowed-feeling fingers on fretless and upright). */
   attackMs?: number;
+  /** Space-age instruments wear the futuristic neon look. */
+  look?: "space";
 };
 
 export const GUITAR_MODELS = [
@@ -290,6 +292,47 @@ export const GUITAR_MODELS = [
     click: 0.25,
     attackMs: 6,
   },
+  {
+    id: "space",
+    label: "Space Age Guitar",
+    family: "electric",
+    hint: "Glassy, shimmering future guitar",
+    bright: 0.92,
+    damp: 0.08,
+    ring: 6.5,
+    pick: 0.08,
+    body: [
+      [1400, 5, 2.4],
+      [4800, 7, 1.6],
+      [300, -4, 1],
+    ],
+    lowpass: 9500,
+    drive: 0.12,
+    octave: 0,
+    double: true,
+    attackMs: 3,
+    look: "space",
+  },
+  {
+    id: "spacebass",
+    label: "Space Age Bass",
+    family: "bass",
+    hint: "Deep, growling future bass guitar",
+    bright: 0.74,
+    damp: 0.16,
+    ring: 3.6,
+    pick: 0.1,
+    body: [
+      [70, 7, 1.3],
+      [900, 6, 2.2],
+      [2600, 4, 1.4],
+    ],
+    lowpass: 3600,
+    drive: 0.3,
+    octave: -1,
+    click: 0.3,
+    look: "space",
+  },
 ] as const satisfies readonly ModelDef[];
 
 export type GuitarModelId = (typeof GUITAR_MODELS)[number]["id"];
@@ -379,6 +422,12 @@ export const GUITAR_PRESETS: GuitarPreset[] = [
     set: { tone: 0.6, sustain: 0.35, drive: 0.2 },
   },
   { name: "Bass Guitar Rock Pick", model: "picked", set: { drive: 0.45, tone: 0.62 } },
+  {
+    name: "Guitar Space Age Starlight",
+    model: "space",
+    set: { tone: 0.75, sustain: 0.85, strum: 34 },
+  },
+  { name: "Bass Guitar Space Age Laser", model: "spacebass", set: { drive: 0.5, tone: 0.72 } },
   { name: "Bass Guitar Deep Sub", model: "finger", set: { tone: 0.08, sustain: 0.8, body: 0.9 } },
 ];
 
@@ -682,3 +731,22 @@ export function playGuitarVoice(
   };
   return voice;
 }
+
+/* ---------------- fretboard ---------------- */
+
+/** Open strings as keyboard notes, lowest first. Basses use the same keys and sound an octave below. */
+export const GUITAR_STRINGS = [40, 45, 50, 55, 59, 64] as const;
+export const BASS_STRINGS = [40, 45, 50, 55] as const;
+export const FRET_COUNT = 12;
+export const FRET_DOTS = [3, 5, 7, 9, 12] as const;
+
+export const fretStrings = (family: GuitarFamily): readonly number[] =>
+  family === "bass" ? BASS_STRINGS : GUITAR_STRINGS;
+/** Keyboard note for a string (0 = lowest) at a fret (0 = open). */
+export function fretNote(family: GuitarFamily, string: number, fret: number): number {
+  const strings = fretStrings(family);
+  const open = strings[Math.min(strings.length - 1, Math.max(0, string))] ?? 40;
+  return open + Math.min(FRET_COUNT, Math.max(0, Math.round(fret)));
+}
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+export const noteName = (midi: number) => NOTE_NAMES[((midi % 12) + 12) % 12] ?? "C";

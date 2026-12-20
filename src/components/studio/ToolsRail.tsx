@@ -43,7 +43,6 @@ import { useApp } from "@/lib/synclab/app-state";
 import type { TrackKind } from "@/lib/synclab/types";
 import { defsFromFiles } from "@/lib/synclab/plugins";
 import { toast } from "sonner";
-import { guitarModel } from "@/lib/synclab/guitar";
 
 interface Tool {
   id: string;
@@ -123,13 +122,6 @@ const TOOLS: Tool[] = [
     icon: <Guitar className="size-4" />,
     panel: "synth",
     drag: { kind: "instrument", name: "Guitar", preset: "Guitar Steel Acoustic" },
-  },
-  {
-    id: "bassguitar",
-    label: "Bass Guitar",
-    icon: <Guitar className="size-4" />,
-    panel: "synth",
-    drag: { kind: "instrument", name: "Bass Guitar", preset: "Bass Guitar Fingered" },
   },
   {
     id: "poly",
@@ -230,9 +222,7 @@ const SECTIONS: Section[] = [
   {
     id: "synths",
     label: "Synthesizers",
-    tools: ["synth", "touch", "acid", "poly", "modular", "granular", "guitar", "bassguitar"].map(
-      tool,
-    ),
+    tools: ["synth", "touch", "acid", "poly", "modular", "granular", "guitar"].map(tool),
   },
   {
     id: "instruments",
@@ -467,8 +457,7 @@ export function ToolsRail() {
               t.id === "synth" ||
               t.id === "modular" ||
               t.id === "granular" ||
-              t.id === "guitar" ||
-              t.id === "bassguitar") &&
+              t.id === "guitar") &&
             t.drag
           ) {
             const prefix =
@@ -482,11 +471,9 @@ export function ToolsRail() {
             const found = tracks.find(
               (x) =>
                 x.kind === "instrument" &&
-                !(x.patch?.guitar && t.id !== "guitar" && t.id !== "bassguitar") &&
-                (t.id === "guitar" || t.id === "bassguitar"
-                  ? Boolean(x.patch?.guitar) &&
-                    (guitarModel(x.patch?.guitar?.model ?? "").family === "bass") ===
-                      (t.id === "bassguitar")
+                !(x.patch?.guitar && t.id !== "guitar") &&
+                (t.id === "guitar"
+                  ? Boolean(x.patch?.guitar)
                   : t.id === "granular"
                     ? Boolean(x.patch?.granular)
                     : prefix
@@ -497,7 +484,7 @@ export function ToolsRail() {
                         !x.patch?.granular),
             );
             if (found) select(found.id);
-            else if (prefix || t.id === "granular" || t.id === "guitar" || t.id === "bassguitar")
+            else if (prefix || t.id === "granular" || t.id === "guitar")
               addTrack("instrument", t.drag.name.toUpperCase(), t.drag.preset);
           }
           if (t.panel) setPanel(t.panel);

@@ -147,3 +147,32 @@ export const gearKnobSize = (chassis: GearChassis, lead: boolean) =>
     desk: lead ? 60 : 48,
     lunch: 44,
   })[chassis];
+
+/** Widest each chassis is drawn in the rack and in effect windows. */
+const CHASSIS_WIDTH: Record<GearChassis, number> = {
+  "1u": 900,
+  "2u": 800,
+  "3u": 940,
+  half: 660,
+  desk: 840,
+  lunch: 430,
+};
+export const GEAR_FIT_MIN = 380;
+/**
+ * How wide a unit's face has to be for its controls. A device with only a few knobs is a small
+ * box instead of a full-width panel with empty metal between the knobs; one with many keeps its
+ * chassis width. `controls` is the number of knobs and menus on the face.
+ */
+export function gearFitWidth(chassis: GearChassis, controls: number): number {
+  const full = CHASSIS_WIDTH[chassis];
+  // A 1U unit is already one slim row and a module one narrow strip.
+  if (chassis === "lunch" || chassis === "1u") return full;
+  return Math.max(GEAR_FIT_MIN, Math.min(full, 170 + Math.max(1, controls) * 86));
+}
+/** Stompboxes are small boxes however few or many knobs they carry. */
+export const PEDAL_FIT_WIDTH = 620;
+/** Below this width the name plate takes its own row so it never squeezes into a column. */
+export const GEAR_NARROW = 640;
+/** Knobs and menus on a unit's face (step faders sit in their own row). */
+export const gearControlCount = (plugin: Pick<PluginInstance, "params">) =>
+  plugin.params.filter((p) => !/^s\d+$/.test(p.id)).length;

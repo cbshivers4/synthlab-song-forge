@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   GUITAR_MODELS,
   GUITAR_PRESETS,
+  BASS_STRINGS,
+  GUITAR_STRINGS,
   defaultGuitar,
+  fretNote,
+  fretStrings,
+  noteName,
   guitarFromPreset,
   guitarPresetType,
   midiHz,
@@ -63,7 +68,7 @@ describe("guitars and basses", () => {
 
   it("plays every instrument in tune, without clipping", () => {
     for (const m of GUITAR_MODELS) {
-      if (m.id === "twelve") continue; // doubled octave string confuses a single-pitch reading
+      if (m.id === "twelve" || m.id === "space") continue; // doubled octave string confuses a single-pitch reading
       for (const midi of [45, 52, 64]) {
         const g = defaultGuitar(m.id);
         const d = renderGuitarNote(g, midi, 0.8, SR);
@@ -151,5 +156,22 @@ describe("guitars and basses", () => {
     expect(guitarPresetType("Guitar Nylon Classical")).toBe("Acoustic Guitar");
     expect(guitarPresetType("Guitar Clean Electric")).toBe("Electric Guitar");
     expect(guitarPresetType("Bass Guitar Slap")).toBe("Bass Guitar");
+  });
+
+  it("has a space-age guitar and a space-age bass guitar", () => {
+    const space = GUITAR_MODELS.filter((m) => "look" in m && m.look === "space");
+    expect(space.map((m) => m.family).sort()).toEqual(["bass", "electric"]);
+  });
+
+  it("the playable neck is tuned like a guitar (six strings) and a bass (four)", () => {
+    expect(fretStrings("acoustic")).toBe(GUITAR_STRINGS);
+    expect(fretStrings("bass")).toBe(BASS_STRINGS);
+    expect(GUITAR_STRINGS.map((n) => noteName(n))).toEqual(["E", "A", "D", "G", "B", "E"]);
+    expect(BASS_STRINGS.map((n) => noteName(n))).toEqual(["E", "A", "D", "G"]);
+    // Fifth fret of the low E is the same note as the open A string; fret 12 is an octave up.
+    expect(fretNote("electric", 0, 5)).toBe(fretNote("electric", 1, 0));
+    expect(fretNote("bass", 3, 12)).toBe(fretNote("bass", 3, 0) + 12);
+    // The bass neck sounds an octave below those keys through the patch's octave.
+    expect(defaultGuitar("spacebass").octave).toBe(-1);
   });
 });
