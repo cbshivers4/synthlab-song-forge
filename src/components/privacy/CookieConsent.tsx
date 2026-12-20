@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -96,12 +96,17 @@ export function CookieConsent() {
     setOpen(false);
     setSettings(false);
   };
-  const showSettings = () => {
+  const showSettings = useCallback(() => {
     setAnalytics(readChoice("analytics") === "granted");
     setAdvertising(readChoice("advertising") === "granted");
     setSettings(true);
     setOpen(true);
-  };
+  }, []);
+  useEffect(() => {
+    if (TEST_MODE) return;
+    window.addEventListener("synclab:cookie-settings", showSettings);
+    return () => window.removeEventListener("synclab:cookie-settings", showSettings);
+  }, [showSettings]);
   if (!host) return null;
   const choices = (
     <>
@@ -178,7 +183,7 @@ export function CookieConsent() {
     <>
       {!open && (
         <button
-          className="fixed bottom-1 left-1 z-[60] rounded border border-border bg-background/95 px-2 py-1 text-xs text-foreground"
+          className="cookie-settings-floating fixed bottom-1 left-1 z-[60] rounded border border-border bg-background/95 px-2 py-1 text-xs text-foreground"
           onClick={showSettings}
         >
           {t("Cookie settings")}

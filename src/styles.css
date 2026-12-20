@@ -7586,3 +7586,8 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .phone-console .phone-drum-row-tools > .label-xs { flex-basis: 100%; margin-left: 0; }
 .phone-console .phone-drum-row-tools button { min-width: 48px; padding-inline: 8px; font-size: 11px; }
 .phone-console .phone-drum-row-tools [role="slider"] { touch-action: none; }
+
+/* Phone cookie choices stay accessible in Settings/footer, never over studio exits. */
+@media (max-width: 767px), (orientation: landscape) and (max-width: 1100px) and (max-height: 600px) {
+  .cookie-settings-floating { display: none; }
+}

@@ -79,6 +79,7 @@ import { Input } from "@/components/ui/input";
 import { useServerFn } from "@tanstack/react-start";
 import { deleteMyAccount } from "@/utils/account.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { useT } from "@/lib/i18n/language";
 
 export function requestBluetoothSettings() {
   sessionStorage.setItem("synclab.settings.bluetooth", "open");
@@ -272,6 +273,7 @@ function LatencyOffset() {
 }
 
 export function Settings() {
+  const t = useT();
   const isMobile = useIsMobile();
   const phone = useIsLandscapePhone();
   const [activeTab, setActiveTab] = useState("audio");
@@ -487,6 +489,12 @@ export function Settings() {
         </Button>
         <Button variant="outline" onClick={() => setActiveTab("shortcuts")}>
           Keyboard shortcuts
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => window.dispatchEvent(new Event("synclab:cookie-settings"))}
+        >
+          {t("Cookie settings")}
         </Button>
       </div>
       <TabsList className="flex h-auto max-w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-none bg-surface sm:col-start-1 sm:row-start-2 sm:flex-col sm:items-stretch sm:self-start sm:overflow-x-hidden">

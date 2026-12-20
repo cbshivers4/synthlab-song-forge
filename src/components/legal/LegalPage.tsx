@@ -20,6 +20,12 @@ export function LegalFooter({ className = "" }: { className?: string }) {
           {t(l.label)}
         </Link>
       ))}
+      <button
+        className="hover:text-foreground hover:underline"
+        onClick={() => window.dispatchEvent(new Event("synclab:cookie-settings"))}
+      >
+        {t("Cookie settings")}
+      </button>
       <span className="opacity-60">© {new Date().getFullYear()} SYNCLAB</span>
     </div>
   );
