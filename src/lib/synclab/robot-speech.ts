@@ -375,6 +375,7 @@ export interface RobotVoice {
   metal: number;
   ring: number;
   grit: number;
+  gate: number;
 }
 export const ROBOT_RANGES = {
   note: [24, 84],
@@ -385,6 +386,7 @@ export const ROBOT_RANGES = {
   metal: [0, 1],
   ring: [0, 1],
   grit: [0, 1],
+  gate: [0, 1],
 } as const satisfies Record<string, readonly [number, number]>;
 export type RobotKnob = keyof typeof ROBOT_RANGES;
 
@@ -400,6 +402,7 @@ export const DEFAULT_ROBOT_VOICE: RobotVoice = {
   metal: 0,
   ring: 0,
   grit: 0,
+  gate: 0,
 };
 
 const oneOf = <T extends string>(list: readonly { id: T }[], v: unknown, fallback: T): T =>
@@ -427,6 +430,7 @@ export function normalizeRobotVoice(raw: unknown): RobotVoice {
     metal: num("metal"),
     ring: num("ring"),
     grit: num("grit"),
+    gate: num("gate"),
   };
 }
 
@@ -743,6 +747,7 @@ function finish(data: Float32Array, sr: number, voice: RobotVoice) {
     }
   }
   loudAndClean(out, sr);
+  applyRobotGate(out, sr, voice.gate);
   const fade = Math.min(out.length >> 1, Math.round(sr * 0.004));
   for (let i = 0; i < out.length; i++) {
     const edge = Math.min(1, i / fade, (out.length - 1 - i) / fade);
@@ -754,6 +759,27 @@ function finish(data: Float32Array, sr: number, voice: RobotVoice) {
 /** How loud the spoken parts end up (their average level), and the highest any sample may reach. */
 export const ROBOT_LOUDNESS = 0.36;
 export const ROBOT_CEILING = 0.92;
+
+/** Offline noise gate shared by audition, timeline, pads and WAV. Off is an exact bypass. */
+export function applyRobotGate(out: Float32Array, sr: number, amount: number) {
+  if (!(amount > 0)) return;
+  const threshold = Math.pow(10, (-60 + clamp(amount, 0, 1) * 36) / 20);
+  const release = Math.exp(-1 / (sr * 0.04));
+  const smooth = 1 - Math.exp(-1 / (sr * 0.003));
+  const holdSamples = Math.round(sr * 0.012);
+  let envelope = 0;
+  let hold = 0;
+  let gain = 1;
+  for (let i = 0; i < out.length; i++) {
+    const sample = out[i] ?? 0;
+    envelope = Math.max(Math.abs(sample), envelope * release);
+    if (envelope >= threshold) hold = holdSamples;
+    else hold = Math.max(0, hold - 1);
+    const target = envelope >= threshold || hold > 0 ? 1 : 0;
+    gain += (target - gain) * smooth;
+    out[i] = sample * gain;
+  }
+}
 
 /**
  * Brings every voice to the same full loudness without clipping. The whole phrase is known in

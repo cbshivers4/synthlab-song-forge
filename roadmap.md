@@ -1,3 +1,7 @@
+# Dec 20 — Phone splash and Robot Voice gate
+- [x] Smaller phone-only splash logo; desktop stays 290px. Browser checked at 360×601, 740×360 and 1280×1800.
+- [x] Adjustable noise gate shared by all Robot Voice outputs and saved voices; Off preserves old voices. All 25 voice tests pass; Gate keyboard edits and visible layout checked at all three sizes with no page errors. Physical phone not tested.
+
 # Dec 19 — Guitars & Basses
 Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, panel on phone and desktop, Add track/tools entries, STRUM for chords, help article. Checked at 360x669, 740x360, 1280x1800 (add, pick type, chord playback audible, no missed steps). Physical devices not checked.
 

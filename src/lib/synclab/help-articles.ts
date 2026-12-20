@@ -394,6 +394,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Pick a voice by kind: Talking chips, Vocoder chords, Deep machines, Small robots, Aliens & strange, Melodic and Broken & lo-fi. The arrows step through every voice, and New random voice makes one nobody has heard.",
       "PITCH is the note the robot speaks on. Vocoder chord turns the voice into a synth chord shaped into words. Melody of the words makes each word step to a new note. SIZE makes a giant or a tiny robot, SPEED changes how fast it talks, BRIGHT its tone, VIBRATO a wobble, METAL a tube ring, RING a growl and GRIT the crunch of an old speech chip.",
       "Timing puts each word on a 1/16 step, a 1/8 step or one word per beat at the song tempo, so the saying lands in time.",
+      "GATE quiets low-level noise between spoken sounds. Turn it up for a tighter cutoff; Off preserves the whole voice. It affects preview, Add to song, Send to Pad Sampler and Download WAV, and Save voice keeps the setting. High settings can trim quiet consonants or tails.",
       "Add to song puts the voice on a ROBOT VOICE channel at the playhead. Send to Pad Sampler loads it on the first empty pad, bank A first. Download WAV saves it as a file.",
       "Stars keep favorite sayings and voices on this device. Save words and Save voice keep your own in your account.",
     ],

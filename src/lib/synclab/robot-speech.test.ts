@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ROBOT_VOICE,
+  applyRobotGate,
   ROBOT_CEILING,
   ROBOT_RANGES,
   ROBOT_TEXT_MAX,
@@ -16,6 +17,30 @@ import { ROBOT_PHRASES, ROBOT_PHRASE_GROUPS, searchRobotPhrases } from "./robot-
 import { ROBOT_VOICES, randomRobotVoice, robotGridSeconds, robotNoteName } from "./robot-voices";
 
 const SR = 22050;
+describe("robot voice gate", () => {
+  it("keeps old voices and Gate Off unchanged", () => {
+    expect(normalizeRobotVoice({}).gate).toBe(0);
+    const data = Float32Array.from([0.01, -0.5, 0.7, -0.02]);
+    const before = data.slice();
+    applyRobotGate(data, SR, 0);
+    expect(data).toEqual(before);
+  });
+  it("quiets low-level noise without lowering sustained speech", () => {
+    const data = Float32Array.from({ length: SR }, (_, i) =>
+      (i < SR / 2 ? 0.3 : 0.002) * Math.sin(2 * Math.PI * 220 * i / SR));
+    const before = data.slice();
+    applyRobotGate(data, SR, 1);
+    expect(rms(data, 2000, 8000)).toBeCloseTo(rms(before, 2000, 8000), 5);
+    expect(rms(data, Math.floor(SR * 0.85))).toBeLessThan(rms(before, Math.floor(SR * 0.85)) * 0.01);
+  });
+  it("higher Gate cuts sounds that a low Gate leaves audible", () => {
+    const low = Float32Array.from({ length: SR }, (_, i) => 0.01 * Math.sin(2 * Math.PI * 220 * i / SR));
+    const high = low.slice();
+    applyRobotGate(low, SR, 0.1);
+    applyRobotGate(high, SR, 1);
+    expect(rms(high, SR / 2)).toBeLessThan(rms(low, SR / 2) * 0.01);
+  });
+});
 const say = (text: string, v: Partial<RobotVoice> = {}, grid = 0) =>
   renderRobotSpeech(text, { ...DEFAULT_ROBOT_VOICE, ...v }, SR, { grid });
 const peak = (d: Float32Array) => d.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
