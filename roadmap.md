@@ -1,6 +1,6 @@
 # Dec 20 — Compact effect faceplates
-- [ ] Remove Six FX's stretched empty section height, tighten tall/desktop/module panels, and retain all controls and fixed exits.
-- [ ] Check Six FX and other chassis in phone/desktop windows and the FX rack; confirm scrolling and edits while playing.
+- [x] Removed Six FX's stretched empty section height, tightened tall/desktop/module panels, and retained all controls and fixed exits.
+- [x] Six FX windows checked at 360×669, 740×360 and 1280×1800: all six menus/eight knobs retained, Amount edit while playing, Close reachable, no horizontal overflow. Six representative rack devices checked at all three sizes; nine effect tests pass. Full all-device stress scan was stopped; physical devices and every effect individually were not checked.
 
 # Dec 20 — Phone drum-roll tools
 - [x] Expose desktop quick-fill/sample/rhythm/probability controls in phone drum roll; drum-name tap opens Tools, desktop actions unchanged.
