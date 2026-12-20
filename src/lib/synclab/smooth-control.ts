@@ -350,7 +350,7 @@ export const STREAM_MIN_HOLD_MS = 150;
  * Mixer faders and pan knobs show their own position straight away (live-mix.ts), so the studio
  * itself is redrawn only once the hand has rested this long, or after a very long move.
  */
-export const REST_QUIET_MS = 120;
+export const REST_QUIET_MS = 250;
 export const REST_HOLD_MS = 4000;
 
 /**
