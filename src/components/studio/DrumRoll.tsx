@@ -535,6 +535,79 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
     input.click();
   };
 
+  const renderRowTools = (pad: DrumPad) => (
+    <div
+      className={`${fit ? "phone-drum-row-tools" : ""} flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b border-border/40 bg-surface/40 px-2 py-1.5 [&>*]:shrink-0`}
+      role="group"
+      aria-label={`${pad.name} drum tools`}
+    >
+      <span className="label-xs">{pad.name} tools</span>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="h-6 gap-1 px-2 text-[10px]"
+        onClick={() => pickSample(pad)}
+      >
+        <Upload className="size-3" /> {pad.sampleUrl ? "REPLACE SAMPLE" : "ADD SAMPLE"}
+      </Button>
+      {pad.sampleUrl && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 px-2 text-[10px]"
+          onClick={() => write(pad, { sample: undefined, sampleUrl: undefined })}
+        >
+          REMOVE SAMPLE
+        </Button>
+      )}
+      <span className="label-xs ml-2">QUICK FILL</span>
+      {(
+        [
+          ["1/4", 4, 0],
+          ["1/8", 2, 0],
+          ["1/16", 1, 0],
+          ["OFFBEAT", 4, 2],
+          ["2 & 4", 8, 4],
+        ] as const
+      ).map(([label, every, offset]) => (
+        <Button
+          key={label}
+          size="sm"
+          variant="ghost"
+          className="h-6 px-2 text-[10px]"
+          onClick={() => tools(pad).fill(every, offset)}
+        >
+          {label}
+        </Button>
+      ))}
+      {(
+        [
+          ["ACCENT", tools(pad).accent],
+          ["HUMANIZE", tools(pad).humanize],
+          [hasFlam(pad) ? "FLAM ✓" : "FLAM", tools(pad).flam],
+          [rollSize(pad) > 1 ? `ROLL ×${rollSize(pad)}` : "ROLL", tools(pad).roll],
+          ["MUTATE", tools(pad).mutate],
+          ["NOTE REPEAT", tools(pad).repeat],
+          ["CLEAR", tools(pad).clear],
+        ] as const
+      ).map(([label, fn]) => (
+        <Button key={label} size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={fn}>
+          {label}
+        </Button>
+      ))}
+      <span className="label-xs ml-2">PROBABILITY</span>
+      <Slider
+        className="w-28"
+        value={[probabilityOf(pad)]}
+        min={10}
+        max={100}
+        step={5}
+        onValueChange={([v = 100]) => setProbability(pad, v)}
+      />
+      <span className="w-9 font-mono text-[10px] text-primary">{probabilityOf(pad)}%</span>
+    </div>
+  );
+
   if (pads.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -586,15 +659,26 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
           <Button
             variant={settingsOpen ? "secondary" : "ghost"}
             className="gap-2"
-            aria-label="Drum grid settings"
+            aria-label="Drum tools and settings"
             aria-expanded={settingsOpen}
             onClick={() => setSettingsOpen((open) => !open)}
           >
-            {settingsOpen ? <X /> : <Settings2 />} Settings
+            {settingsOpen ? <X /> : <Settings2 />} Tools
           </Button>
         </div>
       )}
       <div className={fit ? "phone-drum-settings" : "contents"}>
+        {fit &&
+          (() => {
+            const pad = pads.find((pad) => pad.id === selected);
+            return pad ? (
+              renderRowTools(pad)
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Tap a drum name to choose its Quick fill and sample tools.
+              </p>
+            );
+          })()}
         {fit ? (
           <details className="drum-fit-bulk">
             <summary className="text-xs font-semibold">All drums</summary>
@@ -951,7 +1035,8 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                       className="drum-row-name flex h-auto w-32 shrink-0 items-center justify-between gap-1 border-r border-border px-2 py-1 text-left hover:bg-surface"
                       onClick={() => {
                         getEngine().playDrum(track.id, pad, 1);
-                        setSelected(isSel ? null : pad.id);
+                        setSelected(fit ? pad.id : isSel ? null : pad.id);
+                        if (fit) setSettingsOpen(true);
                       }}
                       title={`${pad.name} — MIDI note ${note} (${noteName(note)}). Click for tools.`}
                     >
@@ -1080,83 +1165,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                     </div>
                   </div>
 
-                  {isSel && !fit && (
-                    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b border-border/40 bg-surface/40 px-2 py-1.5 [&>*]:shrink-0">
-                      <span className="label-xs">{pad.name} tools</span>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="h-6 gap-1 px-2 text-[10px]"
-                        onClick={() => pickSample(pad)}
-                      >
-                        <Upload className="size-3" />{" "}
-                        {pad.sampleUrl ? "REPLACE SAMPLE" : "ADD SAMPLE"}
-                      </Button>
-                      {pad.sampleUrl && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-[10px]"
-                          onClick={() => write(pad, { sample: undefined, sampleUrl: undefined })}
-                        >
-                          REMOVE SAMPLE
-                        </Button>
-                      )}
-                      <span className="label-xs ml-2">QUICK FILL</span>
-                      {(
-                        [
-                          ["1/4", 4, 0],
-                          ["1/8", 2, 0],
-                          ["1/16", 1, 0],
-                          ["OFFBEAT", 4, 2],
-                          ["2 & 4", 8, 4],
-                        ] as const
-                      ).map(([label, every, offset]) => (
-                        <Button
-                          key={label}
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-[10px]"
-                          onClick={() => tools(pad).fill(every, offset)}
-                        >
-                          {label}
-                        </Button>
-                      ))}
-                      {(
-                        [
-                          ["ACCENT", tools(pad).accent],
-                          ["HUMANIZE", tools(pad).humanize],
-                          [hasFlam(pad) ? "FLAM ✓" : "FLAM", tools(pad).flam],
-                          [rollSize(pad) > 1 ? `ROLL ×${rollSize(pad)}` : "ROLL", tools(pad).roll],
-                          ["MUTATE", tools(pad).mutate],
-                          ["NOTE REPEAT", tools(pad).repeat],
-                          ["CLEAR", tools(pad).clear],
-                        ] as const
-                      ).map(([label, fn]) => (
-                        <Button
-                          key={label}
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-[10px]"
-                          onClick={fn}
-                        >
-                          {label}
-                        </Button>
-                      ))}
-                      <span className="label-xs ml-2">PROBABILITY</span>
-                      <Slider
-                        className="w-28"
-                        value={[probabilityOf(pad)]}
-                        min={10}
-                        max={100}
-                        step={5}
-                        onValueChange={([v = 100]) => setProbability(pad, v)}
-                      />
-                      <span className="w-9 font-mono text-[10px] text-primary">
-                        {probabilityOf(pad)}%
-                      </span>
-                    </div>
-                  )}
+                  {isSel && !fit && renderRowTools(pad)}
                 </div>
               );
             })}

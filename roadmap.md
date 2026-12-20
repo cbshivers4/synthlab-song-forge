@@ -1,3 +1,7 @@
+# Dec 20 — Phone drum-roll tools
+- [x] Expose desktop quick-fill/sample/rhythm/probability controls in phone drum roll; drum-name tap opens Tools, desktop actions unchanged.
+- [x] Browser at 360×670, 740×360 and 1280×1800: quick fill, Flam, Roll and Probability update the real drum while playback continues; no page errors. Eleven existing drum-action tests pass. Physical phone and sample-file import not tested.
+
 # Dec 20 — Phone splash and Robot Voice gate
 - [x] Smaller phone-only splash logo; desktop stays 290px. Browser checked at 360×601, 740×360 and 1280×1800.
 - [x] Adjustable noise gate shared by all Robot Voice outputs and saved voices; Off preserves old voices. All 25 voice tests pass; Gate keyboard edits and visible layout checked at all three sizes with no page errors. Physical phone not tested.

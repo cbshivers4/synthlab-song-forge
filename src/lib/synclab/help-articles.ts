@@ -625,6 +625,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "drum machine drum roll pads banks patterns chain kit note repeat swing rock metal punk world tabla taiko djembe samba darbuka gamelan bodhran gong countries",
     body: [
       "Drum roll: tap a step to cycle ghost → normal → accent, drag to paint, right-click to clear. Tap a drum's name for its tools.",
+      "On the phone, tap a drum name to open its Tools beside the grid: Add sample, Quick fill, Accent, Humanize, Flam, Roll, Mutate, Note Repeat, Clear and Probability. Scroll that tools area to reach every control; Tools at the top also opens or closes it.",
       "Banks A–H and patterns 1–8 hold different beats; Chain plays patterns in the order you add them.",
       "Play pads: tap pads to play and record. Note Repeat rolls a held pad at the chosen rate.",
       "On a phone the Drum Machine has one bar: Back, then STEPS, PADS, SOUND and KIT. STEPS shows five drums at a time with the pattern numbers beside the tabs; PADS shows ten large pads in two rows with Tap REC on the bar (the PLAY button at the top starts the beat). Scroll down on PADS for the selected pad's Solo, Mute, MIDI Learn and Delete, banks and Note Repeat.",
