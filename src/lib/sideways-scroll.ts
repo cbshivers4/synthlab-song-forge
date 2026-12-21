@@ -28,8 +28,15 @@ export const DRAG_SCROLL_SLOP = 8;
 
 /** Rows that scroll left and right: timeline tools, piano roll tools, drum note bar. */
 const ROWS = ".pz-chip-scroll, .pz-roll-bar, .drum-note-bar";
-/** Sideways scroll surfaces: vertical menus, drop-down lists, tile grids, tool sheets, the piano roll's note/track menus, and the rows above. */
-const LAYER = `[role='menu'], [role='listbox'], .pz-room-grid, .pz-roll-extra, .pz-note-menu, ${ROWS}`;
+/** Wide tables inside a vertical sheet (Song Arranger grid): a drag picks its axis from the finger. */
+const WIDE = ".arr-wide";
+/** Sideways scroll surfaces: vertical menus, drop-down lists, tile grids, tool sheets, the piano roll's note/track menus, the Song Arranger sheet, and the rows above. */
+const LAYER = `[role='menu'], [role='listbox'], .pz-room-grid, .pz-roll-extra, .pz-note-menu, .song-arranger, ${ROWS}`;
+
+/** Pure: which way a drag (layout px) scrolls when both a wide table and its sheet could move. */
+export function dragAxis(dx: number, dy: number): "x" | "y" {
+  return Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+}
 
 function scrollerFor(el: HTMLElement, layer: Element) {
   for (let n: HTMLElement | null = el; n; n = n.parentElement) {
@@ -52,7 +59,8 @@ export function installSidewaysModalScroll() {
   installed = true;
   type Drag = {
     id: number;
-    box: HTMLElement;
+    box: HTMLElement | null;
+    wide: HTMLElement | null;
     sx: number;
     sy: number;
     lx: number;
@@ -77,10 +85,13 @@ export function installSidewaysModalScroll() {
       if (!target || !layer || target.closest("input,textarea,select,canvas,[role='slider']"))
         return;
       const box = scrollerFor(target, layer);
-      if (!box) return;
+      const wideEl = target.closest<HTMLElement>(WIDE);
+      const wide = wideEl && wideEl.scrollWidth - wideEl.clientWidth > 1 ? wideEl : null;
+      if (!box && !wide) return;
       drag = {
         id: e.pointerId,
         box,
+        wide,
         sx: e.clientX,
         sy: e.clientY,
         lx: e.clientX,
@@ -88,7 +99,7 @@ export function installSidewaysModalScroll() {
         lt: performance.now(),
         v: 0,
         dragging: false,
-        horizontal: box.matches(ROWS),
+        horizontal: !!box?.matches(ROWS),
       };
     },
     true,
@@ -99,13 +110,27 @@ export function installSidewaysModalScroll() {
     (e) => {
       if (!drag || e.pointerId !== drag.id) return;
       const total = sidewaysTouchDelta(e.clientX - drag.sx, e.clientY - drag.sy);
-      if (!drag.dragging && Math.abs(drag.horizontal ? total.dx : total.dy) < DRAG_SCROLL_SLOP)
-        return;
-      drag.dragging = true;
+      if (!drag.dragging) {
+        const travel = drag.wide
+          ? Math.max(Math.abs(total.dx), Math.abs(total.dy))
+          : Math.abs(drag.horizontal ? total.dx : total.dy);
+        if (travel < DRAG_SCROLL_SLOP) return;
+        // A wide table keeps the axis the finger started on for the whole drag.
+        if (drag.wide && (!drag.box || dragAxis(total.dx, total.dy) === "x")) {
+          drag.box = drag.wide;
+          drag.horizontal = true;
+        }
+        if (!drag.box) {
+          drag = null;
+          return;
+        }
+        drag.dragging = true;
+      }
       const delta = sidewaysTouchDelta(e.clientX - drag.lx, e.clientY - drag.ly);
       const dy = drag.horizontal ? delta.dx : delta.dy;
       const now = performance.now();
       const box = drag.box;
+      if (!box) return;
       if (drag.horizontal)
         box.scrollLeft = followFinger(box.scrollLeft, dy, box.scrollWidth - box.clientWidth);
       else box.scrollTop = followFinger(box.scrollTop, dy, box.scrollHeight - box.clientHeight);
@@ -122,7 +147,7 @@ export function installSidewaysModalScroll() {
     const { dragging, box, horizontal } = drag;
     let v = drag.v;
     drag = null;
-    if (!dragging) return;
+    if (!dragging || !box) return;
     // The lift after a scroll is not a choice of the item under the finger.
     blockClickUntil = performance.now() + 400;
     let last = performance.now();

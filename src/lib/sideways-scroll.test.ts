@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followFinger, sidewaysTouchDelta } from "./sideways-scroll";
+import { dragAxis, followFinger, sidewaysTouchDelta } from "./sideways-scroll";
 import { rotateSidewaysPoint } from "./synclab/canvas-point";
 
 describe("sideways menu swipe scrolling", () => {
@@ -25,5 +25,11 @@ describe("sideways menu swipe scrolling", () => {
   it("never scrolls past the top or bottom of the menu", () => {
     expect(followFinger(10, 50, 860)).toBe(0);
     expect(followFinger(850, -50, 860)).toBe(860);
+  });
+
+  it("a wide table inside a sheet scrolls the way the finger mostly moves", () => {
+    expect(dragAxis(20, 6)).toBe("x");
+    expect(dragAxis(-4, 18)).toBe("y");
+    expect(dragAxis(9, -9)).toBe("y");
   });
 });

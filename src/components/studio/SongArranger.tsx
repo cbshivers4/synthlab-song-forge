@@ -316,7 +316,7 @@ export function SongArranger() {
                 Tap a box to switch a track on or off in that part. Tap a part name to repeat, move,
                 stretch or remove it.
               </p>
-              <div className="mt-2 overflow-x-auto pb-1">
+              <div className="arr-wide mt-2 overflow-x-auto pb-1">
                 <table className="border-separate border-spacing-1 text-sm">
                   <thead>
                     <tr>

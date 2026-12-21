@@ -6159,6 +6159,24 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
   border-top: 3px solid var(--menu-track) !important;
 }
 
+/* Phone timeline track menu: dark surface, white bold words large enough to read; the track colour stays as
+   the top edge and highlight. Custom Appearance colours still win; the computer menu is unchanged. */
+html.phone-console-active:not([data-menu-colors="custom"]) .timeline-channel-menu {
+  --fx-menu-face: oklch(0.2 0.02 255);
+  --fx-menu-key: oklch(0.3 0.02 255);
+  --fx-menu-ink: #ffffff;
+  --popover: var(--fx-menu-face);
+  --popover-foreground: var(--fx-menu-ink);
+  --foreground: var(--fx-menu-ink);
+  --muted-foreground: oklch(0.88 0.01 255);
+  --border: oklch(0.5 0.02 255);
+  color: var(--fx-menu-ink);
+}
+html.phone-console-active .timeline-channel-menu [role^="menuitem"] { font-size: 15px; font-weight: 600; line-height: 1.25; }
+html.phone-console-active .timeline-channel-menu [role^="menuitem"] svg { width: 20px; height: 20px; }
+html.phone-console-active .timeline-channel-menu [role^="menuitem"][data-disabled] { opacity: 0.6; }
+html.phone-console-active .timeline-channel-menu :is(.label-xs, [class*="text-[10px]"], [class*="text-xs"]) { font-size: 12px; font-weight: 700; }
+
 /* Track name area wears the track colour (set as --track-tint on the header). */
 .track-touch-header[data-track-tint] { background: color-mix(in oklab, var(--track-tint) 24%, var(--surface)); }
 .arrangement-timeline .track-touch-header[data-track-tint] { background: color-mix(in oklab, var(--track-tint) 24%, var(--arrangement-surface)); }
@@ -7660,8 +7678,8 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   /* A one-direction touch-action is judged in screen axes, so on the turned canvas it blocks the very swipe
      that should scroll. Lists that scroll natively must allow both directions there. */
   .phone-sideways-default :is(.looper-scroll, .track-settings-scroll, .dj-pl-scroll, .phone-touch-strips, .transport-glass-display, .timeline-track-actions, .touch-pan-x, .touch-pan-y) { touch-action: pan-x pan-y !important; }
-  .phone-sideways-default :is([role="listbox"], .pz-roll-extra, .pz-roll-bar, .drum-note-bar, .pz-note-menu) { touch-action: none !important; overscroll-behavior: contain; }
-  .phone-sideways-default :is(.pz-roll-extra, .pz-roll-bar, .drum-note-bar, .pz-note-menu) :not([role="slider"]) { touch-action: none !important; }
+  .phone-sideways-default :is([role="listbox"], .pz-roll-extra, .pz-roll-bar, .drum-note-bar, .pz-note-menu, .song-arranger) { touch-action: none !important; overscroll-behavior: contain; }
+  .phone-sideways-default :is(.pz-roll-extra, .pz-roll-bar, .drum-note-bar, .pz-note-menu, .song-arranger) :not([role="slider"]) { touch-action: none !important; }
 }
 /* Dec 21 — Acid Bass stands out: black knobs with white pointers, darker face, bright solid sections, heavy ink. */
 .synth-hardware.synth-hardware[data-synth-style="acid"] {
@@ -7730,6 +7748,11 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .phone-console .drum-note-bar .hardware-knob { width: 46px; gap: 1px; }
 .phone-console .drum-note-bar .hardware-knob-label { font-size: 8px; line-height: 1; }
 .phone-console .drum-note-bar .hardware-knob-value { font-size: 9px; line-height: 1; }
+/* Dec 21 — the whole knob (dial, name, value) fits inside the note bar, so the dial top is never cut off. */
+.phone-console .drum-roll-fit:has(> .drum-note-bar:not([data-open="false"])) { grid-template-rows: minmax(0, 1fr) 60px !important; }
+.phone-console .drum-roll-fit > div.drum-note-bar { padding-block: 3px; }
+.phone-console .drum-note-bar .hardware-knob-label { min-height: 9px; }
+.phone-console .drum-note-bar .hardware-knob-value { min-height: 10px; }
 .effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-choice { width: 108px; }
 .effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-knobs .hardware-knob { width: 60px; }
 .effect-phone-fit .gear-choice select { height: 34px; font-size: 11px; }
