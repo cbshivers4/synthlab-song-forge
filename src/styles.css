@@ -7731,3 +7731,9 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   .phone-sideways-default .effect-rack-fit { height: calc(100dvw - 190px); }
   .phone-sideways-default.phone-console-active .fx-editor:has(.effect-phone-fit) { height: calc(100dvw - 60px) !important; }
 }
+
+/* Phone piano roll: the note menu opens in the middle of the screen, away from the keys and notes. */
+.pz-note-menu-layer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 10px; background: oklch(0 0 0 / 0.55); }
+.pz-note-menu { width: min(22rem, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid var(--border); border-radius: 10px; background: var(--popover); color: var(--popover-foreground); box-shadow: 0 18px 50px oklch(0 0 0 / 0.6); scrollbar-width: auto; scrollbar-color: var(--muted-foreground) transparent; }
+.pz-note-menu-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -8px -8px 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--popover); }
+.pz-note-menu :is(button) { min-height: 40px; }
