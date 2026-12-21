@@ -94,3 +94,7 @@
 .match-gear-card ul[aria-label="Separate drum sounds"] svg {
   background: var(--match-screen);
 }
+/* Readable notes and small labels on the silver cards. */
+.match-gear-card :is(.text-muted-foreground, .label-xs, label) {
+  font-weight: 600;
+}

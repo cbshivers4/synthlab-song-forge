@@ -7242,6 +7242,9 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-unit .hardware-device-header { border-color: var(--gear-line); background: transparent; }
 .gear-unit .fx-nameplate h3 { color: var(--gear-ink); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: none; }
 .gear-unit .fx-nameplate span { color: var(--gear-ink); font-size: 11px; font-weight: 600; }
+/* Phone: the name gets its own full row so it never breaks in the middle of a word. */
+.phone-console .fx-face.gear-unit .fx-nameplate { order: -1; flex: 1 0 100%; }
+.phone-console .fx-face.gear-unit .fx-nameplate :is(h3, span) { overflow-wrap: normal; word-break: normal; }
 /* Keys are dark even on silver instruments: their ink must not inherit the faceplate ink. */
 .gear-unit :is(.hardware-device-header, .fx-editor-header, .fx-preset-strip) button:not(.fx-preset-window) {
   background: var(--gear-key-face) !important;
@@ -7542,8 +7545,8 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   --master-gold-brush: repeating-linear-gradient(0deg, oklch(1 0 0 / 0.10) 0 1px, oklch(0.2 0.02 80 / 0.055) 1px 2px, transparent 2px 4px);
   --match-metal-hi: oklch(0.9 0.005 250);
   --match-metal-lo: oklch(0.68 0.01 250);
-  --match-metal-ink: oklch(0.2 0.014 250);
-  --match-metal-dim: oklch(0.38 0.014 250);
+  --match-metal-ink: oklch(0.12 0.012 250);
+  --match-metal-dim: oklch(0.22 0.014 250);
   --match-metal-edge: oklch(0.3 0.009 250);
   --match-screen: oklch(0.13 0.017 225);
   --match-screen-ink: oklch(0.91 0.08 190);
@@ -7563,8 +7566,8 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   --tool-metal-mid: oklch(0.76 0.012 250);
   --tool-metal-lo: oklch(0.58 0.016 250);
   --tool-metal-edge: oklch(0.35 0.012 250);
-  --tool-metal-ink: oklch(0.2 0.015 250);
-  --tool-metal-dim: oklch(0.36 0.018 250);
+  --tool-metal-ink: oklch(0.12 0.012 250);
+  --tool-metal-dim: oklch(0.2 0.014 250);
   --tool-metal-screen: oklch(0.14 0.012 250);
   --tool-metal-screen-ink: oklch(0.93 0.018 170);
   --tool-metal-led: oklch(0.84 0.12 175);
@@ -7642,8 +7645,8 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .phone-console .drum-note-bar > .drum-note-scope > span { display: none; }
 .phone-console .drum-note-bar > .drum-note-knobs { display: flex; flex: 0 0 auto; gap: 14px !important; justify-content: flex-start; }
 @media (orientation: portrait) {
-  .phone-sideways-default :is([role="listbox"], .pz-roll-extra, .pz-roll-bar, .drum-note-bar) { touch-action: none !important; overscroll-behavior: contain; }
-  .phone-sideways-default :is(.pz-roll-extra, .pz-roll-bar, .drum-note-bar) :not([role="slider"]) { touch-action: none !important; }
+  .phone-sideways-default :is([role="listbox"], .pz-roll-extra, .pz-roll-bar, .drum-note-bar, .pz-note-menu) { touch-action: none !important; overscroll-behavior: contain; }
+  .phone-sideways-default :is(.pz-roll-extra, .pz-roll-bar, .drum-note-bar, .pz-note-menu) :not([role="slider"]) { touch-action: none !important; }
 }
 /* Dec 21 — Acid Bass stands out: black knobs with white pointers, darker face, bright solid sections, heavy ink. */
 .synth-hardware.synth-hardware[data-synth-style="acid"] {

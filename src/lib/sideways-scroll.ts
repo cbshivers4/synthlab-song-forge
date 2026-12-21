@@ -28,8 +28,8 @@ export const DRAG_SCROLL_SLOP = 8;
 
 /** Rows that scroll left and right: timeline tools, piano roll tools, drum note bar. */
 const ROWS = ".pz-chip-scroll, .pz-roll-bar, .drum-note-bar";
-/** Sideways scroll surfaces: vertical menus, drop-down lists, tile grids, tool sheets, and the rows above. */
-const LAYER = `[role='menu'], [role='listbox'], .pz-room-grid, .pz-roll-extra, ${ROWS}`;
+/** Sideways scroll surfaces: vertical menus, drop-down lists, tile grids, tool sheets, the piano roll's note/track menus, and the rows above. */
+const LAYER = `[role='menu'], [role='listbox'], .pz-room-grid, .pz-roll-extra, .pz-note-menu, ${ROWS}`;
 
 function scrollerFor(el: HTMLElement, layer: Element) {
   for (let n: HTMLElement | null = el; n; n = n.parentElement) {

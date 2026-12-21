@@ -133,3 +133,31 @@
   --muted-foreground: var(--tool-metal-screen-ink);
   --primary: var(--tool-metal-led);
 }
+
+/* Readable lettering on the metal faceplates: small labels and notes use the strong faceplate ink
+   (or the screen ink inside dark windows) at a heavier weight, never a pale grey. */
+.studio-metal.studio-metal[data-metal-tool] :is(.label-xs, label, .text-muted-foreground) {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+.studio-metal.studio-metal[data-metal-tool] :is(h2, h3, h4) {
+  font-weight: 800;
+}
+.studio-metal.studio-metal[data-metal-tool] .label-xs {
+  font-weight: 700;
+  opacity: 1;
+}
+.studio-metal.studio-metal[data-metal-tool] button:disabled {
+  opacity: 0.75;
+}
+.studio-metal.studio-metal[data-metal-tool] .skin-toolbar {
+  background: color-mix(in oklch, var(--tool-metal-hi) 55%, transparent);
+}
+.studio-metal.studio-metal[data-metal-tool] .skin-toolbar > label {
+  color: var(--tool-metal-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.studio-metal.studio-metal[data-metal-tool] .skin-toolbar > svg {
+  color: var(--tool-metal-ink);
+}

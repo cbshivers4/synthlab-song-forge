@@ -227,7 +227,7 @@ export function SkinControls({
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => startSkinSync(), []);
   return (
-    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-md border border-border bg-surface-2/40 px-2 py-1.5 [&>label]:shrink-0 [&>button]:shrink-0">
+    <div className="skin-toolbar flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-md border border-border bg-surface-2/40 px-2 py-1.5 [&>label]:shrink-0 [&>button]:shrink-0">
       <Palette className="size-4 text-primary" />
       <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
         {colorLabel}
