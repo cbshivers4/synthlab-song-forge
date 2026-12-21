@@ -160,7 +160,7 @@ export function FounderNotificationSettings() {
           onClick={() =>
             toast("This is how a notification looks", {
               description: "Name · email · location · device · plan",
-              duration: 10000,
+              duration: 5000,
             })
           }
         >

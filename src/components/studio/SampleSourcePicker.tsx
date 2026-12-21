@@ -53,7 +53,7 @@ export function SampleSourcePicker({ disabled = false }: { disabled?: boolean })
     else
       toast.error("Computer sound not connected", {
         description: res.error,
-        duration: 10000,
+        duration: 5000,
         ...(res.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
       });
   };
@@ -82,7 +82,7 @@ export function SampleSourcePicker({ disabled = false }: { disabled?: boolean })
                 if (off && support && !support.ok) {
                   toast.info("Computer sound isn't available here", {
                     description: support.reason,
-                    duration: 10000,
+                    duration: 5000,
                   });
                   return;
                 }
@@ -204,7 +204,7 @@ export function LineInControls({
     else
       toast.error("Player not connected", {
         description: res.error,
-        duration: 10000,
+        duration: 5000,
         ...(res.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
       });
   };

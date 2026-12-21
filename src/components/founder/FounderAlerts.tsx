@@ -50,7 +50,7 @@ const markSeen = () => {
 export const FOUNDER_TOASTER_ID = "founder-alerts";
 
 /**
- * One ten-second pop-up (and a desktop notification when the app isn't on screen).
+ * One five-second pop-up (and a desktop notification when the app isn't on screen).
  * View/Read open the dashboard; the × button can dismiss the pop-up sooner.
  */
 function alert(title: string, description: string, label: string, open: () => void) {
@@ -58,7 +58,7 @@ function alert(title: string, description: string, label: string, open: () => vo
     id: `founder:${title}:${description}`,
     toasterId: FOUNDER_TOASTER_ID,
     description,
-    duration: 10000,
+    duration: 5000,
     closeButton: true,
     action: {
       label,
