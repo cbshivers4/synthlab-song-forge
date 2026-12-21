@@ -16,8 +16,6 @@ import { effectBrand, effectCategory, effectForm } from "@/lib/synclab/effect-ca
 import { BypassButton } from "./HardwareBypass";
 import { studioChoice } from "@/lib/synclab/studio-fx";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
-import { FitToBox } from "./FitToBox";
-import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import {
   GEAR_NARROW,
   PEDAL_FIT_WIDTH,
@@ -96,7 +94,6 @@ export function RackEffect({
 }) {
   const { togglePluginBypass, movePlugin, removePlugin, setPluginParam } = useStudio();
   const [expanded, setExpanded] = useState(true);
-  const phone = useIsLandscapePhone();
   const readoutParam =
     p.params.find((param) =>
       ["time", "cutoff", "threshold", "drive", "decay", "rate"].includes(param.id),
@@ -271,15 +268,6 @@ export function RackEffect({
       </div>
     </section>
   );
-  return phone && expanded ? (
-    <FitToBox
-      minScale={0.2}
-      className="effect-phone-fit effect-rack-fit"
-      label={`${p.name} whole rack device`}
-    >
-      {module}
-    </FitToBox>
-  ) : (
-    module
-  );
+  // Phone: the device shows full size and the rack scrolls (owner, Dec 21).
+  return module;
 }

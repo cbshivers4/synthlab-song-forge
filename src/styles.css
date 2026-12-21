@@ -7647,10 +7647,10 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .phone-console .drum-note-bar > .drum-note-bar-hide { position: sticky; left: 0; z-index: 2; background: linear-gradient(var(--surface-2), var(--surface-2)), var(--background); border: 1px solid var(--border); }
 
 /* Individual phone effect windows show the complete face; lists of devices still scroll. */
-.phone-console-active .fx-editor:has(.effect-phone-fit) { height: calc(100dvh - 60px); }
-.phone-console-active .fx-editor:has(.effect-phone-fit) .fx-editor-header { min-height: 44px; padding: 0 112px 2px 2px; border-bottom-width: 1px; }
-.phone-console-active .fx-editor:has(.effect-phone-fit) .fx-editor-header h2 { flex-wrap: nowrap; font-size: 13px; white-space: nowrap; }
-.phone-console-active .fx-editor:has(.effect-phone-fit) .fx-editor-header .text-xs { display: none; }
+.phone-console-active .fx-editor:has([data-phone-full]) { height: calc(100dvh - 60px); }
+.phone-console-active .fx-editor:has([data-phone-full]) .fx-editor-header { min-height: 44px; padding: 0 112px 2px 2px; border-bottom-width: 1px; }
+.phone-console-active .fx-editor:has([data-phone-full]) .fx-editor-header h2 { flex-wrap: nowrap; font-size: 13px; white-space: nowrap; }
+.phone-console-active .fx-editor:has([data-phone-full]) .fx-editor-header .text-xs { display: none; }
 .effect-phone-fit .gear-panel { gap: 4px; padding: 4px 2px; }
 .effect-phone-fit .gear-sections { gap: 4px 0; }
 .effect-phone-fit .gear-section { padding-inline: 4px; }
@@ -7729,7 +7729,7 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .effect-rack-fit .hardware-device-header .fx-nameplate { order: initial; flex: 1 1 auto; }
 @media (orientation: portrait) and (max-width: 767px) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) {
   .phone-sideways-default .effect-rack-fit { height: calc(100dvw - 190px); }
-  .phone-sideways-default.phone-console-active .fx-editor:has(.effect-phone-fit) { height: calc(100dvw - 60px) !important; }
+  .phone-sideways-default.phone-console-active .fx-editor:has([data-phone-full]) { height: calc(100dvw - 60px) !important; }
 }
 
 /* Phone piano roll: the note menu opens in the middle of the screen, away from the keys and notes. */
