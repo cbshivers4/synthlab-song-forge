@@ -8,7 +8,7 @@ import {
   LEVEL_RED,
 } from "@/lib/synclab/level-colors";
 import { cssVarOf, elementSize, releaseElementSize } from "@/lib/display-cache";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { Button } from "@/components/ui/button";
 import { waveformDisplayGain } from "@/lib/synclab/signal-display";
@@ -156,8 +156,8 @@ export function Scope({
   return (
     <div
       data-effect-scope={effectKind}
-      className="effect-live-scope signal-screen panel relative overflow-hidden"
-      style={{ height }}
+      className="effect-live-scope scope-with-tools signal-screen panel relative overflow-hidden"
+      style={{ height, "--scope-h": `${height}px` } as CSSProperties}
     >
       <canvas
         ref={ref}
@@ -165,7 +165,7 @@ export function Scope({
         aria-label="Live channel or effect waveform"
         role="img"
       />
-      <div className="absolute right-1 top-1 flex gap-1">
+      <div className="scope-tools absolute right-1 top-1 flex gap-1">
         {(["wave", "spectrum"] as Mode[]).map((m) => (
           <Button
             variant="ghost"

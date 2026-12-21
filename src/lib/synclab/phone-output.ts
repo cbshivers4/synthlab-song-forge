@@ -4,10 +4,54 @@ export function phoneOutputDevice(userAgent: string): boolean {
 }
 
 /**
- * How much of the mix reaches the phone speaker. A busy kick-and-bass mix peaks near 1.7, so 0.55
- * lands it just at the ceiling's knee: as loud as it can go while the wave is still passed unchanged.
+ * Starting share of the mix that reaches the phone speaker, before the song has been heard. A busy
+ * kick-and-bass mix peaks near 1.7, so 0.55 lands it under the ceiling's knee.
  */
 export const PHONE_OUTPUT_HEADROOM = 0.55;
+/**
+ * Phone loudness: the speaker level follows the loudest peak of the last few seconds, so a quiet
+ * song is turned up until its peaks sit just under the knee (still passed unchanged) and a hot one
+ * is turned down to the same place. It falls at once and rises slowly, and it remembers the peak
+ * for seconds, so a kick never ducks the rest of the song.
+ */
+export const PHONE_LEVEL_TARGET = 0.75;
+export const PHONE_LEVEL_MIN = 0.4;
+export const PHONE_LEVEL_MAX = 4;
+/** Below this the song is silent or stopped: the remembered peak is kept, never raised. */
+export const PHONE_LEVEL_SILENCE = 0.003;
+/** Per 50 ms look: the remembered peak halves in about three seconds. */
+export const PHONE_LEVEL_DECAY = Math.pow(0.5, 1 / 60);
+export function nextPhonePeak(held: number, peak: number): number {
+  if (!(peak >= PHONE_LEVEL_SILENCE)) return held;
+  return Math.max(peak, held * PHONE_LEVEL_DECAY);
+}
+export const phoneLevelFor = (held: number) =>
+  Math.min(PHONE_LEVEL_MAX, Math.max(PHONE_LEVEL_MIN, PHONE_LEVEL_TARGET / Math.max(held, 1e-6)));
+/** `tick` is the shared 20 fps display clock; the sound itself stays in native audio nodes. */
+export function watchPhoneLevel(
+  ctx: BaseAudioContext,
+  tap: AnalyserNode,
+  headroom: GainNode,
+  tick: (listener: () => void) => () => void,
+) {
+  const wave = new Float32Array(tap.fftSize);
+  let held = PHONE_LEVEL_TARGET / PHONE_OUTPUT_HEADROOM;
+  let level = PHONE_OUTPUT_HEADROOM;
+  return tick(() => {
+    tap.getFloatTimeDomainData(wave);
+    let peak = 0;
+    for (let i = 0; i < wave.length; i++) {
+      const size = Math.abs(wave[i]!);
+      if (size > peak) peak = size;
+    }
+    held = nextPhonePeak(held, peak);
+    const next = phoneLevelFor(held);
+    if (Math.abs(next - level) < 0.005) return;
+    // Down quickly so a louder part is not rounded off for long; up gently so nothing swells.
+    headroom.gain.setTargetAtTime(next / PHONE_CURVE_RANGE, ctx.currentTime, next < level ? 0.01 : 0.25);
+    level = next;
+  });
+}
 /**
  * Seconds of sound a phone keeps ready. The smallest buffer ("interactive") runs dry on many
  * Android phones when drums and bass play together, which is heard as crackle, hiss and short

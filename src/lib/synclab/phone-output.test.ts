@@ -13,6 +13,9 @@ import {
   phoneCeilingCurve,
   phoneOutputDevice,
   watchPhoneAudio,
+  nextPhonePeak,
+  phoneLevelFor,
+  PHONE_LEVEL_TARGET,
 } from "./phone-output";
 
 describe("phone output protection", () => {
@@ -101,5 +104,61 @@ describe("phone output protection", () => {
     expect(PHONE_OUTPUT_HEADROOM * hotMixPeak).toBeLessThanOrEqual(PHONE_OUTPUT_KNEE);
     expect(phoneCeiling(PHONE_OUTPUT_HEADROOM * hotMixPeak)).toBe(PHONE_OUTPUT_HEADROOM * hotMixPeak);
     expect(PHONE_OUTPUT_HEADROOM).toBeGreaterThan(0.35);
+  });
+  it("turns a quiet song up and a hot one down so peaks sit just under the knee", () => {
+    expect(phoneLevelFor(0.25)).toBeCloseTo(3);
+    expect(phoneLevelFor(0.25) * 0.25).toBeLessThanOrEqual(PHONE_OUTPUT_KNEE);
+    expect(phoneLevelFor(1.7) * 1.7).toBeCloseTo(PHONE_LEVEL_TARGET);
+    // Never more than four times, however quiet, and never below 0.4.
+    expect(phoneLevelFor(0.01)).toBe(4);
+    expect(phoneLevelFor(9)).toBe(0.4);
+  });
+  it("remembers the loudest peak for seconds and ignores silence, so a kick never ducks the song", () => {
+    expect(nextPhonePeak(0.5, 1.2)).toBe(1.2);
+    // One look later (50 ms) with a quiet gap between kicks: barely changed.
+    expect(nextPhonePeak(1.2, 0.2)).toBeGreaterThan(1.18);
+    // Stopped or silent: kept exactly, so pressing Play again is not suddenly louder.
+    expect(nextPhonePeak(1.2, 0)).toBe(1.2);
+    let held = 1.2;
+    for (let i = 0; i < 60; i++) held = nextPhonePeak(held, 0.1);
+    expect(held).toBeCloseTo(0.6, 2);
+  });
+});
+
+describe("phone loudness follower", () => {
+  it("raises a quiet song gently, drops at once for a loud part and holds through silence", async () => {
+    const { watchPhoneLevel } = await import("./phone-output");
+    let peak = 0.1;
+    const tap = {
+      fftSize: 8,
+      getFloatTimeDomainData: (w: Float32Array) => w.fill(0).set([peak, -peak / 2]),
+    };
+    const moves: { level: number; glide: number }[] = [];
+    const headroom = {
+      gain: {
+        setTargetAtTime: (v: number, _t: number, glide: number) =>
+          moves.push({ level: v * PHONE_CURVE_RANGE, glide }),
+      },
+    };
+    let look = () => {};
+    watchPhoneLevel(
+      { currentTime: 0 } as BaseAudioContext,
+      tap as unknown as AnalyserNode,
+      headroom as unknown as GainNode,
+      (fn) => ((look = fn), () => {}),
+    );
+    for (let i = 0; i < 400; i++) look();
+    const quiet = moves.at(-1)!;
+    expect(quiet.level).toBe(4);
+    expect(moves.every((m, i) => i === 0 || m.level >= moves[i - 1]!.level)).toBe(true);
+    expect(quiet.glide).toBeGreaterThan(0.1);
+    peak = 1.5;
+    look();
+    expect(moves.at(-1)!.level).toBeCloseTo(0.5);
+    expect(moves.at(-1)!.glide).toBeLessThan(0.05);
+    const count = moves.length;
+    peak = 0;
+    for (let i = 0; i < 400; i++) look();
+    expect(moves.length).toBe(count);
   });
 });

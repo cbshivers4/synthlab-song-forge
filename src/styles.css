@@ -7249,6 +7249,12 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-unit .fx-nameplate span { color: var(--gear-ink); font-size: 11px; font-weight: 600; }
 /* Phone: the name gets its own full row so it never breaks in the middle of a word. */
 .phone-console .fx-face.gear-unit .fx-nameplate { order: -1; flex: 1 0 100%; }
+/* Phone keys are finger-sized, so a display's Scope/Spectrum keys sit in their own row above the
+   picture instead of on top of it. */
+.phone-console .effect-live-scope.scope-with-tools { display: flex; flex-direction: column; height: auto !important; min-height: 0; }
+.phone-console .effect-live-scope.scope-with-tools > .scope-tools { position: static; order: -1; flex: none; justify-content: flex-end; flex-wrap: wrap; padding: 4px; border-bottom: 1px solid var(--fx-window-edge, var(--border)); }
+.phone-console .effect-live-scope.scope-with-tools > .scope-tools button { font-size: 11px; font-weight: 700; color: oklch(0.96 0 0); }
+.phone-console .effect-live-scope.scope-with-tools > canvas { flex: none; height: var(--scope-h, 72px); }
 .phone-console .fx-face.gear-unit .fx-nameplate :is(h3, span) { overflow-wrap: normal; word-break: normal; }
 /* Keys are dark even on silver instruments: their ink must not inherit the faceplate ink. */
 .gear-unit :is(.hardware-device-header, .fx-editor-header, .fx-preset-strip) button:not(.fx-preset-window) {

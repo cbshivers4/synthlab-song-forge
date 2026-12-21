@@ -1,3 +1,4 @@
+import { subscribeMeterClock } from "./meter-clock";
 import {
   unisonCopyScale,
   voiceDriveAmount,
@@ -42,6 +43,7 @@ import {
   audioLatencyHint,
   connectOutputCeiling,
   connectPhoneOutput,
+  watchPhoneLevel,
   phoneOutputDevice,
   watchPhoneAudio,
 } from "./phone-output";
@@ -236,7 +238,10 @@ export class SyncLabEngine {
     }
     this.buildGraph(ctx);
     if (phoneOutputDevice(navigator.userAgent)) {
-      if (this.analyser) connectPhoneOutput(ctx, this.analyser);
+      if (this.analyser) {
+        const { headroom } = connectPhoneOutput(ctx, this.analyser);
+        watchPhoneLevel(ctx, this.analyser, headroom, subscribeMeterClock);
+      }
       watchPhoneAudio(ctx, () => document.visibilityState === "visible");
     } else if (this.analyser) connectOutputCeiling(ctx, this.analyser);
     this.unlockAudio();

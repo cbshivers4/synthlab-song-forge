@@ -93,7 +93,7 @@ export const CREATIVE_PARAMS: Record<CreativeKind, () => PluginParam[]> = {
   retro: () => [
     p("era", "Era", 0, 0, 3),
     p("wow", "Wow", 0.3, 0, 1),
-    p("drive", "Drive", 0.3, 0, 1),
+    p("drive", "Drive", 0.2, 0, 1),
     p("noise", "Noise", 0.2, 0, 1),
     p("mix", "Mix", 1, 0, 1),
     p("output", "Output", 0, -18, 6, "dB"),
@@ -906,11 +906,14 @@ export function buildCreativeFx(
       lp.frequency.value = lpF;
       const pre = ctx.createGain();
       const sat = ctx.createWaveShaper();
+      // Drive adds grit, not volume: the level it adds going in is taken back out afterwards.
+      const even = ctx.createGain();
       const setDrive = (v: number) => {
         pre.gain.value = 1 + v * 8;
         sat.curve = curve((x) => Math.tanh(x * (1 + v * 3)));
+        even.gain.value = Math.pow((1 + v * 8) * (1 + v * 3), -0.75);
       };
-      setDrive(val("drive", 0.3));
+      setDrive(val("drive", 0.2));
       const wowD = ctx.createDelay(0.1);
       wowD.delayTime.value = 0.012;
       const wow = ctx.createOscillator();
@@ -924,7 +927,8 @@ export function buildCreativeFx(
       input.connect(hp);
       hp.connect(pre);
       pre.connect(sat);
-      sat.connect(wowD);
+      sat.connect(even);
+      even.connect(wowD);
       wowD.connect(lp);
       lp.connect(post);
       post.connect(wet);
@@ -949,9 +953,28 @@ export function buildCreativeFx(
       nFilter.type = "bandpass";
       nFilter.frequency.value = era === 0 ? 3000 : 2000;
       nFilter.Q.value = 0.5;
+      // The crackle and hiss ride the sound coming in: with nothing playing the unit is silent,
+      // so a freshly added device never makes noise on its own.
+      const feel = ctx.createWaveShaper();
+      feel.curve = curve((x) => Math.abs(x));
+      const smooth = ctx.createBiquadFilter();
+      smooth.type = "lowpass";
+      smooth.frequency.value = 3;
+      const reach = ctx.createGain();
+      reach.gain.value = 20;
+      const open = ctx.createWaveShaper();
+      open.curve = curve((x) => Math.max(0, x));
+      const ride = ctx.createGain();
+      ride.gain.value = 0;
+      input.connect(feel);
+      feel.connect(smooth);
+      smooth.connect(reach);
+      reach.connect(open);
+      open.connect(ride.gain);
       noise.connect(nFilter);
       nFilter.connect(nGain);
-      nGain.connect(wet);
+      nGain.connect(ride);
+      ride.connect(wet);
       live("wow", (v, t) => glide(wowAmt.gain, v * 0.004, t));
       live("noise", (v, t) => glide(nGain.gain, noiseLevel(v), t));
       live("drive", (v) => setDrive(v));
