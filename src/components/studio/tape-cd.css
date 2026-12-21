@@ -6,7 +6,7 @@
   --deck-ink: oklch(0.88 0.01 250);
   --deck-dim: oklch(0.62 0.01 250);
   --deck-key: linear-gradient(180deg, oklch(0.86 0.005 250), oklch(0.7 0.006 250));
-  --deck-key-ink: oklch(0.18 0.005 250);
+  --deck-key-ink: oklch(0.1 0.005 250);
   --deck-lcd-bg: oklch(0.16 0.03 200);
   --deck-lcd-ink: oklch(0.86 0.13 195);
   --deck-lcd-dim: oklch(0.55 0.08 195);
@@ -44,8 +44,8 @@
   /* Machined aluminium belongs to the players, not the media on their shelves. */
   --deck-face: oklch(0.73 0.007 250);
   --deck-face-hi: oklch(0.91 0.004 250);
-  --deck-ink: oklch(0.2 0.012 250);
-  --deck-dim: oklch(0.37 0.012 250);
+  --deck-ink: oklch(0.12 0.012 250);
+  --deck-dim: oklch(0.22 0.012 250);
   --deck-brush: repeating-linear-gradient(
     0deg,
     oklch(1 0 0 / 0.16) 0 1px,
@@ -266,8 +266,8 @@
   border-radius: 3px;
   background: var(--deck-key);
   color: var(--deck-key-ink);
-  font: 700 10px var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 800 11px var(--font-mono);
+  letter-spacing: 0.06em;
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 0.7),
     0 3px 0 oklch(0.35 0.005 250),
@@ -298,7 +298,7 @@
   color: oklch(0.98 0 0);
 }
 .deck-key:disabled {
-  opacity: 0.45;
+  opacity: 0.72;
   cursor: not-allowed;
 }
 .deck-key:focus-visible {
@@ -1504,3 +1504,16 @@
 }
 
 .cassette-section .cassette-grid { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+
+/* Readable lettering on the silver decks: dark red on the light REC key, strong ink on knob labels and the tray lip. */
+.deck-key[data-danger]:not([data-active]) {
+  color: oklch(0.45 0.21 25);
+}
+:is(.cassette-deck, .cd-unit) :is(.hardware-knob-label, .hardware-knob-value) {
+  color: var(--deck-ink);
+  font-weight: 700;
+}
+.cd-lip > span {
+  color: oklch(0.14 0.01 250);
+  font-weight: 800;
+}

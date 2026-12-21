@@ -161,3 +161,14 @@
 .studio-metal.studio-metal[data-metal-tool] .skin-toolbar > svg {
   color: var(--tool-metal-ink);
 }
+/* The mixing desk in the room is a dark unit: light lettering, not the chassis' dark ink. */
+.studio-metal.studio-metal[data-metal-tool="studio-view"] .studio-console,
+.studio-metal.studio-metal[data-metal-tool="studio-view"] .studio-console :is(button, span) {
+  --foreground: var(--tool-metal-screen-ink);
+  --muted-foreground: var(--tool-metal-screen-ink);
+  color: var(--tool-metal-screen-ink);
+  font-weight: 700;
+}
+.studio-metal.studio-metal[data-metal-tool="studio-view"] .studio-console {
+  background: var(--tool-metal-screen);
+}
