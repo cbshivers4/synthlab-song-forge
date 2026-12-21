@@ -7658,6 +7658,43 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .effect-phone-fit .gear-knobs { gap: 4px; }
 .effect-phone-fit .gear-panel .hardware-knob { width: 68px; }
 .effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-section[data-lead] .gear-knobs { grid-template-columns: repeat(3, 108px 60px); gap: 4px; }
+
+/* Phone drum roll: compact rows, bar header and bottom note bar so most drums and a full bar stay visible with less scrolling. */
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) { grid-template-rows: 36px minmax(0, 1fr) !important; gap: 2px 6px; padding: 2px 4px; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > .pz-drum-bar { height: 36px; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > .pz-drum-bar button { height: 34px !important; min-height: 34px !important; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > div:first-child { height: 36px; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > div:first-child button,
+.phone-zones .drum-machine[data-phone-view="roll"] .phone-roll-heading button { height: 34px !important; min-height: 34px !important; width: 40px; }
+.phone-zones .drum-machine[data-phone-view="roll"] .drum-roll-fit > .phone-roll-heading { top: -38px; height: 34px; width: 40px; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > .drum-sequences { height: 36px; }
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > .drum-sequences button { height: 34px !important; min-height: 34px !important; min-width: 34px !important; }
+.phone-zones .drum-machine .drum-roll-fit .drum-fit-rows {
+  --pz-lab: 120px;
+  grid-template-rows: 26px repeat(var(--drum-fit-rows, 17), 22px) !important;
+}
+.phone-zones .drum-machine .drum-roll-fit :is(.drum-row-name, .drum-row-mute) { height: 22px !important; min-height: 0 !important; }
+.phone-zones .drum-machine .drum-roll-fit .drum-row-name { width: 86px; padding: 0 4px; }
+.phone-zones .drum-machine .drum-roll-fit .drum-row-name span { font-size: 10px; line-height: 1; }
+.phone-zones .drum-machine .drum-roll-fit .drum-row-mute { left: 88px; width: 28px; font-size: 10px; }
+.phone-zones .drum-machine .drum-roll-fit div:has(> .drum-step) { padding: 1px 2px; gap: 1px; }
+.phone-zones .drum-machine .drum-roll-fit .drum-step { height: 19px !important; min-height: 19px !important; border-radius: 2px; }
+.phone-zones .drum-machine .drum-roll-fit .drum-roll-label-header { width: var(--pz-lab); height: 25px; padding: 1px 2px; }
+.phone-zones .drum-machine .drum-roll-fit .pz-bar-pager { grid-template-columns: 30px 30px minmax(0, 1fr); gap: 2px; }
+.phone-zones .drum-machine .drum-roll-fit .pz-bar-pager button { border-radius: 6px; font-size: 10px; }
+.phone-zones .drum-machine .drum-roll-fit .pz-bar-pager button svg { width: 14px; height: 14px; }
+.phone-console .drum-roll-fit:has(> .drum-note-bar) { grid-template-rows: minmax(0, 1fr) 56px !important; gap: 2px; }
+.phone-console .drum-roll-fit:has(> .drum-note-bar[data-open="false"]) { grid-template-rows: minmax(0, 1fr) 26px !important; }
+.phone-console .drum-roll-fit > .drum-note-bar { gap: 8px; padding: 2px 6px; }
+.phone-console .drum-roll-fit > button.drum-note-bar { height: 26px !important; min-height: 26px !important; font-size: 11px; }
+.phone-console .drum-note-bar > .drum-note-bar-hide { width: 32px; height: 32px !important; min-height: 32px !important; }
+.phone-console .drum-note-bar > .drum-note-scope { gap: 4px; }
+.phone-console .drum-note-bar > .drum-note-scope > strong { max-width: 66px; font-size: 11px; }
+.phone-console .drum-note-bar > .drum-note-scope button { height: 32px !important; min-height: 32px !important; padding: 0 7px; font-size: 10px; }
+.phone-console .drum-note-bar > .drum-note-knobs { gap: 6px !important; }
+.phone-console .drum-note-bar .hardware-knob { width: 46px; gap: 1px; }
+.phone-console .drum-note-bar .hardware-knob-label { font-size: 8px; line-height: 1; }
+.phone-console .drum-note-bar .hardware-knob-value { font-size: 9px; line-height: 1; }
 .effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-choice { width: 108px; }
 .effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-knobs .hardware-knob { width: 60px; }
 .effect-phone-fit .gear-choice select { height: 34px; font-size: 11px; }

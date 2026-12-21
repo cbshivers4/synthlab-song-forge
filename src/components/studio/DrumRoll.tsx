@@ -48,7 +48,7 @@ import { useDrumEditorView } from "@/lib/synclab/drum-editor-view";
 import { DrumBulkControls } from "./DrumBulkControls";
 import { flamPad, mutateDrumPad, rollPad } from "./drum-fill-actions";
 import { HitMarks } from "./DrumHitMarks";
-import { hasFlam, rollSize } from "@/lib/synclab/drum-fills";
+import { QUICK_FILL_OPTIONS, hasFlam, quickFillPad, rollSize } from "@/lib/synclab/drum-fills";
 import { stepsPerBar } from "@/lib/synclab/timebase";
 import {
   clearAllHits,
@@ -67,7 +67,7 @@ const VELOCITIES = [0, 0.35, 0.7, 1] as const;
 const STEP_VIEWS = ["half", "bar", "all"] as const;
 type StepView = (typeof STEP_VIEWS)[number];
 const STEP_VIEW_LABEL: Record<StepView, string> = { half: "½ BAR", bar: "1 BAR", all: "ALL" };
-let rememberedStepView: StepView = "half";
+let rememberedStepView: StepView = "bar";
 
 export function DrumRoll({ track, initialFull = false }: { track: Track; initialFull?: boolean }) {
   const isMobile = useIsMobile();
@@ -500,8 +500,12 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
           ),
         }),
       flam: () => flamPad(fillCtx, pad),
-      fill: (every: number, offset = 0) =>
-        write(pad, { steps: steps.map((_, i) => (i % every === offset ? 0.7 : 0)) }),
+      fill: (every: number, offset = 0, retrig = 1) => {
+        const loop = transport.loop ? loopRegion(transport) : undefined;
+        const region = loop && regionForDrumEdit(track, loop) === loop ? loop : undefined;
+        if (region) updateTrack(track.id, { patternRegion: region });
+        updatePad(track.id, pad.id, quickFillPad(pad, every, offset, retrig, total, region));
+      },
       roll: () => rollPad(fillCtx, pad),
       mutate: () => mutateDrumPad(fillCtx, pad),
       repeat: () => write(pad, { steps: steps.map((v, i) => (v > 0 ? v : i % 4 === 0 ? 0.6 : 0)) }),
@@ -565,21 +569,13 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
         </Button>
       )}
       <span className="label-xs ml-2">QUICK FILL</span>
-      {(
-        [
-          ["1/4", 4, 0],
-          ["1/8", 2, 0],
-          ["1/16", 1, 0],
-          ["OFFBEAT", 4, 2],
-          ["2 & 4", 8, 4],
-        ] as const
-      ).map(([label, every, offset]) => (
+      {QUICK_FILL_OPTIONS.map(({ label, every, offset, retrig }) => (
         <Button
           key={label}
           size="sm"
           variant="ghost"
           className="h-6 px-2 text-[10px]"
-          onClick={() => tools(pad).fill(every, offset)}
+          onClick={() => tools(pad).fill(every, offset, retrig)}
         >
           {label}
         </Button>
@@ -1261,14 +1257,14 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
             <div className="drum-note-knobs">
               <Knob
                 label="VELOCITY"
-                size={fit ? 30 : 36}
+                size={fit ? 22 : 36}
                 min={0.01}
                 value={pad.steps[index] ?? 0.7}
                 onChange={(v) => edit("steps", v)}
               />
               <Knob
                 label="PITCH"
-                size={fit ? 30 : 36}
+                size={fit ? 22 : 36}
                 min={-12}
                 max={12}
                 step={1}
@@ -1277,7 +1273,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               />
               <Knob
                 label="DECAY"
-                size={fit ? 30 : 36}
+                size={fit ? 22 : 36}
                 min={0.1}
                 max={2}
                 value={pad.stepDecay?.[index] ?? 1}
@@ -1285,19 +1281,19 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               />
               <Knob
                 label="CHANCE"
-                size={fit ? 30 : 36}
+                size={fit ? 22 : 36}
                 value={pad.probability?.[index] ?? 1}
                 onChange={(v) => edit("probability", v)}
               />
               <Knob
                 label="FLAM"
-                size={fit ? 30 : 36}
+                size={fit ? 22 : 36}
                 value={pad.flam?.[index] ?? 0}
                 onChange={(v) => edit("flam", v)}
               />
               <Knob
                 label="RETRIG"
-                size={fit ? 30 : 36}
+                size={fit ? 22 : 36}
                 min={1}
                 max={4}
                 step={1}
@@ -1306,7 +1302,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               />
               <Knob
                 label="GLITCH"
-                size={fit ? 30 : 36}
+                size={fit ? 22 : 36}
                 value={pad.glitch?.[index] ?? 0}
                 onChange={(v) => edit("glitch", v)}
               />

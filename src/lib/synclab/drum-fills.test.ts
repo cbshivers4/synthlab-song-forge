@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { DrumPad } from "./types";
-import { cycleRoll, hasFlam, mutatePad, rollSize, toggleFlam } from "./drum-fills";
+import {
+  QUICK_FILL_OPTIONS,
+  cycleRoll,
+  hasFlam,
+  mutatePad,
+  quickFillPad,
+  rollSize,
+  toggleFlam,
+} from "./drum-fills";
 
 const pad = (steps: number[], extra: Partial<DrumPad> = {}): DrumPad => ({
   id: "p",
@@ -93,5 +101,35 @@ describe("Mutate", () => {
     const at = r.patch.steps!.findIndex((v, i) => i > 0 && v > 0);
     expect(r.patch.flam![at]).toBe(0.5);
     expect(r.patch.retrig![at]).toBe(3);
+  });
+});
+
+describe("Quick fill", () => {
+  it("offers 1/32, 1/32T and 1/64 alongside the standard divisions", () => {
+    expect(QUICK_FILL_OPTIONS.map((o) => o.label)).toEqual([
+      "1/4",
+      "1/8",
+      "1/16",
+      "1/32",
+      "1/32T",
+      "1/64",
+      "OFFBEAT",
+      "2 & 4",
+    ]);
+  });
+  it("writes 1/32, 1/32T and 1/64 as 2, 3 and 4 triggers per 16th step", () => {
+    const p = pad(Array(8).fill(0));
+    expect(quickFillPad(p, 1, 0, 2, 8)).toEqual({
+      steps: Array(8).fill(0.7),
+      retrig: Array(8).fill(2),
+    });
+    expect(quickFillPad(p, 1, 0, 3, 8).retrig).toEqual(Array(8).fill(3));
+    expect(quickFillPad(p, 1, 0, 4, 8).retrig).toEqual(Array(8).fill(4));
+  });
+  it("clears old retrigs when switching back to 1/16 and respects loop bounds", () => {
+    const p = pad(Array(8).fill(0.7), { retrig: Array(8).fill(4) });
+    const r = quickFillPad(p, 2, 0, 1, 8, [0, 4]);
+    expect(r.steps).toEqual([0.7, 0, 0.7, 0, 0.7, 0.7, 0.7, 0.7]);
+    expect(r.retrig).toEqual([1, 1, 1, 1, 4, 4, 4, 4]);
   });
 });

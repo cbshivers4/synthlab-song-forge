@@ -12,6 +12,8 @@ export const NOTE_REPEAT_RATES = [
   { label: "1/16", steps: 1 },
   { label: "1/16T", steps: 2 / 3 },
   { label: "1/32", steps: 0.5 },
+  { label: "1/32T", steps: 1 / 3 },
+  { label: "1/64", steps: 0.25 },
 ] as const;
 
 /** First repeat time: the next grid line of the song (or right now when the song is stopped). */

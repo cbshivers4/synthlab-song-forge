@@ -25,6 +25,40 @@ const hitsOf = (pad: DrumPad, region: DrumRegion) =>
 const filled = (pad: DrumPad, f: HitField) =>
   Array.from({ length: pad.steps.length }, (_, i) => pad[f]?.[i] ?? fallback(f));
 
+/** Quick-fill time divisions: steps-per-hit plus per-step retrigger count (2 = 1/32, 3 = 1/32T, 4 = 1/64). */
+export const QUICK_FILL_OPTIONS = [
+  { label: "1/4", every: 4, offset: 0, retrig: 1 },
+  { label: "1/8", every: 2, offset: 0, retrig: 1 },
+  { label: "1/16", every: 1, offset: 0, retrig: 1 },
+  { label: "1/32", every: 1, offset: 0, retrig: 2 },
+  { label: "1/32T", every: 1, offset: 0, retrig: 3 },
+  { label: "1/64", every: 1, offset: 0, retrig: 4 },
+  { label: "OFFBEAT", every: 4, offset: 2, retrig: 1 },
+  { label: "2 & 4", every: 8, offset: 4, retrig: 1 },
+] as const;
+
+/** Fill one drum sound at a chosen time division, keeping steps outside an active loop intact. */
+export function quickFillPad(
+  pad: DrumPad,
+  every: number,
+  offset = 0,
+  retrig = 1,
+  total = pad.steps.length,
+  region?: DrumRegion,
+): Partial<DrumPad> {
+  const count = Math.max(1, total);
+  const allowed = new Set(editableSteps(count, region));
+  const steps = Array.from({ length: count }, (_, i) =>
+    allowed.has(i) ? (i % every === offset ? 0.7 : 0) : (pad.steps[i] ?? 0),
+  );
+  const r = Math.max(1, Math.min(4, Math.round(retrig)));
+  if (r === 1 && !pad.retrig) return { steps };
+  const nextRetrig = Array.from({ length: count }, (_, i) =>
+    allowed.has(i) ? (i % every === offset ? r : 1) : (pad.retrig?.[i] ?? 1),
+  );
+  return { steps, retrig: nextRetrig };
+}
+
 /** Default grace-note amount: about 30 ms after the main hit at a little over half its level. */
 export const FLAM_AMOUNT = 0.5;
 
