@@ -225,7 +225,7 @@ function RootComponent() {
               ) : (
                 <Toaster position="bottom-right" />
               )}
-              {/* Founder alerts: near the top, expire after five seconds or close with × */}
+              {/* Founder alerts: near the top, expire after three seconds or close with × */}
               <Toaster
                 id={FOUNDER_TOASTER_ID}
                 position="top-center"

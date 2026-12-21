@@ -816,7 +816,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
                 toast("Quick start", {
                   description:
                     "1 · Add a track  2 · Open Drum Machine or Synthesizer to make a part  3 · Arm ● REC to record  4 · Shape it in the Mixer  5 · Set the export flags and share a WAV or MP3.",
-                  duration: 5000,
+                  duration: 3000,
                 })
               }
             >

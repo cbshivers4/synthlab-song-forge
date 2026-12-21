@@ -924,7 +924,7 @@ export function PadSampler() {
     if ("error" in res) {
       toast.error(`${SOURCE_LABEL[which]} not available`, {
         description: res.error,
-        duration: 5000,
+        duration: 3000,
         ...(res.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
       });
       return;
@@ -1005,7 +1005,7 @@ export function PadSampler() {
       else
         toast.error("Computer sound not connected", {
           description: c.error,
-          duration: 5000,
+          duration: 3000,
           ...(c.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
         });
       return;
@@ -1020,7 +1020,7 @@ export function PadSampler() {
       else
         toast.error("Player not connected", {
           description: c.error,
-          duration: 5000,
+          duration: 3000,
           ...(c.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
         });
       return;

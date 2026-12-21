@@ -769,3 +769,12 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [x] Playable guitar neck (six strings; four on basses) on the computer panel and the phone PLAY screen, next to the keyboard; Space Age Guitar and Space Age Bass with neon colours. Played in a test browser on computer and both phone positions: frets and strumming sound through the master. Real phones not tested.
 - [x] Arrangement templates: Remove template with a confirmation, and a line showing each template's parts and full length (owner confirmed layout and full length only, no music). Checked on computer and phone.
 - [x] Effect devices with few knobs are smaller boxes; graphs, scopes and readout windows are smaller in the rack, effect windows and the strip under the timeline. Checked in the FX Rack and the strip on a computer; phone effect windows and amps were not looked at.
+
+## Dec 21 — Phone round
+- [x] Phone piano roll: NOTE TOOLS sheet solid, above grid and keys, own scroll bar; chord list, tools sheet and tool row scroll by finger (checked with touch drags at 360×669).
+- [x] Messages disappear after 3 seconds (phone and computer measured).
+- [x] Phone drum roll: no row/step numbers; note control bar under the grid (foldable). With the bar open about 3 rows show at once; folding it gives the rows back.
+- [x] "Restore your project?" question before reopening (checked signed in, read-only).
+- [x] Acid Bass higher contrast (phone and computer screenshots).
+- [x] Phone top bar MENU pinned and fully visible.
+- [ ] Full screen by default: asks again on every touch until the browser grants it. Could not be exercised in the test browser; waits on the owner's Android phone after publishing.

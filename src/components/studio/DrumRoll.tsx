@@ -30,8 +30,10 @@ import { EDIT_BRACE_MS, braceAfterEdit } from "@/lib/synclab/smooth-control";
 import { editInstrumentNotes, type DrumHitField } from "@/lib/synclab/drum-bulk";
 import { Knob } from "./Knob";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Maximize2,
   Minimize2,
   Minus,
@@ -79,6 +81,8 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
   // Which bar the sideways scroll is showing, and whether there is more to either side.
   const [barAt, setBarAt] = useState({ bar: 0, atStart: true, atEnd: true });
   const [noteScope, setNoteScope] = useState<"one" | "all">("all");
+  // Phone: the note bar can be folded away to give the grid its rows back.
+  const [noteBarOpen, setNoteBarOpen] = useState(true);
   const { updatePad, updateTrack, setStepCount, transport, setTransport } = useStudio();
   const pads = track.pads ?? [];
   const rows = drumRows(pads);
@@ -995,19 +999,13 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                     className={`min-w-0 flex-1 text-center font-mono ${i % barSteps === 0 ? "font-semibold text-foreground" : "text-muted-foreground"} ${isMobile ? "text-xs" : i % barSteps === 0 ? "text-[9px]" : "text-[7px]"}`}
                   >
                     {/* Bar numbers match the timeline ruler; beats are dots, so a 4-bar beat reads 1–4 here too. */}
-                    {i % barSteps === 0
-                      ? Math.floor(i / barSteps) + 1
-                      : isMobile
-                        ? (i % barSteps) + 1
-                        : i % 4 === 0
-                          ? "·"
-                          : ""}
+                    {i % barSteps === 0 ? Math.floor(i / barSteps) + 1 : i % 4 === 0 ? "·" : ""}
                   </div>
                 ))}
               </div>
             </div>
 
-            {rows.map(({ pad, note }, rowIndex) => {
+            {rows.map(({ pad, note }) => {
               const steps = rowSteps(pad);
               const isSel = selected === pad.id;
               return (
@@ -1041,7 +1039,6 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                       title={`${pad.name} — MIDI note ${note} (${noteName(note)}). Click for tools.`}
                     >
                       <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-wider">
-                        {isMobile ? `${rowIndex + 1}. ` : ""}
                         {pad.name || DRUM_KIND_LABEL[pad.kind]}
                       </span>
                       <span className="shrink-0 font-mono text-[8px] text-muted-foreground">
@@ -1148,13 +1145,6 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                               setStep(pad, i, 0);
                             }}
                           >
-                            {isMobile && (
-                              <span
-                                className={`font-mono text-xs ${i % view.snap === 0 ? "text-primary" : "text-muted-foreground"}`}
-                              >
-                                {i + 1}
-                              </span>
-                            )}
                             <HitMarks pad={pad} i={i} />
                             {v > 0 && chance < 1 && (
                               <span className="absolute inset-x-0 bottom-0 block h-[2px] bg-background/70" />
@@ -1181,7 +1171,8 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
       </div>
 
       {(() => {
-        const pad = pads.find((p) => p.id === selected);
+        // Phone: the note bar is always under the grid, on the tapped drum or the first one.
+        const pad = pads.find((p) => p.id === selected) ?? (fit ? rows[0]?.pad : undefined);
         if (!pad) return null;
         const index =
           noteScope === "all"
@@ -1208,8 +1199,35 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               patternRegion: regionForDrumEdit(track, loopRegion(transport)),
             });
         };
+        if (fit && !noteBarOpen)
+          return (
+            <Button
+              variant="secondary"
+              className="drum-note-bar"
+              data-open="false"
+              aria-expanded={false}
+              onClick={() => setNoteBarOpen(true)}
+            >
+              <ChevronUp /> Note controls · {pad.name} — velocity, pitch, repeats
+            </Button>
+          );
         return (
-          <div className="drum-note-dock" role="group" aria-label="Selected instrument notes">
+          <div
+            className={fit ? "drum-note-bar" : "drum-note-dock"}
+            role="group"
+            aria-label="Selected instrument notes"
+          >
+            {fit && (
+              <Button
+                variant="secondary"
+                className="drum-note-bar-hide"
+                aria-label="Hide note controls"
+                aria-expanded
+                onClick={() => setNoteBarOpen(false)}
+              >
+                <ChevronDown />
+              </Button>
+            )}
             <div className="drum-note-scope">
               <strong className="truncate text-xs" title={pad.name}>
                 {pad.name}
@@ -1243,14 +1261,14 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
             <div className="drum-note-knobs">
               <Knob
                 label="VELOCITY"
-                size={36}
+                size={fit ? 30 : 36}
                 min={0.01}
                 value={pad.steps[index] ?? 0.7}
                 onChange={(v) => edit("steps", v)}
               />
               <Knob
                 label="PITCH"
-                size={36}
+                size={fit ? 30 : 36}
                 min={-12}
                 max={12}
                 step={1}
@@ -1259,7 +1277,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               />
               <Knob
                 label="DECAY"
-                size={36}
+                size={fit ? 30 : 36}
                 min={0.1}
                 max={2}
                 value={pad.stepDecay?.[index] ?? 1}
@@ -1267,19 +1285,19 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               />
               <Knob
                 label="CHANCE"
-                size={36}
+                size={fit ? 30 : 36}
                 value={pad.probability?.[index] ?? 1}
                 onChange={(v) => edit("probability", v)}
               />
               <Knob
                 label="FLAM"
-                size={36}
+                size={fit ? 30 : 36}
                 value={pad.flam?.[index] ?? 0}
                 onChange={(v) => edit("flam", v)}
               />
               <Knob
                 label="RETRIG"
-                size={36}
+                size={fit ? 30 : 36}
                 min={1}
                 max={4}
                 step={1}
@@ -1288,7 +1306,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               />
               <Knob
                 label="GLITCH"
-                size={36}
+                size={fit ? 30 : 36}
                 value={pad.glitch?.[index] ?? 0}
                 onChange={(v) => edit("glitch", v)}
               />

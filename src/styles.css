@@ -7593,3 +7593,40 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 @media (max-width: 767px), (orientation: landscape) and (max-width: 1100px) and (max-height: 600px) {
   .cookie-settings-floating { display: none; }
 }
+
+/* Dec 21 — phone round: solid scrollable piano roll tools, drum note bar, pinned MENU. */
+.phone-zones .pz-roll-extra-shell { position: absolute; inset: 0 0 52px 0; z-index: 60; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: linear-gradient(var(--surface), var(--surface)), var(--background); background-color: var(--background); }
+.phone-zones .pz-roll-extra-shell[hidden] { display: none; }
+.phone-zones .pz-roll-extra-shell > .pz-roll-extra { inset: 0 30px 0 0; z-index: auto; border: 0; border-radius: 0; background: transparent; }
+.phone-zones .pz-roll-extra-shell > .timeline-vscroll { top: 0; bottom: 0; width: 28px; }
+.phone-zones .pz-roll-extra button { min-height: 44px; }
+.phone-zones .pz-transport .pz-menu-button { position: sticky; right: 0; z-index: 3; margin-left: auto; background: linear-gradient(var(--surface-2), var(--surface-2)), var(--background); box-shadow: -6px 0 8px -2px color-mix(in oklab, var(--background) 80%, transparent); }
+.phone-console .drum-roll-fit:has(> .drum-note-bar) { grid-template-rows: minmax(0,1fr) 74px !important; }
+.phone-console .drum-roll-fit > .drum-note-bar { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 2px 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: var(--surface); border-top: 1px solid var(--border); }
+.phone-console .drum-roll-fit > .drum-note-bar::-webkit-scrollbar { display: none; }
+.phone-console .drum-note-bar > .drum-note-scope { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.phone-console .drum-note-bar > .drum-note-scope > strong { max-width: 84px; }
+.phone-console .drum-note-bar > .drum-note-scope button { height: 44px; min-height: 44px; padding: 0 10px; }
+.phone-console .drum-note-bar > .drum-note-scope > span { display: none; }
+.phone-console .drum-note-bar > .drum-note-knobs { display: flex; flex: 0 0 auto; gap: 14px !important; justify-content: flex-start; }
+@media (orientation: portrait) {
+  .phone-sideways-default :is([role="listbox"], .pz-roll-extra, .pz-roll-bar, .drum-note-bar) { touch-action: none !important; overscroll-behavior: contain; }
+  .phone-sideways-default :is(.pz-roll-extra, .pz-roll-bar, .drum-note-bar) :not([role="slider"]) { touch-action: none !important; }
+}
+/* Dec 21 — Acid Bass stands out: black knobs with white pointers, darker face, bright solid sections, heavy ink. */
+.synth-hardware.synth-hardware[data-synth-style="acid"] {
+  --look-face:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, oklch(0.7 0.006 90), oklch(0.56 0.008 85));
+  --look-card: oklch(0.94 0.004 90 / 0.94); --look-deck: oklch(0.9 0.005 90 / 0.9);
+  --look-edge: oklch(0.22 0.005 90); --look-ink: oklch(0.08 0.005 90); --look-dim: oklch(0.18 0.006 90);
+  --knob-accent: oklch(0.6 0.24 30); --knob-track: oklch(0.28 0.006 90 / 0.9);
+  --knob-body-hi: oklch(0.42 0.004 90); --knob-body-lo: oklch(0.1 0.004 90);
+  --knob-cap-hi: oklch(0.36 0.003 90); --knob-cap-lo: oklch(0.12 0.004 90); --knob-mark: oklch(0.99 0 0);
+  --acid-panel-2: oklch(0.94 0.004 90 / 0.94);
+}
+.synth-hardware.synth-hardware[data-synth-style="acid"] :is(.hardware-knob-label, .label-xs) { font-weight: 800; }
+.phone-console .drum-roll-fit:has(> .drum-note-bar[data-open="false"]) { grid-template-rows: minmax(0,1fr) 32px !important; }
+.phone-console .drum-roll-fit > button.drum-note-bar { justify-content: flex-start; gap: 8px; height: 32px; min-height: 32px; border-radius: 0; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.phone-console .drum-note-bar > .drum-note-bar-hide { flex: 0 0 auto; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.phone-console .drum-note-bar > .drum-note-bar-hide { position: sticky; left: 0; z-index: 2; background: linear-gradient(var(--surface-2), var(--surface-2)), var(--background); border: 1px solid var(--border); }

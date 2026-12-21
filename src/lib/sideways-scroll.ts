@@ -26,8 +26,10 @@ export function followFinger(scroll: number, fingerDelta: number, max: number) {
 /** Finger travel (layout px) before a press counts as a scroll instead of a tap. */
 export const DRAG_SCROLL_SLOP = 8;
 
-/** Sideways scroll surfaces: vertical menus/tile grids and the horizontal timeline tools row. */
-const LAYER = "[role='menu'], .pz-room-grid, .pz-chip-scroll";
+/** Rows that scroll left and right: timeline tools, piano roll tools, drum note bar. */
+const ROWS = ".pz-chip-scroll, .pz-roll-bar, .drum-note-bar";
+/** Sideways scroll surfaces: vertical menus, drop-down lists, tile grids, tool sheets, and the rows above. */
+const LAYER = `[role='menu'], [role='listbox'], .pz-room-grid, .pz-roll-extra, ${ROWS}`;
 
 function scrollerFor(el: HTMLElement, layer: Element) {
   for (let n: HTMLElement | null = el; n; n = n.parentElement) {
@@ -35,7 +37,7 @@ function scrollerFor(el: HTMLElement, layer: Element) {
     if (
       ((cs.overflowY === "auto" || cs.overflowY === "scroll") &&
         n.scrollHeight - n.clientHeight > 1) ||
-      (n.matches(".pz-chip-scroll") && n.scrollWidth - n.clientWidth > 1)
+      (n.matches(ROWS) && n.scrollWidth - n.clientWidth > 1)
     )
       return n;
     if (n === layer) break;
@@ -86,7 +88,7 @@ export function installSidewaysModalScroll() {
         lt: performance.now(),
         v: 0,
         dragging: false,
-        horizontal: box.matches(".pz-chip-scroll"),
+        horizontal: box.matches(ROWS),
       };
     },
     true,

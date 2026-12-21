@@ -72,6 +72,16 @@ import {
 } from "@/lib/synclab/cloud";
 import { supabase } from "@/integrations/supabase/client";
 import { NameEditDialog } from "./NameEditDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { FounderAnalyticsShortcut } from "./FounderAnalyticsShortcut";
 
 const FAVS_KEY = "synclab.start.favs";
@@ -238,6 +248,10 @@ export function StartScreen() {
 
   // One return to the last place per visit to this screen, however often the list loads.
   const resumeTried = useRef(false);
+  const [restoreOffer, setRestoreOffer] = useState<{
+    item: CloudProject;
+    place: ResumePlace;
+  } | null>(null);
   useEffect(() => {
     void listCloudProjects()
       .then((list) => {
@@ -251,7 +265,8 @@ export function StartScreen() {
           resumeTried.current = true;
           const place = readResumePlace();
           const back = place && list.find((p) => p.id === place.projectId);
-          if (place && back) void openCloudRef.current(back, place);
+          // Ask first: coming back by mistake should not reopen a song nobody asked for.
+          if (place && back) setRestoreOffer({ item: back, place });
           else clearResumePlace();
           return;
         }
@@ -402,6 +417,37 @@ export function StartScreen() {
 
   return (
     <div className="min-h-screen overflow-y-auto bg-background px-3 py-5 sm:px-6 sm:py-8">
+      <AlertDialog
+        open={!!restoreOffer}
+        onOpenChange={(open) => {
+          if (open) return;
+          // Closing without choosing counts as "no": the project list stays.
+          clearResumePlace();
+          setRestoreOffer(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore your project?</AlertDialogTitle>
+            <AlertDialogDescription>
+              “{restoreOffer?.item.name}” was open when you left SYNCLAB. Restoring reopens it on
+              the same screen, as you last saved it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No, don’t restore</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const offer = restoreOffer;
+                setRestoreOffer(null);
+                if (offer) void openCloud(offer.item, offer.place);
+              }}
+            >
+              Restore project
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <div className="mx-auto w-full max-w-7xl overflow-hidden rounded-md border border-border bg-surface shadow-xl shadow-background">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface-2 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -840,7 +886,9 @@ export function StartScreen() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="new-project-bpm" className="label-xs">BPM</Label>
+                <Label htmlFor="new-project-bpm" className="label-xs">
+                  BPM
+                </Label>
                 <Input
                   id="new-project-bpm"
                   type="number"

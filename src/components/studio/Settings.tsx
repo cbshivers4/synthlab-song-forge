@@ -364,7 +364,7 @@ export function Settings() {
     if (askPermission && blocked) {
       toast.error("Microphone not available", {
         description: blocked,
-        duration: 5000,
+        duration: 3000,
         action: { label: "Open in tab", onClick: openInOwnTab },
       });
       return;
@@ -376,7 +376,7 @@ export function Settings() {
         if ("error" in res) {
           toast.error("Could not open your microphone", {
             description: res.error,
-            duration: 5000,
+            duration: 3000,
             ...(res.canOpenTab ? { action: { label: "Open in tab", onClick: openInOwnTab } } : {}),
           });
           setScanning(false);

@@ -2885,7 +2885,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       toast.error("Microphone unavailable", {
         description: err instanceof Error ? err.message : "The microphone could not be opened.",
-        duration: 5000,
+        duration: 3000,
         action: { label: "Open in tab", onClick: openInOwnTab },
       });
     });
@@ -2927,7 +2927,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (engine.isRecording) {
         toast.error("Audio input disconnected — recording stopped", {
           description: `${label || "The input"} went away. The take up to that point was kept. Reconnect it and press record again.`,
-          duration: 5000,
+          duration: 3000,
         });
         void endRecordingRef.current?.(false).finally(reopen);
       } else {
@@ -3753,7 +3753,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           toast.success(cutNotes ? `Cut ${cutNotes} note${cutNotes > 1 ? "s" : ""}` : "Part cut", {
             description:
               "The right part is outlined in white. Tap its bin icon or press Delete to remove it.",
-            duration: 5000,
+            duration: 3000,
             action: { label: "Delete right", onClick: () => dropRegion("right") },
             cancel: { label: "Delete left", onClick: () => dropRegion("left") },
           });
@@ -3799,7 +3799,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           toast.success("Beat cut", {
             description:
               "The right part is outlined in white. Tap its bin icon or press Delete to remove it.",
-            duration: 5000,
+            duration: 3000,
             action: { label: "Delete right", onClick: () => dropRegion("right") },
             cancel: { label: "Delete left", onClick: () => dropRegion("left") },
           });
@@ -3877,7 +3877,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       };
       toast.success(`Cut ${sliced} clip${sliced > 1 ? "s" : ""}`, {
         description: "The right piece is outlined in white. Delete either piece, or keep both.",
-        duration: 5000,
+        duration: 3000,
         action: { label: "Delete right", onClick: () => dropClips(rightIds, leftIds, "right") },
         cancel: { label: "Delete left", onClick: () => dropClips(leftIds, rightIds, "left") },
       });

@@ -58,7 +58,7 @@ function alert(title: string, description: string, label: string, open: () => vo
     id: `founder:${title}:${description}`,
     toasterId: FOUNDER_TOASTER_ID,
     description,
-    duration: 5000,
+    duration: 3000,
     closeButton: true,
     action: {
       label,

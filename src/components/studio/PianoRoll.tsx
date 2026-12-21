@@ -121,6 +121,7 @@ export function PianoRoll({
     clipboardName,
   } = useStudio();
   const litKeys = useSyncExternalStore(subscribeKeys, keysSnapshot, () => NO_KEYS);
+  const toolsRef = useRef<HTMLDivElement>(null);
   const ROW_H = compact ? 24 : 22;
   const RULER_H = compact ? 24 : 36;
   // Keep touch-sized rows; the full keyboard scrolls inside the fitted viewport.
@@ -1044,401 +1045,411 @@ export function PianoRoll({
           <ZoomIn className="size-4" />
         </Button>
       </div>
-      <div
-        id="piano-roll-tools"
-        className={compact ? "pz-roll-extra" : "space-y-1.5"}
-        hidden={compact && !toolsOpen}
-      >
-        {track.clips?.length ? (
-          <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-1 text-xs text-muted-foreground">
-            <span>
-              {track.printedAudio
-                ? "Recorded waveform is playing; notes remain editable here."
-                : "Notes are playing; this track also holds a recorded waveform."}
+      {/* Phone: the tools sheet is solid, sits above the grid and keys, and has its own scroll bar. */}
+      <div className={compact ? "pz-roll-extra-shell" : undefined} hidden={compact && !toolsOpen}>
+        <div
+          id="piano-roll-tools"
+          ref={toolsRef}
+          className={compact ? "pz-roll-extra" : "space-y-1.5"}
+        >
+          {track.clips?.length ? (
+            <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-1 text-xs text-muted-foreground">
+              <span>
+                {track.printedAudio
+                  ? "Recorded waveform is playing; notes remain editable here."
+                  : "Notes are playing; this track also holds a recorded waveform."}
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => updateTrack(track.id, { printedAudio: !track.printedAudio })}
+              >
+                {track.printedAudio ? "PLAY NOTES" : "PLAY WAVE"}
+              </Button>
+            </div>
+          ) : null}
+          {/* toolbar */}
+          <div className="flex items-center overflow-x-auto whitespace-nowrap scrollbar-hide gap-1.5 rounded-sm border border-border bg-surface/60 p-1.5">
+            <span className="label-xs px-1">GRID</span>
+            {(
+              [
+                ["1/4", 4],
+                ["1/8", 2],
+                ["1/16", 1],
+                ["1/32", 0.5],
+              ] as const
+            ).map(([l, v]) => (
+              <Tool key={l} active={grid === v} onClick={() => setGrid(v)}>
+                {l}
+              </Tool>
+            ))}
+            <span className="label-xs px-1">LEN</span>
+            {(
+              [
+                ["1/4", 4],
+                ["1/8", 2],
+                ["1/16", 1],
+                ["1/32", 0.5],
+              ] as const
+            ).map(([l, v]) => (
+              <Tool key={`L${l}`} active={len === v} onClick={() => setLen(v)}>
+                {l}
+              </Tool>
+            ))}
+            <Select value={String(bars)} onValueChange={(v) => setBars(Number(v))}>
+              <SelectTrigger className="h-7 w-20 text-[10px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[1, 2, 4, 8].map((b) => (
+                  <SelectItem key={b} value={String(b)}>
+                    {b} BAR{b > 1 ? "S" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={String(rangePitch)}
+              onValueChange={(v) => {
+                setRangePitch(Number(v));
+                showPitch(Number(v));
+              }}
+            >
+              <SelectTrigger className="pr-oct-pick h-7 w-24 text-[10px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120].map((o) => (
+                  <SelectItem key={o} value={String(o)}>
+                    OCT {Math.floor(o / 12) - 1}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="label-xs px-1">TRACK OCT</span>
+            <Tool onClick={() => shiftTrackOctave(-1)}>−</Tool>
+            <span className="w-10 text-center font-mono text-[10px] text-primary">
+              {trackOct > 0 ? `+${trackOct}` : trackOct}
             </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => updateTrack(track.id, { printedAudio: !track.printedAudio })}
-            >
-              {track.printedAudio ? "PLAY NOTES" : "PLAY WAVE"}
-            </Button>
+            <Tool onClick={() => shiftTrackOctave(1)}>+</Tool>
           </div>
-        ) : null}
-        {/* toolbar */}
-        <div className="flex items-center overflow-x-auto whitespace-nowrap scrollbar-hide gap-1.5 rounded-sm border border-border bg-surface/60 p-1.5">
-          <span className="label-xs px-1">GRID</span>
-          {(
-            [
-              ["1/4", 4],
-              ["1/8", 2],
-              ["1/16", 1],
-              ["1/32", 0.5],
-            ] as const
-          ).map(([l, v]) => (
-            <Tool key={l} active={grid === v} onClick={() => setGrid(v)}>
-              {l}
-            </Tool>
-          ))}
-          <span className="label-xs px-1">LEN</span>
-          {(
-            [
-              ["1/4", 4],
-              ["1/8", 2],
-              ["1/16", 1],
-              ["1/32", 0.5],
-            ] as const
-          ).map(([l, v]) => (
-            <Tool key={`L${l}`} active={len === v} onClick={() => setLen(v)}>
-              {l}
-            </Tool>
-          ))}
-          <Select value={String(bars)} onValueChange={(v) => setBars(Number(v))}>
-            <SelectTrigger className="h-7 w-20 text-[10px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[1, 2, 4, 8].map((b) => (
-                <SelectItem key={b} value={String(b)}>
-                  {b} BAR{b > 1 ? "S" : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={String(rangePitch)}
-            onValueChange={(v) => {
-              setRangePitch(Number(v));
-              showPitch(Number(v));
-            }}
-          >
-            <SelectTrigger className="pr-oct-pick h-7 w-24 text-[10px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120].map((o) => (
-                <SelectItem key={o} value={String(o)}>
-                  OCT {Math.floor(o / 12) - 1}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="label-xs px-1">TRACK OCT</span>
-          <Tool onClick={() => shiftTrackOctave(-1)}>−</Tool>
-          <span className="w-10 text-center font-mono text-[10px] text-primary">
-            {trackOct > 0 ? `+${trackOct}` : trackOct}
-          </span>
-          <Tool onClick={() => shiftTrackOctave(1)}>+</Tool>
-        </div>
 
-        <div className="flex items-center overflow-x-auto whitespace-nowrap scrollbar-hide gap-1.5 rounded-sm border border-border bg-surface/60 p-1.5">
-          <Tool
-            onClick={() => {
-              if (!notes.length) return;
-              setNotes(track.id, []);
-              setSel([]);
-            }}
-          >
-            CLEAR ALL NOTES
-          </Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, step: Math.round(n.step / grid) * grid }))}>
-            QUANTIZE
-          </Tool>
-          <Tool
-            onClick={() =>
-              apply((n) => ({
-                ...n,
-                step: n.step + (Math.round(n.step / grid) * grid - n.step) * 0.5,
-              }))
-            }
-          >
-            QUANT 50%
-          </Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch + 12 }))}>OCT +</Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch - 12 }))}>OCT −</Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch + 1 }))}>+1</Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch - 1 }))}>−1</Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, velocity: Math.min(1, n.velocity + 0.1) }))}>
-            VEL +
-          </Tool>
-          <Tool
-            onClick={() => apply((n) => ({ ...n, velocity: Math.max(0.05, n.velocity - 0.1) }))}
-          >
-            VEL −
-          </Tool>
-          <Tool
-            onClick={() =>
-              apply((n) => ({
-                ...n,
-                step: Math.max(0, n.step + (Math.random() - 0.5) * 0.3),
-                velocity: Math.min(1, Math.max(0.15, n.velocity + (Math.random() - 0.5) * 0.3)),
-              }))
-            }
-          >
-            HUMANIZE
-          </Tool>
-          <Tool
-            onClick={() => {
-              const sorted = [...notes].sort((a, b) => a.step - b.step);
-              setNotes(
-                track.id,
-                notes.map((n) => {
-                  const i = sorted.findIndex((s) => s.id === n.id);
-                  const next = sorted[i + 1];
-                  return next ? { ...n, length: Math.max(grid, next.step - n.step) } : n;
-                }),
-              );
-            }}
-          >
-            LEGATO
-          </Tool>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              if (!t.length) return;
-              const end = Math.max(...t.map((n) => n.step + n.length));
-              setNotes(track.id, [
-                ...notes,
-                ...t.map((n) => ({ ...n, id: uid(), step: n.step + end })),
-              ]);
-            }}
-          >
-            DUPLICATE
-          </Tool>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              if (!t.length) return;
-              const max = Math.max(...t.map((n) => n.step + n.length));
-              const min = Math.min(...t.map((n) => n.step));
-              apply((n) => ({ ...n, step: min + (max - (n.step + n.length)) }));
-            }}
-          >
-            REVERSE
-          </Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, step: n.step * 2, length: n.length * 2 }))}>
-            2× LONGER
-          </Tool>
-          <Tool
-            onClick={() =>
-              apply((n) => ({ ...n, step: n.step / 2, length: Math.max(0.5, n.length / 2) }))
-            }
-          >
-            2× FASTER
-          </Tool>
-          <Tool active={scaleLock} onClick={() => setScaleLock(!scaleLock)}>
-            LOCK
-          </Tool>
-          <Select value={String(root)} onValueChange={(v) => setRoot(Number(v))}>
-            <SelectTrigger className="h-7 w-16 text-[10px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {NOTE_NAMES.map((n, i) => (
-                <SelectItem key={n} value={String(i)}>
-                  {n}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={scaleName} onValueChange={setScaleName}>
-            <SelectTrigger className="h-7 w-28 text-[10px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.keys(SCALES).map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {scaleLock && (
+          <div className="flex items-center overflow-x-auto whitespace-nowrap scrollbar-hide gap-1.5 rounded-sm border border-border bg-surface/60 p-1.5">
             <Tool
-              onClick={() => apply((n) => (inScale(n.pitch) ? n : { ...n, pitch: n.pitch - 1 }))}
+              onClick={() => {
+                if (!notes.length) return;
+                setNotes(track.id, []);
+                setSel([]);
+              }}
             >
-              FIT
+              CLEAR ALL NOTES
             </Tool>
-          )}
-          <Tool onClick={() => setSel(notes.map((n) => n.id))}>SELECT ALL</Tool>
-          <Tool onClick={() => setSel([])}>DESELECT</Tool>
-          <Tool onClick={deleteSelected}>{"DELETE SEL"}</Tool>
-        </div>
+            <Tool onClick={() => apply((n) => ({ ...n, step: Math.round(n.step / grid) * grid }))}>
+              QUANTIZE
+            </Tool>
+            <Tool
+              onClick={() =>
+                apply((n) => ({
+                  ...n,
+                  step: n.step + (Math.round(n.step / grid) * grid - n.step) * 0.5,
+                }))
+              }
+            >
+              QUANT 50%
+            </Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch + 12 }))}>OCT +</Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch - 12 }))}>OCT −</Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch + 1 }))}>+1</Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, pitch: n.pitch - 1 }))}>−1</Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, velocity: Math.min(1, n.velocity + 0.1) }))}>
+              VEL +
+            </Tool>
+            <Tool
+              onClick={() => apply((n) => ({ ...n, velocity: Math.max(0.05, n.velocity - 0.1) }))}
+            >
+              VEL −
+            </Tool>
+            <Tool
+              onClick={() =>
+                apply((n) => ({
+                  ...n,
+                  step: Math.max(0, n.step + (Math.random() - 0.5) * 0.3),
+                  velocity: Math.min(1, Math.max(0.15, n.velocity + (Math.random() - 0.5) * 0.3)),
+                }))
+              }
+            >
+              HUMANIZE
+            </Tool>
+            <Tool
+              onClick={() => {
+                const sorted = [...notes].sort((a, b) => a.step - b.step);
+                setNotes(
+                  track.id,
+                  notes.map((n) => {
+                    const i = sorted.findIndex((s) => s.id === n.id);
+                    const next = sorted[i + 1];
+                    return next ? { ...n, length: Math.max(grid, next.step - n.step) } : n;
+                  }),
+                );
+              }}
+            >
+              LEGATO
+            </Tool>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                if (!t.length) return;
+                const end = Math.max(...t.map((n) => n.step + n.length));
+                setNotes(track.id, [
+                  ...notes,
+                  ...t.map((n) => ({ ...n, id: uid(), step: n.step + end })),
+                ]);
+              }}
+            >
+              DUPLICATE
+            </Tool>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                if (!t.length) return;
+                const max = Math.max(...t.map((n) => n.step + n.length));
+                const min = Math.min(...t.map((n) => n.step));
+                apply((n) => ({ ...n, step: min + (max - (n.step + n.length)) }));
+              }}
+            >
+              REVERSE
+            </Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, step: n.step * 2, length: n.length * 2 }))}>
+              2× LONGER
+            </Tool>
+            <Tool
+              onClick={() =>
+                apply((n) => ({ ...n, step: n.step / 2, length: Math.max(0.5, n.length / 2) }))
+              }
+            >
+              2× FASTER
+            </Tool>
+            <Tool active={scaleLock} onClick={() => setScaleLock(!scaleLock)}>
+              LOCK
+            </Tool>
+            <Select value={String(root)} onValueChange={(v) => setRoot(Number(v))}>
+              <SelectTrigger className="h-7 w-16 text-[10px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {NOTE_NAMES.map((n, i) => (
+                  <SelectItem key={n} value={String(i)}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={scaleName} onValueChange={setScaleName}>
+              <SelectTrigger className="h-7 w-28 text-[10px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.keys(SCALES).map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {scaleLock && (
+              <Tool
+                onClick={() => apply((n) => (inScale(n.pitch) ? n : { ...n, pitch: n.pitch - 1 }))}
+              >
+                FIT
+              </Tool>
+            )}
+            <Tool onClick={() => setSel(notes.map((n) => n.id))}>SELECT ALL</Tool>
+            <Tool onClick={() => setSel([])}>DESELECT</Tool>
+            <Tool onClick={deleteSelected}>{"DELETE SEL"}</Tool>
+          </div>
 
-        {/* extra writing tools */}
-        <div className="flex items-center overflow-x-auto whitespace-nowrap scrollbar-hide gap-1.5 rounded-sm border border-border bg-surface/60 p-1.5">
-          <span className="label-xs px-1">TOOLS</span>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              if (!t.length) return;
-              const up = (p: number, deg: number) => {
-                let x = p;
-                let left = deg;
-                while (left > 0) {
-                  x += 1;
-                  if (!scaleLock || inScale(x)) left -= 1;
-                  if (x - p > 24) break;
-                }
-                return x;
-              };
-              setNotes(track.id, [
-                ...notes,
-                ...t.flatMap((n) => [
-                  { ...n, id: uid(), pitch: up(n.pitch, 3) },
-                  { ...n, id: uid(), pitch: up(n.pitch, 7) },
-                ]),
-              ]);
-            }}
-          >
-            CHORD
-          </Tool>
-          <Tool
-            onClick={() => {
-              const t = [...targets()].sort((a, b) => a.pitch - b.pitch);
-              if (t.length < 2) return;
-              const start = Math.min(...t.map((n) => n.step));
-              const ids = new Map(t.map((n, i) => [n.id, start + i * grid]));
-              setNotes(
-                track.id,
-                notes.map((n) =>
-                  ids.has(n.id) ? { ...n, step: ids.get(n.id) ?? n.step, length: grid } : n,
-                ),
-              );
-            }}
-          >
-            ARPEGGIATE
-          </Tool>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              if (!t.length) return;
-              const lowest = Math.min(...t.map((n) => n.pitch));
-              const highest = Math.max(...t.map((n) => n.pitch));
-              apply((n) => ({ ...n, pitch: lowest + (highest - n.pitch) }));
-            }}
-          >
-            INVERT
-          </Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, step: Math.max(0, n.step - grid) }))}>
-            NUDGE ←
-          </Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, step: n.step + grid }))}>NUDGE →</Tool>
-          <Tool
-            onClick={() => {
-              const t = [...targets()].sort((a, b) => a.pitch - b.pitch);
-              if (!t.length) return;
-              const off = new Map(t.map((n, i) => [n.id, i * 0.12]));
-              setNotes(
-                track.id,
-                notes.map((n) =>
-                  off.has(n.id) ? { ...n, step: n.step + (off.get(n.id) ?? 0) } : n,
-                ),
-              );
-            }}
-          >
-            STRUM
-          </Tool>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              if (!t.length) return;
-              const min = Math.min(...t.map((n) => n.step));
-              const max = Math.max(...t.map((n) => n.step)) || 1;
-              apply((n) => ({
-                ...n,
-                velocity: Math.min(
-                  1,
-                  Math.max(0.1, 0.35 + ((n.step - min) / Math.max(1, max - min)) * 0.6),
-                ),
-              }));
-            }}
-          >
-            VEL RAMP
-          </Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, velocity: 0.85 }))}>FIXED VEL</Tool>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              if (!t.length) return;
-              setNotes(track.id, [
-                ...notes,
-                ...t.map((n) => ({
+          {/* extra writing tools */}
+          <div className="flex items-center overflow-x-auto whitespace-nowrap scrollbar-hide gap-1.5 rounded-sm border border-border bg-surface/60 p-1.5">
+            <span className="label-xs px-1">TOOLS</span>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                if (!t.length) return;
+                const up = (p: number, deg: number) => {
+                  let x = p;
+                  let left = deg;
+                  while (left > 0) {
+                    x += 1;
+                    if (!scaleLock || inScale(x)) left -= 1;
+                    if (x - p > 24) break;
+                  }
+                  return x;
+                };
+                setNotes(track.id, [
+                  ...notes,
+                  ...t.flatMap((n) => [
+                    { ...n, id: uid(), pitch: up(n.pitch, 3) },
+                    { ...n, id: uid(), pitch: up(n.pitch, 7) },
+                  ]),
+                ]);
+              }}
+            >
+              CHORD
+            </Tool>
+            <Tool
+              onClick={() => {
+                const t = [...targets()].sort((a, b) => a.pitch - b.pitch);
+                if (t.length < 2) return;
+                const start = Math.min(...t.map((n) => n.step));
+                const ids = new Map(t.map((n, i) => [n.id, start + i * grid]));
+                setNotes(
+                  track.id,
+                  notes.map((n) =>
+                    ids.has(n.id) ? { ...n, step: ids.get(n.id) ?? n.step, length: grid } : n,
+                  ),
+                );
+              }}
+            >
+              ARPEGGIATE
+            </Tool>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                if (!t.length) return;
+                const lowest = Math.min(...t.map((n) => n.pitch));
+                const highest = Math.max(...t.map((n) => n.pitch));
+                apply((n) => ({ ...n, pitch: lowest + (highest - n.pitch) }));
+              }}
+            >
+              INVERT
+            </Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, step: Math.max(0, n.step - grid) }))}>
+              NUDGE ←
+            </Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, step: n.step + grid }))}>NUDGE →</Tool>
+            <Tool
+              onClick={() => {
+                const t = [...targets()].sort((a, b) => a.pitch - b.pitch);
+                if (!t.length) return;
+                const off = new Map(t.map((n, i) => [n.id, i * 0.12]));
+                setNotes(
+                  track.id,
+                  notes.map((n) =>
+                    off.has(n.id) ? { ...n, step: n.step + (off.get(n.id) ?? 0) } : n,
+                  ),
+                );
+              }}
+            >
+              STRUM
+            </Tool>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                if (!t.length) return;
+                const min = Math.min(...t.map((n) => n.step));
+                const max = Math.max(...t.map((n) => n.step)) || 1;
+                apply((n) => ({
                   ...n,
-                  id: uid(),
-                  step: n.step + grid,
-                  velocity: Math.max(0.1, n.velocity * 0.55),
-                })),
-              ]);
-            }}
-          >
-            ECHO
-          </Tool>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              if (!t.length) return;
-              setNotes(track.id, [
-                ...notes,
-                ...t.map((n) => ({
-                  ...n,
-                  id: uid(),
-                  step: Math.max(0, n.step - 0.25),
-                  velocity: Math.max(0.1, n.velocity * 0.5),
-                  length: Math.max(0.25, n.length / 2),
-                })),
-              ]);
-            }}
-          >
-            FLAM
-          </Tool>
-          <Tool onClick={() => apply((n) => ({ ...n, length: Math.max(0.25, n.length * 0.5) }))}>
-            STACCATO
-          </Tool>
-          <Tool
-            onClick={() => {
-              // strum: spread notes that start together, low to high, like a guitar downstroke
-              const t = targets();
-              const off = new Map<string, number>();
-              const groups = new Map<number, MidiNote[]>();
-              t.forEach((n) =>
-                groups.set(Math.floor(n.step), [...(groups.get(Math.floor(n.step)) ?? []), n]),
-              );
-              groups.forEach((g, st) =>
-                g
-                  .sort((a, b) => a.pitch - b.pitch)
-                  .forEach((n, i) => off.set(n.id, st + Math.min(0.9, i * 0.15))),
-              );
-              setNotes(
-                track.id,
-                notes.map((n) => (off.has(n.id) ? { ...n, step: off.get(n.id) ?? n.step } : n)),
-              );
-            }}
-          >
-            STRUM ↑
-          </Tool>
-          <Tool
-            onClick={() => {
-              const t = targets();
-              const off = new Map<string, number>();
-              const groups = new Map<number, MidiNote[]>();
-              t.forEach((n) =>
-                groups.set(Math.floor(n.step), [...(groups.get(Math.floor(n.step)) ?? []), n]),
-              );
-              groups.forEach((g, st) =>
-                g
-                  .sort((a, b) => b.pitch - a.pitch)
-                  .forEach((n, i) => off.set(n.id, st + Math.min(0.9, i * 0.15))),
-              );
-              setNotes(
-                track.id,
-                notes.map((n) => (off.has(n.id) ? { ...n, step: off.get(n.id) ?? n.step } : n)),
-              );
-            }}
-          >
-            STRUM ↓
-          </Tool>
+                  velocity: Math.min(
+                    1,
+                    Math.max(0.1, 0.35 + ((n.step - min) / Math.max(1, max - min)) * 0.6),
+                  ),
+                }));
+              }}
+            >
+              VEL RAMP
+            </Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, velocity: 0.85 }))}>FIXED VEL</Tool>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                if (!t.length) return;
+                setNotes(track.id, [
+                  ...notes,
+                  ...t.map((n) => ({
+                    ...n,
+                    id: uid(),
+                    step: n.step + grid,
+                    velocity: Math.max(0.1, n.velocity * 0.55),
+                  })),
+                ]);
+              }}
+            >
+              ECHO
+            </Tool>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                if (!t.length) return;
+                setNotes(track.id, [
+                  ...notes,
+                  ...t.map((n) => ({
+                    ...n,
+                    id: uid(),
+                    step: Math.max(0, n.step - 0.25),
+                    velocity: Math.max(0.1, n.velocity * 0.5),
+                    length: Math.max(0.25, n.length / 2),
+                  })),
+                ]);
+              }}
+            >
+              FLAM
+            </Tool>
+            <Tool onClick={() => apply((n) => ({ ...n, length: Math.max(0.25, n.length * 0.5) }))}>
+              STACCATO
+            </Tool>
+            <Tool
+              onClick={() => {
+                // strum: spread notes that start together, low to high, like a guitar downstroke
+                const t = targets();
+                const off = new Map<string, number>();
+                const groups = new Map<number, MidiNote[]>();
+                t.forEach((n) =>
+                  groups.set(Math.floor(n.step), [...(groups.get(Math.floor(n.step)) ?? []), n]),
+                );
+                groups.forEach((g, st) =>
+                  g
+                    .sort((a, b) => a.pitch - b.pitch)
+                    .forEach((n, i) => off.set(n.id, st + Math.min(0.9, i * 0.15))),
+                );
+                setNotes(
+                  track.id,
+                  notes.map((n) => (off.has(n.id) ? { ...n, step: off.get(n.id) ?? n.step } : n)),
+                );
+              }}
+            >
+              STRUM ↑
+            </Tool>
+            <Tool
+              onClick={() => {
+                const t = targets();
+                const off = new Map<string, number>();
+                const groups = new Map<number, MidiNote[]>();
+                t.forEach((n) =>
+                  groups.set(Math.floor(n.step), [...(groups.get(Math.floor(n.step)) ?? []), n]),
+                );
+                groups.forEach((g, st) =>
+                  g
+                    .sort((a, b) => b.pitch - a.pitch)
+                    .forEach((n, i) => off.set(n.id, st + Math.min(0.9, i * 0.15))),
+                );
+                setNotes(
+                  track.id,
+                  notes.map((n) => (off.has(n.id) ? { ...n, step: off.get(n.id) ?? n.step } : n)),
+                );
+              }}
+            >
+              STRUM ↓
+            </Tool>
+          </div>
         </div>
+        {compact && (
+          <TimelineVScrollbar
+            scrollRef={toolsRef}
+            controls="piano-roll-tools"
+            label="Scroll note tools up and down"
+          />
+        )}
       </div>
 
       {/* editor */}
