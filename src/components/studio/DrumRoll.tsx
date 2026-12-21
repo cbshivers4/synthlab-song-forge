@@ -1207,6 +1207,19 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
               <ChevronUp /> Note controls · {pad.name} — velocity, pitch, repeats
             </Button>
           );
+        // How many times the note plays inside its step. On the phone it sits second, so it is on
+        // screen without sliding the bar.
+        const repeats = (
+          <Knob
+            label="REPEATS"
+            size={fit ? 22 : 36}
+            min={1}
+            max={4}
+            step={1}
+            value={pad.retrig?.[index] ?? 1}
+            onChange={(v) => edit("retrig", v)}
+          />
+        );
         return (
           <div
             className={fit ? "drum-note-bar" : "drum-note-dock"}
@@ -1262,6 +1275,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                 value={pad.steps[index] ?? 0.7}
                 onChange={(v) => edit("steps", v)}
               />
+              {fit && repeats}
               <Knob
                 label="PITCH"
                 size={fit ? 22 : 36}
@@ -1291,15 +1305,7 @@ export function DrumRoll({ track, initialFull = false }: { track: Track; initial
                 value={pad.flam?.[index] ?? 0}
                 onChange={(v) => edit("flam", v)}
               />
-              <Knob
-                label="RETRIG"
-                size={fit ? 22 : 36}
-                min={1}
-                max={4}
-                step={1}
-                value={pad.retrig?.[index] ?? 1}
-                onChange={(v) => edit("retrig", v)}
-              />
+              {!fit && repeats}
               <Knob
                 label="GLITCH"
                 size={fit ? 22 : 36}
