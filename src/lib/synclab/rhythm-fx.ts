@@ -1,5 +1,5 @@
 import type { PluginInstance, PluginParam } from "./types";
-import { onDispose, type FxClock, type FxHelpers } from "./fx-dsp";
+import { onDispose, rideInput, type FxClock, type FxHelpers } from "./fx-dsp";
 
 /**
  * Replicator (beat repeat), Tape Cassette and Filterstep. Each builds a real Web Audio path
@@ -639,7 +639,9 @@ export function buildRhythmFx(
       const shape = () => {
         const k = 1 + val("drive", 0.35) * 6 * tape().hard;
         // A little asymmetry gives the even harmonics tape adds; the low cut removes the offset.
-        sat.curve = curve((x) => (Math.tanh((x + 0.08 * x * x) * k) / Math.tanh(k)) * 0.95);
+        // Saturation adds grit, not volume: most of the level it adds is taken back out.
+        const even = 0.95 / Math.pow(k, 0.7);
+        sat.curve = curve((x) => (Math.tanh((x + 0.08 * x * x) * k) / Math.tanh(k)) * even);
       };
       shape();
       const bump = ctx.createBiquadFilter();
@@ -756,7 +758,10 @@ export function buildRhythmFx(
       hissSrc.connect(hissHp);
       hissHp.connect(hissShelf);
       hissShelf.connect(hiss);
-      hiss.connect(wet);
+      // Tape noise rides the sound coming in, so the deck is silent while nothing plays.
+      const hissRide = rideInput(ctx, input);
+      hiss.connect(hissRide);
+      hissRide.connect(wet);
       hissSrc.start(t0);
       sources.push(hissSrc);
       const setMix = (m: number, t?: number) => {

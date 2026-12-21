@@ -99,6 +99,36 @@ export function shifter(
   return set;
 }
 
+/**
+ * A gate for an effect's own noise (hiss, crackle): it opens with the sound coming in and closes
+ * when nothing is playing, so a device never makes noise by itself. Connect noise → the returned
+ * gain → the effect's output.
+ */
+export function rideInput(ctx: BaseAudioContext, input: AudioNode, reach = 20): GainNode {
+  const table = (fn: (x: number) => number) => {
+    const c = new Float32Array(1025);
+    for (let i = 0; i < c.length; i++) c[i] = fn((i / (c.length - 1)) * 2 - 1);
+    return c;
+  };
+  const feel = ctx.createWaveShaper();
+  feel.curve = table((x) => Math.abs(x));
+  const smooth = ctx.createBiquadFilter();
+  smooth.type = "lowpass";
+  smooth.frequency.value = 3;
+  const lift = ctx.createGain();
+  lift.gain.value = reach;
+  const open = ctx.createWaveShaper();
+  open.curve = table((x) => Math.max(0, x));
+  const ride = ctx.createGain();
+  ride.gain.value = 0;
+  input.connect(feel);
+  feel.connect(smooth);
+  smooth.connect(lift);
+  lift.connect(open);
+  open.connect(ride.gain);
+  return ride;
+}
+
 /** Runs when the engine retires an effect's nodes (stops its oscillators and worklets). */
 const disposers = new WeakMap<AudioNode, () => void>();
 export function onDispose(node: AudioNode, fn: () => void) {

@@ -6,6 +6,7 @@ import {
   fxReadings,
   isOfflineContext,
   onDispose,
+  rideInput,
   shifter,
   type FxHelpers,
 } from "./fx-dsp";
@@ -1565,8 +1566,11 @@ export function buildStudioFx(
       hiss.loop = true;
       const hissG = gain(val("age", 0.4) * 0.01);
       hiss.connect(hissG);
-      hissG.connect(dL);
-      hissG.connect(dR);
+      // The echo's own hiss rides the sound coming in, so the unit is silent while nothing plays.
+      const hissRide = rideInput(ctx, input);
+      hissG.connect(hissRide);
+      hissRide.connect(dL);
+      hissRide.connect(dR);
       mix(0.3);
       level(output, "output", 0);
       const route = (t: number) => {

@@ -1,5 +1,5 @@
 import type { PluginInstance, PluginParam } from "./types";
-import { shifter, type FxHelpers } from "./fx-dsp";
+import { rideInput, shifter, type FxHelpers } from "./fx-dsp";
 import {
   STUDIO_DEVICES,
   STUDIO_KINDS,
@@ -955,22 +955,7 @@ export function buildCreativeFx(
       nFilter.Q.value = 0.5;
       // The crackle and hiss ride the sound coming in: with nothing playing the unit is silent,
       // so a freshly added device never makes noise on its own.
-      const feel = ctx.createWaveShaper();
-      feel.curve = curve((x) => Math.abs(x));
-      const smooth = ctx.createBiquadFilter();
-      smooth.type = "lowpass";
-      smooth.frequency.value = 3;
-      const reach = ctx.createGain();
-      reach.gain.value = 20;
-      const open = ctx.createWaveShaper();
-      open.curve = curve((x) => Math.max(0, x));
-      const ride = ctx.createGain();
-      ride.gain.value = 0;
-      input.connect(feel);
-      feel.connect(smooth);
-      smooth.connect(reach);
-      reach.connect(open);
-      open.connect(ride.gain);
+      const ride = rideInput(ctx, input);
       noise.connect(nFilter);
       nFilter.connect(nGain);
       nGain.connect(ride);
