@@ -243,11 +243,16 @@ async function signedUrl(path?: string) {
 /** Fresh playable link for audio stored in the cloud (links expire after 12 hours). */
 export const freshCloudUrl = (path: string) => signedUrl(path);
 
-async function restoreSession(session: CloudSession): Promise<CloudSession> {
+async function restoreSession(session: CloudSession, keepLocal = false): Promise<CloudSession> {
+  // Work recovered on this device (work-draft.ts) keeps its own recordings, which are newer than
+  // any stored copy, and still opens when a fresh link can't be fetched.
+  const local = (url?: string) => keepLocal && !!url?.startsWith("blob:");
+  const link = (path: string | undefined, current?: string) =>
+    keepLocal ? signedUrl(path).catch(() => current ?? "") : signedUrl(path);
   const sampleUrls = new Map<string, Promise<string>>();
   const missing = new Set<string>();
   const downPad = async (pad: DrumPad): Promise<DrumPad> => {
-    if (!pad.sampleCloudPath) return pad;
+    if (!pad.sampleCloudPath || local(pad.sampleUrl)) return pad;
     let url = sampleUrls.get(pad.sampleCloudPath);
     if (!url) {
       url = signedUrl(pad.sampleCloudPath).catch(() => "");
@@ -275,24 +280,26 @@ async function restoreSession(session: CloudSession): Promise<CloudSession> {
           return {
             ...clip,
             alts: clip.alts ? await Promise.all(clip.alts.map(down)) : undefined,
-            url: clip.cloudPath ? await signedUrl(clip.cloudPath) : clip.url,
+            url: clip.cloudPath && !local(clip.url) ? await link(clip.cloudPath, clip.url) : clip.url,
           };
         }),
       ),
       sampler: track.sampler
         ? {
             ...track.sampler,
-            url: track.sampler.cloudPath
-              ? await signedUrl(track.sampler.cloudPath)
-              : track.sampler.url,
+            url:
+              track.sampler.cloudPath && !local(track.sampler.url)
+                ? await link(track.sampler.cloudPath, track.sampler.url)
+                : track.sampler.url,
           }
         : undefined,
-      patch: track.patch?.granular?.sampleCloudPath
+      patch:
+        track.patch?.granular?.sampleCloudPath && !local(track.patch.granular.sampleUrl)
         ? {
             ...track.patch,
             granular: {
               ...track.patch.granular,
-              sampleUrl: await signedUrl(track.patch.granular.sampleCloudPath),
+              sampleUrl: await link(track.patch.granular.sampleCloudPath, track.patch.granular.sampleUrl),
             },
           }
         : track.patch,
@@ -303,7 +310,7 @@ async function restoreSession(session: CloudSession): Promise<CloudSession> {
   for (const [key, pad] of Object.entries(session.padBank ?? {})) {
     padBank[Number(key)] = {
       ...pad,
-      url: pad.cloudPath ? await signedUrl(pad.cloudPath) : pad.url,
+      url: pad.cloudPath && !local(pad.url) ? await link(pad.cloudPath, pad.url) : pad.url,
     };
   }
   if (missing.size) {
@@ -321,6 +328,9 @@ async function restoreSession(session: CloudSession): Promise<CloudSession> {
     transport: { ...session.transport, playing: false, recording: false, paused: false, step: 0 },
   };
 }
+
+/** Work recovered on this device: fresh links for stored sounds, its own recordings untouched. */
+export const refreshDraftLinks = (session: CloudSession) => restoreSession(session, true);
 
 export async function listCloudProjects(): Promise<CloudProject[]> {
   if (TEST_MODE) return [];

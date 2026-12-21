@@ -56,6 +56,14 @@ import {
   readResumePlace,
   type ResumePlace,
 } from "@/lib/synclab/resume-place";
+import { TEST_MODE } from "@/lib/synclab/test-mode";
+import {
+  clearWorkDraft,
+  loadWorkDraft,
+  markRestoredUnsaved,
+  readWorkDraftNote,
+  type WorkDraftNote,
+} from "@/lib/synclab/work-draft";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 import {
   listUserTemplates,
@@ -66,6 +74,7 @@ import {
   deleteCloudProject,
   listCloudProjects,
   loadCloudProject,
+  refreshDraftLinks,
   renameCloudProject,
   saveCloudProject,
   type CloudProject,
@@ -252,9 +261,28 @@ export function StartScreen() {
     item: CloudProject;
     place: ResumePlace;
   } | null>(null);
+  // Work in progress kept on this device comes first: it holds everything, saved or not.
+  const [draftOffer, setDraftOffer] = useState<WorkDraftNote | null>(null);
+  const draftCheck = useRef<Promise<WorkDraftNote | null> | null>(null);
+  const checkDraft = () =>
+    (draftCheck.current ??= TEST_MODE
+      ? Promise.resolve(null)
+      : supabase.auth
+          .getSession()
+          .then(({ data }) => readWorkDraftNote(data.session?.user.id ?? ""))
+          .catch(() => null));
+  useEffect(() => {
+    let gone = false;
+    void checkDraft().then((note) => {
+      if (!gone && note) setDraftOffer(note);
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
   useEffect(() => {
     void listCloudProjects()
-      .then((list) => {
+      .then(async (list) => {
         setCloud(list);
         // An invite link (?song=<id>) opens that song once you're signed in.
         const url = new URL(window.location.href);
@@ -263,6 +291,7 @@ export function StartScreen() {
           // The phone closed the page while you were in another app: go back to the same song and screen.
           if (resumeTried.current) return;
           resumeTried.current = true;
+          if (await checkDraft()) return;
           const place = readResumePlace();
           const back = place && list.find((p) => p.id === place.projectId);
           // Ask first: coming back by mistake should not reopen a song nobody asked for.
@@ -356,6 +385,33 @@ export function StartScreen() {
     }
   };
 
+  /** Everything that was on screen when the app closed, saved or not. */
+  const openDraft = async () => {
+    setCloudBusy("draft");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const draft = await loadWorkDraft(data.session?.user.id ?? "");
+      if (!draft) throw new Error("Your work could not be found on this device any more.");
+      const session = await refreshDraftLinks(draft.session);
+      restore(session);
+      if (draft.trackId && session.tracks.some((t) => t.id === draft.trackId))
+        select(draft.trackId);
+      if (draft.panel) setPanel(draft.panel as PanelId);
+      markResumed(true);
+      markRestoredUnsaved();
+      setProject({ ...draft.project, openedAt: Date.now() });
+      setStage("studio");
+      toast.success(`Back in ${draft.project.name}, with everything you did`, {
+        description:
+          "This is your work as you left it. It is only on this device until you press Save.",
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not restore your work");
+    } finally {
+      setCloudBusy(null);
+    }
+  };
+
   const openCloudRef = useRef(openCloud);
   openCloudRef.current = openCloud;
 
@@ -418,11 +474,13 @@ export function StartScreen() {
   return (
     <div className="min-h-screen overflow-y-auto bg-background px-3 py-5 sm:px-6 sm:py-8">
       <AlertDialog
-        open={!!restoreOffer}
+        open={!!draftOffer || !!restoreOffer}
         onOpenChange={(open) => {
           if (open) return;
           // Closing without choosing counts as "no": the project list stays.
           clearResumePlace();
+          if (draftOffer) void clearWorkDraft();
+          setDraftOffer(null);
           setRestoreOffer(null);
         }}
       >
@@ -430,8 +488,9 @@ export function StartScreen() {
           <AlertDialogHeader>
             <AlertDialogTitle>Restore your project?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{restoreOffer?.item.name}” was open when you left SYNCLAB. Restoring reopens it on
-              the same screen, as you last saved it.
+              {draftOffer
+                ? `“${draftOffer.project.name}” was open when you left SYNCLAB. Restoring brings back everything you did, including work you had not saved, on the same screen. Choosing No throws that unsaved work away.`
+                : `“${restoreOffer?.item.name ?? ""}” was open when you left SYNCLAB. Restoring reopens it on the same screen, as you last saved it.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -439,8 +498,11 @@ export function StartScreen() {
             <AlertDialogAction
               onClick={() => {
                 const offer = restoreOffer;
+                const draft = draftOffer;
                 setRestoreOffer(null);
-                if (offer) void openCloud(offer.item, offer.place);
+                setDraftOffer(null);
+                if (draft) void openDraft();
+                else if (offer) void openCloud(offer.item, offer.place);
               }}
             >
               Restore project

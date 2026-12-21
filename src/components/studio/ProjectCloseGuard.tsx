@@ -18,6 +18,7 @@ import {
   needsSavePrompt,
   projectFingerprint,
 } from "@/lib/synclab/project-close";
+import { takeRestoredUnsaved } from "@/lib/synclab/work-draft";
 import { toast } from "sonner";
 
 export function ProjectCloseGuard() {
@@ -31,7 +32,11 @@ export function ProjectCloseGuard() {
   latest.current = { snapshot, transport };
 
   useEffect(() => {
-    if (stage === "studio") baseline.current = projectFingerprint(latest.current.snapshot());
+    // Work brought back after the app was closed is not in the account yet: leaving still asks to save.
+    if (stage === "studio")
+      baseline.current = takeRestoredUnsaved()
+        ? ""
+        : projectFingerprint(latest.current.snapshot());
   }, [stage]);
 
   useEffect(() => {
