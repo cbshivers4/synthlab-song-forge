@@ -7193,6 +7193,9 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
    (.gear-unit) and the device strip (.live-device). Knobs are restyled only through --knob-*
    variables and SVG part classes so the owner's own control colours still apply. */
 [data-gear-finish] {
+  --gear-key-face: oklch(0.22 0.012 250);
+  --gear-key-ink: oklch(0.98 0 0);
+  --gear-screen-ink: oklch(0.9 0.1 200);
   --gear-hi: oklch(0.36 0.012 255);
   --gear-lo: oklch(0.24 0.012 255);
   --gear-ink: oklch(0.96 0 0);
@@ -7237,11 +7240,24 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-unit[data-bypassed="true"] .gear-panel { filter: saturate(0.4) brightness(0.85); }
 .gear-unit .fx-rack-vents { display: none; }
 .gear-unit .hardware-device-header { border-color: var(--gear-line); background: transparent; }
-.gear-unit .fx-nameplate h3 { color: var(--gear-ink); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-.gear-unit .fx-nameplate span { color: var(--gear-soft); }
-.gear-unit .hardware-device-header button:not([aria-pressed]) { color: var(--gear-ink); }
+.gear-unit .fx-nameplate h3 { color: var(--gear-ink); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: none; }
+.gear-unit .fx-nameplate span { color: var(--gear-ink); font-size: 11px; font-weight: 600; }
+/* Keys are dark even on silver instruments: their ink must not inherit the faceplate ink. */
+.gear-unit :is(.hardware-device-header, .fx-editor-header, .fx-preset-strip) button:not(.fx-preset-window) {
+  background: var(--gear-key-face) !important;
+  color: var(--gear-key-ink) !important;
+  --accent: var(--gear-key-face);
+  --accent-foreground: var(--gear-key-ink);
+  font-weight: 700;
+  text-shadow: none;
+}
+.gear-unit :is(.hardware-device-header, .fx-editor-header, .fx-preset-strip) button:disabled { opacity: 0.6; }
+.gear-unit .fx-preset-window { background: var(--display-black) !important; color: var(--gear-screen-ink) !important; }
+.gear-unit .fx-preset-window .fx-preset-caption { color: var(--gear-key-ink); font-size: 11px; font-weight: 700; }
+.gear-unit .fx-parameter-window > span { color: var(--gear-key-ink); font-size: 11px; font-weight: 600; }
+.gear-unit .fx-parameter-window strong { color: var(--gear-screen-ink); }
 .gear-unit .fx-output-strip { color: var(--gear-ink); }
-.gear-unit .fx-output-strip span { color: var(--gear-soft); }
+.gear-unit .fx-output-strip span { color: var(--gear-ink); font-size: 11px; font-weight: 600; }
 /* Sizes: rack heights keep their ears; half-rack, desktop and module units are narrower boxes. */
 .fx-face.gear-unit:is([data-gear-chassis="half"], [data-gear-chassis="desk"], [data-gear-chassis="lunch"]) { width: 100%; margin-inline: auto; }
 .fx-face.gear-unit:is([data-gear-chassis="half"], [data-gear-chassis="desk"], [data-gear-chassis="lunch"]) .hardware-rack-ear { display: none; }
@@ -7288,7 +7304,7 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-section { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
 .gear-section + .gear-section { box-shadow: -1px 0 0 var(--gear-line); }
 .gear-section[data-lead] { flex-grow: 3; }
-.gear-section h4 { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 6px; color: var(--gear-ink); font: 700 9px var(--font-mono); letter-spacing: 0.16em; white-space: nowrap; }
+.gear-section h4 { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 6px; color: var(--gear-ink); font: 700 11px var(--font-mono); letter-spacing: 0.08em; white-space: nowrap; }
 .gear-section h4::before, .gear-section h4::after { content: ""; flex: 1; min-width: 8px; height: 6px; margin-bottom: 3px; border-top: 1px solid currentColor; opacity: 0.75; }
 .gear-section h4::before { border-left: 1px solid currentColor; }
 .gear-section h4::after { border-right: 1px solid currentColor; }
@@ -7304,8 +7320,9 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .gear-panel[data-gear-kind="sixfx"] .gear-section[data-lead] .gear-knobs { display: grid; grid-template-columns: repeat(auto-fill, 128px 64px); justify-content: center; align-items: center; gap: 6px; }
 .gear-panel[data-gear-kind="sixfx"] .gear-choice { width: 128px; }
 .gear-panel[data-gear-kind="sixfx"] .gear-knobs .hardware-knob { width: 64px; }
-.gear-panel .hardware-knob-label { color: var(--gear-ink); font-size: 9px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
-.gear-panel .hardware-knob-value { color: var(--gear-soft); }
+.gear-unit .hardware-knob-label { color: var(--gear-ink) !important; font-size: 11px; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.gear-unit .hardware-knob-value { color: var(--gear-ink) !important; font-size: 11px; font-weight: 600; }
+.gear-unit .hardware-knob button { background: var(--gear-key-face) !important; color: var(--gear-key-ink) !important; font-weight: 700; }
 .gear-steps .fx-step-faders { padding: 4px 0 0; }
 .gear-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; border-top: 1px solid var(--gear-line); color: var(--gear-soft); font: 9px var(--font-mono); letter-spacing: 0.1em; }
 .gear-footer button { height: 26px; color: var(--gear-ink); }
@@ -7418,7 +7435,7 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .live-device[data-gear-finish] .live-device-body { padding-block: 4px 4px; }
 .live-device[data-gear-finish] .live-device-dials { row-gap: 0; }
 /* Mixer effect windows: keys on the unit stay dark with light legends on every faceplate. */
-.fx-editor.gear-unit :is(.fx-editor-header, .fx-preset-strip) button:not(.fx-preset-window) { color: oklch(0.95 0 0); }
+.fx-editor.gear-unit :is(.fx-editor-header, .fx-preset-strip) button:not(.fx-preset-window) { color: var(--gear-key-ink); }
 .fx-editor.gear-unit .fx-editor-header { color: var(--gear-ink); }
 .fx-editor.gear-unit .fx-editor-header .text-muted-foreground { color: var(--gear-soft); }
 .gear-panel .effect-response-window > :is(.eq-titlebar, .label-xs), .gear-panel .effect-response-window .eq-titlebar .label-xs { color: var(--gear-soft); }
