@@ -156,7 +156,7 @@ export function PluginRack() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="plugin-rack-page space-y-3">
       <header className="flex flex-wrap items-center gap-3 border-b border-border pb-3">
         <div className="flex items-center gap-2">
           <Cpu className="size-5 text-primary" />

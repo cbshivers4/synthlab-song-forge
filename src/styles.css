@@ -7267,6 +7267,21 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
 .fx-editor .gear-panel { padding: 4px 2px 0; }
 .gear-screens { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 8px; min-width: 0; }
 .gear-screens:empty { display: none; }
+.gear-panel[data-has-display="false"] > .gear-screens { display: none; }
+.gear-panel[data-screen-layout="bottom"] > .gear-screens { order: 2; }
+.gear-panel[data-screen-layout="bottom"] > .gear-footer { order: 3; }
+.gear-panel[data-screen-layout="bottom"] > .gear-motion { order: 4; }
+.gear-panel[data-screen-layout="top"] > .gear-screens { justify-content: flex-start; }
+.gear-panel[data-screen-layout="top"] > .gear-screens > * { max-width: 100%; }
+.gear-panel[data-screen-layout="bottom"] > .gear-screens > * { max-width: 320px; }
+.gear-panel:is([data-screen-layout="left"], [data-screen-layout="right"])[data-has-display="true"] { display: grid; grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.7fr); align-items: start; }
+.gear-panel:is([data-screen-layout="left"], [data-screen-layout="right"]) > .gear-screens { grid-column: 1; grid-row: 1; }
+.gear-panel:is([data-screen-layout="left"], [data-screen-layout="right"]) > .gear-sections { grid-column: 2; grid-row: 1; }
+.gear-panel[data-screen-layout="right"][data-has-display="true"] { grid-template-columns: minmax(0, 1.7fr) minmax(150px, 0.8fr); }
+.gear-panel[data-screen-layout="right"] > .gear-screens { grid-column: 2; }
+.gear-panel[data-screen-layout="right"] > .gear-sections { grid-column: 1; }
+.gear-panel:is([data-screen-layout="left"], [data-screen-layout="right"]) > :is(.gear-footer, .gear-motion, .gear-steps) { grid-column: 1 / -1; }
+.gear-panel .gear-screens :is(.effect-response-window, .effect-live-scope) { border-color: var(--gear-line); background: var(--hardware-black); box-shadow: inset 0 0 0 1px var(--gear-line), 0 2px 3px var(--gear-line); }
 .gear-screens > * { flex: 1 1 200px; min-width: 0; max-width: 460px; }
 .gear-screens > .effect-live-scope { border: 3px solid oklch(0.05 0 0); border-radius: 4px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.25); background: oklch(0.04 0 0); }
 .gear-sections { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px 0; min-width: 0; }
@@ -7630,3 +7645,52 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .phone-console .drum-roll-fit > button.drum-note-bar { justify-content: flex-start; gap: 8px; height: 32px; min-height: 32px; border-radius: 0; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .phone-console .drum-note-bar > .drum-note-bar-hide { flex: 0 0 auto; width: 44px; height: 44px; min-height: 44px; padding: 0; }
 .phone-console .drum-note-bar > .drum-note-bar-hide { position: sticky; left: 0; z-index: 2; background: linear-gradient(var(--surface-2), var(--surface-2)), var(--background); border: 1px solid var(--border); }
+
+/* Individual phone effect windows show the complete face; lists of devices still scroll. */
+.phone-console-active .fx-editor:has(.effect-phone-fit) { height: calc(100dvh - 60px); }
+.phone-console-active .fx-editor:has(.effect-phone-fit) .fx-editor-header { min-height: 44px; padding: 0 112px 2px 2px; border-bottom-width: 1px; }
+.phone-console-active .fx-editor:has(.effect-phone-fit) .fx-editor-header h2 { flex-wrap: nowrap; font-size: 13px; white-space: nowrap; }
+.phone-console-active .fx-editor:has(.effect-phone-fit) .fx-editor-header .text-xs { display: none; }
+.effect-phone-fit .gear-panel { gap: 4px; padding: 4px 2px; }
+.effect-phone-fit .gear-sections { gap: 4px 0; }
+.effect-phone-fit .gear-section { padding-inline: 4px; }
+.effect-phone-fit .gear-section h4 { margin-bottom: 3px; }
+.effect-phone-fit .gear-knobs { gap: 4px; }
+.effect-phone-fit .gear-panel .hardware-knob { width: 68px; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-section[data-lead] .gear-knobs { grid-template-columns: repeat(3, 108px 60px); gap: 4px; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-choice { width: 108px; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-knobs .hardware-knob { width: 60px; }
+.effect-phone-fit .gear-choice select { height: 34px; font-size: 11px; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-screens { justify-content: flex-end; }
+.effect-phone-fit .fx-workbench { padding: 4px; gap: 4px; }
+.effect-phone-fit .fx-section { padding: 4px; }
+.effect-phone-fit .fx-section-knobs { gap: 4px; }
+.effect-phone-fit .hardware-knob { position: relative; padding-bottom: 16px; gap: 2px; }
+.effect-phone-fit .hardware-knob > [data-midi-learn] { position: absolute; bottom: 0; height: 16px; }
+.effect-phone-fit .hardware-knob > [data-midi-learn] button { height: 16px !important; min-height: 16px !important; padding: 0 6px; font-size: 8px; }
+.effect-phone-fit .hardware-knob-label { font-size: 10px; line-height: 12px; }
+.effect-phone-fit .hardware-knob-value { min-height: 12px; font-size: 11px; line-height: 12px; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] { display: grid; grid-template-columns: minmax(0,1fr) 150px; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-sections { display: contents; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-section[data-lead] { grid-column: 1; grid-row: 1 / 3; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-section:not([data-lead]) { grid-column: 2; grid-row: 1; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-screens { grid-column: 2; grid-row: 2; order: initial; }
+.effect-phone-fit .gear-panel[data-gear-kind="sixfx"] .gear-footer { grid-column: 1 / -1; }
+.gear-panel .gear-screens > .fx-vu-pair { flex: 0 1 400px; max-width: 400px; }
+.effect-phone-fit .gear-panel[data-gear-kind="vumeter"] .gear-screens { justify-content: center; }
+.effect-phone-fit .gear-panel[data-gear-kind="vumeter"] .fx-vu-pair { width: 320px; max-width: 320px; flex-basis: 320px; }
+.effect-phone-fit .gear-panel[data-gear-kind="vumeter"] .fx-vu-pair .vuf { max-height: 80px; }
+.effect-rack-fit { height: calc(100dvh - 190px); flex: none; }
+.phone-console-active .plugin-rack-page > header { flex-wrap: nowrap; gap: 8px; padding-bottom: 4px; }
+.phone-console-active .plugin-rack-page > header > div > span { display: none; }
+.phone-console-active .plugin-rack-page > header > [role="combobox"] { width: 160px; }
+.phone-console-active .plugin-rack-page .plugin-rack-badge { display: none; }
+.phone-console-active .plugin-rack-page .plugin-rack-cabinet { padding: 4px; }
+.effect-rack-fit .fx-output-strip { display: none; }
+.effect-rack-fit .hardware-device-header { padding-block: 2px; }
+.effect-rack-fit .fx-parameter-window { display: none; }
+.effect-rack-fit .hardware-device-header .fx-nameplate { order: initial; flex: 1 1 auto; }
+@media (orientation: portrait) and (max-width: 767px) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) {
+  .phone-sideways-default .effect-rack-fit { height: calc(100dvw - 190px); }
+  .phone-sideways-default.phone-console-active .fx-editor:has(.effect-phone-fit) { height: calc(100dvw - 60px) !important; }
+}

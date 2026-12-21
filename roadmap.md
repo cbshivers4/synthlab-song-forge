@@ -1,3 +1,7 @@
+# Dec 21 — Individual effect displays and phone fit
+- [x] Varied useful displays, screen-free simple pedals, large knobs and dynamics sliders; preserve audio and settings.
+- [x] All 76 built-in effects checked in mixer windows at 360×669 and 740×360: whole-device fit, no scrolling, control keyboard edits and Close; all 76 desktop rack faces checked at 1280×1800. Six FX playing edits and phone rack fit also checked at 669×312. 87 effect tests pass; physical phones not tested.
+
 # Dec 20 — Compact effect faceplates
 - [x] Removed Six FX's stretched empty section height, tightened tall/desktop/module panels, and retained all controls and fixed exits.
 - [x] Six FX windows checked at 360×669, 740×360 and 1280×1800: all six menus/eight knobs retained, Amount edit while playing, Close reachable, no horizontal overflow. Six representative rack devices checked at all three sizes; nine effect tests pass. Full all-device stress scan was stopped; physical devices and every effect individually were not checked.

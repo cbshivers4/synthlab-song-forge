@@ -855,6 +855,13 @@ const STUDIO_SHAPES: Partial<Record<PluginKind, Shape>> = {
 /** Whether an effect has a parameter-derived picture; devices without one show their live scope instead. */
 export const effectHasGraph = (kind: PluginKind) => Boolean(SHAPES[kind] ?? STUDIO_SHAPES[kind]);
 
+/** Both the strip and full face show only implemented responses, otherwise the real signal. */
+export function effectDisplayMode(kind: PluginKind, screen: "none" | "graph" | "scope" | "both") {
+  const wantsGraph = screen === "graph" || screen === "both";
+  const graph = wantsGraph && effectHasGraph(kind);
+  return { graph, scope: screen === "scope" || screen === "both" || (wantsGraph && !graph) };
+}
+
 const PRO_EQ_COLORS = [
   "var(--display-orange)",
   "var(--display-yellow)",

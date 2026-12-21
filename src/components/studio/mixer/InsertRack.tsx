@@ -217,8 +217,8 @@ function EffectWindow({
             </span>
           </DialogTitle>
         </DialogHeader>
-        <EffectScroll>
-          <EffectPresetMenu plugin={p} onParam={onParam} />
+        <EffectPresetMenu plugin={p} onParam={onParam} />
+        <EffectScroll fitPhone>
           {p.kind === "paraeq" && isTrack ? (
             <ProEq trackId={midiId} plugin={p} />
           ) : p.kind === "vocoder" && isTrack ? (

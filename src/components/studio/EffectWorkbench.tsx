@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { PluginInstance, PluginParam } from "@/lib/synclab/types";
 import { withDefaultParams } from "@/lib/synclab/plugins";
 import { Knob } from "./Knob";
-import { EffectDisplay, effectHasGraph } from "./EffectDisplay";
+import { EffectDisplay, effectHasGraph, effectDisplayMode } from "./EffectDisplay";
 import { Scope } from "./Scope";
 import { XYPad } from "./XYPad";
 import { FxLiveMeter } from "./FxMeters";
@@ -108,24 +108,48 @@ function GearPanel({
         ] as [string, PluginParam[], boolean][]
       ).filter(([, list]) => list.length > 0);
   // A unit whose screen has no drawn response shows its live signal instead of an empty window.
-  const wantsGraph = spec.screen === "graph" || spec.screen === "both";
-  const graph = wantsGraph && effectHasGraph(plugin.kind);
-  const scope = spec.screen === "scope" || spec.screen === "both" || (wantsGraph && !graph);
+  const { graph, scope } = effectDisplayMode(plugin.kind, spec.screen);
+  // Printed meters remain useful on dynamics; unrelated simple devices need no screen.
+  const meter = [
+    "studiocomp",
+    "channelstrip",
+    "multiband",
+    "deesser",
+    "expander",
+    "truepeak",
+    "vumeter",
+    "tuner",
+    "vocaltune",
+  ].includes(plugin.kind);
+  const layout = ["bitcrusher", "transient", "retro", "tapecassette", "filter"].includes(
+    plugin.kind,
+  )
+    ? "left"
+    : ["modulator", "unison", "imager", "pitchvoice", "resonator"].includes(plugin.kind)
+      ? "right"
+      : ["sixfx", "trigate", "modfx"].includes(plugin.kind)
+        ? "bottom"
+        : "top";
+  const displayHeight = ["eq", "preq", "channelstrip", "multiband", "mbsat"].includes(plugin.kind)
+    ? 108
+    : ["delay", "analogecho", "reverb", "openair"].includes(plugin.kind)
+      ? 64
+      : 84;
   return (
-    <div className="gear-panel" data-gear-kind={plugin.kind} data-gear-screen={spec.screen}>
-      <div className="gear-screens">
-        <FxLiveMeter plugin={plugin} />
-        {graph && (
-          <EffectDisplay
-            plugin={plugin}
-            height={spec.chassis === "3u" ? 96 : 72}
-            onParam={onParam}
-          />
-        )}
+    <div
+      className="gear-panel"
+      data-gear-kind={plugin.kind}
+      data-gear-screen={spec.screen}
+      data-screen-layout={layout}
+      data-has-display={graph || scope || meter}
+    >
+      <div className="gear-screens" aria-label={`${plugin.name} signal display`}>
+        {meter && <FxLiveMeter plugin={plugin} />}
+        {graph && <EffectDisplay plugin={plugin} height={displayHeight} onParam={onParam} />}
         {scope && (
           <Scope
             scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
-            height={spec.chassis === "3u" ? 48 : 38}
+            height={graph ? 38 : plugin.kind === "sixfx" ? 32 : displayHeight}
             effectKind={plugin.kind}
           />
         )}
@@ -175,7 +199,18 @@ function GearPanel({
                         ? (v: number) => studioChoice(plugin.kind, p.id, v) ?? ""
                         : undefined
                     }
-                    size={plugin.kind === "sixfx" ? 42 : gearKnobSize(spec.chassis, lead)}
+                    shape={
+                      family === "dynamics" && ["attack", "release"].includes(p.id)
+                        ? "fader"
+                        : "dial"
+                    }
+                    size={
+                      family === "dynamics" && ["attack", "release"].includes(p.id)
+                        ? 32
+                        : plugin.kind === "sixfx"
+                          ? 48
+                          : Math.max(48, gearKnobSize(spec.chassis, lead))
+                    }
                     onChange={(v) => onParam(p.id, v)}
                     midiTarget={{ id: midiId, param: `${midiPrefix}:${plugin.id}:${p.id}` }}
                   />
@@ -330,26 +365,23 @@ function EnclosureWorkbench({
       data-studio-fx={isStudioKind(plugin.kind) ? plugin.kind : undefined}
       data-window-variant={plugin.name.toLowerCase().includes("echo") ? "tape" : undefined}
     >
-      <div className="fx-section fx-section-display">
-        <h4>
-          {family === "meter"
-            ? "LIVE READING"
-            : family === "buffer"
-              ? "DELAY BUFFER"
-              : family === "space"
-                ? "SPACE RESPONSE"
-                : family === "sequence"
-                  ? "PATTERN RESPONSE"
-                  : "SIGNAL RESPONSE"}
-        </h4>
-        <FxLiveMeter plugin={plugin} />
-        <EffectDisplay plugin={plugin} height={76} onParam={onParam} />
-        <Scope
-          scopeId={plugin.bypass ? `bypassed:${plugin.id}` : plugin.id}
-          height={40}
-          effectKind={plugin.kind}
-        />
-      </div>
+      {effectForm(plugin.kind) !== "pedal" && effectHasGraph(plugin.kind) && (
+        <div className="fx-section fx-section-display">
+          <h4>
+            {family === "meter"
+              ? "LIVE READING"
+              : family === "buffer"
+                ? "DELAY BUFFER"
+                : family === "space"
+                  ? "SPACE RESPONSE"
+                  : family === "sequence"
+                    ? "PATTERN RESPONSE"
+                    : "SIGNAL RESPONSE"}
+          </h4>
+          <FxLiveMeter plugin={plugin} />
+          <EffectDisplay plugin={plugin} height={76} onParam={onParam} />
+        </div>
+      )}
       <div className="fx-controls-bank">
         {controls(input, family === "dynamics" ? "DETECTOR" : "INPUT FILTER", "input")}
         {controls(core, heading, "core")}
