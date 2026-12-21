@@ -1013,6 +1013,8 @@ export function PianoRoll({
           aria-pressed={multi}
           onClick={() => {
             setMode("select");
+            // Turning it on picks every note; tapping a note then takes it out or puts it back.
+            if (!multi) setSel(notes.map((n) => n.id));
             setMulti(!multi);
           }}
         >
