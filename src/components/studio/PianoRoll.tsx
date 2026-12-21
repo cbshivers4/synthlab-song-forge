@@ -555,6 +555,54 @@ export function PianoRoll({
     </Button>
   );
 
+  const trackMenuBody = (
+    <>
+          <div className="border-b border-border px-2 py-1 font-mono text-xs">{track.name}</div>
+          <Button
+            variant="ghost"
+            className="h-10 w-full justify-start gap-2 text-xs"
+            onClick={() => setTrackMenu(false)}
+          >
+            <Pencil className="size-4" />
+            Edit notes
+          </Button>
+          <Button
+            variant="ghost"
+            className="h-10 w-full justify-start gap-2 text-xs"
+            onClick={() => {
+              copyTrack(track.id);
+              setTrackMenu(false);
+            }}
+          >
+            <Copy className="size-4" />
+            Copy track content
+          </Button>
+          <Button
+            variant="ghost"
+            className="h-10 w-full justify-start gap-2 text-xs"
+            onClick={() => {
+              cutTrack(track.id);
+              setTrackMenu(false);
+            }}
+          >
+            <Scissors className="size-4" />
+            Cut track content
+          </Button>
+          <Button
+            variant="ghost"
+            className="h-10 w-full justify-start gap-2 text-xs"
+            disabled={!clipboardName}
+            onClick={() => {
+              pasteTrack(track.id);
+              setTrackMenu(false);
+            }}
+          >
+            <ClipboardPaste className="size-4" />
+            Paste at playhead
+          </Button>
+    </>
+  );
+
   const noteMenuBody = (
     <>
           <div className="border-b border-border px-2 py-1 font-mono text-xs">
@@ -740,61 +788,51 @@ export function PianoRoll({
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
     >
-      <Popover open={trackMenu} onOpenChange={setTrackMenu}>
-        <PopoverAnchor virtualRef={trackAnchor} />
-        <PopoverContent
-          aria-label="Selected track actions"
-          className="w-56 space-y-1 p-2"
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onCloseAutoFocus={(e) => e.preventDefault()}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="border-b border-border px-2 py-1 font-mono text-xs">{track.name}</div>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            onClick={() => setTrackMenu(false)}
-          >
-            <Pencil className="size-4" />
-            Edit notes
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            onClick={() => {
-              copyTrack(track.id);
-              setTrackMenu(false);
+      {compact ? (
+        // Phone: same centred, scrolling sheet as the note menu.
+        trackMenu && (
+          <div
+            className="pz-note-menu-layer"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              if (e.target === e.currentTarget) setTrackMenu(false);
             }}
+            onClick={(e) => e.stopPropagation()}
           >
-            <Copy className="size-4" />
-            Copy track content
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            onClick={() => {
-              cutTrack(track.id);
-              setTrackMenu(false);
-            }}
+            <div
+              role="dialog"
+              aria-label="Selected track actions"
+              className="pz-note-menu app-menu space-y-1 p-2"
+            >
+              <div className="pz-note-menu-head">
+                <span className="font-mono text-xs font-bold">TRACK MENU</span>
+                <Button
+                  variant="outline"
+                  className="h-10 px-3 text-xs"
+                  onClick={() => setTrackMenu(false)}
+                >
+                  Close
+                </Button>
+              </div>
+              {trackMenuBody}
+            </div>
+          </div>
+        )
+      ) : (
+        <Popover open={trackMenu} onOpenChange={setTrackMenu}>
+          <PopoverAnchor virtualRef={trackAnchor} />
+          <PopoverContent
+            aria-label="Selected track actions"
+            className="w-56 space-y-1 p-2"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => e.preventDefault()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
           >
-            <Scissors className="size-4" />
-            Cut track content
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            disabled={!clipboardName}
-            onClick={() => {
-              pasteTrack(track.id);
-              setTrackMenu(false);
-            }}
-          >
-            <ClipboardPaste className="size-4" />
-            Paste at playhead
-          </Button>
-        </PopoverContent>
-      </Popover>
+            {trackMenuBody}
+          </PopoverContent>
+        </Popover>
+      )}
       <div ref={trackAnchor} />
       {compact ? (
         // Phone: the note menu sits in the middle of the screen, clear of the keys and notes,
