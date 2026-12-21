@@ -3024,7 +3024,8 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .plugin-rack-browser-device button { color: var(--foreground); }
 @media (max-width: 1100px) {
   .plugin-rack-workstation { grid-template-columns: minmax(0,1fr); }
-  .plugin-rack-browser-list { grid-template-columns: repeat(auto-fit,minmax(175px,1fr)); max-height: 240px; }
+  /* Each group shows all its devices; the page scrolls, so no row is cut off inside a short inner box. */
+  .plugin-rack-browser-list { grid-template-columns: repeat(auto-fill,minmax(175px,1fr)); max-height: none; overflow: visible; }
 }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 600px) and (max-width: 1100px) {
   .plugin-rack-cabinet { padding: 10px; }
@@ -7771,3 +7772,18 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .pz-note-menu { width: min(22rem, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid var(--border); border-radius: 10px; background: var(--popover); color: var(--popover-foreground); box-shadow: 0 18px 50px oklch(0 0 0 / 0.6); scrollbar-width: auto; scrollbar-color: var(--muted-foreground) transparent; }
 .pz-note-menu-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -8px -8px 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--popover); }
 .pz-note-menu :is(button) { min-height: 40px; }
+
+/* Timeline "Open instrument" button: navy on every track, phone and computer. */
+:root { --open-instrument-bg: oklch(0.27 0.09 262); --open-instrument-ink: oklch(0.97 0.01 250); --open-instrument-edge: oklch(0.45 0.1 262); }
+.timeline-open-instrument.timeline-open-instrument, .phone-track-editor.phone-track-editor { background: var(--open-instrument-bg) !important; color: var(--open-instrument-ink) !important; border: 1px solid var(--open-instrument-edge) !important; }
+.timeline-open-instrument.timeline-open-instrument:hover, .phone-track-editor.phone-track-editor:hover { background: color-mix(in oklab, var(--open-instrument-bg) 82%, white) !important; }
+.timeline-open-instrument svg, .phone-track-editor svg { color: var(--open-instrument-ink); }
+
+/* Piano roll keys drawn like a real keyboard in every theme: ivory white keys, shorter black keys on top. */
+:root { --roll-key-white: oklch(0.97 0.01 90); --roll-key-black: oklch(0.17 0.01 260); --roll-key-line: oklch(0.55 0.01 260); }
+.roll-key.roll-key { position: relative; justify-content: flex-end; background: var(--roll-key-white) !important; color: var(--roll-key-black) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.roll-key.roll-key[data-key="white"] + .roll-key[data-key="white"] { box-shadow: inset 0 1px 0 var(--roll-key-line) !important; }
+.roll-key.roll-key[data-key="black"] { justify-content: flex-start; color: var(--roll-key-white) !important; background: linear-gradient(to right, var(--roll-key-black) 0 64%, var(--roll-key-white) 64%) !important; }
+.roll-key[data-key="black"]::after { content: ""; position: absolute; left: 64%; right: 0; top: 50%; height: 1px; background: var(--roll-key-line); }
+.roll-key.roll-key[data-lit] { background: var(--primary) !important; color: var(--primary-foreground) !important; box-shadow: inset 0 0 8px var(--primary) !important; }
+.roll-key.roll-key[data-key="black"][data-lit] { background: linear-gradient(to right, var(--primary) 0 64%, var(--roll-key-white) 64%) !important; }

@@ -220,6 +220,7 @@ export function DrumMachine({ track }: { track: Track }) {
   const [tapRec, setTapRec] = useState(false);
   const { view, updateView, ready } = useDrumEditorView(track.id);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
+  const touchHit = useRef<{ id: string; at: number } | null>(null);
   const [stepPage, setStepPage] = useState(0);
   const [widePhone, setWidePhone] = useState(false);
   useEffect(() => {
@@ -1339,15 +1340,24 @@ export function DrumMachine({ track }: { track: Track }) {
                   aria-pressed={focused}
                   onClick={() => {
                     // With note repeat on, a press rolls from press to release instead of one hit.
-                    if (repeatRate === 0) hitPad(pad);
+                    if (repeatRate !== 0) return;
+                    // A finger press already played this pad the moment it touched (below).
+                    const touched = touchHit.current;
+                    touchHit.current = null;
+                    if (touched && touched.id === pad.id && performance.now() - touched.at < 800)
+                      return;
+                    hitPad(pad);
                   }}
                   onPointerDown={(e) => {
-                    if (
-                      repeatRate <= 0 ||
-                      e.button !== 0 ||
-                      (e.target as HTMLElement).closest("button,[role='checkbox']")
-                    )
+                    if ((e.target as HTMLElement).closest("button,[role='checkbox']")) return;
+                    // Fingers play on touch-down: a tap that slides a little is never lost
+                    // to scrolling, and the sound does not wait for the finger to lift.
+                    if (repeatRate === 0 && e.pointerType === "touch") {
+                      touchHit.current = { id: pad.id, at: performance.now() };
+                      hitPad(pad);
                       return;
+                    }
+                    if (repeatRate <= 0 || e.button !== 0) return;
                     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
                     startRepeat(pad);
                   }}

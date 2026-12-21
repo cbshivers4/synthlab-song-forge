@@ -1600,13 +1600,10 @@ export function PianoRoll({
               aria-label={`Preview ${NOTE_NAMES[p % 12]}${Math.floor(p / 12) - 1}`}
               onClick={() => previewNote(track.id, p)}
               style={{ height: ROW_H }}
-              className={`flex w-full items-center justify-end border-b border-background px-1 font-mono text-[8px] font-semibold transition-colors duration-75 ${
-                litKeys.includes(p)
-                  ? "bg-primary text-primary-foreground shadow-[inset_0_0_8px_var(--primary)]"
-                  : isBlack(p)
-                    ? "bg-background text-muted-foreground"
-                    : "bg-foreground text-background"
-              }`}
+              data-key={isBlack(p) ? "black" : "white"}
+              data-lit={litKeys.includes(p) || undefined}
+              data-c={((p % 12) + 12) % 12 === 0 || undefined}
+              className="roll-key flex w-full items-center px-1 font-mono text-[8px] font-semibold transition-colors duration-75"
             >
               {NOTE_NAMES[((p % 12) + 12) % 12]}
               {Math.floor(p / 12) - 1}

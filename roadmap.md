@@ -1,3 +1,7 @@
+# Dec 21 — Pads, navy Open instrument, FX list, piano keys
+- [x] Phone drum pads play on finger touch-down, once per tap (17/17 at 360×669 and 740×360; mouse click once on desktop). All 828 pads across 50 kits measured non-silent and level; real phone not tested.
+- [x] Navy "Open instrument" button on phone and desktop timeline; FX Rack effect list no longer clipped inside inner boxes; piano roll keys drawn as a real keyboard in every theme.
+
 # Dec 21 — Individual effect displays and phone fit
 - [x] Varied useful displays, screen-free simple pedals, large knobs and dynamics sliders; preserve audio and settings.
 - [x] All 76 built-in effects checked in mixer windows at 360×669 and 740×360: whole-device fit, no scrolling, control keyboard edits and Close; all 76 desktop rack faces checked at 1280×1800. Six FX playing edits and phone rack fit also checked at 669×312. 87 effect tests pass; physical phones not tested.
