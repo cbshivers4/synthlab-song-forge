@@ -296,7 +296,7 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
                   {exportOn && <Flag className="size-3 text-amber-300" />}
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-60 space-y-3 p-3">
+              <PopoverContent align="start" className="timeline-options-menu w-60 space-y-3 p-3">
                 <div className="label-xs">Timeline options</div>
                 <TimelineOptionsPanel />
               </PopoverContent>

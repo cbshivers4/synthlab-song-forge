@@ -6177,6 +6177,12 @@ html.phone-console-active .timeline-channel-menu [role^="menuitem"] svg { width:
 html.phone-console-active .timeline-channel-menu [role^="menuitem"][data-disabled] { opacity: 0.6; }
 html.phone-console-active .timeline-channel-menu :is(.label-xs, [class*="text-[10px]"], [class*="text-xs"]) { font-size: 12px; font-weight: 700; }
 
+/* Phone Timeline options pop-up: white bold words instead of small grey ones. */
+html.phone-console-active:not([data-menu-colors="custom"]) .timeline-options-menu { --popover: oklch(0.2 0.02 255); --popover-foreground: #ffffff; --foreground: #ffffff; --muted-foreground: oklch(0.9 0.01 255); background: var(--popover); color: #ffffff; }
+html.phone-console-active .timeline-options-menu { width: 17rem; font-weight: 600; }
+html.phone-console-active .timeline-options-menu :is(.label-xs, label, p, span, button) { font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--foreground); }
+html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-foreground"]) { font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+
 /* Track name area wears the track colour (set as --track-tint on the header). */
 .track-touch-header[data-track-tint] { background: color-mix(in oklab, var(--track-tint) 24%, var(--surface)); }
 .arrangement-timeline .track-touch-header[data-track-tint] { background: color-mix(in oklab, var(--track-tint) 24%, var(--arrangement-surface)); }
