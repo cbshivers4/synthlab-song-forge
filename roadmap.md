@@ -1,3 +1,7 @@
+# Current — TB-303-style Acid Bass
+- [ ] Add classic tone bank, pitch/time writing, ties, lengths, 64 memories and chain materialization.
+- [ ] Verify slide/accent audio, persistence-compatible track data, focused tests and phone/desktop controls.
+
 # Dec 22 — Desktop playback pauses while tweaking
 - [x] Timeline rows, menu bar, tool rail, toolbars, status bar, shortcuts and live-player bridges no longer redraw on sound/mix edits; closed preset browser and closed drop-down options are not rebuilt; Melody Match voice knobs render once the hand rests (180 ms) and queue the song ahead first.
 - [x] Measured on production builds (before vs after, 3-channel demo, CPU slowed 3x): page-busy time while dragging fell on Mixer 1.7 s -> 0.4-0.65 s and Melody Match 8.9 s -> 2.1 s; synth, drums and Melody Generator about the same. 0 missed beats before and after; an actual stop was never reproduced. Remaining per-move hitch (0.1-0.2 s at 3x) is mostly browser drawing of the open screen, not measured on a large song or the owner's computer.

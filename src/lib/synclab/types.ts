@@ -92,6 +92,8 @@ export interface FilterStage {
 }
 
 export interface SynthPatch {
+  /** Optional 303-style accent response; absent preserves older sounds. */
+  acidTone?: { accent: number };
   touch?: {
     root: number;
     octave: number;
@@ -556,6 +558,8 @@ export interface DrumSequence {
 }
 
 export interface Track {
+  /** 64 Acid Bass pattern memories; notes remain the shared playable source. */
+  acidSequence?: import("./acid-pattern").AcidSequence;
   id: string;
   name: string;
   kind: TrackKind;
