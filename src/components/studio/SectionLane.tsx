@@ -2,7 +2,7 @@ import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { useRef, useState } from "react";
 import { songSteps, stepsPerBar } from "@/lib/synclab/timebase";
 import { Copy, LayoutList, Plus, Trash2 } from "lucide-react";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { openSongArranger } from "./SongArranger";
 import { SECTION_COLORS, SECTION_NAMES } from "@/lib/synclab/types";
 import {
@@ -29,7 +29,16 @@ export function SectionLane() {
     duplicateSection,
     gotoSection,
     autoSections,
-  } = useStudio();
+  } = useStudioFields([
+    "sections",
+    "transport",
+    "addSection",
+    "updateSection",
+    "removeSection",
+    "duplicateSection",
+    "gotoSection",
+    "autoSections",
+  ]);
   const gridRef = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");

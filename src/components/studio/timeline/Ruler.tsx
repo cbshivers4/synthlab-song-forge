@@ -10,7 +10,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Flag, Settings2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { TimelineOptionsPanel } from "./EditToolbar";
 
@@ -139,7 +139,7 @@ function rulerEdgeScroll(grid: HTMLElement | null, apply: (x: number, y: number)
 
 export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canvasBars?: number }) {
   const liveStep = usePlayStep();
-  const { transport, setTransport } = useStudio();
+  const { transport, setTransport } = useStudioFields(["transport", "setTransport"]);
   const isMobile = useIsMobile();
   const gridRef = useRef<HTMLDivElement>(null);
   const bars = Math.max(1, transport.bars ?? 4);
@@ -474,7 +474,7 @@ export function TimelineOverview({
   setZoom: (z: number) => void;
 }) {
   const liveStep = usePlayStep();
-  const { transport } = useStudio();
+  const { transport } = useStudioFields(["transport"]);
   const total = songSteps(transport.bars);
   const [view, setView] = useState({ left: 0, width: 1 });
   const barRef = useRef<HTMLDivElement>(null);

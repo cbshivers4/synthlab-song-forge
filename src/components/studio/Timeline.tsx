@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { toast } from "sonner";
 import { clipFromLocalFile } from "@/lib/synclab/local-files";
 import { SectionLane } from "./SectionLane";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { AddTrackMenu } from "@/components/studio/AddTrackMenu";
 import { TrackSearch } from "@/components/studio/TrackSearch";
 import type { Track } from "@/lib/synclab/types";
@@ -96,7 +96,25 @@ export function Timeline({
     selectedIds,
     paintSelectIds,
     editTool,
-  } = useStudio();
+  } = useStudioFields([
+    "tracks",
+    "transport",
+    "addTrack",
+    "addClip",
+    "setPanel",
+    "loadSample",
+    "folders",
+    "renameFolder",
+    "removeFolder",
+    "toggleFolderCollapsed",
+    "setTransport",
+    "moveTrackToIndex",
+    "selectBoxed",
+    "clearTimelineSelection",
+    "selectedIds",
+    "paintSelectIds",
+    "editTool",
+  ]);
   // Pop-up with Copy / Cut / Paste where a selection ends (box drag, name drag, or a press on picked tracks).
   const [selMenu, setSelMenu] = useState<{ x: number; y: number } | null>(null);
   const closeSelMenu = useCallback(() => setSelMenu(null), []);
@@ -359,7 +377,11 @@ export function Timeline({
   // Track-name column width: remembered on this device, separately for phone and desktop.
   const widthPrefs = phone ? HEADER_WIDTH.phone : HEADER_WIDTH.desktop;
   const [headerWidth, setHeaderWidthRaw] = useState<number>(HEADER_WIDTH.desktop.initial);
-  const setHeaderWidth = (width: number) => setHeaderWidthRaw(clampHeaderWidth(width, phone));
+  // Stable, so memoised track rows are not redrawn by every timeline render.
+  const setHeaderWidth = useCallback(
+    (width: number) => setHeaderWidthRaw(clampHeaderWidth(width, phone)),
+    [phone],
+  );
   const widthKey = useRef<string | null>(null);
   useEffect(() => {
     let width: number = widthPrefs.initial;
@@ -640,11 +662,7 @@ export function Timeline({
 
   // keeps the playhead in view while the song plays, when FOLLOW is on
   useEffect(() => {
-    if (
-      !timelineShouldFollow(phone, transport.follow) ||
-      !transport.playing
-    )
-      return;
+    if (!timelineShouldFollow(phone, transport.follow) || !transport.playing) return;
     const follow = () => {
       const el = scrollRef.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -670,7 +688,15 @@ export function Timeline({
       unsubscribe();
       observer.disconnect();
     };
-  }, [transport.follow, transport.playing, transport.recording, totalSteps, phone, headerWidth, zoom]);
+  }, [
+    transport.follow,
+    transport.playing,
+    transport.recording,
+    totalSteps,
+    phone,
+    headerWidth,
+    zoom,
+  ]);
   return (
     <section
       ref={sectionRef}

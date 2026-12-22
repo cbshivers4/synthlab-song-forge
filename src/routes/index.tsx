@@ -37,7 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useStudio, type PanelId } from "@/lib/synclab/store";
+import { useStudioFields, type PanelId, useStudioSelect } from "@/lib/synclab/store";
 import { braceForStall } from "@/lib/synclab/smooth-control";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { TimelineTopBar, TopBar } from "@/components/studio/TopBar";
@@ -279,7 +279,7 @@ export const Route = createFileRoute("/")({
 
 function DetachedPanels() {
   const ids = useDetached();
-  const { selected, tracks } = useStudio();
+  const { selected, tracks } = useStudioFields(["selected", "tracks"]);
   const drumTrack = selected?.kind === "drum" ? selected : tracks.find((t) => t.kind === "drum");
   const synthTrack =
     selected?.patch && selected.kind !== "sampler"
@@ -486,7 +486,7 @@ function SafePanels(props: {
   float: FloatState;
   setFloat: (f: (p: FloatState) => FloatState) => void;
 }) {
-  const { panel, setPanel } = useStudio();
+  const { panel, setPanel } = useStudioFields(["panel", "setPanel"]);
   return (
     <ToolErrorBoundary
       key={panel ?? "none"}
@@ -508,7 +508,13 @@ function Panels({
 }) {
   const workspace = useWorkspacePrefs();
   const isMobile = useIsMobile();
-  const { selected, tracks, panel, setPanel, select } = useStudio();
+  const { selected, tracks, panel, setPanel, select } = useStudioFields([
+    "selected",
+    "tracks",
+    "panel",
+    "setPanel",
+    "select",
+  ]);
   const drumTrack = selected?.kind === "drum" ? selected : tracks.find((t) => t.kind === "drum");
   const pianoTrack = selected?.patch ? selected : tracks.find((t) => t.patch);
   const synthTrack =
@@ -1012,7 +1018,8 @@ function Panels({
 
 function StatusBar() {
   const liveStep = usePlayStep();
-  const { tracks, transport, panel, savedAt } = useStudio();
+  const { transport, panel, savedAt } = useStudioFields(["transport", "panel", "savedAt"]);
+  const channelCount = useStudioSelect((api) => api.tracks.length);
   const [engine, setEngine] = useState<{ state: string; rate: number; latency: number }>({
     state: "idle",
     rate: 48000,
@@ -1054,7 +1061,7 @@ function StatusBar() {
       <span title="Round-trip latency reported by the browser">{engine.latency} ms</span>
       <span>{transport.bpm} BPM</span>
       <span>{transport.beatsPerBar ?? 4}/4</span>
-      <span>{tracks.length} CH</span>
+      <span>{channelCount} CH</span>
       {/* Wide enough for the last bar, so the items after it never shift while playing. */}
       <span
         className="inline-block tabular-nums"
@@ -1077,7 +1084,7 @@ function FloatingDevices({
   float: FloatState;
   setFloat: (f: (p: FloatState) => FloatState) => void;
 }) {
-  const { selected, tracks } = useStudio();
+  const { selected, tracks } = useStudioFields(["selected", "tracks"]);
   const drumTrack = selected?.kind === "drum" ? selected : tracks.find((t) => t.kind === "drum");
   const synthTrack = selected?.patch ? selected : tracks.find((t) => t.patch);
   return (
@@ -1108,7 +1115,7 @@ function FloatingDevices({
 
 function StudioWorkspace() {
   const isMobile = useIsMobile();
-  const { panel } = useStudio();
+  const { panel } = useStudioFields(["panel"]);
   const workspace = useWorkspacePrefs();
   const mobileAccessibility = useMobileAccessibility();
   // Studio Pro layout: on a computer the mixer docks under the timeline unless the user chose Full view.
@@ -1349,7 +1356,7 @@ function Studio() {
 }
 
 function AddDrumTrack() {
-  const { addTrack } = useStudio();
+  const { addTrack } = useStudioFields(["addTrack"]);
   return (
     <div className="flex flex-col items-start gap-3 p-4">
       <p className="text-sm text-muted-foreground">This song has no drum track yet.</p>

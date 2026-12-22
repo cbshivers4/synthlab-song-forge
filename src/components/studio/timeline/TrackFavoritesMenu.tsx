@@ -14,7 +14,7 @@ import { loadedKitPads } from "@/lib/synclab/drum-kit-load";
 import { DRUM_KITS, SYNTH_PRESETS } from "@/lib/synclab/presets";
 import { presetMatchesSynth } from "@/lib/synclab/preset-categories";
 import { starredIn, useStarred } from "@/lib/synclab/starred-presets";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import type { DrumKitId, Track } from "@/lib/synclab/types";
 import { starPreset } from "../FavoriteStar";
 import { synthStyleOf } from "./shared";
@@ -24,7 +24,11 @@ import { synthStyleOf } from "./shared";
  * kit menu, loaded through the same actions, so the menu never keeps a second list or sound path.
  */
 export function TrackFavoritesMenu({ track }: { track: Track }) {
-  const { userPresets, loadPreset, updateTrack } = useStudio();
+  const { userPresets, loadPreset, updateTrack } = useStudioFields([
+    "userPresets",
+    "loadPreset",
+    "updateTrack",
+  ]);
   const drum = track.kind === "drum";
   const synth = (track.kind === "instrument" || track.kind === "midi") && Boolean(track.patch);
   const style = synth ? synthStyleOf(track) : "";
@@ -66,7 +70,10 @@ export function TrackFavoritesMenu({ track }: { track: Track }) {
       <DropdownMenuSubTrigger>
         <Star className="size-4" /> {drum ? "Favorite kits" : "Favorite presets"}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu max-h-[min(420px,70dvh)] min-w-60 overflow-y-auto" style={trackMenuStyle(track.color)}>
+      <DropdownMenuSubContent
+        className="timeline-channel-submenu track-tinted-menu max-h-[min(420px,70dvh)] min-w-60 overflow-y-auto"
+        style={trackMenuStyle(track.color)}
+      >
         <DropdownMenuLabel className="text-[10px] tracking-widest text-muted-foreground">
           {drum ? "YOUR STARRED DRUM KITS" : "YOUR STARRED PRESETS FOR THIS SYNTH"}
         </DropdownMenuLabel>

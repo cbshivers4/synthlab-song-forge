@@ -306,13 +306,13 @@ function PreviewScope({ playingFile }: { playingFile: string }) {
 }
 
 export function ToolsRail() {
-  const { panel, setPanel, installedPlugins, installPlugin, tracks, select, addTrack } =
+  const { panel, setPanel, installedPlugins, installPlugin, currentTracks, select, addTrack } =
     useStudioFields([
       "panel",
       "setPanel",
       "installedPlugins",
       "installPlugin",
-      "tracks",
+      "currentTracks",
       "select",
       "addTrack",
     ]);
@@ -445,7 +445,7 @@ export function ToolsRail() {
         }}
         onClick={() => {
           if (t.id === "touch") {
-            const found = tracks.find(
+            const found = currentTracks().find(
               (track) => /^touch synth$/i.test(track.name) && track.patch && !track.patch.modular,
             );
             if (found) select(found.id);
@@ -468,7 +468,7 @@ export function ToolsRail() {
                   : t.id === "modular"
                     ? "Modular Tech"
                     : null;
-            const found = tracks.find(
+            const found = currentTracks().find(
               (x) =>
                 x.kind === "instrument" &&
                 !(x.patch?.guitar && t.id !== "guitar") &&

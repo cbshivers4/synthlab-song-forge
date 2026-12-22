@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { useApp } from "@/lib/synclab/app-state";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import {
@@ -128,7 +128,18 @@ export function ExportDialog() {
     vcas,
     auxReturns,
     fxChains,
-  } = useStudio();
+  } = useStudioFields([
+    "transport",
+    "stop",
+    "setTransport",
+    "addTrack",
+    "addClip",
+    "tracks",
+    "allBuses",
+    "vcas",
+    "auxReturns",
+    "fxChains",
+  ]);
   const [importBack, setImportBack] = useState(false);
   const { project } = useApp();
   const [open, setOpen] = useState(false);

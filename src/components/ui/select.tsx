@@ -114,52 +114,56 @@ const SelectLabel = React.forwardRef<
 ));
 SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
-const SelectItem = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => {
-  const favorites = React.useContext(PresetFavoriteContext);
-  const id = props.value.startsWith("fav:") ? props.value.slice(4) : props.value;
-  const starredOption = favorites?.ids.includes(id) && !props.disabled;
-  const isFavorite = starredOption && favorites?.favorites.includes(id);
-  const item = (
-    <SelectPrimitive.Item
-      ref={ref}
-      className={cn(
-        "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        starredOption && "min-w-0 flex-1",
-        className,
-      )}
-      {...props}
-    >
-      <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <Check className="h-4 w-4" />
-        </SelectPrimitive.ItemIndicator>
-      </span>
-      <SelectPrimitive.ItemText>
-        {starredOption ? (
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            {isFavorite && (
-              <Star className="size-4 shrink-0 fill-current text-primary" aria-hidden="true" />
-            )}
-            <span className="truncate">{children}</span>
-          </span>
-        ) : (
-          children
+// Memoised: a closed Select still keeps every option mounted, so a screen with long preset menus
+// would otherwise redraw hundreds of options on each knob move while the song plays.
+const SelectItem = React.memo(
+  React.forwardRef<
+    React.ElementRef<typeof SelectPrimitive.Item>,
+    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
+  >(({ className, children, ...props }, ref) => {
+    const favorites = React.useContext(PresetFavoriteContext);
+    const id = props.value.startsWith("fav:") ? props.value.slice(4) : props.value;
+    const starredOption = favorites?.ids.includes(id) && !props.disabled;
+    const isFavorite = starredOption && favorites?.favorites.includes(id);
+    const item = (
+      <SelectPrimitive.Item
+        ref={ref}
+        className={cn(
+          "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+          starredOption && "min-w-0 flex-1",
+          className,
         )}
-      </SelectPrimitive.ItemText>
-    </SelectPrimitive.Item>
-  );
-  return starredOption ? (
-    <div className="flex w-full items-center gap-1">
-      {item}
-      <PresetOptionStar value={props.value} />
-    </div>
-  ) : (
-    item
-  );
-});
+        {...props}
+      >
+        <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
+          <SelectPrimitive.ItemIndicator>
+            <Check className="h-4 w-4" />
+          </SelectPrimitive.ItemIndicator>
+        </span>
+        <SelectPrimitive.ItemText>
+          {starredOption ? (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              {isFavorite && (
+                <Star className="size-4 shrink-0 fill-current text-primary" aria-hidden="true" />
+              )}
+              <span className="truncate">{children}</span>
+            </span>
+          ) : (
+            children
+          )}
+        </SelectPrimitive.ItemText>
+      </SelectPrimitive.Item>
+    );
+    return starredOption ? (
+      <div className="flex w-full items-center gap-1">
+        {item}
+        <PresetOptionStar value={props.value} />
+      </div>
+    ) : (
+      item
+    );
+  }),
+);
 SelectItem.displayName = SelectPrimitive.Item.displayName;
 
 const SelectSeparator = React.forwardRef<

@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getEngine } from "@/lib/synclab/audio-engine";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { phoneLayoutNow } from "@/hooks/use-mobile";
 import { canvasPoint, canvasRect, sidewaysCanvas } from "@/lib/synclab/canvas-point";
 import { readModularScope } from "@/lib/synclab/modular-scopes";
@@ -51,7 +51,7 @@ const layout = () =>
  */
 export function ScopeWindow() {
   const win = useScopeWindow();
-  const { tracks, selectedId } = useStudio();
+  const { tracks, selectedId } = useStudioFields(["tracks", "selectedId"]);
   // Read at render: the window only renders after a tap, so there is no server/client mismatch.
   const isMobile = win.open && phoneLayoutNow();
   const [analyzer, setAnalyzer] = useState(true);

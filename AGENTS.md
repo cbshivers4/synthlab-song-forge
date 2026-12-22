@@ -69,5 +69,5 @@ Both Paddle webhook paths (/api/public/payments/webhook and legacy /api/public/p
 - vite.config optimizeDeps.include pre-bundles server-function client deps so dev never reloads on the first server call.
 - Scroll/play effects use braces (lint-enforced): Chrome scroll Promises returned as cleanup crash panels.
 
-Use selective studio subscriptions; visual clocks pause when hidden.
+Always-mounted screens read studio state with useStudioFields/useStudioSelect (handlers: currentTracks/useStudioLatest), never useStudio(), so sound edits redraw only what shows them; visual clocks pause when hidden.
 - Effect builders read knobs via a newest-value map fed by live callbacks; the build-time plugin is a stale snapshot.

@@ -1,11 +1,28 @@
 import { clearLiveMix, showLiveMix, showLiveMixChanges } from "./live-mix";
-import { createContext, useContext, useContextSelector, type Context } from "use-context-selector";
 import { wakePad } from "./pad-wake";
 import { changesTrackSound, editableTakeSound } from "./editable-take";
-import { selectedFields, stableActions } from "./studio-subscriptions";
+import {
+  createApiStore,
+  sameOutline,
+  selectedFields,
+  stableActions,
+  type ApiStore,
+} from "./studio-subscriptions";
 import { drumLoopLengthPatch, regionForDrumEdit, regionForDrumLength } from "./drum-roll-length";
 import { faderGain } from "./fader-taper";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext as createPlainContext,
+  useCallback,
+  useContext as usePlainContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type Context as PlainContext,
+  type ReactNode,
+} from "react";
 import { editorPanelFor, isPadSamplerTrack } from "./track-editor";
 import { markTakeFailed } from "./take-status";
 import { setSongClock, clearSongClock } from "./song-clock";
@@ -510,6 +527,8 @@ interface StudioState {
 
 interface StudioApi extends StudioState {
   snapshot: () => CloudSession;
+  /** Newest tracks, for event handlers in screens that do not redraw on every sound edit. */
+  currentTracks: () => Track[];
   /** song-wide settings shared live with everyone in a shared song */
   collabSong: SharedSong;
   /** applies someone else's live edit (no undo step, playback keeps going) */
@@ -722,8 +741,11 @@ interface StudioApi extends StudioState {
 
 // Reuse a single context across hot-reloaded module instances so provider and
 // consumers never end up bound to two different copies of this module.
-const g = globalThis as typeof globalThis & { __synclabSelectedCtx?: Context<StudioApi | null> };
-const Ctx = (g.__synclabSelectedCtx ??= createContext<StudioApi | null>(null));
+const g = globalThis as typeof globalThis & {
+  __synclabApiStoreCtx?: PlainContext<ApiStore<StudioApi> | null>;
+};
+/** Never changes value, so reading it redraws nothing; selective hooks subscribe to the store inside. */
+const StoreCtx = (g.__synclabApiStoreCtx ??= createPlainContext<ApiStore<StudioApi> | null>(null));
 
 export function StudioProvider({ children }: { children: ReactNode }) {
   const [tracks, setTracks] = useState<Track[]>(initialTracks);
@@ -4215,6 +4237,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       projectNotes,
       setProjectNotes,
       snapshot: buildSnapshot,
+      currentTracks: () => tracksRef.current,
       collabSong,
       applyRemote,
       restore: (session) => {
@@ -5919,21 +5942,79 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const latestApi = useRef(api);
   const actions = useRef(new Map<keyof StudioApi, (...args: unknown[]) => unknown>());
   const subscribedApi = useMemo(() => stableActions(api, latestApi, actions.current), [api]);
-  return <Ctx.Provider value={subscribedApi}>{children}</Ctx.Provider>;
+  // Selective subscribers read the newest state from this store and are told after each commit,
+  // so a sound edit runs only the screens that show the value that changed.
+  const [apiStore] = useState(() => createApiStore<StudioApi>());
+  apiStore.current = subscribedApi;
+  useLayoutEffect(() => {
+    apiStore.notify();
+  }, [apiStore, subscribedApi]);
+  return <StoreCtx.Provider value={apiStore}>{children}</StoreCtx.Provider>;
 }
 
-export const useStudio = () => {
-  const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useStudio must be used inside StudioProvider");
-  return ctx;
+/**
+ * Everything in the studio; the caller redraws on every change. Reads the same store as the
+ * selective hooks below, so one edit redraws each screen once, in a single pass.
+ */
+export const useStudio = (): StudioApi => {
+  const store = usePlainContext(StoreCtx);
+  if (!store) throw new Error("useStudio must be used inside StudioProvider");
+  const read = () => {
+    if (!store.current) throw new Error("useStudio must be used inside StudioProvider");
+    return store.current;
+  };
+  return useSyncExternalStore(store.subscribe, read, read);
 };
+
+function useApiStore(): ApiStore<StudioApi> {
+  const store = usePlainContext(StoreCtx);
+  if (!store) throw new Error("Studio hooks must be used inside StudioProvider");
+  return store;
+}
+
+/**
+ * Subscribe to one derived value; the screen redraws only when `equal` says it changed.
+ * Use it so a knob or fader move on one channel does not redraw screens that show other things.
+ */
+export function useStudioSelect<T>(
+  select: (api: StudioApi) => T,
+  equal: (a: T, b: T) => boolean = Object.is,
+): T {
+  const store = useApiStore();
+  const cache = useRef<{ value: T } | null>(null);
+  const read = () => {
+    if (!store.current) throw new Error("useStudioSelect must be used inside StudioProvider");
+    const next = select(store.current);
+    if (cache.current && equal(cache.current.value, next)) return cache.current.value;
+    cache.current = { value: next };
+    return next;
+  };
+  return useSyncExternalStore(store.subscribe, read, read);
+}
+
+/**
+ * The newest studio state for event handlers, without redrawing the caller on any change.
+ * Call the returned function inside the handler, never during render.
+ */
+export function useStudioLatest(): () => StudioApi {
+  const store = useApiStore();
+  return useCallback(() => {
+    if (!store.current) throw new Error("useStudioLatest must be used inside StudioProvider");
+    return store.current;
+  }, [store]);
+}
+
+/** The channel list as the arrangement shows it: order, names and kinds, not sound settings. */
+export const useTrackOutline = () => useStudioSelect<Track[]>((api) => api.tracks, sameOutline);
 
 /** Subscribe only to the fields this control displays; actions remain stable and always current. */
 export function useStudioFields<K extends keyof StudioApi>(keys: readonly K[]): Pick<StudioApi, K> {
+  const store = useApiStore();
   const cache = useRef<Pick<StudioApi, K> | null>(null);
-  return useContextSelector(Ctx, (api) => {
-    if (!api) throw new Error("useStudioFields must be used inside StudioProvider");
-    cache.current = selectedFields(api, keys, cache.current);
+  const read = () => {
+    if (!store.current) throw new Error("useStudioFields must be used inside StudioProvider");
+    cache.current = selectedFields(store.current, keys, cache.current);
     return cache.current;
-  });
+  };
+  return useSyncExternalStore(store.subscribe, read, read);
 }

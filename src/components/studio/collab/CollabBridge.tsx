@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/synclab/app-state";
 import { getEngine } from "@/lib/synclab/audio-engine";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { TEST_MODE } from "@/lib/synclab/test-mode";
 import type { Track } from "@/lib/synclab/types";
 import { mediaUrls, shareableMedia } from "@/lib/synclab/collab/live-media";
@@ -27,7 +27,11 @@ const FLUSH_MS = 150;
  * Mounted once per layout. Saving stays manual: nothing here writes the saved song.
  */
 export function CollabBridge() {
-  const { tracks, collabSong, applyRemote } = useStudio();
+  const { tracks, collabSong, applyRemote } = useStudioFields([
+    "tracks",
+    "collabSong",
+    "applyRemote",
+  ]);
   const { project } = useApp();
   const projectId = project?.id ?? null;
   const [shared, setShared] = useState(false);

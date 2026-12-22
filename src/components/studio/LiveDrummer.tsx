@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { Drum, Play, Square, Sparkles, Zap, PauseCircle, Disc, Music2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Knob } from "./Knob";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudio, useStudioFields, useStudioSelect } from "@/lib/synclab/store";
 import { stepsPerBar } from "@/lib/synclab/timebase";
 import { getPlayStep } from "@/lib/synclab/playhead";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
@@ -57,13 +57,18 @@ const ROWS: { label: string; roles: DrumRole[] }[] = [
 
 /** The drummer's channel the panel controls: the one the player follows, else the first drummer track. */
 export function useDrummerTrack() {
-  const { tracks } = useStudio();
   const chosen = useSyncExternalStore(
     subscribeChoice,
     () => chosenId,
     () => null,
   );
-  return tracks.find((t) => t.drummer && t.id === chosen) ?? tracks.find((t) => t.drummer) ?? null;
+  // Follows only this one channel, so edits elsewhere do not redraw the player.
+  return useStudioSelect(
+    (api) =>
+      api.tracks.find((t) => t.drummer && t.id === chosen) ??
+      api.tracks.find((t) => t.drummer) ??
+      null,
+  );
 }
 let chosenId: string | null = null;
 const choiceListeners = new Set<() => void>();
@@ -78,7 +83,7 @@ export function chooseDrummer(id: string) {
 
 /** Always mounted: keeps the drummer pointed at its channel and the song tempo/swing. */
 export function DrummerBridge() {
-  const { transport } = useStudio();
+  const { transport } = useStudioFields(["transport"]);
   const track = useDrummerTrack();
   useEffect(() => {
     getDrummer().sync(track, transport.bpm, transport.swing ?? 0, stepsPerBar());
@@ -105,7 +110,16 @@ function useDrummerState(): DrummerSnapshot {
 }
 
 export function LiveDrummer() {
-  const { tracks, addTrack, updateTrack, transport, setTransport, togglePlay, pause } = useStudio();
+  const { tracks, addTrack, updateTrack, transport, setTransport, togglePlay, pause } =
+    useStudioFields([
+      "tracks",
+      "addTrack",
+      "updateTrack",
+      "transport",
+      "setTransport",
+      "togglePlay",
+      "pause",
+    ]);
   const track = useDrummerTrack();
   const drummers = tracks.filter((t) => t.drummer);
   const [group, setGroup] = useState<GenreGroup>(() =>
@@ -268,7 +282,7 @@ function DrummerDesk({
   const playing = snap.running && player.trackId === track.id;
   // Printing while the song plays: the live player keeps going until the printed track is in the
   // song, then hands over in that same update, so the beat never drops out or doubles.
-  const { tracks: allTracks } = useStudio();
+  const { tracks: allTracks } = useStudioFields(["tracks"]);
   const handOff = useRef<string | null>(null);
   useLayoutEffect(() => {
     const id = handOff.current;

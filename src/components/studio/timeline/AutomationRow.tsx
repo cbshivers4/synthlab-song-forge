@@ -17,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import type { AutomationLane, AutomationPoint, Track } from "@/lib/synclab/types";
 import { Lane } from "./clips";
 import { laneGridBackground, laneLabel } from "./shared";
@@ -36,7 +36,17 @@ export function AutomationRow({ track, lane }: { track: Track; lane: AutomationL
     undoAutomationEdit,
     redoAutomationEdit,
     automationHistory,
-  } = useStudio();
+  } = useStudioFields([
+    "transport",
+    "setAutomationPoints",
+    "setAutomationMode",
+    "setAutomationLaneLock",
+    "toggleAutomationLane",
+    "previewAutomation",
+    "undoAutomationEdit",
+    "redoAutomationEdit",
+    "automationHistory",
+  ]);
   const locked = lane.locked ?? false;
   const [selectedPoint, setSelectedPoint] = useState<number | null>(null);
   /** live readout that follows the pointer while a point, curve or region is being edited */

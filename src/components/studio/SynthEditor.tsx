@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { wakePatch } from "@/lib/synclab/synth-wake";
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
@@ -361,6 +361,17 @@ function SynthTrackEditor({
   const skin = useSkin("synth");
   const drop = useImageDrop("synth");
   const patch = track.patch as SynthPatch;
+  const synthStyle = synthStyleOf(track);
+  // Built once per synth type, not on every knob move: it sorts hundreds of sounds.
+  const presetIndex = useMemo(
+    () =>
+      presetBrowserIndex(
+        SYNTH_PRESETS.filter((x) => presetMatchesSynth(x.category, synthStyle)),
+        userPresets.map((x) => x.name),
+        GRANULAR_PRESET_TYPES,
+      ),
+    [synthStyle, userPresets],
+  );
   if (!patch) return null;
   // A knob of a switched-off section switches it on, so every move is heard (synth-wake.ts).
   const set = (p: Partial<SynthPatch>) => updatePatch(track.id, wakePatch(patch, p));
@@ -377,12 +388,6 @@ function SynthTrackEditor({
   const lpg = patch.lpg ?? DEFAULT_LPG;
   const master = patch.master ?? DEFAULT_MASTER;
   const matrix = patch.modMatrix ?? [];
-  const synthStyle = synthStyleOf(track);
-  const presetIndex = presetBrowserIndex(
-    SYNTH_PRESETS.filter((x) => presetMatchesSynth(x.category, synthStyle)),
-    userPresets.map((x) => x.name),
-    GRANULAR_PRESET_TYPES,
-  );
 
   const selectPreset = (name: string) => {
     const selectedPatch = userPresets.find((p) => p.name === name) ?? applyPreset(name);

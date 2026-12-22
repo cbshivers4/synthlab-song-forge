@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ArrowRightToLine, ClipboardMinus, ClipboardPaste, Copy, X } from "lucide-react";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { selectedClip } from "@/lib/synclab/workflow";
 
 /** Small pop-up that appears where a box/drag selection ends: copy, cut or paste the picked tracks
@@ -25,7 +25,20 @@ export function SelectionMenu({
     clipboardName,
     clearTimelineSelection,
     transport,
-  } = useStudio();
+  } = useStudioFields([
+    "selected",
+    "selectedIds",
+    "copyTracks",
+    "cutTracks",
+    "pasteTrack",
+    "copyClip",
+    "cutClip",
+    "pasteClip",
+    "clipClipboardName",
+    "clipboardName",
+    "clearTimelineSelection",
+    "transport",
+  ]);
   const ref = useRef<HTMLDivElement>(null);
   const picked = selectedIds.length > 1 ? selectedIds : selected ? [selected.id] : [];
   const clip = picked.length < 2 ? selectedClip(selected) : undefined;

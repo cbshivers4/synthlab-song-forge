@@ -22,7 +22,7 @@ import {
 } from "@/lib/synclab/note-cuts";
 import { Copy, Disc3, Piano } from "lucide-react";
 import { toast } from "sonner";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { uid } from "@/lib/synclab/presets";
 import type { AudioClip, Track } from "@/lib/synclab/types";
 import { WaveformView } from "@/components/studio/WaveformView";
@@ -56,9 +56,13 @@ function markDropRow(id: string | undefined) {
 
 /** Sends one note block / beat part to another channel when it is dragged onto that lane. */
 function usePartMoves(track: Track) {
-  const { tracks, movePartToTrack } = useStudio();
-  const live = useRef(tracks);
-  live.current = tracks;
+  const { currentTracks, movePartToTrack } = useStudioFields(["currentTracks", "movePartToTrack"]);
+  // Read at the moment of the drag, so other channels' sound edits never redraw this lane.
+  const live = {
+    get current() {
+      return currentTracks();
+    },
+  };
   const family = partFamily(track);
   /** True when the pointer is over another channel that can take this block. */
   const canTake = (destId: string | undefined) => {
@@ -95,7 +99,7 @@ function usePartMoves(track: Track) {
 
 /** A plain click (no drag) on a block that was already selected deselects the timeline, like a DAW. */
 function useClickToDeselect() {
-  const { clearTimelineSelection } = useStudio();
+  const { clearTimelineSelection } = useStudioFields(["clearTimelineSelection"]);
   const press = useRef<{ x: number; y: number } | null>(null);
   return {
     down: (e: React.PointerEvent, wasActive: boolean) => {
@@ -121,9 +125,19 @@ export function Waveform({ track }: { track: Track }) {
     stretchClip,
     setTransport,
     transport,
-    tracks,
+    currentTracks,
     editTool,
-  } = useStudio();
+  } = useStudioFields([
+    "setActiveClip",
+    "updateTrack",
+    "moveClipToNew",
+    "moveClipToTrack",
+    "stretchClip",
+    "setTransport",
+    "transport",
+    "currentTracks",
+    "editTool",
+  ]);
   const cutting = editTool === "split" || editTool === "razor";
   const deselect = useClickToDeselect();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -142,8 +156,11 @@ export function Waveform({ track }: { track: Track }) {
     window.addEventListener("synclab:edit-clip", edit);
     return () => window.removeEventListener("synclab:edit-clip", edit);
   }, []);
-  const tracksLive = useRef(tracks);
-  tracksLive.current = tracks;
+  const tracksLive = {
+    get current() {
+      return currentTracks();
+    },
+  };
 
   const writeClip = (clipId: string, patch: Partial<(typeof clips)[number]>) =>
     updateTrack(track.id, { clips: clips.map((c) => (c.id === clipId ? { ...c, ...patch } : c)) });
@@ -431,7 +448,12 @@ export function Waveform({ track }: { track: Track }) {
 }
 
 function MidiClip({ track }: { track: Track }) {
-  const { setPanel, select, transport, updateTrack } = useStudio();
+  const { setPanel, select, transport, updateTrack } = useStudioFields([
+    "setPanel",
+    "select",
+    "transport",
+    "updateTrack",
+  ]);
   const deselect = useClickToDeselect();
   const partMoves = usePartMoves(track);
   const notes = track.notes ?? [];
@@ -732,7 +754,7 @@ function MidiClip({ track }: { track: Track }) {
 
 /** Shows the track's level on its VCA (the VCA moves the fader itself; a muted VCA silences it). */
 export function VcaLevel({ track }: { track: Track }) {
-  const { vcas } = useStudio();
+  const { vcas } = useStudioFields(["vcas"]);
   const st = track.vca ? vcas[track.vca] : undefined;
   const eff = Math.min(1, st?.muted ? 0 : track.volume);
   return (
@@ -755,7 +777,12 @@ export function VcaLevel({ track }: { track: Track }) {
 }
 
 function DrumClip({ track }: { track: Track }) {
-  const { setPanel, select, transport, updateTrack } = useStudio();
+  const { setPanel, select, transport, updateTrack } = useStudioFields([
+    "setPanel",
+    "select",
+    "transport",
+    "updateTrack",
+  ]);
   const deselect = useClickToDeselect();
   const partMoves = usePartMoves(track);
   /** Drag the pattern along the grid: every pad's hits rotate by the same
@@ -1112,7 +1139,7 @@ function DrumClip({ track }: { track: Track }) {
 // Classic DAW-style take region: a plain red block that grows from the record
 // start to the playhead. No live waveform — the real waveform appears when the take is finished.
 function RecordingClip({ track }: { track: Track }) {
-  const { transport } = useStudio();
+  const { transport } = useStudioFields(["transport"]);
   // Nothing is being recorded yet during the count-in (or while the song waits to start):
   // the red take only appears once the song is actually rolling.
   if (transport.countInLeft != null || !transport.playing || !transport.recording) return null;
@@ -1120,7 +1147,7 @@ function RecordingClip({ track }: { track: Track }) {
 }
 
 function RecordingTake({ track }: { track: Track }) {
-  const { transport } = useStudio();
+  const { transport } = useStudioFields(["transport"]);
   const total = songSteps(transport.bars);
   const liveStep = usePlayStep();
   const startRef = useRef(getPlayStep());

@@ -17,7 +17,7 @@ import { Knob } from "./Knob";
 import { IntensityPad } from "./LiveDrummer";
 import { LiveChannelNotice } from "./LiveChannelNotice";
 import { KEYS_CHANNEL_VOLUME } from "@/lib/synclab/live-channel-check";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudio, useStudioFields, useStudioSelect } from "@/lib/synclab/store";
 import { stepsPerBar } from "@/lib/synclab/timebase";
 import { getPlayStep } from "@/lib/synclab/playhead";
 import { getEngine } from "@/lib/synclab/audio-engine";
@@ -44,16 +44,17 @@ import type { Track } from "@/lib/synclab/types";
 
 /** The keys channel the panel controls: the one chosen, else the first Live Keys track. */
 export function useKeysTrack() {
-  const { tracks } = useStudio();
   const chosen = useSyncExternalStore(
     subscribeChoice,
     () => chosenId,
     () => null,
   );
-  return (
-    tracks.find((t) => t.keyboardist && t.id === chosen) ??
-    tracks.find((t) => t.keyboardist) ??
-    null
+  // Follows only this one channel, so edits elsewhere do not redraw the player.
+  return useStudioSelect(
+    (api) =>
+      api.tracks.find((t) => t.keyboardist && t.id === chosen) ??
+      api.tracks.find((t) => t.keyboardist) ??
+      null,
   );
 }
 let chosenId: string | null = null;
@@ -69,7 +70,11 @@ export function chooseKeys(id: string) {
 
 /** Always mounted: keeps the keyboard player pointed at its channel and the song tempo/swing. */
 export function KeysBridge() {
-  const { transport, tracks, updateTrack } = useStudio();
+  const { transport, tracks, updateTrack } = useStudioFields([
+    "transport",
+    "tracks",
+    "updateTrack",
+  ]);
   const track = useKeysTrack();
   useEffect(() => {
     getKeysPlayer().sync(track, transport.bpm, transport.swing ?? 0, stepsPerBar());
@@ -109,7 +114,16 @@ function useKeysState(): KeysSnapshot {
 const trackName = (label: string) => `KEYS · ${label}`.slice(0, 40);
 
 export function LiveKeys() {
-  const { tracks, addTrack, updateTrack, transport, setTransport, togglePlay, pause } = useStudio();
+  const { tracks, addTrack, updateTrack, transport, setTransport, togglePlay, pause } =
+    useStudioFields([
+      "tracks",
+      "addTrack",
+      "updateTrack",
+      "transport",
+      "setTransport",
+      "togglePlay",
+      "pause",
+    ]);
   const track = useKeysTrack();
   const players = tracks.filter((t) => t.keyboardist);
   const [group, setGroup] = useState<KeysGroup>(() =>
@@ -279,7 +293,7 @@ function KeysDesk({
   const playing = snap.running && player.trackId === track.id;
   // Printing while the song plays: the live player keeps going until the printed track is in the
   // song, then hands over in that same update, so the beat never drops out or doubles.
-  const { tracks: allTracks } = useStudio();
+  const { tracks: allTracks } = useStudioFields(["tracks"]);
   const handOff = useRef<string | null>(null);
   useLayoutEffect(() => {
     const id = handOff.current;

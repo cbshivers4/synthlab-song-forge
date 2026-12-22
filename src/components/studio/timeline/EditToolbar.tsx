@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields, useTrackOutline } from "@/lib/synclab/store";
 import { uid } from "@/lib/synclab/presets";
 import type { EditTool } from "@/lib/synclab/store";
 import { clipSeconds } from "@/lib/synclab/types";
@@ -56,7 +56,6 @@ export function EditToolbar() {
     splitAtPlayhead,
     selected,
     selectedIds,
-    tracks,
     cutTracks,
     copyTracks,
     pasteTrack,
@@ -74,7 +73,34 @@ export function EditToolbar() {
     setNotes,
     updateTrack,
     select,
-  } = useStudio();
+  } = useStudioFields([
+    "setPanel",
+    "editTool",
+    "setEditTool",
+    "selectAll",
+    "splitAtPlayhead",
+    "selected",
+    "selectedIds",
+    "cutTracks",
+    "copyTracks",
+    "pasteTrack",
+    "pasteClip",
+    "clipClipboardName",
+    "removeTrack",
+    "clearTrackContent",
+    "clipboardName",
+    "undo",
+    "redo",
+    "transport",
+    "setTransport",
+    "addTrack",
+    "addClip",
+    "setNotes",
+    "updateTrack",
+    "select",
+  ]);
+  // Names, order and mutes only, so sound edits on any channel leave the toolbar alone.
+  const tracks = useTrackOutline();
   const audioInput = useRef<HTMLInputElement>(null);
   const midiInput = useRef<HTMLInputElement>(null);
   const snap = transport.snap ?? 1;
@@ -625,7 +651,9 @@ export function EditToolbar() {
               variant={timelineShouldFollow(phone, transport.follow) ? "default" : "ghost"}
               className="h-6 gap-1 px-2 text-[10px]"
               title="Follow the playhead while the song plays"
-              onClick={() => setTransport({ follow: phone || !timelineFollowEnabled(transport.follow) })}
+              onClick={() =>
+                setTransport({ follow: phone || !timelineFollowEnabled(transport.follow) })
+              }
             >
               <Eye className="size-3" /> Follow
             </Button>
@@ -695,7 +723,7 @@ export function EditToolbar() {
  * timeline tools menu, so the same controls exist on both layouts.
  */
 export function TimelineOptionsPanel() {
-  const { transport, setTransport } = useStudio();
+  const { transport, setTransport } = useStudioFields(["transport", "setTransport"]);
   const bars = Math.max(1, transport.bars ?? 4);
   const total = songSteps(bars);
   const lo = transport.loopStart ?? 0;

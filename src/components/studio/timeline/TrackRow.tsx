@@ -4,7 +4,7 @@ import { getPlayStep } from "@/lib/synclab/playhead";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/synclab/workflow";
 import { loopRegion } from "@/lib/synclab/recording-region";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { stepsPerBar, songSteps, stepSeconds, positionLabel } from "@/lib/synclab/timebase";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { NameEditDialog } from "../NameEditDialog";
@@ -87,7 +87,7 @@ import { InsertRack } from "../mixer/InsertRack";
 import { EffectMenuItems } from "../EffectPicker";
 import { availableEffects } from "@/lib/synclab/effect-catalog";
 import { BUILT_IN_PLUGINS } from "@/lib/synclab/plugins";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields, useTrackOutline } from "@/lib/synclab/store";
 import { useApp } from "@/lib/synclab/app-state";
 import { INSTRUMENTS, KIND_LABEL, uid } from "@/lib/synclab/presets";
 import type { PanelId } from "@/lib/synclab/store";
@@ -126,7 +126,7 @@ import {
 } from "./shared";
 import { TrackFavoritesMenu } from "./TrackFavoritesMenu";
 
-export function TrackRow({
+export const TrackRow = memo(function TrackRow({
   track,
   index,
   headerWidth,
@@ -180,9 +180,64 @@ export function TrackRow({
     assignTrackFolder,
     swapTake,
     stretchClip,
-  } = useStudio();
-  const { transport, setNotes, loadSample, fxChains, customBuses, tracks: allTracks } = useStudio();
-  const fileStudio = useStudio();
+  } = useStudioFields([
+    "selectedId",
+    "selectedIds",
+    "select",
+    "toggleSelectId",
+    "paintSelectIds",
+    "updateTrack",
+    "removeTrack",
+    "duplicateTrack",
+    "moveTrack",
+    "moveTrackToIndex",
+    "moveTrackToNew",
+    "setPanel",
+    "changeInstrument",
+    "installedPlugins",
+    "addPlugin",
+    "editTool",
+    "splitClipAt",
+    "razorAt",
+    "toggleStep",
+    "toggleAutomationLane",
+    "copyTrack",
+    "cutTrack",
+    "pasteTrack",
+    "clipboardName",
+    "copyClip",
+    "cutClip",
+    "pasteClip",
+    "clipClipboardName",
+    "clearTrackContent",
+    "folders",
+    "addFolder",
+    "assignTrackFolder",
+    "swapTake",
+    "stretchClip",
+  ]);
+  const { transport, setNotes, loadSample, fxChains, customBuses } = useStudioFields([
+    "transport",
+    "setNotes",
+    "loadSample",
+    "fxChains",
+    "customBuses",
+  ]);
+  // Order, names and kinds only: a knob or fader on another channel must not redraw this row.
+  const allTracks = useTrackOutline();
+  const fileStudio = useStudioFields([
+    "addClip",
+    "addTrack",
+    "clearTimelineSelection",
+    "moveClipToTrack",
+    "movePartToTrack",
+    "removeClip",
+    "select",
+    "setActiveClip",
+    "toggleRecord",
+    "transport",
+    "currentTracks",
+  ]);
   const advanced = useApp().mode === "advanced";
 
   const [renaming, setRenaming] = useState(false);
@@ -355,7 +410,7 @@ export function TrackRow({
       setPanel(editorPanel);
     }, 0);
   };
-  const synthTracks = fileStudio.tracks.filter((t) => t.kind === "instrument" || t.kind === "midi");
+  const synthTracks = allTracks.filter((t) => t.kind === "instrument" || t.kind === "midi");
 
   const writeClips = (next: typeof clips, activeId?: string) =>
     updateTrack(track.id, activeId ? { clips: next, activeClipId: activeId } : { clips: next });
@@ -1177,7 +1232,7 @@ export function TrackRow({
                     );
                     if (!part) return null;
                     return ([-1, 1] as const).map((dir) => {
-                      const dest = neighbourPartTarget(allTracks, track.id, dir);
+                      const dest = neighbourPartTarget(fileStudio.currentTracks(), track.id, dir);
                       if (!dest) return null;
                       return (
                         <DropdownMenuItem
@@ -1236,7 +1291,10 @@ export function TrackRow({
                     <DropdownMenuSubTrigger>
                       <Sliders className="size-4" /> Open instrument
                     </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu min-w-60" style={trackMenuStyle(track.color)}>
+                    <DropdownMenuSubContent
+                      className="timeline-channel-submenu track-tinted-menu min-w-60"
+                      style={trackMenuStyle(track.color)}
+                    >
                       <DropdownMenuLabel className="text-[10px] tracking-widest text-muted-foreground">
                         CHOOSE A SYNTH FOR THIS TRACK
                       </DropdownMenuLabel>
@@ -1319,7 +1377,10 @@ export function TrackRow({
                 </DropdownMenuItem>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>Clip display</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     <DropdownMenuItem
                       onClick={() => updateTrack(track.id, { clipView: undefined })}
                     >
@@ -1341,7 +1402,10 @@ export function TrackRow({
                 </DropdownMenuSub>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>Clipboard &amp; arrange</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     <DropdownMenuItem onClick={() => cutTrack(track.id)}>
                       <Scissors className="size-4" /> Cut track content
                     </DropdownMenuItem>
@@ -1381,7 +1445,10 @@ export function TrackRow({
                   <DropdownMenuSubTrigger>
                     VCA group{track.vca ? ` (${track.vca})` : ""}
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     <DropdownMenuItem onClick={() => updateTrack(track.id, { vca: undefined })}>
                       {!track.vca ? "● " : ""}None
                     </DropdownMenuItem>
@@ -1394,7 +1461,10 @@ export function TrackRow({
                 </DropdownMenuSub>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>Send to bus</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     {[
                       ...TRACK_BUSES,
                       ...customBuses.map((b) => ({ id: b.id, label: `${b.name} bus` })),
@@ -1429,7 +1499,10 @@ export function TrackRow({
                   <DropdownMenuSubTrigger>
                     MIDI channel{track.midiChannel ? ` (${track.midiChannel})` : ""}
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     <DropdownMenuItem
                       onClick={() => updateTrack(track.id, { midiChannel: undefined })}
                     >
@@ -1451,7 +1524,10 @@ export function TrackRow({
                   <DropdownMenuSubTrigger>
                     Octave{track.octave ? ` (${track.octave > 0 ? "+" : ""}${track.octave})` : ""}
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     {[-3, -2, -1, 0, 1, 2, 3].map((o) => (
                       <DropdownMenuItem
                         key={o}
@@ -1472,7 +1548,10 @@ export function TrackRow({
                       ? ` (${folders.find((f) => f.id === track.folderId)?.name ?? ""})`
                       : ""}
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     <DropdownMenuItem onClick={() => assignTrackFolder(track.id, null)}>
                       <span className="w-4">{!track.folderId ? "✓" : ""}</span>No folder
                     </DropdownMenuItem>
@@ -1499,7 +1578,10 @@ export function TrackRow({
                 {
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>Automation</DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                    <DropdownMenuSubContent
+                      className="timeline-channel-submenu track-tinted-menu"
+                      style={trackMenuStyle(track.color)}
+                    >
                       {(["volume", "pan", "sendReverb", "sendDelay"] as AutomationParam[]).map(
                         (param) => (
                           <DropdownMenuItem
@@ -1543,7 +1625,10 @@ export function TrackRow({
                 }
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>Clip &amp; note editing</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                  <DropdownMenuSubContent
+                    className="timeline-channel-submenu track-tinted-menu"
+                    style={trackMenuStyle(track.color)}
+                  >
                     {activeClip && (
                       <>
                         <DropdownMenuItem onClick={splitClip}>
@@ -1569,7 +1654,10 @@ export function TrackRow({
                             <DropdownMenuSubTrigger>
                               Time-stretch (keep pitch)
                             </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                            <DropdownMenuSubContent
+                              className="timeline-channel-submenu track-tinted-menu"
+                              style={trackMenuStyle(track.color)}
+                            >
                               {(() => {
                                 const stepDur = 60 / (transport.bpm || 120) / 4;
                                 const cur =
@@ -1606,7 +1694,10 @@ export function TrackRow({
                           <DropdownMenuSubTrigger>
                             Takes ({(activeClip.alts?.length ?? 0) + 1})
                           </DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                          <DropdownMenuSubContent
+                            className="timeline-channel-submenu track-tinted-menu"
+                            style={trackMenuStyle(track.color)}
+                          >
                             <DropdownMenuItem disabled>
                               <span className="w-4">✓</span>
                               {activeClip.name} (playing)
@@ -1697,7 +1788,10 @@ export function TrackRow({
                 {track.patch && (
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>Swap instrument</DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu" style={trackMenuStyle(track.color)}>
+                    <DropdownMenuSubContent
+                      className="timeline-channel-submenu track-tinted-menu"
+                      style={trackMenuStyle(track.color)}
+                    >
                       {INSTRUMENTS.flatMap((g) => g.items).map((name) => (
                         <DropdownMenuItem
                           key={name}
@@ -2291,7 +2385,7 @@ export function TrackRow({
       ))}
     </div>
   );
-}
+});
 
 /** Collapsible folder header row grouping tracks, like Logic/FL track folders. */
 export function FolderRow({
@@ -2384,7 +2478,13 @@ export function FolderRow({
 /** Phone timeline: add effects and EQ to this channel from the track header. */
 function TrackFxMenu({ track }: { track: Track }) {
   const { addPlugin, removePlugin, togglePluginBypass, setPluginParam, installedPlugins } =
-    useStudio();
+    useStudioFields([
+      "addPlugin",
+      "removePlugin",
+      "togglePluginBypass",
+      "setPluginParam",
+      "installedPlugins",
+    ]);
   const eq = track.plugins?.find((p) => p.kind === "eq");
   const count = track.plugins?.length ?? 0;
   return (

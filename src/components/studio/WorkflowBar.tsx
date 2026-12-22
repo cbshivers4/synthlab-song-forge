@@ -1,3 +1,4 @@
+import { sameItems } from "@/lib/synclab/studio-subscriptions";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
 import {
   Circle,
@@ -27,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields, useStudioSelect } from "@/lib/synclab/store";
 import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/synclab/workflow";
 import { loopRegion } from "@/lib/synclab/recording-region";
 import { barsForSteps, positionLabel } from "@/lib/synclab/timebase";
@@ -50,7 +51,20 @@ export function useWorkflowActions() {
     cutTracks,
     pasteTrack,
     clipboardName,
-  } = useStudio();
+  } = useStudioFields([
+    "selected",
+    "transport",
+    "setTransport",
+    "copyClip",
+    "cutClip",
+    "pasteClip",
+    "clipClipboardName",
+    "selectedIds",
+    "copyTracks",
+    "cutTracks",
+    "pasteTrack",
+    "clipboardName",
+  ]);
   const clip = selectedClip(selected);
   const part = selectedPartBounds(
     selected,
@@ -103,7 +117,6 @@ export function useWorkflowActions() {
 export function WorkflowBar() {
   const {
     selected,
-    tracks,
     transport,
     setTransport,
     updateTrack,
@@ -124,7 +137,29 @@ export function WorkflowBar() {
     cutTracks,
     pasteTrack,
     clipboardName,
-  } = useStudio();
+  } = useStudioFields([
+    "selected",
+    "transport",
+    "setTransport",
+    "updateTrack",
+    "togglePlay",
+    "toggleRecord",
+    "stop",
+    "setPanel",
+    "panel",
+    "copyClip",
+    "cutClip",
+    "pasteClip",
+    "clipClipboardName",
+    "removeClip",
+    "swapTake",
+    "razorAt",
+    "selectedIds",
+    "copyTracks",
+    "cutTracks",
+    "pasteTrack",
+    "clipboardName",
+  ]);
   const isPhone = useIsMobile();
   const clip = selectedClip(selected);
   const part = selectedPartBounds(
@@ -134,7 +169,11 @@ export function WorkflowBar() {
     transport.loop ? loopRegion(transport) : undefined,
   );
   const active = transport.recording || transport.countInLeft != null;
-  const armed = tracks.filter((track) => track.armed || track.recording);
+  // Only the armed channels matter to this bar, not every sound edit on every channel.
+  const armed = useStudioSelect(
+    (api) => api.tracks.filter((track) => track.armed || track.recording),
+    sameItems,
+  );
   const targets = armed.length ? armed : selected ? [selected] : [];
   const bounds = loopRegion(transport);
   const { picked, copyNow, cutNow, pasteNow, loopPart } = useWorkflowActions();

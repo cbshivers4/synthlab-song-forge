@@ -13,7 +13,7 @@ import {
   MenubarTrigger,
 } from "@/components/ui/menubar";
 import { DETACHABLE, popOutPanel, useDetached } from "./MixerWindow";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { consumeTakeFailure, TakeNotKeptError } from "@/lib/synclab/take-status";
 import { importAudioToTimeline, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
 import { clipFromFile } from "@/lib/synclab/local-files";
@@ -56,7 +56,8 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     setPanel,
     addTrack,
     addClip,
-    selected,
+    selectedId,
+    currentTracks,
     duplicateTrack,
     removeTrack,
     togglePlay,
@@ -89,8 +90,48 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     previewClip,
     sections,
     addSection,
-    tracks,
-  } = useStudio();
+  } = useStudioFields([
+    "panel",
+    "setPanel",
+    "addTrack",
+    "addClip",
+    "selectedId",
+    "currentTracks",
+    "duplicateTrack",
+    "removeTrack",
+    "togglePlay",
+    "toggleRecord",
+    "stop",
+    "transport",
+    "setTransport",
+    "copyTrack",
+    "cutTrack",
+    "copyTracks",
+    "cutTracks",
+    "selectedIds",
+    "pasteTrack",
+    "clipboardName",
+    "pasteClip",
+    "clipClipboardName",
+    "editTool",
+    "setEditTool",
+    "selectAll",
+    "splitAtPlayhead",
+    "snapshot",
+    "loadSample",
+    "setNotes",
+    "undo",
+    "redo",
+    "canUndo",
+    "canRedo",
+    "updateClip",
+    "removeClip",
+    "previewClip",
+    "sections",
+    "addSection",
+  ]);
+  // Looked up when a menu item runs: the menu bar shows none of the selected channel's settings.
+  const pickSelected = () => currentTracks().find((x) => x.id === selectedId) ?? null;
   const t = useT();
   const language = useLanguage();
   const [qwertyOn, setQwertyOn] = useState(false);
@@ -103,7 +144,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
   const nextEvent = (dir: 1 | -1) => {
     const pts = [
       ...new Set(
-        tracks.flatMap((t) => [
+        currentTracks().flatMap((t) => [
           ...(t.clips ?? []).map((c) => Math.floor(c.start ?? 0)),
           ...(t.notes ?? []).map((n) => Math.floor(n.step)),
         ]),
@@ -260,6 +301,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
   };
 
   const needTrack = (fn: (id: string) => void) => () => {
+    const selected = pickSelected();
     if (!selected) {
       toast("Select a track first", {
         description: "Click a track name in the timeline, then try again.",
@@ -271,6 +313,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
 
   /** Runs a clip action on the selected track's active clip. */
   const needClip = (fn: (trackId: string, clipId: string) => void) => () => {
+    const selected = pickSelected();
     if (!selected) {
       toast("Select a track first", {
         description: "Click a track name in the timeline, then try again.",

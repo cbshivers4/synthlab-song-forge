@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { hexToOklch, oklchToHex } from "@/components/studio/TrackStyle";
 import { TimelineVScrollbar } from "@/components/studio/timeline/VScrollbar";
 import { ExternalInstrument } from "@/components/studio/ExternalInstrument";
@@ -44,7 +44,7 @@ export function openTrackSettings(trackId: string) {
 }
 
 export function TrackSettingsDialog() {
-  const { tracks, updateTrack } = useStudio();
+  const { tracks, updateTrack } = useStudioFields(["tracks", "updateTrack"]);
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
     const on = (e: Event) => setId((e as CustomEvent<string>).detail);

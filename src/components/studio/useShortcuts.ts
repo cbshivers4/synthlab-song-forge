@@ -3,7 +3,7 @@ import { getPlayStep } from "@/lib/synclab/playhead";
 import { timelineFollowEnabled } from "@/lib/synclab/recording-display";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioLatest } from "@/lib/synclab/store";
 import { useApp } from "@/lib/synclab/app-state";
 import { usePlan } from "@/lib/synclab/plan";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -33,12 +33,14 @@ export function openShortcutSettings() {
 const typedNotes = new Map<string, { trackId: string; midi: number }>();
 
 export function useShortcuts() {
-  const studio = useStudio();
+  // Keys read the studio when pressed, so this hook never redraws the workspace on a sound edit.
+  const latestStudio = useStudioLatest();
   const { project, setProject } = useApp();
   const { requirePro } = usePlan();
   const isMobile = useIsMobile();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const studio = latestStudio();
       const el = e.target instanceof HTMLElement ? e.target : null;
       const typing =
         e.isComposing ||
@@ -290,6 +292,7 @@ export function useShortcuts() {
     };
     // Letting go of a typing key stops a Gate sampler sound it started.
     const onKeyUp = (e: KeyboardEvent) => {
+      const studio = latestStudio();
       const key = e.key.toLowerCase();
       const note = typedNotes.get(key);
       if (!note) return;
@@ -302,5 +305,5 @@ export function useShortcuts() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [studio, project, setProject, requirePro, isMobile]);
+  }, [latestStudio, project, setProject, requirePro, isMobile]);
 }

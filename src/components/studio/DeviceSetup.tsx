@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { midiSupported, midiUnsupportedMessage } from "@/lib/synclab/midi";
 import {
   openMic,
@@ -21,7 +21,7 @@ import {
 const KEY = "synclab.devicesetup.done";
 
 export function DeviceSetup() {
-  const { midiInputs, enableMidi } = useStudio();
+  const { midiInputs, enableMidi } = useStudioFields(["midiInputs", "enableMidi"]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState(false);

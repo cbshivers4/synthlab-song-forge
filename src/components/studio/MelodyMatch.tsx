@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { braceForStall } from "@/lib/synclab/smooth-control";
 import {
   Bot,
   Drum,
@@ -362,6 +363,9 @@ function VoiceKnobs({
   );
 }
 
+/** How long a voice knob must rest before its audio is rendered again. */
+const VOICE_SETTLE_MS = 180;
+
 export function MelodyMatch() {
   const {
     tracks,
@@ -644,6 +648,8 @@ export function MelodyMatch() {
     try {
       do {
         job.again = false;
+        // Voices are rendered to audio, which keeps the page busy: queue the song ahead first.
+        if (part === "voice" || part === "chop") braceForStall();
         const made = await prepare(part);
         if (!made) break;
         const id = previews.current[part];
@@ -666,11 +672,26 @@ export function MelodyMatch() {
     }
   };
 
+  const settle = useRef<Partial<Record<PartKey, number>>>({});
+  useEffect(() => {
+    const timers = settle.current;
+    return () => {
+      for (const id of Object.values(timers)) window.clearTimeout(id);
+    };
+  }, []);
   /** Changes settings and plays the part they belong to straight away. */
   const change = (patch: Partial<Settings>, part?: PartKey) => {
     cfgRef.current = { ...cfgRef.current, ...patch };
     setCfg(cfgRef.current);
-    if (part) void play(part);
+    if (!part) return;
+    // A voice is re-rendered as audio, so it waits for the hand to rest on the knob; rendering on
+    // every small move kept the page busy and made the playing song stutter. Notes change at once.
+    if (part !== "voice" && part !== "chop") {
+      void play(part);
+      return;
+    }
+    window.clearTimeout(settle.current[part]);
+    settle.current[part] = window.setTimeout(() => void play(part), VOICE_SETTLE_MS);
   };
   const setSynth = (part: SynthPart, patch: Partial<SynthSet>) => {
     const sets = cfgRef.current.synths;

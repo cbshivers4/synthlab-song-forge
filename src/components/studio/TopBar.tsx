@@ -58,7 +58,7 @@ import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SkinControls, skinBackground, useImageDrop } from "@/components/studio/SkinControls";
 import { useSkin } from "@/lib/synclab/skins";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields, useStudioSelect } from "@/lib/synclab/store";
 import { midiInputEnabled, selectedMidiInputs, toggleMidiInput } from "@/lib/synclab/midi";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { INSTRUMENTS } from "@/lib/synclab/presets";
@@ -132,7 +132,17 @@ export function TopBar() {
     setPanel,
     panel,
     addClip,
-  } = useStudio();
+  } = useStudioFields([
+    "transport",
+    "setTransport",
+    "togglePlay",
+    "toggleRecord",
+    "stop",
+    "addTrack",
+    "setPanel",
+    "panel",
+    "addClip",
+  ]);
   const importInput = useRef<HTMLInputElement>(null);
 
   const bpb = getBeatsPerBar();
@@ -932,8 +942,19 @@ export function TimelineTopBar() {
 }
 
 function MidiControl() {
-  const { midiInputs, midiInputId, midiLearning, enableMidi, setMidiInput, tracks } = useStudio();
-  const armedNote = tracks.find((t) => t.armed && (t.kind === "instrument" || t.kind === "midi"));
+  const { midiInputs, midiInputId, midiLearning, enableMidi, setMidiInput } = useStudioFields([
+    "midiInputs",
+    "midiInputId",
+    "midiLearning",
+    "enableMidi",
+    "setMidiInput",
+  ]);
+  // Only which note channel is armed matters here, not every sound edit.
+  const armedNote = useStudioSelect(
+    (api) =>
+      api.tracks.find((t) => t.armed && (t.kind === "instrument" || t.kind === "midi")) ?? null,
+    (a, b) => a?.id === b?.id && a?.name === b?.name,
+  );
 
   return (
     <div className="flex items-center gap-1 rounded-[3px] border border-border bg-background/70 p-1">
@@ -1057,7 +1078,7 @@ function PositionDisplay({ bpm, playing }: { bpm: number; playing: boolean }) {
 }
 
 function LoopRange({ mobile = false }: { mobile?: boolean }) {
-  const { transport, setTransport } = useStudio();
+  const { transport, setTransport } = useStudioFields(["transport", "setTransport"]);
   const total = songSteps(transport.bars);
   const lo = transport.loopStart ?? 0;
   const hi = transport.loopEnd ?? total;
@@ -1187,7 +1208,7 @@ function AudioStatus() {
 
 /** Undo/redo on the transport, sharing the project history used by Edit menu and shortcuts. */
 function TransportUndo({ mobile }: { mobile: boolean }) {
-  const { undo, redo, canUndo, canRedo } = useStudio();
+  const { undo, redo, canUndo, canRedo } = useStudioFields(["undo", "redo", "canUndo", "canRedo"]);
   const cls = mobile ? "size-11" : "size-8";
   return (
     <>

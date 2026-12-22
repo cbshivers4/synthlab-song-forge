@@ -13,7 +13,7 @@ import {
   Power,
   X,
 } from "lucide-react";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { setWorkspacePrefs } from "@/lib/synclab/workspace-prefs";
 import { BUILT_IN_PLUGINS } from "@/lib/synclab/plugins";
 import type { PluginInstance, Track } from "@/lib/synclab/types";
@@ -87,7 +87,12 @@ function instrumentModule(track: Track): {
  * on/off activator, the real response display on the left and flat dials on the right.
  */
 function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance }) {
-  const { setPluginParam, togglePluginBypass, removePlugin, setPanel } = useStudio();
+  const { setPluginParam, togglePluginBypass, removePlugin, setPanel } = useStudioFields([
+    "setPluginParam",
+    "togglePluginBypass",
+    "removePlugin",
+    "setPanel",
+  ]);
   const shown = plugin.params.slice(0, 8);
   const on = !plugin.bypass;
   // Pedals and amps keep the plain strip look; other effects wear their own gear face and size.
@@ -201,7 +206,14 @@ function EffectModule({ track, plugin }: { track: Track; plugin: PluginInstance 
 }
 
 export function DeviceBar() {
-  const { selected, tracks, select, setPanel, addPlugin, installedPlugins } = useStudio();
+  const { selected, tracks, select, setPanel, addPlugin, installedPlugins } = useStudioFields([
+    "selected",
+    "tracks",
+    "select",
+    "setPanel",
+    "addPlugin",
+    "installedPlugins",
+  ]);
   const recentIds = useRecentEffectIds();
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
