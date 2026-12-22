@@ -775,6 +775,141 @@ export function PianoRoll({
     </>
   );
 
+  const controllerLanes = (
+    <>
+    {/* pitch-bend & mod-wheel lanes: click or drag to draw, right-click a point to delete */}
+    {(["bendLane", "modLane"] as const).map((key) => {
+      const pts = track[key] ?? [];
+      const bipolar = key === "bendLane";
+      const draw = (e: React.PointerEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        const r = editorRect(e.currentTarget);
+        let cur = [...(track[key] ?? [])];
+        const put = (cx: number, cy: number) => {
+          const step = Math.max(
+            0,
+            Math.min(steps - 1, Math.floor(((cx - r.left) / r.width) * steps)),
+          );
+          const y = Math.min(1, Math.max(0, 1 - (cy - r.top) / r.height));
+          const value = bipolar
+            ? Math.round((y * 2 - 1) * 20) / 20
+            : Math.round(y * 20) / 20;
+          cur = [...cur.filter((p) => p.step !== step), { step, value }].sort(
+            (a, b) => a.step - b.step,
+          );
+          updateTrack(track.id, { [key]: cur });
+        };
+        const initial = canvasPoint(e.clientX, e.clientY);
+        put(initial.x, initial.y);
+        const mv = (ev: PointerEvent) => {
+          const pt = canvasPoint(ev.clientX, ev.clientY);
+          put(pt.x, pt.y);
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", mv);
+          window.removeEventListener("pointerup", up);
+        };
+        window.addEventListener("pointermove", mv);
+        window.addEventListener("pointerup", up);
+      };
+      return (
+        <div
+          key={key}
+          className="pr-lane relative h-12 touch-none border-t border-border bg-surface/70"
+          onPointerDown={draw}
+          title={
+            bipolar
+              ? "Pitch bend: draw up/down (±2 semitones). Right-click a point to remove it."
+              : "Mod wheel: draw vibrato depth. Right-click a point to remove it."
+          }
+        >
+          <span className="label-xs pointer-events-none absolute top-0.5 left-1 z-10">
+            {bipolar ? "PITCH BEND" : "MOD WHEEL"}
+          </span>
+          {pts.length > 0 && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => updateTrack(track.id, { [key]: undefined })}
+              className="label-xs absolute top-0.5 right-1 z-10 text-muted-foreground hover:text-destructive"
+            >
+              CLEAR
+            </button>
+          )}
+          {bipolar && (
+            <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-border" />
+          )}
+          {pts.map((p) => (
+            <div
+              key={p.step}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                updateTrack(track.id, { [key]: pts.filter((x) => x.step !== p.step) });
+              }}
+              onPointerDown={(e) => {
+                if (e.button === 2) e.stopPropagation();
+              }}
+              className="absolute w-1.5 rounded-[1px] bg-primary"
+              style={{
+                left: `${(p.step / steps) * 100}%`,
+                ...(bipolar
+                  ? p.value >= 0
+                    ? { bottom: "50%", height: `${p.value * 50}%` }
+                    : { top: "50%", height: `${-p.value * 50}%` }
+                  : { bottom: 0, height: `${p.value * 100}%` }),
+                minHeight: 2,
+              }}
+            />
+          ))}
+        </div>
+      );
+    })}
+
+    {/* velocity lane */}
+    <div className="pr-lane relative h-16 border-t border-border bg-surface/70">
+      <span className="label-xs absolute top-0.5 left-1 z-10">VELOCITY</span>
+      {notes.map((n) => (
+        <div
+          key={n.id}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            setSel([n.id]);
+            const el = e.currentTarget.parentElement;
+            if (!el) return;
+            const r = editorRect(el);
+            const set = (cy: number) =>
+              setNotes(
+                track.id,
+                (track.notes ?? []).map((x) =>
+                  x.id === n.id
+                    ? {
+                        ...x,
+                        velocity: Math.min(1, Math.max(0.05, 1 - (cy - r.top) / r.height)),
+                      }
+                    : x,
+                ),
+              );
+            set(canvasPoint(e.clientX, e.clientY).y);
+            const mv = (ev: PointerEvent) => set(canvasPoint(ev.clientX, ev.clientY).y);
+            const up = () => {
+              window.removeEventListener("pointermove", mv);
+              window.removeEventListener("pointerup", up);
+            };
+            window.addEventListener("pointermove", mv);
+            window.addEventListener("pointerup", up);
+          }}
+          className="absolute bottom-0 w-2.5 cursor-ns-resize touch-none rounded-t-[1px] bg-clip-midi"
+          style={{
+            left: `calc(${(n.step / steps) * 100}% )`,
+            height: `${n.velocity * 100}%`,
+            outline: sel.includes(n.id) ? "1px solid var(--foreground)" : "none",
+          }}
+        />
+      ))}
+    </div>
+    </>
+  );
+
   return (
     <div
       className={`piano-roll space-y-1.5 outline-none${compact ? " pz-roll" : ""}`}
@@ -1582,7 +1717,7 @@ export function PianoRoll({
       <div
         ref={boxRef}
         data-lanes={compact ? (lanesOpen ? "on" : "off") : undefined}
-        className={`pr-keyboard-viewport relative flex min-h-0 overflow-hidden rounded-[2px] border border-border bg-background${compact ? " pz-roll-grid" : ""}`}
+        className={`pr-keyboard-viewport relative ${compact ? "flex" : "grid grid-cols-[4rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]"} min-h-0 overflow-hidden rounded-[2px] border border-border bg-background${compact ? " pz-roll-grid" : ""}`}
         style={compact ? undefined : { height: 600 }}
       >
         <div
@@ -1810,138 +1945,28 @@ export function PianoRoll({
               })}
             </div>
 
-            {/* pitch-bend & mod-wheel lanes: click or drag to draw, right-click a point to delete */}
-            {(["bendLane", "modLane"] as const).map((key) => {
-              const pts = track[key] ?? [];
-              const bipolar = key === "bendLane";
-              const draw = (e: React.PointerEvent<HTMLDivElement>) => {
-                e.preventDefault();
-                const r = editorRect(e.currentTarget);
-                let cur = [...(track[key] ?? [])];
-                const put = (cx: number, cy: number) => {
-                  const step = Math.max(
-                    0,
-                    Math.min(steps - 1, Math.floor(((cx - r.left) / r.width) * steps)),
-                  );
-                  const y = Math.min(1, Math.max(0, 1 - (cy - r.top) / r.height));
-                  const value = bipolar
-                    ? Math.round((y * 2 - 1) * 20) / 20
-                    : Math.round(y * 20) / 20;
-                  cur = [...cur.filter((p) => p.step !== step), { step, value }].sort(
-                    (a, b) => a.step - b.step,
-                  );
-                  updateTrack(track.id, { [key]: cur });
-                };
-                const initial = canvasPoint(e.clientX, e.clientY);
-                put(initial.x, initial.y);
-                const mv = (ev: PointerEvent) => {
-                  const pt = canvasPoint(ev.clientX, ev.clientY);
-                  put(pt.x, pt.y);
-                };
-                const up = () => {
-                  window.removeEventListener("pointermove", mv);
-                  window.removeEventListener("pointerup", up);
-                };
-                window.addEventListener("pointermove", mv);
-                window.addEventListener("pointerup", up);
-              };
-              return (
-                <div
-                  key={key}
-                  className="pr-lane relative h-12 touch-none border-t border-border bg-surface/70"
-                  onPointerDown={draw}
-                  title={
-                    bipolar
-                      ? "Pitch bend: draw up/down (±2 semitones). Right-click a point to remove it."
-                      : "Mod wheel: draw vibrato depth. Right-click a point to remove it."
-                  }
-                >
-                  <span className="label-xs pointer-events-none absolute top-0.5 left-1 z-10">
-                    {bipolar ? "PITCH BEND" : "MOD WHEEL"}
-                  </span>
-                  {pts.length > 0 && (
-                    <button
-                      type="button"
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => updateTrack(track.id, { [key]: undefined })}
-                      className="label-xs absolute top-0.5 right-1 z-10 text-muted-foreground hover:text-destructive"
-                    >
-                      CLEAR
-                    </button>
-                  )}
-                  {bipolar && (
-                    <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-border" />
-                  )}
-                  {pts.map((p) => (
-                    <div
-                      key={p.step}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        updateTrack(track.id, { [key]: pts.filter((x) => x.step !== p.step) });
-                      }}
-                      onPointerDown={(e) => {
-                        if (e.button === 2) e.stopPropagation();
-                      }}
-                      className="absolute w-1.5 rounded-[1px] bg-primary"
-                      style={{
-                        left: `${(p.step / steps) * 100}%`,
-                        ...(bipolar
-                          ? p.value >= 0
-                            ? { bottom: "50%", height: `${p.value * 50}%` }
-                            : { top: "50%", height: `${-p.value * 50}%` }
-                          : { bottom: 0, height: `${p.value * 100}%` }),
-                        minHeight: 2,
-                      }}
-                    />
-                  ))}
-                </div>
-              );
-            })}
-
-            {/* velocity lane */}
-            <div className="pr-lane relative h-16 border-t border-border bg-surface/70">
-              <span className="label-xs absolute top-0.5 left-1 z-10">VELOCITY</span>
-              {notes.map((n) => (
-                <div
-                  key={n.id}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    setSel([n.id]);
-                    const el = e.currentTarget.parentElement;
-                    if (!el) return;
-                    const r = editorRect(el);
-                    const set = (cy: number) =>
-                      setNotes(
-                        track.id,
-                        (track.notes ?? []).map((x) =>
-                          x.id === n.id
-                            ? {
-                                ...x,
-                                velocity: Math.min(1, Math.max(0.05, 1 - (cy - r.top) / r.height)),
-                              }
-                            : x,
-                        ),
-                      );
-                    set(canvasPoint(e.clientX, e.clientY).y);
-                    const mv = (ev: PointerEvent) => set(canvasPoint(ev.clientX, ev.clientY).y);
-                    const up = () => {
-                      window.removeEventListener("pointermove", mv);
-                      window.removeEventListener("pointerup", up);
-                    };
-                    window.addEventListener("pointermove", mv);
-                    window.addEventListener("pointerup", up);
-                  }}
-                  className="absolute bottom-0 w-2.5 cursor-ns-resize touch-none rounded-t-[1px] bg-clip-midi"
-                  style={{
-                    left: `calc(${(n.step / steps) * 100}% )`,
-                    height: `${n.velocity * 100}%`,
-                    outline: sel.includes(n.id) ? "1px solid var(--foreground)" : "none",
-                  }}
-                />
-              ))}
-            </div>
+            {compact && controllerLanes}
           </div>
         </div>
+        {!compact && (
+          <div
+            aria-label="Piano roll controller lanes"
+            className="col-span-2 flex min-w-0 border-t border-border bg-surface-2"
+          >
+            <div className="w-16 shrink-0 border-r border-border" />
+            <div className="mr-7 min-w-0 flex-1 overflow-hidden">
+              <div
+                style={{
+                  width: `${zoom * 100}%`,
+                  minWidth: steps * (isMobile ? 28 : 20),
+                  transform: `translateX(${-scrollPosition}px)`,
+                }}
+              >
+                {controllerLanes}
+              </div>
+            </div>
+          </div>
+        )}
         <TimelineVScrollbar
           scrollRef={scrollRef}
           controls={`piano-notes-${track.id}`}
