@@ -577,7 +577,7 @@ function SynthTrackEditor({
               : "flex h-auto w-full flex-wrap justify-start gap-1"
         }
       >
-        {fit && isAcid && <TabsTrigger value="sequencer">TD-3 Sequencer</TabsTrigger>}
+        {fit && isAcid && <TabsTrigger value="sequencer">303 Sequencer</TabsTrigger>}
         <TabsTrigger value="oscillators">Oscillators</TabsTrigger>
         <TabsTrigger value="mixer">Mixer</TabsTrigger>
         <TabsTrigger value="wavefolder">Wavefolder</TabsTrigger>

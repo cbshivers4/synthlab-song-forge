@@ -1,4 +1,5 @@
 import { subscribeMeterClock } from "./meter-clock";
+import { acidAccent } from "./acid-pattern";
 import {
   unisonCopyScale,
   voiceDriveAmount,
@@ -4039,6 +4040,7 @@ export class SyncLabEngine {
     duration: number,
     velocity = 1,
     when?: number,
+    slides?: { time: number; pitch: number }[],
   ) {
     const ctx = this.init();
     const t0 = when ?? ctx.currentTime;
@@ -4361,7 +4363,7 @@ export class SyncLabEngine {
     const prevMidi = this.lastMidi.get(trackId);
     const glide = patch.glide ?? 0;
     const doGlide =
-      glide > 0 && prevMidi !== undefined && (patch.glideMode !== "legato" || mode !== "poly");
+      slides === undefined && glide > 0 && prevMidi !== undefined && (patch.glideMode !== "legato" || mode !== "poly");
 
     const lean = this.lightFor(ctx);
     const light = patch.lightVoices === true || lean;
@@ -4421,6 +4423,16 @@ export class SyncLabEngine {
           o.frequency.exponentialRampToValueAtTime(Math.max(20, freq), t0 + glide);
         } else {
           o.frequency.setValueAtTime(freq, t0);
+        }
+        let previousPitch = midi;
+        for (const slide of slides ?? []) {
+          const at = t0 + slide.time;
+          o.frequency.setValueAtTime(midiToFreq(previousPitch + osc.octave * 12 + osc.semitone), at);
+          o.frequency.exponentialRampToValueAtTime(
+            Math.max(20, midiToFreq(slide.pitch + osc.octave * 12 + osc.semitone)),
+            at + Math.min(0.06, Math.max(0.005, duration - slide.time)),
+          );
+          previousPitch = slide.pitch;
         }
         o.detune.setValueAtTime(
           osc.detune +
@@ -4654,7 +4666,9 @@ export class SyncLabEngine {
     /* ---- amp envelope ---- */
     const a = patch.amp;
     const sens = patch.velocitySens ?? 1;
+    const accent = acidAccent(patch, velocity);
     const peak = 0.35 * (1 - sens + sens * clamp(velocity, 0, 1));
+    masterGain.gain.value = masterLevel(patch) * accent.gain;
     voiceOut.gain.cancelScheduledValues(t0);
     voiceOut.gain.setValueAtTime(0.0001, t0);
     voiceOut.gain.linearRampToValueAtTime(peak, t0 + Math.max(0.001, a.attack));
@@ -4688,11 +4702,11 @@ export class SyncLabEngine {
     filter.frequency.cancelScheduledValues(t0);
     filter.frequency.setValueAtTime(base, t0);
     filter.frequency.linearRampToValueAtTime(
-      clamp(base + fe.amount, 40, 18000),
+      clamp(base + fe.amount * accent.envelope, 40, 18000),
       t0 + Math.max(0.001, fe.attack),
     );
     filter.frequency.linearRampToValueAtTime(
-      clamp(base + fe.amount * fe.sustain, 40, 18000),
+      clamp(base + fe.amount * fe.sustain * accent.envelope, 40, 18000),
       t0 + fe.attack + fe.decay,
     );
     filter.frequency.setTargetAtTime(base, relStart, Math.max(0.02, fe.release));
@@ -4708,7 +4722,7 @@ export class SyncLabEngine {
         if (
           next.cutoff !== old.cutoff ||
           next.keyTracking !== old.keyTracking ||
-          next.filterEnv !== old.filterEnv
+          next.filterEnv !== old.filterEnv || next.acidTone !== old.acidTone
         ) {
           holdAt(filter.frequency, time);
           const base = clamp(
@@ -4722,12 +4736,13 @@ export class SyncLabEngine {
             Math.max(0, time - t0),
           )) {
             filter.frequency.linearRampToValueAtTime(
-              clamp(base + next.filterEnv.amount * level, 40, 18000),
+              clamp(base + next.filterEnv.amount * level * acidAccent(next, velocity).envelope, 40, 18000),
               Math.max(time, t0 + age) + 0.015,
             );
           }
         }
-        if (next.master !== old.master) glideParam(masterGain.gain, masterLevel(next));
+        if (next.master !== old.master || next.acidTone !== old.acidTone)
+          glideParam(masterGain.gain, masterLevel(next) * acidAccent(next, velocity).gain);
         if (fold && next.wavefolder && next.wavefolder !== old.wavefolder) {
           glideParam(fold.drive.gain, foldDrive(next.wavefolder.amount));
           glideParam(fold.wet.gain, clamp(next.wavefolder.mix, 0, 1) * 0.8);

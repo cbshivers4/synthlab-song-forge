@@ -315,6 +315,8 @@ export interface DrumPad {
 }
 
 export interface MidiNote {
+  /** Outgoing legato slide from the Acid Bass step writer. */
+  acidSlide?: boolean;
   id: string;
   step: number;
   length: number;

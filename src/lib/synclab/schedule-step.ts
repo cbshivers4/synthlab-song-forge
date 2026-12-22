@@ -1,6 +1,7 @@
 import { multiPitchVoiceKeys, notePitches } from "./multi-pitch";
 import { applyChopSound } from "./mpc-pad";
 import { chainedPads } from "./drum-chain";
+import { acidGesture } from "./acid-pattern";
 import { arpStepSeconds } from "./synth-timing";
 import { arpHit } from "./arp-pattern";
 import { arpLiveNote } from "./live-arp";
@@ -305,13 +306,17 @@ export function scheduleStep(
         if (live.skipNote(note.id, when)) continue;
         if (note.recordedEnd != null ? step0 !== abs || abs >= note.recordedEnd : step0 % len !== s)
           continue;
+        const gesture = note.acidSlide != null && note.recordedEnd == null
+          ? acidGesture(t.notes, note, len) : undefined;
+        if (gesture === null) continue;
         engine.playNote(
           t.id,
           t.patch,
           note.pitch + (t.octave ?? 0) * 12 + keyShift,
-          note.length * stepDur,
+          (gesture?.length ?? note.length) * stepDur,
           note.velocity,
           swung + (note.step - step0) * stepDur,
+          gesture?.pitches.map(p => ({ time: p.step * stepDur, pitch: p.pitch + (t.octave ?? 0) * 12 + keyShift })),
         );
       }
     }
