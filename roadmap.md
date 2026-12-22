@@ -786,3 +786,9 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [x] Acid Bass higher contrast (phone and computer screenshots).
 - [x] Phone top bar MENU pinned and fully visible.
 - [ ] Full screen by default: asks again on every touch until the browser grants it. Could not be exercised in the test browser; waits on the owner's Android phone after publishing.
+
+## Dec 22 — Desktop track menus and USB MIDI notes
+- [x] Clear desktop track-name menus and all nested choices; retain Appearance colours.
+- [x] Sound starts before keyboard screen feedback; rapid same-port MIDI notes are not discarded.
+- [x] Verified desktop menus and nested clipboard menu; simulated USB notes started in 0.1–1.8 ms in an active audio session and playback continued with zero missed steps. First cold note took about 31 ms for audio setup.
+- [ ] Real USB controller latency needs owner verification; no hardware controller is connected here.

@@ -6159,9 +6159,9 @@ html:not([data-track-menus="off"]) .app-menu.track-tinted-menu {
   border-top: 3px solid var(--menu-track) !important;
 }
 
-/* Phone timeline track menu: dark surface, white bold words large enough to read; the track colour stays as
-   the top edge and highlight. Custom Appearance colours still win; the computer menu is unchanged. */
-html.phone-console-active:not([data-menu-colors="custom"]) .timeline-channel-menu {
+/* Timeline track menu on both desktop and phone: dark surface, white bold words large enough to read; the track colour stays as
+   the top edge and highlight. Custom Appearance colours still win. */
+html:not([data-menu-colors="custom"]) .timeline-channel-menu {
   --fx-menu-face: oklch(0.2 0.02 255);
   --fx-menu-key: oklch(0.3 0.02 255);
   --fx-menu-ink: #ffffff;
@@ -6172,10 +6172,27 @@ html.phone-console-active:not([data-menu-colors="custom"]) .timeline-channel-men
   --border: oklch(0.5 0.02 255);
   color: var(--fx-menu-ink);
 }
-html.phone-console-active .timeline-channel-menu [role^="menuitem"] { font-size: 15px; font-weight: 600; line-height: 1.25; }
-html.phone-console-active .timeline-channel-menu [role^="menuitem"] svg { width: 20px; height: 20px; }
-html.phone-console-active .timeline-channel-menu [role^="menuitem"][data-disabled] { opacity: 0.6; }
-html.phone-console-active .timeline-channel-menu :is(.label-xs, [class*="text-[10px]"], [class*="text-xs"]) { font-size: 12px; font-weight: 700; }
+html .timeline-channel-menu [role^="menuitem"] { font-size: 15px; font-weight: 600; line-height: 1.25; }
+html .timeline-channel-menu [role^="menuitem"] svg { width: 20px; height: 20px; }
+html .timeline-channel-menu [role^="menuitem"][data-disabled] { opacity: 0.6; }
+html .timeline-channel-menu :is(.label-xs, [class*="text-[10px]"], [class*="text-xs"]) { font-size: 12px; font-weight: 700; }
+
+/* Desktop track submenus are portalled separately; keep their lettering equally clear. */
+html:not(.phone-console-active):not([data-menu-colors="custom"]) .timeline-channel-submenu {
+  --fx-menu-face: oklch(0.2 0.02 255);
+  --fx-menu-key: oklch(0.3 0.02 255);
+  --fx-menu-ink: #ffffff;
+  --popover: var(--fx-menu-face);
+  --popover-foreground: var(--fx-menu-ink);
+  --foreground: var(--fx-menu-ink);
+  --muted-foreground: oklch(0.88 0.01 255);
+  --border: oklch(0.5 0.02 255);
+  color: var(--fx-menu-ink);
+}
+html:not(.phone-console-active) .timeline-channel-submenu [role^="menuitem"] { font-size: 15px; font-weight: 600; line-height: 1.25; }
+html:not(.phone-console-active) .timeline-channel-submenu [role^="menuitem"] svg { width: 20px; height: 20px; }
+html:not(.phone-console-active) .timeline-channel-submenu [role^="menuitem"][data-disabled] { opacity: 0.6; }
+html:not(.phone-console-active) .timeline-channel-submenu :is(.label-xs, [class*="text-[10px]"], [class*="text-xs"]) { font-size: 12px; font-weight: 700; }
 
 /* Phone Timeline options pop-up: white bold words instead of small grey ones. */
 html.phone-console-active:not([data-menu-colors="custom"]) .timeline-options-menu { --popover: oklch(0.2 0.02 255); --popover-foreground: #ffffff; --foreground: #ffffff; --muted-foreground: oklch(0.9 0.01 255); background: var(--popover); color: #ffffff; }

@@ -39,7 +39,7 @@ export async function getMidiAccess(): Promise<AnyAccess | null> {
 
 /* Bluetooth LE MIDI devices connected through Web Bluetooth act as extra inputs. */
 const virtualPorts = new Map<string, string>();
-const virtualHandlers = new Set<{ id: string; fn: (e: { data: Uint8Array }) => void }>();
+const virtualHandlers = new Set<{ id: string; fn: (e: { data: Uint8Array }, inputId: string) => void }>();
 export function addVirtualInput(id: string, name: string) {
   virtualPorts.set(id, name);
 }
@@ -47,7 +47,7 @@ export function removeVirtualInput(id: string) {
   virtualPorts.delete(id);
 }
 export function feedVirtualInput(id: string, data: Uint8Array) {
-  for (const h of virtualHandlers) if (h.id === "all" || h.id === id) h.fn({ data });
+  for (const h of virtualHandlers) if (h.id === "all" || h.id === id) h.fn({ data }, id);
 }
 
 export function listOutputs(a: AnyAccess | null): MidiPortInfo[] {
@@ -133,7 +133,7 @@ export function subscribe(
   const ports = Array.from(a?.inputs.values() ?? []).filter((p) => midiInputEnabled(id, p.id));
   // Some controllers expose the same keys on two ports (e.g. "MIDI" + "DAW"),
   // and listening to all inputs would then play and record every note twice.
-  const lastNote = new Map<string, number>();
+  const lastNote = new Map<string, { at: number; inputId: string }>();
   const onMsg = (e: { data: Uint8Array }, inputId: string) => {
     const [status = 0, d1 = 0, d2 = 0] = Array.from(e.data);
     // MIDI clock and transport messages go to the clock follower, never to notes or controls.
@@ -148,8 +148,11 @@ export function subscribe(
       const key = `${cmd === 0x90 && d2 > 0 ? "on" : "off"}:${channel}:${d1}`;
       const now = performance.now();
       const prev = lastNote.get(key);
-      lastNote.set(key, now);
-      if (prev != null && now - prev < 25) return;
+      // Suppress only mirrored messages from a different port. Fast re-strikes on
+      // one keyboard are real notes, not duplicates; releasing also resets its onset.
+      if (prev && prev.inputId !== inputId && now - prev.at < 25) return;
+      lastNote.set(key, { at: now, inputId });
+      if (cmd === 0x80 || d2 === 0) lastNote.delete(`on:${channel}:${d1}`);
     }
     if (controllerConsumers.size && cmd >= 0x80 && cmd <= 0xe0) {
       const portName = ports.find((p) => p.id === inputId)?.name ?? virtualPorts.get(inputId) ?? "";
@@ -180,7 +183,7 @@ export function subscribe(
   const virtualIds = id === "all" ? ["all"] : selectedMidiInputs(id);
   const virtual = virtualIds.map((inputId) => ({
     id: inputId,
-    fn: (e: { data: Uint8Array }) => onMsg(e, inputId),
+    fn: (e: { data: Uint8Array }, sourceId: string) => onMsg(e, sourceId),
   }));
   virtual.forEach((handler) => virtualHandlers.add(handler));
   return () => {

@@ -8,6 +8,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { trackMenuStyle } from "@/lib/synclab/color-prefs";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { loadedKitPads } from "@/lib/synclab/drum-kit-load";
 import { DRUM_KITS, SYNTH_PRESETS } from "@/lib/synclab/presets";
@@ -65,7 +66,7 @@ export function TrackFavoritesMenu({ track }: { track: Track }) {
       <DropdownMenuSubTrigger>
         <Star className="size-4" /> {drum ? "Favorite kits" : "Favorite presets"}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="max-h-[min(420px,70dvh)] min-w-60 overflow-y-auto">
+      <DropdownMenuSubContent className="timeline-channel-submenu track-tinted-menu max-h-[min(420px,70dvh)] min-w-60 overflow-y-auto" style={trackMenuStyle(track.color)}>
         <DropdownMenuLabel className="text-[10px] tracking-widest text-muted-foreground">
           {drum ? "YOUR STARRED DRUM KITS" : "YOUR STARRED PRESETS FOR THIS SYNTH"}
         </DropdownMenuLabel>

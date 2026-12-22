@@ -2146,11 +2146,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           const hit = drumTarget.pads.find((p) => padNote(p, drumTarget.pads!) === pitch);
           if (hit) {
             if (type === "on") {
-              keyDown(pitch, 30000);
               const engine = getEngine();
               engine.init();
               engine.syncMixIfChanged(tracksRef.current);
               engine.playDrum(drumTarget.id, hit, Math.max(0.15, velocity));
+              keyDown(pitch, 30000);
               const tp = transportRef.current;
               if (tp.recording && tp.playing && drumTarget.recording) {
                 const total = hit.steps.length || drumTarget.steps || 16;
@@ -2204,8 +2204,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         // Built-in synths sound for as long as the key is down (never shorter than a tap).
         const synthKey = !holding && canHold(target) && !isExternal(target.id);
         if (type === "on") {
-          keyDown(pitch, holding ? HELD_NOTE_SECONDS * 1000 : 30000);
-          setMidiLearning(true);
+          // Start sound before notifying keyboard/UI subscribers.
           engine.syncMixIfChanged(tracksRef.current);
           if (holding) retriggerHeld(target, pitch);
           if (isExternal(target.id) && !target.patch?.arp?.on) {
@@ -2234,6 +2233,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               holding ? HELD_NOTE_SECONDS : 30,
             );
           }
+          keyDown(pitch, holding ? HELD_NOTE_SECONDS * 1000 : 30000);
+          setMidiLearning(true);
           if (tp.recording && target.recording) {
             const pitches = processMidiThroughPlugins(pitch, target.plugins);
             const heard = heardStepPos();

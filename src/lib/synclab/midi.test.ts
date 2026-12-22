@@ -10,6 +10,52 @@ import {
 } from "./midi";
 
 describe("focused MIDI note consumers", () => {
+  it("delivers a live key press synchronously without a timer or grid wait", () => {
+    const received: string[] = [];
+    const stop = subscribe(null, "keys", (msg) => received.push(msg.type));
+    feedVirtualInput("keys", new Uint8Array([0x90, 60, 100]));
+    expect(received).toEqual(["on"]);
+    feedVirtualInput("keys", new Uint8Array([0x80, 60, 0]));
+    expect(received).toEqual(["on", "off"]);
+    stop();
+  });
+  it("keeps rapid repeated notes and releases on the same keyboard", () => {
+    const received: string[] = [];
+    const stop = subscribe(null, "keys", (msg) => received.push(msg.type));
+    for (let i = 0; i < 3; i++) {
+      feedVirtualInput("keys", new Uint8Array([0x90, 60, 100]));
+      feedVirtualInput("keys", new Uint8Array([0x80, 60, 0]));
+    }
+    expect(received).toEqual(["on", "off", "on", "off", "on", "off"]);
+    stop();
+  });
+  it("still suppresses mirrored on/off messages from a second controller port", () => {
+    const received: string[] = [];
+    const stop = subscribe(null, "all", (msg) => received.push(msg.type));
+    feedVirtualInput("keys", new Uint8Array([0x90, 60, 100]));
+    feedVirtualInput("daw", new Uint8Array([0x90, 60, 100]));
+    feedVirtualInput("keys", new Uint8Array([0x80, 60, 0]));
+    feedVirtualInput("daw", new Uint8Array([0x80, 60, 0]));
+    expect(received).toEqual(["on", "off"]);
+    stop();
+  });
+  it("keeps fast USB re-strikes while filtering a mirrored DAW port", () => {
+    type Port = { id: string; name: string; onmidimessage: ((e: { data: Uint8Array }) => void) | null };
+    const keys: Port = { id: "usb", name: "USB keyboard", onmidimessage: null };
+    const daw: Port = { id: "daw", name: "DAW port", onmidimessage: null };
+    const received: string[] = [];
+    const stop = subscribe({ inputs: new Map([[keys.id, keys], [daw.id, daw]]), onstatechange: null }, "all", (msg) => received.push(msg.type));
+    for (let i = 0; i < 3; i++) {
+      for (const data of [new Uint8Array([0x90, 60, 100]), new Uint8Array([0x80, 60, 0])]) {
+        keys.onmidimessage?.({ data });
+        daw.onmidimessage?.({ data });
+      }
+    }
+    expect(received).toEqual(["on", "off", "on", "off", "on", "off"]);
+    stop();
+    expect(keys.onmidimessage).toBeNull();
+    expect(daw.onmidimessage).toBeNull();
+  });
   it("receives two enabled controllers and excludes an unselected third controller", () => {
     const ports = [
       { id: "keys", name: "Keys" },
