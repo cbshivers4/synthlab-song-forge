@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DRAFT_WINDOW_MS, blobUrlsIn, resumableDraft, swapBlobUrls } from "./work-draft";
+import {
+  DRAFT_WINDOW_MS,
+  blobUrlsIn,
+  resumableDraft,
+  shouldClearWorkDraft,
+  swapBlobUrls,
+} from "./work-draft";
 
 const NOW = 1_800_000_000_000;
 const project = { name: "Night Drive", bpm: 128, key: "A Minor", timeSig: "4/4", template: "", openedAt: NOW };
@@ -37,6 +43,12 @@ describe("restoring everything you did after the app was closed", () => {
     expect(resumableDraft(draft({ session: "" }), NOW, "me")).toBeNull();
     expect(resumableDraft(draft({ project: null }), NOW, "me")).toBeNull();
     expect(resumableDraft(null, NOW, "me")).toBeNull();
+  });
+
+  it("keeps the recovery copy when Restore closes the dialog, and discards it only on No", () => {
+    expect(shouldClearWorkDraft(true, true)).toBe(false);
+    expect(shouldClearWorkDraft(true, false)).toBe(true);
+    expect(shouldClearWorkDraft(false, false)).toBe(false);
   });
 
   it("finds every recording in the song once and points it at the recovered sound", () => {

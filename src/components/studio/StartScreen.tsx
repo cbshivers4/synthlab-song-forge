@@ -62,6 +62,7 @@ import {
   loadWorkDraft,
   markRestoredUnsaved,
   readWorkDraftNote,
+  shouldClearWorkDraft,
   type WorkDraftNote,
 } from "@/lib/synclab/work-draft";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
@@ -263,6 +264,9 @@ export function StartScreen() {
   } | null>(null);
   // Work in progress kept on this device comes first: it holds everything, saved or not.
   const [draftOffer, setDraftOffer] = useState<WorkDraftNote | null>(null);
+  // AlertDialogAction closes the dialog in the same click, before state updates re-render.
+  // Remember that this close means Restore, not "No", so the close cannot delete the draft.
+  const restoreChosen = useRef(false);
   const draftCheck = useRef<Promise<WorkDraftNote | null> | null>(null);
   const checkDraft = () =>
     (draftCheck.current ??= TEST_MODE
@@ -479,7 +483,8 @@ export function StartScreen() {
           if (open) return;
           // Closing without choosing counts as "no": the project list stays.
           clearResumePlace();
-          if (draftOffer) void clearWorkDraft();
+          if (shouldClearWorkDraft(!!draftOffer, restoreChosen.current)) void clearWorkDraft();
+          restoreChosen.current = false;
           setDraftOffer(null);
           setRestoreOffer(null);
         }}
@@ -497,6 +502,7 @@ export function StartScreen() {
             <AlertDialogCancel>No, don’t restore</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
+                restoreChosen.current = true;
                 const offer = restoreOffer;
                 const draft = draftOffer;
                 setRestoreOffer(null);

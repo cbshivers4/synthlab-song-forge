@@ -169,6 +169,11 @@ export function clearWorkDraft() {
   });
 }
 
+/** Only dismissing the recovery offer discards it; Restore must load the same copy. */
+export function shouldClearWorkDraft(hasDraft: boolean, restoreChosen: boolean) {
+  return hasDraft && !restoreChosen;
+}
+
 /** True once: the studio on screen came from kept work, so it still needs saving. */
 let restoredUnsaved = false;
 export function markRestoredUnsaved() {
