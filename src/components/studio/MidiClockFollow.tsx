@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { ClockTempo, onMidiRealtime } from "@/lib/synclab/midi-clock";
 
 /**
@@ -8,7 +8,7 @@ import { ClockTempo, onMidiRealtime } from "@/lib/synclab/midi-clock";
  * Renders nothing; mounted once inside the studio.
  */
 export function MidiClockFollow() {
-  const { transport, setTransport, togglePlay } = useStudio();
+  const { transport, setTransport, togglePlay } = useStudioFields(["transport", "setTransport", "togglePlay"]);
   const latest = useRef({ transport, setTransport, togglePlay });
   latest.current = { transport, setTransport, togglePlay };
 

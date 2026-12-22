@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useApp, type Stage } from "@/lib/synclab/app-state";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudioFields } from "@/lib/synclab/store";
 import { usePlan } from "@/lib/synclab/plan";
 import { saveCloudProject, type CloudSession } from "@/lib/synclab/cloud";
 import {
@@ -23,7 +23,7 @@ import { toast } from "sonner";
 
 export function ProjectCloseGuard() {
   const { stage, project, setProject } = useApp();
-  const { snapshot, stop, transport } = useStudio();
+  const { snapshot, stop, transport } = useStudioFields(["snapshot", "stop", "transport"]);
   const { requirePro } = usePlan();
   const baseline = useRef("");
   const [pending, setPending] = useState<{ proceed: () => void } | null>(null);
