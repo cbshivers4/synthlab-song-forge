@@ -1,3 +1,6 @@
+# Dec 22 — Desktop playback pauses while tweaking (open)
+- [ ] Measured in the preview at 1280x1800 with the 3-channel demo playing: each mixer, synth, drum, generator and Melody Match control move kept the page busy about 0.3-0.6 s (no missed steps on the demo; the song stayed playing). Most of that time is the timeline track rows (TrackRow) redrawing on every control move, then the menu bar. Next: stop track rows, MenuBar, ToolsRail and EditToolbar redrawing when only a sound or mix value changes, then re-measure on a larger song and on a production build. No code changed yet.
+
 # Dec 21 — Pads, navy Open instrument, FX list, piano keys
 - [x] Phone drum pads play on finger touch-down, once per tap (17/17 at 360×669 and 740×360; mouse click once on desktop). All 828 pads across 50 kits measured non-silent and level; real phone not tested.
 - [x] Navy "Open instrument" button on phone and desktop timeline; FX Rack effect list no longer clipped inside inner boxes; piano roll keys drawn as a real keyboard in every theme.
