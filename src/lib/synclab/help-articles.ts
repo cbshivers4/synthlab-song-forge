@@ -315,6 +315,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     body: [
       "Tap a track once to open its menu. Double-tap a drum track to open the drum roll, or a synth track to open the piano roll.",
       "Drag the loop markers at the top, or drag the band between them to move the whole loop. Drag the white playhead from the ruler or a track lane.",
+      "In Tempo, loop & recording, press + beside END to extend the loop beyond four bars. The song length grows automatically when needed, up to 512 bars; moving END earlier does not shorten the song. The computer loop-end buttons and timeline marker arrows work the same way.",
       "The timeline follows the playhead horizontally by default on phone and computer. Turn Follow off to browse without automatic scrolling; turn it back on to keep the playing position visible.",
       "The bar above the timeline holds Edit, Clip, Quantize, Grid, Import, the bar-length menu and Follow. The line under it holds the recording and editing buttons together: Replace, Overdub, Snap, Count-in, metronome, the loop readout, Split, Cut, Paste, Delete, Loop selected part and Edit notes. On a narrow screen that line scrolls sideways.",
       "Clicking a track name or lane opens its menu right next to your mouse; the ⋮ button opens it beside the button. On a phone the menu opens in the middle of the screen.",

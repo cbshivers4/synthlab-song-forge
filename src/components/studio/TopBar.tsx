@@ -1,4 +1,5 @@
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
+import { nudgeLoopEnd } from "@/lib/synclab/recording-region";
 import {
   LifeBuoy,
   Cpu,
@@ -1085,7 +1086,7 @@ function LoopRange({ mobile = false }: { mobile?: boolean }) {
   const nudge = (which: "loopStart" | "loopEnd", d: number) => {
     if (which === "loopStart")
       setTransport({ loopStart: Math.max(0, Math.min(hi - stepsPerBar(), lo + d)) });
-    else setTransport({ loopEnd: Math.min(total, Math.max(lo + stepsPerBar(), hi + d)) });
+    else setTransport(nudgeLoopEnd(transport, d));
   };
   if (mobile)
     return (
@@ -1108,7 +1109,7 @@ function LoopRange({ mobile = false }: { mobile?: boolean }) {
               earlier: "Loop end earlier",
               later: "Loop end later",
               down: hi - stepsPerBar() <= lo,
-              up: hi >= total,
+              up: hi >= songSteps(512),
             },
           ] as const
         ).map(({ key, name, value, earlier, later, down, up }) => (

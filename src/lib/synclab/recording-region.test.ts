@@ -1,13 +1,57 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   boundedRegions,
   capturedNote,
   isLoopWrap,
   loopKeepsRecording,
   loopRegion,
+  nudgeLoopEnd,
   snapRecordedStep,
 } from "./recording-region";
 import { unrollNotes } from "./note-cuts";
+import { setBeatsPerBar, stepsPerBar } from "./timebase";
+describe("loop end controls", () => {
+  afterEach(() => setBeatsPerBar(4));
+  it("extends a four-bar song when END is moved to five and then eight bars", () => {
+    setBeatsPerBar(4);
+    let tp = { bars: 4, loopStart: 0, loopEnd: 64 };
+    tp = { ...tp, ...nudgeLoopEnd(tp, 16) };
+    expect(tp).toEqual({ bars: 5, loopStart: 0, loopEnd: 80 });
+    for (let i = 0; i < 3; i++) tp = { ...tp, ...nudgeLoopEnd(tp, 16) };
+    expect(tp).toEqual({ bars: 8, loopStart: 0, loopEnd: 128 });
+  });
+  it("moves an end inside a longer song without shortening the song", () => {
+    expect(nudgeLoopEnd({ bars: 16, loopStart: 16, loopEnd: 64 }, 16)).toEqual({
+      bars: 16, loopEnd: 80,
+    });
+    expect(nudgeLoopEnd({ bars: 8, loopStart: 16, loopEnd: 128 }, -16)).toEqual({
+      bars: 8, loopEnd: 112,
+    });
+  });
+  it("keeps at least one bar after START and respects the 512-bar maximum", () => {
+    expect(nudgeLoopEnd({ bars: 4, loopStart: 48, loopEnd: 64 }, -16)).toEqual({
+      bars: 4, loopEnd: 64,
+    });
+    expect(nudgeLoopEnd({ bars: 512, loopStart: 0, loopEnd: 8192 }, 16)).toEqual({
+      bars: 512, loopEnd: 8192,
+    });
+  });
+  it("extends by one whole bar in 3/4, including a song with no explicit end", () => {
+    setBeatsPerBar(3);
+    expect(nudgeLoopEnd({ bars: 4, loopStart: 0 }, stepsPerBar())).toEqual({
+      bars: 5, loopEnd: 60,
+    });
+  });
+  it("lets ruler arrows extend the song a step at a time without changing short loops", () => {
+    setBeatsPerBar(4);
+    expect(nudgeLoopEnd({ bars: 4, loopStart: 0, loopEnd: 64 }, 1, 1)).toEqual({
+      bars: 5, loopEnd: 65,
+    });
+    expect(nudgeLoopEnd({ bars: 4, loopStart: 60, loopEnd: 62 }, -1, 1)).toEqual({
+      bars: 4, loopEnd: 61,
+    });
+  });
+});
 describe("loop recording", () => {
   const bounds: [number, number] = [16, 32];
   const note = { id: "live", step: 20, length: 1, pitch: 60, velocity: 0.9 };

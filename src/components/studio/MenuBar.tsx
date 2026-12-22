@@ -1,5 +1,6 @@
 import { LANGUAGES, setLanguage, useLanguage, useT } from "@/lib/i18n/language";
 import { getPlayStep, usePlayStep } from "@/lib/synclab/playhead";
+import { nudgeLoopEnd } from "@/lib/synclab/recording-region";
 import {
   Menubar,
   MenubarContent,
@@ -406,7 +407,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "transport:loop": () => setTransport({ loop: !transport.loop }),
     "transport:loop4": () => {
       const s = Math.floor(getPlayStep() / spb) * spb;
-      setTransport({ loopStart: s, loopEnd: s + spb * 4, loop: true });
+      setTransport({ ...nudgeLoopEnd({ ...transport, loopStart: s, loopEnd: s }, spb * 4), loopStart: s, loop: true });
     },
     "transport:marker": () => {
       addSection(undefined, Math.floor(getPlayStep() / spb) * spb, spb * 4);
@@ -690,7 +691,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             <MenubarItem
               onClick={() => {
                 const s = Math.floor(getPlayStep() / spb) * spb;
-                setTransport({ loopStart: s, loopEnd: s + spb * 4, loop: true });
+                setTransport({ ...nudgeLoopEnd({ ...transport, loopStart: s, loopEnd: s }, spb * 4), loopStart: s, loop: true });
               }}
             >
               {t("Loop 4 Bars from Playhead")}

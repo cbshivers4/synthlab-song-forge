@@ -1,5 +1,16 @@
 import type { MidiNote, Transport } from "./types";
-import { songSteps } from "./timebase";
+import { barsForSteps, songSteps, stepsPerBar } from "./timebase";
+/** An explicit end-marker nudge may grow the song, but never shrink it or exceed 512 bars. */
+export function nudgeLoopEnd(
+  tp: Pick<Transport, "bars" | "loopStart" | "loopEnd">,
+  delta: number,
+  minimumLength = stepsPerBar(),
+): Pick<Transport, "bars" | "loopEnd"> {
+  const start = tp.loopStart ?? 0;
+  const end = tp.loopEnd ?? songSteps(tp.bars);
+  const loopEnd = Math.min(songSteps(512), Math.max(start + minimumLength, end + delta));
+  return { loopEnd, bars: Math.max(tp.bars, barsForSteps(loopEnd)) };
+}
 export function loopRegion(
   tp: Pick<Transport, "bars" | "loopStart" | "loopEnd">,
 ): [number, number] {

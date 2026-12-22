@@ -1,4 +1,5 @@
 import { usePlayStep } from "@/lib/synclab/playhead";
+import { nudgeLoopEnd } from "@/lib/synclab/recording-region";
 import { memo, useEffect, useRef, useState } from "react";
 import {
   stepsPerBar,
@@ -6,6 +7,7 @@ import {
   songSteps,
   stepSeconds,
   positionLabel,
+  barsForSteps,
 } from "@/lib/synclab/timebase";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Flag, Settings2 } from "lucide-react";
@@ -193,7 +195,8 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
       moved = true;
       const a = Math.min(s, end);
       const b = Math.max(s, end);
-      setTransport({ loopStart: a, loopEnd: Math.max(a + 1, b), loop: true });
+      const loopEnd = Math.max(a + 1, b);
+      setTransport({ loopStart: a, loopEnd, bars: Math.max(bars, barsForSteps(loopEnd)), loop: true });
     };
     const edge = rulerEdgeScroll(gridRef.current, at);
     const move = (ev: PointerEvent) => {
@@ -221,11 +224,11 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
       if (which === "start")
         setTransport({ loopStart: Math.max(0, Math.min(s, hi - 1)), loop: true });
       else if (which === "end")
-        setTransport({ loopEnd: Math.min(total, Math.max(s, lo + 1)), loop: true });
+        setTransport({ ...nudgeLoopEnd(transport, s - hi, 1), loop: true });
       else {
         const shift = s - from;
         const start = Math.max(0, Math.min(total - len, lo + shift));
-        setTransport({ loopStart: start, loopEnd: start + len, loop: true });
+        setTransport({ loopStart: start, loopEnd: start + len, bars: Math.max(bars, barsForSteps(start + len)), loop: true });
       }
     };
     const edge = rulerEdgeScroll(gridRef.current, at);
@@ -344,7 +347,7 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
                   aria-label={which === "start" ? "Loop start" : "Loop end"}
                   aria-valuenow={p}
                   aria-valuemin={0}
-                  aria-valuemax={total}
+                  aria-valuemax={which === "end" ? songSteps(512) : total}
                   tabIndex={0}
                   onPointerDown={dragLoop(which)}
                   onKeyDown={(ev) => {
@@ -358,7 +361,7 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
                       });
                     else
                       setTransport({
-                        loopEnd: Math.min(total, Math.max(hi + d, lo + 1)),
+                        ...nudgeLoopEnd(transport, d, 1),
                         loop: true,
                       });
                   }}
