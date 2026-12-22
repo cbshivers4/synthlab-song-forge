@@ -375,6 +375,29 @@ const dictionary: Readonly<Record<string, string>> = {
   "About SYNCLAB": "关于SYNCLAB",
   "Keyboard Shortcuts": "键盘快捷键",
   "Quick start guide": "快速入门指南",
+  "Seven Synthesizers & Guitar": "七款合成器和吉他",
+  "Sync 4, Acid Bass (TD-3 style), Poly Synth, Touch Synth, Modular Tech, Granular Synth and a playable Guitar with bass guitars inside.":
+    "Sync 4、Acid Bass（TD-3 风格）、Poly Synth、Touch Synth、Modular Tech、Granular Synth，以及内含贝斯吉他的可弹奏 Guitar。",
+  "50 kits with step sequencing, per-step pitch, velocity, repeats, chance, flam and choke groups.":
+    "50 套鼓组，支持步进音序、逐步音高、力度、重复、概率、装饰音和互斥组。",
+  "MPC-style Pad Sampler": "MPC 风格的 Pad Sampler",
+  "Sample from your microphone or a file, chop a song across the pads automatically, and match its key and tempo.":
+    "从麦克风或文件采样，自动把歌曲切分到各个打击垫，并匹配调性和速度。",
+  "Melody Match & Robot Voice": "Melody Match 和 Robot Voice",
+  "Type words to sing on the beat, shape them with a vocoder, and pick from hundreds of robot sayings and machine voices for electro.":
+    "输入歌词让它跟着节拍演唱，用声码器塑造音色，并从数百句机器人语句和机器嗓音中挑选，适合 electro。",
+  "Lay out intro, verse, bridge and outro, choose what plays in each part, and save your arrangement as a template.":
+    "排好前奏、主歌、桥段和尾奏，选择每个段落播放什么，并把编排保存为模板。",
+  "Buses, sends, VCA groups and aux returns, with 76 effects built like real gear — including the six-slot Six FX, amps and pedals.":
+    "总线、发送、VCA 编组和辅助返回，配有 76 个像真实设备一样的效果器，包括六插槽的 Six FX、音箱和踏板。",
+  "Mastering & Sound Check": "Mastering 和 Sound Check",
+  "Master your song or one you import, and hear it in a car, a club, at home and more before you export.":
+    "为你的歌曲或导入的歌曲做母带处理，导出前先听听它在汽车、俱乐部、家里等环境中的效果。",
+  "A session drummer and a keyboard player in dozens of styles — jazz, rock, gospel, hip-hop and more — who take fills on cue and print to your song.":
+    "数十种风格的伴奏鼓手和键盘手（爵士、摇滚、福音、嘻哈等），可按提示加花并写入你的歌曲。",
+  "Desktop, Tablet & Phone": "电脑、平板和手机",
+  "A full studio on your computer and tablet and a touch studio on your phone — the same projects everywhere, in seven languages.":
+    "电脑和平板上的完整工作室，手机上的触控工作室：同样的项目随处可用，支持七种语言。",
 };
 
 export default dictionary;

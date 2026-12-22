@@ -823,7 +823,8 @@ export function PianoRoll({
           <PopoverAnchor virtualRef={trackAnchor} />
           <PopoverContent
             aria-label="Selected track actions"
-            className="w-56 space-y-1 p-2"
+            className="note-menu-pop w-56 space-y-1 overflow-y-auto overscroll-contain p-2"
+            collisionPadding={8}
             onOpenAutoFocus={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => e.preventDefault()}
             onPointerDown={(e) => e.stopPropagation()}
@@ -870,7 +871,8 @@ export function PianoRoll({
           <PopoverAnchor virtualRef={noteAnchor} />
           <PopoverContent
             aria-label="Selected note actions"
-            className="w-56 space-y-1 p-2"
+            className="note-menu-pop w-56 space-y-1 overflow-y-auto overscroll-contain p-2"
+            collisionPadding={8}
             onOpenAutoFocus={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => e.preventDefault()}
             onPointerDown={(e) => e.stopPropagation()}

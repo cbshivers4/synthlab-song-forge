@@ -30,18 +30,28 @@ import { useT } from "@/lib/i18n/language";
 const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
     icon: <Music2 className="size-4" />,
-    title: "Six Synthesizers",
-    body: "Sync 4, Acid Bass (TD-3 style), Poly Synth, Touch Synth, a patchable Modular Tech rack and the new Granular Synth.",
+    title: "Seven Synthesizers & Guitar",
+    body: "Sync 4, Acid Bass (TD-3 style), Poly Synth, Touch Synth, Modular Tech, Granular Synth and a playable Guitar with bass guitars inside.",
   },
   {
     icon: <Disc3 className="size-4" />,
     title: "Drum Machine & Drum Roll",
-    body: "24 kits with step sequencing, per-step pitch, chance, flam and choke groups.",
+    body: "50 kits with step sequencing, per-step pitch, velocity, repeats, chance, flam and choke groups.",
   },
   {
     icon: <Grid2x2 className="size-4" />,
-    title: "Pad Sampler & Chopper",
-    body: "64 pads, live mic sampling, slice any MP3 or WAV to pads and keys.",
+    title: "MPC-style Pad Sampler",
+    body: "Sample from your microphone or a file, chop a song across the pads automatically, and match its key and tempo.",
+  },
+  {
+    icon: <Mic className="size-4" />,
+    title: "Melody Match & Robot Voice",
+    body: "Type words to sing on the beat, shape them with a vocoder, and pick from hundreds of robot sayings and machine voices for electro.",
+  },
+  {
+    icon: <Grid2x2 className="size-4" />,
+    title: "Song Arranger",
+    body: "Lay out intro, verse, bridge and outro, choose what plays in each part, and save your arrangement as a template.",
   },
   {
     icon: <Disc3 className="size-4" />,
@@ -51,7 +61,12 @@ const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
     icon: <SlidersHorizontal className="size-4" />,
     title: "Pro Mixer & Effects Rack",
-    body: "Buses, sends, VCA groups, aux returns and rack effects with live scopes, plus guitar and bass amps and stompbox pedals.",
+    body: "Buses, sends, VCA groups and aux returns, with 76 effects built like real gear — including the six-slot Six FX, amps and pedals.",
+  },
+  {
+    icon: <SlidersHorizontal className="size-4" />,
+    title: "Mastering & Sound Check",
+    body: "Master your song or one you import, and hear it in a car, a club, at home and more before you export.",
   },
   {
     icon: <Mic className="size-4" />,
@@ -76,7 +91,7 @@ const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
     icon: <Music2 className="size-4" />,
     title: "Live Drummer & Live Keys",
-    body: "A session drummer in 59 styles and a keyboard player in 51 — jazz, rock, gospel, hip-hop and more — who take fills on cue and print to your song.",
+    body: "A session drummer and a keyboard player in dozens of styles — jazz, rock, gospel, hip-hop and more — who take fills on cue and print to your song.",
   },
   {
     icon: <Download className="size-4" />,
@@ -85,8 +100,8 @@ const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   },
   {
     icon: <SlidersHorizontal className="size-4" />,
-    title: "Desktop & Phone",
-    body: "A full desktop DAW with split view, and a touch studio on your phone — the same projects on both.",
+    title: "Desktop, Tablet & Phone",
+    body: "A full studio on your computer and tablet and a touch studio on your phone — the same projects everywhere, in seven languages.",
   },
 ];
 

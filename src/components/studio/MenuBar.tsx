@@ -431,7 +431,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
 
   const trig = phone
     ? "phone-menubar-trigger min-h-10 shrink-0 touch-manipulation font-semibold"
-    : "text-xs";
+    : "px-2 text-xs xl:px-3";
   return (
     <div
       className={
@@ -470,7 +470,9 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
         className={`h-10 min-w-max border-0 bg-transparent p-0 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:touch-manipulation ${phone ? "space-x-0" : ""}`}
       >
         <MenubarMenu>
-          <MenubarTrigger className={phone ? trig : "min-h-10 touch-manipulation px-3 text-xs"}>
+          <MenubarTrigger
+            className={phone ? trig : "min-h-10 touch-manipulation px-2 text-xs xl:px-3"}
+          >
             {t("File")}
           </MenubarTrigger>
           <MenubarContent>
@@ -894,7 +896,8 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
           <span className="hidden min-w-0 shrink-0 truncate pl-2 pr-1 font-mono text-[10px] tracking-widest text-muted-foreground uppercase xl:inline">
             {project ? `${project.key} · ${project.timeSig}` : ""} · {mode} mode
           </span>
-          <div className="ml-2 shrink-0">
+          {/* Pinned to the right edge so a narrow tablet never cuts the time off; the menus scroll beside it. */}
+          <div className="menubar-clock sticky right-0 z-10 ml-2 shrink-0 bg-surface pl-1">
             <DeviceClock />
           </div>
         </>

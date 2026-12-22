@@ -257,10 +257,10 @@ export function DeviceBar() {
 
   return (
     <section
-      className="live-device-strip shrink-0 border-t-2 border-border"
+      className="live-device-strip flex min-h-0 shrink flex-col border-t-2 border-border"
       aria-label="Device chain"
     >
-      <div className="flex h-8 items-center gap-2 border-b border-border px-3">
+      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3">
         <Piano className="size-3.5 text-primary" />
         <span className="font-display text-[10px] font-semibold tracking-[0.2em]">DEVICES</span>
         <button
@@ -311,7 +311,7 @@ export function DeviceBar() {
         </Button>
       </div>
       {!collapsed && (
-        <div className="live-device-row flex h-[220px] items-stretch overflow-x-auto">
+        <div className="live-device-row flex h-[220px] min-h-[96px] shrink items-stretch overflow-auto">
           <div className="live-device live-device-instrument" data-on={!track.deviceBypassed}>
             <div className="live-device-title">
               <span className="live-device-icon">{inst.icon}</span>

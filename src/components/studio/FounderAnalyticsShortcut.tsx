@@ -23,10 +23,11 @@ export function FounderAnalyticsShortcut({ rail = false }: { rail?: boolean }) {
       size="sm"
       className={rail ? "pz-tab relative shrink-0" : "relative shrink-0 gap-2"}
       title={summary ? `Founder Analytics: ${summary}` : "Open Founder Analytics in a new tab"}
+      aria-label="Analytics"
       onClick={() => openFounderDashboard(tab || undefined)}
     >
       <BarChart3 className="size-4" />
-      <span>Analytics</span>
+      <span className={rail ? undefined : "hidden xl:inline"}>Analytics</span>
       {total > 0 && (
         <span
           data-testid="founder-badge"

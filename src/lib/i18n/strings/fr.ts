@@ -402,6 +402,29 @@ const dictionary: Readonly<Record<string, string>> = {
   "About SYNCLAB": "À propos de SYNCLAB",
   "Keyboard Shortcuts": "Raccourcis clavier",
   "Quick start guide": "Guide de démarrage rapide",
+  "Seven Synthesizers & Guitar": "Sept synthétiseurs et une guitare",
+  "Sync 4, Acid Bass (TD-3 style), Poly Synth, Touch Synth, Modular Tech, Granular Synth and a playable Guitar with bass guitars inside.":
+    "Sync 4, Acid Bass (style TD-3), Poly Synth, Touch Synth, Modular Tech, Granular Synth et une Guitare jouable avec des basses incluses.",
+  "50 kits with step sequencing, per-step pitch, velocity, repeats, chance, flam and choke groups.":
+    "50 kits avec séquenceur pas à pas, hauteur par pas, vélocité, répétitions, probabilité, flam et groupes d’étouffement.",
+  "MPC-style Pad Sampler": "Pad Sampler façon MPC",
+  "Sample from your microphone or a file, chop a song across the pads automatically, and match its key and tempo.":
+    "Échantillonnez depuis votre micro ou un fichier, découpez automatiquement un morceau sur les pads et accordez sa tonalité et son tempo.",
+  "Melody Match & Robot Voice": "Melody Match et Robot Voice",
+  "Type words to sing on the beat, shape them with a vocoder, and pick from hundreds of robot sayings and machine voices for electro.":
+    "Tapez des mots chantés en rythme, façonnez-les avec un vocodeur et choisissez parmi des centaines de phrases de robot et de voix de machine pour l’électro.",
+  "Lay out intro, verse, bridge and outro, choose what plays in each part, and save your arrangement as a template.":
+    "Disposez intro, couplet, pont et fin, choisissez ce qui joue dans chaque partie et enregistrez votre arrangement comme modèle.",
+  "Buses, sends, VCA groups and aux returns, with 76 effects built like real gear — including the six-slot Six FX, amps and pedals.":
+    "Bus, départs, groupes VCA et retours auxiliaires, avec 76 effets conçus comme du vrai matériel, dont le Six FX à six emplacements, des amplis et des pédales.",
+  "Mastering & Sound Check": "Mastering et Sound Check",
+  "Master your song or one you import, and hear it in a car, a club, at home and more before you export.":
+    "Masterisez votre morceau ou un morceau importé et écoutez-le en voiture, en club, à la maison et ailleurs avant l’export.",
+  "A session drummer and a keyboard player in dozens of styles — jazz, rock, gospel, hip-hop and more — who take fills on cue and print to your song.":
+    "Un batteur de session et un claviériste dans des dizaines de styles (jazz, rock, gospel, hip-hop et plus) qui placent des breaks à la demande et s’enregistrent dans votre morceau.",
+  "Desktop, Tablet & Phone": "Ordinateur, tablette et téléphone",
+  "A full studio on your computer and tablet and a touch studio on your phone — the same projects everywhere, in seven languages.":
+    "Un studio complet sur ordinateur et tablette et un studio tactile sur téléphone : les mêmes projets partout, en sept langues.",
 };
 
 export default dictionary;

@@ -391,6 +391,29 @@ const dictionary: Readonly<Record<string, string>> = {
   "About SYNCLAB": "SYNCLABについて",
   "Keyboard Shortcuts": "キーボードショートカット",
   "Quick start guide": "クイックスタートガイド",
+  "Seven Synthesizers & Guitar": "7つのシンセサイザーとギター",
+  "Sync 4, Acid Bass (TD-3 style), Poly Synth, Touch Synth, Modular Tech, Granular Synth and a playable Guitar with bass guitars inside.":
+    "Sync 4、Acid Bass（TD-3スタイル）、Poly Synth、Touch Synth、Modular Tech、Granular Synth、そしてベースギターも入った演奏できるGuitar。",
+  "50 kits with step sequencing, per-step pitch, velocity, repeats, chance, flam and choke groups.":
+    "50のキット。ステップシーケンス、ステップごとのピッチ、ベロシティ、リピート、確率、フラム、チョークグループ。",
+  "MPC-style Pad Sampler": "MPCスタイルのPad Sampler",
+  "Sample from your microphone or a file, chop a song across the pads automatically, and match its key and tempo.":
+    "マイクやファイルからサンプリングし、曲を自動でパッドに切り分け、キーとテンポを合わせます。",
+  "Melody Match & Robot Voice": "Melody MatchとRobot Voice",
+  "Type words to sing on the beat, shape them with a vocoder, and pick from hundreds of robot sayings and machine voices for electro.":
+    "入力した言葉をビートに合わせて歌わせ、ボコーダーで加工。エレクトロ向けの数百のロボットのフレーズとマシンボイスから選べます。",
+  "Lay out intro, verse, bridge and outro, choose what plays in each part, and save your arrangement as a template.":
+    "イントロ、バース、ブリッジ、アウトロを並べ、各パートで鳴らすものを選び、アレンジをテンプレートとして保存できます。",
+  "Buses, sends, VCA groups and aux returns, with 76 effects built like real gear — including the six-slot Six FX, amps and pedals.":
+    "バス、センド、VCAグループ、AUXリターン。実機のように作られた76のエフェクト（6スロットのSix FX、アンプ、ペダルを含む）。",
+  "Mastering & Sound Check": "MasteringとSound Check",
+  "Master your song or one you import, and hear it in a car, a club, at home and more before you export.":
+    "自分の曲や読み込んだ曲をマスタリングし、書き出す前に車、クラブ、自宅などでの聞こえ方を確認できます。",
+  "A session drummer and a keyboard player in dozens of styles — jazz, rock, gospel, hip-hop and more — who take fills on cue and print to your song.":
+    "ジャズ、ロック、ゴスペル、ヒップホップなど数十のスタイルのセッションドラマーとキーボード奏者。合図でフィルを入れ、曲に書き込めます。",
+  "Desktop, Tablet & Phone": "パソコン、タブレット、スマートフォン",
+  "A full studio on your computer and tablet and a touch studio on your phone — the same projects everywhere, in seven languages.":
+    "パソコンとタブレットではフルスタジオ、スマートフォンではタッチスタジオ。同じプロジェクトをどこでも、7つの言語で。",
 };
 
 export default dictionary;

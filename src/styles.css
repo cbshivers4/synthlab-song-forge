@@ -7833,3 +7833,37 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .roll-key[data-key="black"]::after { content: ""; position: absolute; left: 64%; right: 0; top: 50%; height: 1px; background: var(--roll-key-line); }
 .roll-key.roll-key[data-lit] { background: var(--primary) !important; color: var(--primary-foreground) !important; box-shadow: inset 0 0 8px var(--primary) !important; }
 .roll-key.roll-key[data-key="black"][data-lit] { background: linear-gradient(to right, var(--primary) 0 64%, var(--roll-key-white) 64%) !important; }
+
+/* Phone top bar: Exit studio and MENU are both pinned at the right end, side by side, so MENU never sits on
+   top of Exit; the other buttons are a touch narrower so the whole row fits a small phone. */
+.phone-zones .pz-transport > .pz-transport-group button { min-width: 40px; }
+.phone-zones .pz-transport .pz-tempo { min-width: 64px; }
+.phone-zones .pz-transport .pz-menu-button { width: 46px; min-width: 46px; margin-left: 0; }
+.phone-zones .pz-transport .pz-studio-exit { position: sticky; right: 50px; z-index: 3; margin-left: auto; background: linear-gradient(var(--surface-2), var(--surface-2)), var(--background); box-shadow: -6px 0 8px -2px color-mix(in oklab, var(--background) 80%, transparent); }
+
+/* Phone piano roll menus: the same small size as the computer's note menu, scrolling inside. */
+.pz-note-menu { width: min(15rem, 100%); max-height: min(100%, 17.5rem); }
+.pz-note-menu :is(button) { min-height: 36px; }
+.pz-note-menu .pz-note-menu-head button { height: 36px; }
+/* Computer and tablet note/track menus never run off the screen: they stop at the free space and scroll. */
+.note-menu-pop { max-height: min(24rem, var(--radix-popover-content-available-height, 24rem)); scrollbar-width: thin; }
+
+/* Short screens (tablets held sideways): a slimmer search bar leaves room for the whole effects strip, and
+   the strip scrolls inside itself rather than sliding under the transport bar. */
+@media (max-height: 760px) {
+  .timeline-top-bar { padding-block: 4px; }
+  .timeline-top-bar button, .timeline-top-bar input { height: 2.25rem; }
+}
+.live-device-row > * { flex-shrink: 0; }
+.live-device-row > .live-device { min-height: 210px; }
+
+/* Acid Bass: the channel picker beside the synth buttons is a dark key with white lettering, like its neighbours. */
+.synth-hardware[data-synth-style="acid"] .synth-preset-deck [role="combobox"][aria-label="Timeline synths"] {
+  background: linear-gradient(180deg, oklch(0.3 0.01 250), oklch(0.2 0.01 250)) !important;
+  border-color: oklch(0.12 0.01 250) !important; color: oklch(0.98 0 0) !important; font-weight: 700; font-size: 13px;
+}
+.synth-hardware[data-synth-style="acid"] .synth-preset-deck [role="combobox"][aria-label="Timeline synths"] :is(span, svg) { color: oklch(0.98 0 0) !important; opacity: 1 !important; }
+/* Phone login: fifteen feature titles take five rows, so the AI tool cards show their names only and the page still fits. */
+@media (max-height: 470px), (orientation: portrait) and (max-width: 470px) {
+  .phone-console.phone-entry .login-soon-body { display: none; }
+}
