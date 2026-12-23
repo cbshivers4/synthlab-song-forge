@@ -14,7 +14,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { isAppleMobile, MUSIC_INPUT, openMic, releaseMic } from "./mic";
-import { recordCompressed, recordNode } from "./pcm-capture";
+import { ensureCapture, recordCompressed, recordNode } from "./pcm-capture";
 import { getEngine } from "./audio-engine";
 
 export type SampleSource = "mic" | "line" | "system" | "studio";
@@ -435,6 +435,8 @@ export async function openSampleSource(
   which: SampleSource,
   owner: string,
 ): Promise<OpenedSource | SourceError> {
+  // have the lossless recorder loaded before the take starts, even on the very first pad
+  await ensureCapture(getEngine().init());
   if (which === "line") {
     if (!lineConnected()) {
       const c = await connectLineIn();

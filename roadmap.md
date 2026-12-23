@@ -801,3 +801,10 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [x] Sound starts before keyboard screen feedback; rapid same-port MIDI notes are not discarded.
 - [x] Verified desktop menus and nested clipboard menu; simulated USB notes started in 0.1–1.8 ms in an active audio session and playback continued with zero missed steps. First cold note took about 31 ms for audio setup.
 - [ ] Real USB controller latency needs owner verification; no hardware controller is connected here.
+
+## Dec 22 — Advanced modules, granular sounds, clearer recordings
+- [x] Twelve advanced Modular Tech devices with their own colours and 18 new racks; every knob measured to change the sound.
+- [x] Twelve new Granular Synth sounds and 28 new voices (modelled, not recordings).
+- [x] Lossless recording for song takes, channel prints, Pad Sampler pads and the Live Looper; voice-call processing off for pad microphones. Measured with a test microphone in a test browser.
+- [ ] Recording clarity on the owner's phone and microphone needs the owner's ears; no real phone here.
+
