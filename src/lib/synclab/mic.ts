@@ -226,6 +226,17 @@ function adopt(stream: MediaStream, owner: string) {
   );
 }
 
+/**
+ * Input settings for music: the browser's voice-call processing (echo cancelling, noise removal,
+ * automatic volume) thins, gates and pumps recordings, so every recorder switches it off.
+ */
+export const MUSIC_INPUT: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+  channelCount: { ideal: 2 },
+};
+
 export async function openMic(
   constraints?: MediaTrackConstraints,
   owner = "shared",

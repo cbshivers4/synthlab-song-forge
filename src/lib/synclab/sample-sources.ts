@@ -13,7 +13,8 @@
  * Captured sound is never routed to the speakers (no doubled playback or feedback).
  */
 import { useSyncExternalStore } from "react";
-import { isAppleMobile, openMic, preferredRecordingMime, releaseMic } from "./mic";
+import { isAppleMobile, MUSIC_INPUT, openMic, releaseMic } from "./mic";
+import { recordCompressed, recordNode } from "./pcm-capture";
 import { getEngine } from "./audio-engine";
 
 export type SampleSource = "mic" | "line" | "system" | "studio";
@@ -445,7 +446,9 @@ export async function openSampleSource(
   if (which === "mic") {
     // The microphone takes the input over, so the line connection is closed first.
     disconnectLineIn();
-    const res = await openMic(undefined, owner);
+    // Music capture: the browser's voice-call processing (echo cancel, noise removal, auto volume)
+    // thins and pumps samples, so it is switched off like the timeline and Live Looper inputs.
+    const res = await openMic(MUSIC_INPUT, owner);
     if ("error" in res) return res;
     return { stream: res.stream, release: () => releaseMic(res.stream) };
   }
@@ -481,31 +484,30 @@ export async function openSampleSource(
   };
 }
 
-/** Records a stream at high quality until stop() resolves with the take. */
-export function recordStream(stream: MediaStream): { stop: () => Promise<Blob>; mimeType: string } {
-  const mimeType = preferredRecordingMime();
-  const rec = new MediaRecorder(stream, {
-    ...(mimeType ? { mimeType } : {}),
-    audioBitsPerSecond: 256000,
-  });
-  const chunks: Blob[] = [];
-  rec.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
-  };
-  rec.start(200);
+/**
+ * Records a stream until stop() resolves with the take. Samples are captured lossless (WAV);
+ * `long` keeps whole songs (a CD track for a deck) as a small high-bitrate file instead.
+ */
+export function recordStream(
+  stream: MediaStream,
+  opts: { long?: boolean } = {},
+): { stop: () => Promise<Blob>; mimeType: string } {
+  if (opts.long) return recordCompressed(stream);
+  const ctx = getEngine().init();
+  void ctx.resume?.();
+  const node = ctx.createMediaStreamSource(stream);
+  const rec = recordNode(ctx, node, () => stream);
   return {
-    mimeType: rec.mimeType || mimeType || "audio/webm",
-    stop: () =>
-      new Promise<Blob>((resolve) => {
-        if (rec.state === "inactive")
-          return resolve(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
-        rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
-        rec.stop();
-      }),
+    mimeType: rec.mimeType,
+    stop: async () => {
+      const blob = await rec.stop();
+      node.disconnect();
+      return blob;
+    },
   };
 }
 
 /** File extension that matches what MediaRecorder produced. */
 export function recordingExt(mime: string) {
-  return /mp4/.test(mime) ? "m4a" : /ogg/.test(mime) ? "ogg" : "webm";
+  return /wav/.test(mime) ? "wav" : /mp4/.test(mime) ? "m4a" : /ogg/.test(mime) ? "ogg" : "webm";
 }

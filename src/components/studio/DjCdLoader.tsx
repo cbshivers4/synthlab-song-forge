@@ -74,7 +74,7 @@ export function DjCdLoader({
       toast.error("CD player not connected", { description: res.error, duration: 3000 });
       return;
     }
-    take.current = recordStream(res.stream);
+    take.current = recordStream(res.stream, { long: true });
     setSeconds(0);
     setRecording(true);
   };

@@ -1,3 +1,4 @@
+import { ensureCapture, tapNode } from "./pcm-capture";
 import { getEngine } from "./audio-engine";
 import { getBeatsPerBar, stepsPerBar } from "./timebase";
 import { activeSongClock, nextSongBarTime } from "./song-clock";
@@ -97,8 +98,8 @@ export class LiveLooper {
   /** true when the loops were started on the playing song's bar lines */
   songLocked = false;
 
-  private proc: ScriptProcessorNode | null = null;
-  private procSink: GainNode | null = null;
+  /** the running input capture (audio-thread tap, or the older in-page processor as a fallback) */
+  private proc: { close: () => void } | null = null;
   private inputNode: AudioNode | null = null;
   private micStream: MediaStream | null = null;
   private chunks: Chunk[] = [];
@@ -382,15 +383,45 @@ export class LiveLooper {
       node = getEngine().songTap;
     }
     if (!node) throw new Error("Audio output is not ready yet.");
-    const proc = this.ctx.createScriptProcessor(BLOCK, 2, 2);
-    const sink = this.ctx.createGain();
-    sink.gain.value = 0;
-    proc.onaudioprocess = (e) => {
-      const l = e.inputBuffer.getChannelData(0);
-      const r = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : l;
-      // the input block was rendered one block before its playback time
-      const t0 = e.playbackTime - BLOCK / this.ctx.sampleRate;
-      this.chunks.push({ t: t0, l: new Float32Array(l), r: new Float32Array(r) });
+    // Capture on the audio thread: a busy screen can no longer punch holes into a loop.
+    if (await ensureCapture(this.ctx)) {
+      const tap = tapNode(this.ctx, node, (c) => this.takeChunk(c.t, c.l, c.r));
+      this.proc = { close: () => void tap.stop() };
+    } else {
+      const proc = this.ctx.createScriptProcessor(BLOCK, 2, 2);
+      const sink = this.ctx.createGain();
+      sink.gain.value = 0;
+      proc.onaudioprocess = (e) => {
+        const l = e.inputBuffer.getChannelData(0);
+        const r = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : l;
+        // the input block was rendered one block before its playback time
+        this.takeChunk(
+          e.playbackTime - BLOCK / this.ctx.sampleRate,
+          new Float32Array(l),
+          new Float32Array(r),
+        );
+      };
+      node.connect(proc);
+      proc.connect(sink).connect(this.ctx.destination);
+      this.proc = {
+        close: () => {
+          proc.onaudioprocess = null;
+          try {
+            node?.disconnect(proc);
+          } catch {
+            /* */
+          }
+          proc.disconnect();
+          sink.disconnect();
+        },
+      };
+    }
+    this.inputNode = node;
+  }
+
+  private takeChunk(t0: number, l: Float32Array, r: Float32Array) {
+    {
+      this.chunks.push({ t: t0, l, r });
       let peak = 0;
       let hit = -1;
       const lin = this.threshold === null ? 2 : Math.pow(10, this.threshold / 20);
@@ -426,24 +457,12 @@ export class LiveLooper {
         : this.ctx.currentTime - 1;
       while (this.chunks.length && this.chunks[0]!.t + BLOCK / this.ctx.sampleRate < oldest)
         this.chunks.shift();
-    };
-    node.connect(proc);
-    proc.connect(sink).connect(this.ctx.destination);
-    this.inputNode = node;
-    this.proc = proc;
-    this.procSink = sink;
+    }
   }
 
   private closeInput() {
     if (!this.proc) return;
-    this.proc.onaudioprocess = null;
-    try {
-      this.inputNode?.disconnect(this.proc);
-    } catch {
-      /* */
-    }
-    this.proc.disconnect();
-    this.procSink?.disconnect();
+    this.proc.close();
     if (this.inputNode && this.source === "mic")
       try {
         this.inputNode.disconnect();
@@ -454,7 +473,6 @@ export class LiveLooper {
     this.micBorrowed = false;
     this.micStream = null;
     this.proc = null;
-    this.procSink = null;
     this.inputNode = null;
     this.chunks = [];
   }

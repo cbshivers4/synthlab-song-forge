@@ -35,6 +35,7 @@ import { playGuitarVoice, type GuitarPatch, type GuitarVoice } from "./guitar";
 import { MODULAR_SCOPE_TYPES, attachModularScope, modularScopeId } from "./modular-scopes";
 import { playbackPreferences } from "./preferences";
 import { encodeWav } from "./bounce";
+import { ensureCapture, recordNode, type TakeRecorder } from "./pcm-capture";
 import { isExternal, sendExternalNote, stopExternalNotes } from "./external-midi";
 import { clampTrim } from "./trim-gain";
 import { drumMakeup, drumVelocityGain } from "./drum-levels";
@@ -56,7 +57,6 @@ import {
   isAppleMobile,
   openMicOrThrow,
   outputRoutingHint,
-  preferredRecordingMime,
   releaseMic,
 } from "./mic";
 import { decodeAudioFile } from "./aiff-decode";
@@ -238,6 +238,8 @@ export class SyncLabEngine {
       window.addEventListener("keydown", resume);
     }
     this.buildGraph(ctx);
+    // ready before the first take, so channel prints and pad recordings are lossless too
+    void ensureCapture(ctx);
     if (phoneOutputDevice(navigator.userAgent)) {
       if (this.analyser) {
         const { headroom } = connectPhoneOutput(ctx, this.analyser);
@@ -2957,22 +2959,19 @@ export class SyncLabEngine {
   }
 
   /* ---------------- input recording ---------------- */
-  private recorder: MediaRecorder | null = null;
+  private recorder: TakeRecorder | null = null;
   private recStream: MediaStream | null = null;
   /** AudioContext time the current mic recorder began capturing. */
   recStartedAt = 0;
-  private recChunks: Blob[] = [];
   private monitorNode: MediaStreamAudioSourceNode | null = null;
   private monitorGain: GainNode | null = null;
   private recAnalyser: AnalyserNode | null = null;
   private inputGainNode: GainNode | null = null;
   private recDest: MediaStreamAudioDestinationNode | null = null;
   private trackRecorder: {
-    recorder: MediaRecorder;
-    destination: MediaStreamAudioDestinationNode;
-    source: AudioNode;
+    recorder: TakeRecorder;
+    release: () => void;
     trackId: string;
-    chunks: Blob[];
   } | null = null;
 
   private monitorTrackId: string | null = null;
@@ -2992,22 +2991,25 @@ export class SyncLabEngine {
   startTrackRecording(trackId: string) {
     if (this.trackRecorder) return;
     const ctx = this.init();
-    const destination = ctx.createMediaStreamDestination();
     const source = this.channel(trackId).meter;
-    source.connect(destination);
-    const mime = preferredRecordingMime();
-    try {
-      const recorder = new MediaRecorder(destination.stream, mime ? { mimeType: mime } : undefined);
-      const chunks: Blob[] = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size) chunks.push(event.data);
-      };
-      recorder.start(40);
-      this.trackRecStartedAt = ctx.currentTime;
-      this.trackRecorder = { recorder, destination, source, trackId, chunks };
-    } catch (error) {
+    // Lossless print of the channel; the compressed route is only made where it is needed.
+    let destination: MediaStreamAudioDestinationNode | null = null;
+    const release = () => {
+      if (!destination) return;
       source.disconnect(destination);
       destination.stream.getTracks().forEach((track) => track.stop());
+      destination = null;
+    };
+    try {
+      const recorder = recordNode(ctx, source, () => {
+        destination = ctx.createMediaStreamDestination();
+        source.connect(destination);
+        return destination.stream;
+      });
+      this.trackRecStartedAt = ctx.currentTime;
+      this.trackRecorder = { recorder, release, trackId };
+    } catch (error) {
+      release();
       throw error;
     }
   }
@@ -3021,14 +3023,9 @@ export class SyncLabEngine {
     const session = this.trackRecorder;
     if (!session) return null;
     this.trackRecorder = null;
-    const { recorder, destination, source, trackId, chunks } = session;
+    const { recorder, release, trackId } = session;
     try {
-      const blob = await new Promise<Blob>((resolve) => {
-        recorder.onstop = () =>
-          resolve(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
-        if (recorder.state !== "inactive") recorder.stop();
-        else resolve(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
-      });
+      const blob = await recorder.stop();
       if (!blob.size) return null;
       const ctx = this.init();
       let buffer: AudioBuffer;
@@ -3050,8 +3047,7 @@ export class SyncLabEngine {
       this.sampleBuffers.set(url, this.centered(buffer));
       return { peaks, duration: buffer.duration, url, trackId };
     } finally {
-      source.disconnect(destination);
-      destination.stream.getTracks().forEach((track) => track.stop());
+      release();
     }
   }
 
@@ -3157,13 +3153,11 @@ export class SyncLabEngine {
     this.recordingStart = (async () => {
       await this.startInputMonitoring(trackId, monitor);
       const stream = this.recDest?.stream ?? this.recStream;
-      if (!stream) throw new Error("The microphone input is not open.");
-      this.recChunks = [];
-      const mime = preferredRecordingMime();
-      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      rec.ondataavailable = (e) => e.data.size > 0 && this.recChunks.push(e.data);
-      rec.start(200);
-      this.recorder = rec;
+      const node = this.inputGainNode;
+      if (!stream || !node || !this.ctx) throw new Error("The microphone input is not open.");
+      // Lossless capture of exactly what the meter and monitor hear (after input pick and gain).
+      await ensureCapture(this.ctx);
+      this.recorder = recordNode(this.ctx, node, () => stream);
       this.recStartedAt = this.ctx?.currentTime ?? 0;
     })();
     try {
@@ -3178,13 +3172,7 @@ export class SyncLabEngine {
     const rec = this.recorder;
     if (!rec) return;
     this.recorder = null;
-    rec.ondataavailable = null;
-    try {
-      if (rec.state !== "inactive") rec.stop();
-    } catch {
-      /* already stopped */
-    }
-    this.recChunks = [];
+    rec.cancel();
     if (!this.monitorTrackId) this.stopInputMonitoring();
   }
 
@@ -3231,14 +3219,8 @@ export class SyncLabEngine {
   async stopInputRecording(): Promise<{ peaks: number[]; duration: number; url: string } | null> {
     const rec = this.recorder;
     if (!rec) return null;
-    const blob: Blob = await new Promise((resolve) => {
-      const done = () => resolve(new Blob(this.recChunks, { type: rec.mimeType || "audio/webm" }));
-      // A recorder whose input was unplugged has already stopped by itself.
-      if (rec.state === "inactive") return done();
-      rec.onstop = done;
-      rec.stop();
-    });
     this.recorder = null;
+    const blob = await rec.stop();
     // The channel stays armed, so the microphone stays open for metering and
     // monitoring; it is only released when the channel is disarmed.
     if (!this.monitorTrackId) this.stopInputMonitoring();

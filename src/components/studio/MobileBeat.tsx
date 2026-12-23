@@ -21,7 +21,9 @@ import { Knob } from "./Knob";
 import { LiveWave } from "./LiveWave";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
-import { openInOwnTab, openMic, preferredRecordingMime, releaseMic } from "@/lib/synclab/mic";
+import { MUSIC_INPUT, openInOwnTab, openMic, releaseMic } from "@/lib/synclab/mic";
+import { ensureCapture } from "@/lib/synclab/pcm-capture";
+import { recordStream } from "@/lib/synclab/sample-sources";
 import { getPadBank, setPadBank, subscribePadBank, type SavedPad } from "@/lib/synclab/pad-session";
 import { uid } from "@/lib/synclab/presets";
 import type { DrumPad, Track } from "@/lib/synclab/types";
@@ -120,9 +122,8 @@ export function MobileBeat({ onClose }: { onClose: () => void }) {
   const [sampArm, setSampArm] = useState(false);
   const [playingPad, setPlayingPad] = useState<number | null>(null);
   const sampRecRef = useRef<{
-    rec: MediaRecorder;
+    stop: () => Promise<Blob>;
     stream: MediaStream;
-    chunks: Blob[];
     pad: number;
   } | null>(null);
   const sampHoldRef = useRef<{ pad: number; active: boolean } | null>(null);
@@ -133,7 +134,7 @@ export function MobileBeat({ onClose }: { onClose: () => void }) {
     () => () => {
       const current = sampRecRef.current;
       if (!current) return;
-      if (current.rec.state !== "inactive") current.rec.stop();
+      void current.stop();
       releaseMic(current.stream);
       sampRecRef.current = null;
     },
@@ -181,7 +182,7 @@ export function MobileBeat({ onClose }: { onClose: () => void }) {
   };
 
   const startSampleRec = async (i: number) => {
-    const res = await openMic(undefined, "mobile-sample");
+    const res = await openMic(MUSIC_INPUT, "mobile-sample");
     if ("error" in res) {
       toast.error("Microphone not available", {
         description: res.error,
@@ -191,22 +192,15 @@ export function MobileBeat({ onClose }: { onClose: () => void }) {
       return;
     }
     const stream = res.stream;
-    const mimeType = preferredRecordingMime();
-    const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
-    rec.start(200);
-    sampRecRef.current = { rec, stream, chunks, pad: i };
+    await ensureCapture(getEngine().init());
+    sampRecRef.current = { stop: recordStream(stream).stop, stream, pad: i };
     setRecStream(stream);
   };
 
   const stopSampleRec = async () => {
     const r = sampRecRef.current;
     if (!r) return;
-    const blob: Blob = await new Promise((resolve) => {
-      r.rec.onstop = () => resolve(new Blob(r.chunks, { type: r.rec.mimeType || "audio/webm" }));
-      r.rec.stop();
-    });
+    const blob = await r.stop();
     releaseMic(r.stream);
     sampRecRef.current = null;
     setRecStream(null);

@@ -1,5 +1,7 @@
 /** Modular Tech Synth: an empty rack you fill with devices, then wire with coloured patch cables. */
 
+import { buildPro, PRO_DEFS, PRO_TAILS, type ProType } from "./modular-pro";
+
 export type ModuleType =
   | "vco"
   | "noise"
@@ -27,7 +29,8 @@ export type ModuleType =
   | "follower"
   | "macro"
   | "comb"
-  | "lpg";
+  | "lpg"
+  | ProType;
 export type CableColor = "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "white";
 export const CABLE_COLORS: CableColor[] = [
   "red",
@@ -456,6 +459,7 @@ export const MODULE_DEFS: Record<ModuleType, ModuleDef> = {
     ],
     outputs: [],
   },
+  ...PRO_DEFS,
 };
 
 // New controls default to the old signal path so existing racks keep their sound.
@@ -682,7 +686,9 @@ export function playModularVoice(
     0.1,
     ...m.modules.filter((x) => x.type === "env").map((x) => num(x, "release")),
   );
-  const hasDelay = m.modules.some((x) => x.type === "delay" || x.type === "reverb");
+  const hasDelay = m.modules.some(
+    (x) => x.type === "delay" || x.type === "reverb" || PRO_TAILS.includes(x.type),
+  );
   const life = duration + maxRel + (hasDelay ? 1.5 : 0.3);
   const stopAt = t0 + life;
   const freq = 440 * Math.pow(2, (midi - 69) / 12);
@@ -1213,6 +1219,22 @@ export function playModularVoice(
         ins.set(key(mod.id, "pan"), pan.pan);
         break;
       }
+      default:
+        buildPro({
+          ctx,
+          mod,
+          num: (k) => num(mod, k),
+          str: (k) => str(mod, k),
+          freq,
+          t0,
+          duration,
+          stopAt,
+          pitchBus,
+          sources,
+          setIn: (port, target) => ins.set(key(mod.id, port), target),
+          setOut: (port, node) => outs.set(key(mod.id, port), node),
+          noise: () => noiseBuffer(ctx, "white"),
+        });
     }
   }
 
@@ -2059,6 +2081,371 @@ add("Arturia Style Brute Drone Pad", {
   ],
 });
 MODULAR_PRESETS.push(...ADVANCED);
+
+/* ---- racks built around the advanced devices (modular-pro.ts) ---- */
+const PRO_RACKS: [string, Spec][] = [
+  [
+    "Modular Tech Pro Complex Bell",
+    {
+      mods: [
+        ["cx", "complex", { ratio: 3.5, index: 0.45, fold: 0.1 }],
+        ["e2", "env", { attack: 0.001, decay: 0.5, sustain: 0, release: 0.4 }],
+        ["e1", "env", { attack: 0.001, decay: 1.4, sustain: 0, release: 1.2 }],
+        ["a", "vca"],
+        ["rv", "reverb", { size: 2.2, mix: 0.35 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["e2", "out", "cx", "index", 0.6, "orange"],
+        ["cx", "out", "a", "in", 1, "white"],
+        ["e1", "out", "a", "cv", 1, "yellow"],
+        ["a", "out", "rv", "in", 1, "green"],
+        ["rv", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Folded Growl",
+    {
+      mods: [
+        ["cx", "complex", { wave: "triangle", ratio: 0.5, index: 0.2, fold: 0.5, octave: -1 }],
+        ["l", "lfo", { rate: 0.3, wave: "triangle" }],
+        ["f", "ladder", { cutoff: 900, resonance: 0.5, drive: 0.5 }],
+        ["e1", "env", { attack: 0.005, decay: 0.3, sustain: 0.7, release: 0.2 }],
+        ["a", "vca"],
+        ["o", "output", { level: 0.45 }],
+      ],
+      cables: [
+        ["l", "out", "cx", "fold", 0.5, "blue"],
+        ["cx", "out", "f", "in", 1, "red"],
+        ["e1", "out", "f", "cutoff", 0.4, "orange"],
+        ...VOICE,
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Wavetable Sweep",
+    {
+      mods: [
+        ["w", "wavetable", { waveA: "Saw Stack", waveB: "Vocal Ee" }],
+        ["fn", "function", { rise: 1.2, fall: 1.6, mode: "cycle" }],
+        ["f", "vcf", { cutoff: 4200, resonance: 2 }],
+        ["e1", "env", { attack: 0.2, decay: 0.6, sustain: 0.8, release: 1.2 }],
+        ["a", "vca"],
+        ["ch", "chorus", { rate: 0.4, depth: 0.5, mix: 0.4 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["fn", "out", "w", "morph", 1, "purple"],
+        ["w", "out", "f", "in", 1, "red"],
+        ...VOICE.filter((c) => c[2] !== "o"),
+        ["a", "out", "ch", "in", 1, "green"],
+        ["ch", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Glass Morph Keys",
+    {
+      mods: [
+        ["w", "wavetable", { waveA: "Glass", waveB: "Bell", morph: 0.3, octave: 1 }],
+        ["e2", "env", { attack: 0.001, decay: 0.25, sustain: 0, release: 0.2 }],
+        ["e1", "env", { attack: 0.002, decay: 0.9, sustain: 0.2, release: 0.8 }],
+        ["a", "vca"],
+        ["t", "tape", { time: 0.28, feedback: 0.35, mix: 0.25 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["e2", "out", "w", "morph", 0.7, "purple"],
+        ["w", "out", "a", "in", 1, "white"],
+        ["e1", "out", "a", "cv", 1, "yellow"],
+        ["a", "out", "t", "in", 1, "green"],
+        ["t", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Swarm Lead",
+    {
+      mods: [
+        ["sw", "swarm", { detune: 22, spread: 0.8 }],
+        ["f", "ladder", { cutoff: 2600, resonance: 0.3, tracking: 0.5 }],
+        ["e2", "env", { attack: 0.005, decay: 0.4, sustain: 0.4, release: 0.3 }],
+        ["e1", "env", { attack: 0.005, decay: 0.2, sustain: 0.9, release: 0.3 }],
+        ["a", "vca"],
+        ["o", "output", { level: 0.45 }],
+      ],
+      cables: [
+        ["sw", "out", "f", "in", 1, "red"],
+        ["e2", "out", "f", "cutoff", 0.35, "orange"],
+        ...VOICE,
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Swarm Strings",
+    {
+      mods: [
+        ["sw", "swarm", { voices: "5", detune: 12, spread: 1, mix: 1 }],
+        ["f", "vcf", { cutoff: 2400, resonance: 1 }],
+        ["e1", "env", { attack: 0.6, decay: 1, sustain: 0.85, release: 1.8 }],
+        ["a", "vca"],
+        ["rv", "reverb", { size: 2.6, mix: 0.4 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["sw", "out", "f", "in", 1, "red"],
+        ...VOICE.filter((c) => c[2] !== "o"),
+        ["a", "out", "rv", "in", 1, "green"],
+        ["rv", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Plucked String",
+    {
+      mods: [
+        ["p", "pluck", { decay: 0.99, damp: 6000 }],
+        ["t", "tape", { time: 0.24, feedback: 0.3, mix: 0.2 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["p", "out", "t", "in", 1, "green"],
+        ["t", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Bowed Wire",
+    {
+      mods: [
+        ["n", "noise", { color: "pink", level: 0.25 }],
+        ["e1", "env", { attack: 0.4, decay: 0.5, sustain: 0.8, release: 0.6 }],
+        ["a", "vca"],
+        ["p", "pluck", { decay: 0.996, damp: 3200, pick: 2, level: 0.6 }],
+        ["ch", "chorus", { rate: 0.3, depth: 0.4, mix: 0.4 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["n", "out", "a", "in", 1, "white"],
+        ["e1", "out", "a", "cv", 1, "yellow"],
+        ["a", "out", "p", "in", 0.5, "red"],
+        ["p", "out", "ch", "in", 1, "green"],
+        ["ch", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Ladder Acid",
+    {
+      mods: [
+        ["v1", "vco", { wave: "sawtooth", octave: -1 }],
+        ["f", "ladder", { cutoff: 380, resonance: 0.85, drive: 0.6, tracking: 0.3 }],
+        ["e2", "env", { attack: 0.001, decay: 0.18, sustain: 0, release: 0.1 }],
+        ["e1", "env", { attack: 0.001, decay: 0.3, sustain: 0.5, release: 0.08 }],
+        ["a", "vca"],
+        ["o", "output", { level: 0.45 }],
+      ],
+      cables: [
+        ["v1", "out", "f", "in", 1, "red"],
+        ["e2", "out", "f", "cutoff", 0.75, "orange"],
+        ...VOICE,
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Euclid Pulse",
+    {
+      mods: [
+        ["v1", "vco", { wave: "square", octave: -1 }],
+        ["eu", "euclid", { steps: 8, pulses: 5, rate: 8, gate: 0.4 }],
+        ["f", "ladder", { cutoff: 700, resonance: 0.5 }],
+        ["a", "lpg", { tone: 6000, bias: 0 }],
+        ["e1", "env", { attack: 0.002, decay: 0.2, sustain: 1, release: 0.2 }],
+        ["a2", "vca"],
+        ["o", "output", { level: 0.45 }],
+      ],
+      cables: [
+        ["v1", "out", "f", "in", 1, "red"],
+        ["eu", "out", "f", "cutoff", 0.3, "orange"],
+        ["f", "out", "a", "in", 1, "white"],
+        ["eu", "out", "a", "cv", 1, "yellow"],
+        ["a", "out", "a2", "in", 1, "white"],
+        ["e1", "out", "a2", "cv", 1, "yellow"],
+        ["a2", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Quantized Drift",
+    {
+      mods: [
+        ["l", "lfo", { rate: 1.5, wave: "triangle" }],
+        ["sh", "sh", { rate: 6, range: 1 }],
+        ["q", "quant", { scale: "Pentatonic", spread: 1.5 }],
+        ["w", "wavetable", { waveA: "Hollow", waveB: "Reed", morph: 0.4 }],
+        ["f", "vcf", { cutoff: 2600, resonance: 3 }],
+        ["e1", "env", { attack: 0.01, decay: 0.3, sustain: 0.8, release: 0.5 }],
+        ["a", "vca"],
+        ["t", "tape", { time: 0.33, feedback: 0.45, mix: 0.3 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["sh", "out", "q", "in", 1, "purple"],
+        ["q", "out", "w", "pitch", 1, "blue"],
+        ["l", "out", "w", "morph", 0.4, "orange"],
+        ["w", "out", "f", "in", 1, "red"],
+        ...VOICE.filter((c) => c[2] !== "o"),
+        ["a", "out", "t", "in", 1, "green"],
+        ["t", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Glass Resonator",
+    {
+      mods: [
+        ["n", "noise", { color: "white", level: 0.6 }],
+        ["e2", "env", { attack: 0.001, decay: 0.03, sustain: 0, release: 0.02 }],
+        ["a", "vca"],
+        ["r", "resbank", { model: "Glass", decay: 70, bright: 0.6, strike: 0.7 }],
+        ["rv", "reverb", { size: 2, mix: 0.3 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["n", "out", "a", "in", 1, "white"],
+        ["e2", "out", "a", "cv", 1, "yellow"],
+        ["a", "out", "r", "in", 1, "red"],
+        ["r", "out", "rv", "in", 1, "green"],
+        ["rv", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Struck Bar",
+    {
+      mods: [
+        ["n", "noise", { color: "pink", level: 0.8 }],
+        ["e2", "env", { attack: 0.001, decay: 0.015, sustain: 0, release: 0.01 }],
+        ["a", "vca"],
+        ["r", "resbank", { model: "Bar", decay: 55, bright: 0.35, mix: 1, strike: 0.8 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["n", "out", "a", "in", 1, "white"],
+        ["e2", "out", "a", "cv", 1, "yellow"],
+        ["a", "out", "r", "in", 1, "red"],
+        ["r", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Tape Dub",
+    {
+      mods: [
+        ["v1", "vco", { wave: "square" }],
+        ["f", "vcf", { cutoff: 1500, resonance: 4 }],
+        ["e1", "env", { attack: 0.002, decay: 0.15, sustain: 0, release: 0.1 }],
+        ["a", "vca"],
+        ["t", "tape", { time: 0.375, feedback: 0.7, wow: 0.5, tone: 2200, drive: 0.5, mix: 0.5 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["v1", "out", "f", "in", 1, "red"],
+        ...VOICE.filter((c) => c[2] !== "o"),
+        ["a", "out", "t", "in", 1, "green"],
+        ["t", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Function Wobble",
+    {
+      mods: [
+        ["v1", "vco", { wave: "sawtooth", octave: -2 }],
+        ["sub", "sub"],
+        ["x", "xfade", { position: 0.4 }],
+        ["fn", "function", { rise: 0.12, fall: 0.12, mode: "cycle", shape: "curved" }],
+        ["f", "ladder", { cutoff: 220, resonance: 0.55, drive: 0.4 }],
+        ["e1", "env", { attack: 0.005, decay: 0.2, sustain: 1, release: 0.15 }],
+        ["a", "vca"],
+        ["o", "output", { level: 0.45 }],
+      ],
+      cables: [
+        ["v1", "out", "x", "a", 1, "red"],
+        ["sub", "out", "x", "b", 1, "orange"],
+        ["x", "out", "f", "in", 1, "white"],
+        ["fn", "out", "f", "cutoff", 0.7, "purple"],
+        ...VOICE,
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Crushed Bass",
+    {
+      mods: [
+        ["v1", "vco", { wave: "triangle", octave: -2 }],
+        ["c", "crush", { bits: 4, drive: 1.4, tone: 5000 }],
+        ["f", "vcf", { cutoff: 1800, resonance: 2 }],
+        ["e1", "env", { attack: 0.002, decay: 0.25, sustain: 0.6, release: 0.12 }],
+        ["a", "vca"],
+        ["o", "output"],
+      ],
+      cables: [["v1", "out", "c", "in", 1, "red"], ["c", "out", "f", "in", 1, "white"], ...VOICE],
+    },
+  ],
+  [
+    "Modular Tech Pro Morph Pad",
+    {
+      mods: [
+        ["w", "wavetable", { waveA: "Organ", waveB: "Vocal Ah" }],
+        ["sw", "swarm", { voices: "3", detune: 9, level: 0.6 }],
+        ["x", "xfade"],
+        ["l", "lfo", { rate: 0.12, wave: "sine" }],
+        ["f", "vcf", { cutoff: 3000, resonance: 1 }],
+        ["e1", "env", { attack: 0.9, decay: 1, sustain: 0.9, release: 2.2 }],
+        ["a", "vca"],
+        ["rv", "reverb", { size: 2.8, mix: 0.45 }],
+        ["o", "output"],
+      ],
+      cables: [
+        ["w", "out", "x", "a", 1, "red"],
+        ["sw", "out", "x", "b", 1, "orange"],
+        ["l", "out", "x", "position", 0.45, "purple"],
+        ["l", "out", "w", "morph", 0.5, "blue"],
+        ["x", "out", "f", "in", 1, "white"],
+        ...VOICE.filter((c) => c[2] !== "o"),
+        ["a", "out", "rv", "in", 1, "green"],
+        ["rv", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+  [
+    "Modular Tech Pro Clockwork",
+    {
+      mods: [
+        ["eu", "euclid", { steps: 16, pulses: 7, rotate: 2, rate: 12, gate: 0.25 }],
+        ["n", "noise", { color: "white", level: 0.7 }],
+        ["g", "lpg", { tone: 9000, bias: 0 }],
+        ["r", "resbank", { model: "Drum", decay: 30, bright: 0.7, tune: 0.5, strike: 0 }],
+        ["p", "pluck", { decay: 0.97, damp: 4000, level: 0.7 }],
+        ["m", "mixer"],
+        ["o", "output"],
+      ],
+      cables: [
+        ["n", "out", "g", "in", 1, "white"],
+        ["eu", "out", "g", "cv", 1, "yellow"],
+        ["g", "out", "r", "in", 1, "red"],
+        ["eu", "inv", "g", "cv", 0.25, "orange"],
+        ["r", "out", "m", "in1", 0.9, "green"],
+        ["p", "out", "m", "in2", 0.7, "green"],
+        ["m", "out", "o", "in", 1, "white"],
+      ],
+    },
+  ],
+];
+MODULAR_PRESETS.push(...PRO_RACKS.map(([name, spec]) => ({ name, modular: build(spec) })));
+
 
 export const initModularPatch = (): ModularPatch =>
   structuredClone(

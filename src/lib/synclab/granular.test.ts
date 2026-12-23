@@ -1,3 +1,4 @@
+import { EXTRA_SOURCES } from "./granular-sources";
 import { describe, expect, it } from "vitest";
 import {
   GRANULAR_PRESETS,
@@ -55,7 +56,16 @@ describe("Granular Synth", () => {
 
   // heavy synthesis: allow for a busy machine when the whole suite runs in parallel
   it("built-in sources are real, clean sound", { timeout: 20_000 }, () => {
-    for (const kind of ["glass", "choir", "strings", "bell", "wind", "piano", "pluck"] as const) {
+    for (const kind of [
+      "glass",
+      "choir",
+      "strings",
+      "bell",
+      "wind",
+      "piano",
+      "pluck",
+      ...EXTRA_SOURCES.map((s) => s.id),
+    ] as const) {
       const d = synthSource(kind, 8000);
       let peak = 0;
       for (const v of d) {
@@ -68,7 +78,7 @@ describe("Granular Synth", () => {
   });
 
   it("has 73 presets that each load a grain cloud", () => {
-    expect(GRANULAR_PRESETS).toHaveLength(73);
+    expect(GRANULAR_PRESETS).toHaveLength(101);
     for (const p of GRANULAR_PRESETS) expect(applyPreset(p.name).granular, p.name).toBeTruthy();
   });
 });

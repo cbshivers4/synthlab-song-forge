@@ -8,6 +8,13 @@ export const MODULAR_SCOPE_TYPES: readonly ModuleType[] = [
   "drive",
   "delay",
   "comb",
+  "complex",
+  "wavetable",
+  "swarm",
+  "pluck",
+  "ladder",
+  "resbank",
+  "tape",
   "output",
 ];
 const taps = new Map<string, Set<AnalyserNode>>();

@@ -6,6 +6,14 @@ import {
   normalizeModular,
   type ModuleType,
 } from "./modular";
+import {
+  crushCurve,
+  euclidPattern,
+  functionPoints,
+  PRO_TYPES,
+  quantizeSemitone,
+  WAVETABLES,
+} from "./modular-pro";
 
 const added: ModuleType[] = [
   "sub",
@@ -19,6 +27,7 @@ const added: ModuleType[] = [
   "follower",
   "macro",
   "comb",
+  ...PRO_TYPES,
 ];
 describe("expanded modular devices", () => {
   it.each(added)("creates and retains %s controls in saved patches", (type) => {
@@ -77,5 +86,46 @@ describe("advanced modular racks", () => {
       (p) => p.name === "Modular Tech Seq Bass Detroit",
     )!.modular.modules.find((m) => m.type === "seq")!;
     expect([seq.params["s1"], seq.params["s3"], seq.params["s8"]]).toEqual([0, 12, 10]);
+  });
+});
+
+describe("advanced modular devices", () => {
+  it("adds twelve more devices, each with its own rack", () => {
+    expect(PRO_TYPES).toHaveLength(12);
+    for (const type of PRO_TYPES)
+      expect(
+        MODULAR_PRESETS.some((p) => p.modular.modules.some((m) => m.type === type)),
+        type,
+      ).toBe(true);
+  });
+  it("spreads Euclidean pulses evenly and rotates them", () => {
+    const on = (p: boolean[]) => p.map((x) => (x ? "x" : ".")).join("");
+    expect(on(euclidPattern(8, 3))).toBe("x..x..x.");
+    expect(on(euclidPattern(8, 3, 1))).toBe(".x..x..x");
+    expect(euclidPattern(16, 5).filter(Boolean)).toHaveLength(5);
+    expect(euclidPattern(4, 9).filter(Boolean)).toHaveLength(4);
+  });
+  it("snaps free pitches onto the chosen scale", () => {
+    expect(quantizeSemitone(1.4, "Major")).toBe(2);
+    expect(quantizeSemitone(3.6, "Minor")).toBe(3);
+    expect(quantizeSemitone(-1.2, "Pentatonic")).toBe(-2);
+    expect(quantizeSemitone(13, "Octaves")).toBe(12);
+    expect(quantizeSemitone(6.2, "Major", 2)).toBe(6); // D major has F#
+  });
+  it("leaves only 2^bits levels in the bit crusher", () => {
+    expect(new Set(crushCurve(2)).size).toBe(5);
+    expect(new Set(crushCurve(3)).size).toBe(9);
+  });
+  it("cycles the function generator for the whole note and holds while a key is down", () => {
+    const cycle = functionPoints(0.1, 0.1, "cycle", 0, 1, 1);
+    expect(cycle.filter(([, v]) => v === 1).length).toBe(5);
+    expect(functionPoints(0.1, 0.1, "once", 0, 1, 1)).toHaveLength(3);
+    const hold = functionPoints(0.1, 0.2, "hold", 0, 1, 2);
+    expect(hold.at(-1)?.[0]).toBeCloseTo(1.2);
+    expect(hold.at(-1)?.[1]).toBe(0);
+  });
+  it("gives every wavetable frame a different spectrum", () => {
+    const frames = Object.values(WAVETABLES).map((h) => h.map((x) => x.toFixed(3)).join());
+    expect(new Set(frames).size).toBe(frames.length);
   });
 });

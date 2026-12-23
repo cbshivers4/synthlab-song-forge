@@ -3417,6 +3417,30 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
   --modular-accent-comb: oklch(0.9 0.06 70);
   --modular-face-lpg: oklch(0.42 0.13 300);
   --modular-accent-lpg: oklch(0.9 0.08 320);
+  --modular-face-complex: oklch(0.34 0.12 265);
+  --modular-accent-complex: oklch(0.88 0.12 200);
+  --modular-face-wavetable: oklch(0.82 0.13 175);
+  --modular-accent-wavetable: oklch(0.3 0.09 195);
+  --modular-face-swarm: oklch(0.5 0.2 25);
+  --modular-accent-swarm: oklch(0.93 0.08 80);
+  --modular-face-pluck: oklch(0.8 0.1 110);
+  --modular-accent-pluck: oklch(0.33 0.09 130);
+  --modular-face-ladder: oklch(0.26 0.03 250);
+  --modular-accent-ladder: oklch(0.82 0.17 60);
+  --modular-face-function: oklch(0.86 0.1 330);
+  --modular-accent-function: oklch(0.36 0.14 345);
+  --modular-face-euclid: oklch(0.44 0.14 155);
+  --modular-accent-euclid: oklch(0.92 0.12 125);
+  --modular-face-quant: oklch(0.84 0.12 95);
+  --modular-accent-quant: oklch(0.34 0.1 285);
+  --modular-face-crush: oklch(0.3 0.09 145);
+  --modular-accent-crush: oklch(0.86 0.2 140);
+  --modular-face-resbank: oklch(0.6 0.09 215);
+  --modular-accent-resbank: oklch(0.96 0.03 215);
+  --modular-face-xfade: oklch(0.87 0.04 250);
+  --modular-accent-xfade: oklch(0.42 0.16 20);
+  --modular-face-tape: oklch(0.4 0.07 70);
+  --modular-accent-tape: oklch(0.9 0.09 85);
 }
 .modular-workstation .modular-module[data-module-type="vco"] { --module-face: var(--modular-face-vco); --module-accent: var(--modular-accent-vco); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
 .modular-workstation .modular-module[data-module-type="sub"] { --module-face: var(--modular-face-sub); --module-accent: var(--modular-accent-sub); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
@@ -3445,6 +3469,18 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .modular-workstation .modular-module[data-module-type="macro"] { --module-face: var(--modular-face-macro); --module-accent: var(--modular-accent-macro); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
 .modular-workstation .modular-module[data-module-type="comb"] { --module-face: var(--modular-face-comb); --module-accent: var(--modular-accent-comb); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
 .modular-workstation .modular-module[data-module-type="lpg"] { --module-face: var(--modular-face-lpg); --module-accent: var(--modular-accent-lpg); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="complex"] { --module-face: var(--modular-face-complex); --module-accent: var(--modular-accent-complex); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="wavetable"] { --module-face: var(--modular-face-wavetable); --module-accent: var(--modular-accent-wavetable); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
+.modular-workstation .modular-module[data-module-type="swarm"] { --module-face: var(--modular-face-swarm); --module-accent: var(--modular-accent-swarm); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="pluck"] { --module-face: var(--modular-face-pluck); --module-accent: var(--modular-accent-pluck); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
+.modular-workstation .modular-module[data-module-type="ladder"] { --module-face: var(--modular-face-ladder); --module-accent: var(--modular-accent-ladder); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="function"] { --module-face: var(--modular-face-function); --module-accent: var(--modular-accent-function); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
+.modular-workstation .modular-module[data-module-type="euclid"] { --module-face: var(--modular-face-euclid); --module-accent: var(--modular-accent-euclid); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="quant"] { --module-face: var(--modular-face-quant); --module-accent: var(--modular-accent-quant); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
+.modular-workstation .modular-module[data-module-type="crush"] { --module-face: var(--modular-face-crush); --module-accent: var(--modular-accent-crush); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="resbank"] { --module-face: var(--modular-face-resbank); --module-accent: var(--modular-accent-resbank); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
+.modular-workstation .modular-module[data-module-type="xfade"] { --module-face: var(--modular-face-xfade); --module-accent: var(--modular-accent-xfade); --module-ink: var(--modular-ink); --module-muted: var(--modular-ink); }
+.modular-workstation .modular-module[data-module-type="tape"] { --module-face: var(--modular-face-tape); --module-accent: var(--modular-accent-tape); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
 /* Modules the user made: the panel colour comes from the hue they picked. */
 .modular-workstation .modular-module[data-module-type="custom"] { --module-face: oklch(0.36 0.1 var(--module-hue, 190)); --module-accent: oklch(0.86 0.15 var(--module-hue, 190)); --module-ink: var(--hardware-ink); --module-muted: var(--hardware-silver); }
 .modular-workstation .modular-module[data-module-type="custom"] .modular-device-actions { flex-wrap: wrap; gap: 4px; }

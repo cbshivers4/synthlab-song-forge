@@ -7,9 +7,16 @@
 
 import type { LfoParams } from "./types";
 import { granularLfos } from "./granular-lfo";
+import {
+  EXTRA_GRANULAR_VOICES,
+  EXTRA_SOURCES,
+  isExtraSource,
+  synthExtraSource,
+  type ExtraSource,
+} from "./granular-sources";
 
 export type GranularSource =
-  "glass" | "choir" | "strings" | "bell" | "wind" | "piano" | "pluck" | "sample";
+  "glass" | "choir" | "strings" | "bell" | "wind" | "piano" | "pluck" | ExtraSource | "sample";
 export type GrainShape = "smooth" | "triangle" | "sharp";
 
 export interface GranularPatch {
@@ -58,6 +65,7 @@ export const GRANULAR_SOURCES: { id: GranularSource; label: string }[] = [
   { id: "wind", label: "Wind Noise" },
   { id: "piano", label: "Struck Piano" },
   { id: "pluck", label: "Plucked String" },
+  ...EXTRA_SOURCES,
   { id: "sample", label: "My sample" },
 ];
 
@@ -1191,6 +1199,11 @@ export const GRANULAR_PRESET_TYPES: Record<string, string> = {
   "Granular Scatter Arp": "Rhythmic",
 };
 
+for (const [name, type, set] of EXTRA_GRANULAR_VOICES) {
+  GRANULAR_PRESETS.push({ name, set: set as Partial<GranularPatch> });
+  GRANULAR_PRESET_TYPES[name] = type;
+}
+
 export function granularFromPreset(name: string): GranularPatch | null {
   const p = GRANULAR_PRESETS.find((x) => x.name === name);
   return p ? { ...defaultGranular(), ...p.set } : null;
@@ -1221,7 +1234,11 @@ export function synthSource(
   const f0 = 261.6256;
   const tau = Math.PI * 2;
   const r = rng(kind.length * 7919 + 17);
-  if (kind === "glass") {
+  if (isExtraSource(kind)) {
+    out.set(
+      synthExtraSource(kind, sampleRate, n, rng(kind.charCodeAt(0) * 131 + kind.length * 977)),
+    );
+  } else if (kind === "glass") {
     const partials = [1, 2, 3, 4, 6, 8];
     const amps = [1, 0.5, 0.35, 0.22, 0.12, 0.07];
     for (let i = 0; i < n; i++) {

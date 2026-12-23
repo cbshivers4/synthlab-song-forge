@@ -76,6 +76,18 @@ const DEVICE_SERIES: Partial<Record<ModuleType, string>> = {
   macro: "MC-01 • ONE KNOB, MANY CABLES",
   comb: "CR-02 • TUNED COMB RESONATOR",
   lpg: "LG-01 • LEVEL + TONE GATE",
+  complex: "CX-01 • FM PAIR + WAVEFOLDER",
+  wavetable: "WT-10 • MORPHING TABLES",
+  swarm: "SW-07 • SEVEN-VOICE SWARM",
+  pluck: "PS-01 • STRING MODEL",
+  ladder: "LF-24 • 24 dB LADDER",
+  function: "FG-02 • RISE / FALL",
+  euclid: "EU-16 • EUCLIDEAN RHYTHM",
+  quant: "QZ-10 • SCALE QUANTIZER",
+  crush: "BC-12 • BIT REDUCER",
+  resbank: "RB-05 • FIVE RESONATORS",
+  xfade: "XF-02 • A/B SCANNER",
+  tape: "TE-01 • WORN TAPE LOOP",
 };
 
 /** Empty Eurorack-style case: add devices, then tap an output jack and an input jack to run a coloured cable. */
