@@ -3296,7 +3296,7 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .modular-workstation .modular-case { border: 12px solid var(--instrument-wood-edge); border-block-width: 16px; background: var(--modular-dark); box-shadow: var(--hardware-case-shadow); border-radius: 4px; isolation: isolate; }
 .modular-workstation .modular-case::before { content: ""; position: absolute; inset: -16px -12px; background: var(--modular-wood); z-index: -1; pointer-events: none; }
 .modular-workstation .modular-rail { height: 9px; background: var(--modular-rail-face); border-block: 1px solid var(--hardware-black); }
-.modular-module-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(126px,1fr)); gap: 3px; padding: 5px; align-items: stretch; }
+.modular-module-grid { display: grid; grid-template-columns: repeat(auto-fill,126px); gap: 3px; padding: 5px; align-items: stretch; justify-content: start; }
 .modular-workstation .modular-module { width: auto; min-width: 0; min-height: 340px; padding: 8px 5px; border-radius: 0; border: 1px solid var(--hardware-silver-dark); border-top: 3px solid var(--hardware-silver); background: var(--fx-brush-fine), var(--modular-silver); color: var(--modular-ink); --foreground: var(--modular-ink); --muted-foreground: var(--modular-ink); --hardware-scale: var(--modular-ink); --hardware-mark: var(--modular-ink); --module-ink: var(--modular-ink); box-shadow: var(--fx-bevel); }
 .modular-workstation .modular-module:is([data-module-type="lfo"], [data-module-type="fold"], [data-module-type="ring"], [data-module-type="delay"], [data-module-type="reverb"]) { background: var(--fx-brush-fine),var(--modular-dark); --module-ink: var(--hardware-ink); --foreground: var(--hardware-ink); --muted-foreground: var(--hardware-silver); --hardware-scale: var(--hardware-silver); --hardware-mark: var(--hardware-ink); color: var(--hardware-ink); }
 .modular-workstation .modular-module-header { min-height: 32px; border-bottom: 2px solid var(--hardware-silver-dark); padding-bottom: 5px; }
@@ -3314,7 +3314,7 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .modular-workstation .modular-switch { height: auto; min-height: 24px; padding: 3px 5px; color: var(--module-ink); background: transparent; border: 1px solid var(--hardware-silver-dark); }
 .modular-workstation .modular-switch.is-on { background: var(--primary); color: var(--primary-foreground); }
 .modular-workstation .modular-screw { padding: 0; }
-.phone-console .modular-module-grid { grid-template-columns: repeat(auto-fill,minmax(138px,1fr)); }
+.phone-console .modular-module-grid { grid-template-columns: repeat(auto-fill,138px); }
 .phone-console .modular-workstation .modular-jack { width: 36px; height: 36px; }
 .phone-console .modular-workstation .modular-add { min-height: 36px; }
 .modular-workstation .modular-case::before { display: none; }
@@ -6301,8 +6301,8 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
 .synth-fit-pages .synth-xy-block { grid-template-columns: minmax(0, 14rem) auto; }
 .synth-fit-panel .modular-scope-window canvas { height: 44px; }
 .synth-fit-panel .modular-scope-window { margin-block: 4px; }
-/* Fit layout: devices stretch to fill each rack row; rows wrap only when the case is narrow. */
-.synth-fit-panel .modular-module-grid { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+/* Fixed rack slots keep one device the same width as a fully populated row. */
+.synth-fit-panel .modular-module-grid { grid-template-columns: repeat(auto-fill, 118px); }
 .synth-fit-panel .modular-workstation .modular-module { min-height: 0; }
 .synth-fit-panel .modular-workstation .modular-module .modular-knob-bank { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)) !important; }
 .synth-fit-panel .modular-workstation .modular-module .hardware-knob-label { min-height: 16px; }
