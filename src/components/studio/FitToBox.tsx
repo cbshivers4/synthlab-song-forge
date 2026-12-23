@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { fitScale } from "@/lib/synclab/fit-scale";
 
 /**
- * Shows its children at full size when they fit, otherwise scales them down (never up) so the
+ * Shows its children at full size when they fit, otherwise scales them down (and up to `maxScale`
+ * when a caller allows it) so the
  * whole panel is visible without scrolling. The content is laid out wider by the same factor, so
  * rows use the full width instead of leaving empty space at the side.
  *
@@ -14,12 +15,15 @@ export function FitToBox({
   children,
   enabled = true,
   minScale = 0.55,
+  maxScale = 1,
   className = "",
   label,
 }: {
   children: ReactNode;
   enabled?: boolean;
   minScale?: number;
+  /** Above 1 the panel may grow into spare room, so controls are not left small on a big screen. */
+  maxScale?: number;
   className?: string;
   label?: string;
 }) {
@@ -47,9 +51,9 @@ export function FitToBox({
         body.style.width = `${width / scale}px`;
         return { height: body.scrollHeight, width: body.scrollWidth };
       };
-      const scale = fitScale(width, height, measure, minScale);
+      const scale = fitScale(width, height, measure, minScale, maxScale);
       body.style.width = `${width / scale}px`;
-      body.style.transform = scale < 1 ? `scale(${scale})` : "";
+      body.style.transform = scale !== 1 ? `scale(${scale})` : "";
       box.dataset["fitScale"] = scale.toFixed(3);
       // Only when even the smallest size is too tall does the panel scroll.
       box.style.overflowY = body.scrollHeight * scale > height + 1 ? "auto" : "hidden";
@@ -65,7 +69,7 @@ export function FitToBox({
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [enabled, minScale]);
+  }, [enabled, minScale, maxScale]);
 
   return (
     <div

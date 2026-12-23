@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useReducer, useRef } from "react";
 import { ImagePlus } from "lucide-react";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 import { getEngine } from "@/lib/synclab/audio-engine";
@@ -10,6 +10,9 @@ import "./dj-replay.css";
 import "./dj-cdj.css";
 
 export type DeckStyle = "turntable" | "cdj";
+
+/** The CD slides into a CDJ-style deck once per loaded song: the load each deck has already shown. */
+const cdShown: Partial<Record<DeckId, number>> = {};
 
 /**
  * A silver direct-drive turntable per deck (classic club-turntable layout): strobe-dotted platter,
@@ -36,8 +39,20 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
   const platter = useRef<HTMLDivElement>(null);
   const arm = useRef<HTMLDivElement>(null);
   const pic = useRef<HTMLInputElement>(null);
+  const lcdTime = useRef<HTMLElement>(null);
+  const lcdRemain = useRef<HTMLElement>(null);
+  const lcdBar = useRef<HTMLElement>(null);
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const showDisc = cdj && !!s.name && !!s.loadSeq && cdShown[id] !== s.loadSeq;
   useFrame(s.playing || replay, () => {
     const pos = deck.shownPosition();
+    if (lcdTime.current) lcdTime.current.textContent = clock(pos);
+    if (lcdRemain.current)
+      lcdRemain.current.textContent = `-${clock(Math.max(0, deck.shownDuration - pos))}`;
+    lcdBar.current?.style.setProperty(
+      "width",
+      `${deck.shownDuration > 0 ? Math.min(100, (pos / deck.shownDuration) * 100).toFixed(2) : 0}%`,
+    );
     if (platter.current)
       platter.current.style.transform = `rotate(${((pos * DEG_PER_SEC) % 360).toFixed(1)}deg)`;
     const dur = deck.shownDuration;
@@ -168,11 +183,33 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
       data-loaded={s.name ? "1" : "0"}
     >
       <div className="dj-plinth">
-        {cdj && <div className="dj-cdj-screen" aria-label={`Deck ${id} CDJ display`}>
-          <span>CDJ-STYLE · {id}</span>
-          <strong>{clock(deck.shownPosition())}</strong>
-          <span>{s.bpm ? `${deck.shownEffectiveBpm.toFixed(1)} BPM` : "LOAD MUSIC"}</span>
-        </div>}
+        {cdj && (
+          <div className="dj-cdj-screen" aria-label={`Deck ${id} CDJ display`}>
+            <div className="dj-cdj-screen-top">
+              <span className="dj-cdj-chip">PLAYER {id}</span>
+              <span className="dj-cdj-track">{s.name || "NO DISC · LOAD MUSIC"}</span>
+            </div>
+            <div className="dj-cdj-progress" aria-hidden>
+              <i ref={lcdBar} />
+            </div>
+            <div className="dj-cdj-screen-row">
+              <span>
+                <small>TIME</small>
+                <strong ref={lcdTime}>{clock(deck.shownPosition())}</strong>
+              </span>
+              <span>
+                <small>REMAIN</small>
+                <strong ref={lcdRemain}>
+                  -{clock(Math.max(0, deck.shownDuration - deck.shownPosition()))}
+                </strong>
+              </span>
+              <span>
+                <small>BPM</small>
+                <strong>{s.bpm ? deck.shownEffectiveBpm.toFixed(1) : "---.-"}</strong>
+              </span>
+            </div>
+          </div>
+        )}
         <div
           ref={platter}
           className="dj-platter"
@@ -234,6 +271,19 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
           </div>
           <span className="dj-spindle" aria-hidden />
         </div>
+        {cdj && (
+          <span className="dj-cdj-jog-display" aria-hidden>
+            {s.art ? (
+              <img src={s.art} alt="" draggable={false} />
+            ) : (
+              <>
+                <small>SYNCLAB</small>
+                <b>{id}</b>
+                <small>{s.playing ? "PLAY" : s.name ? "PAUSE" : "NO DISC"}</small>
+              </>
+            )}
+          </span>
+        )}
         <span className="dj-sheen" aria-hidden />
         <span className="dj-strobe-light" aria-hidden title={s.playing ? "Spinning" : "Stopped"} />
         {!cdj && <div ref={armBase} className="dj-arm-base">
@@ -277,33 +327,79 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
           </div>
         </div>}
         <span className="dj-armrest" aria-hidden />
-        {cdj && <div className="dj-cdj-loader" aria-label={`Deck ${id} CD slot`}>
-          {s.name && <div key={s.loadSeq} className="dj-cdj-disc" data-testid={`cd-insert-${id}`} aria-hidden="true">
-            <span className="dj-cdj-disc-hub" />
-          </div>}
-          <div className="dj-cdj-slot-cover" aria-hidden="true" />
-          <div className="dj-cdj-slot" aria-hidden="true" />
-          <span className="dj-cdj-disc-status" role="status">
-            {s.loading ? "READING TRACK…" : s.name ? "CD LOADED" : "INSERT CD · LOAD MUSIC"}
-          </span>
-        </div>}
+        {cdj && (
+          <div className="dj-cdj-front" aria-label={`Deck ${id} CD slot`}>
+            <span className="dj-cdj-slot" aria-hidden="true" />
+            <span className="dj-cdj-led" data-on={s.name ? "1" : "0"} aria-hidden="true" />
+            <span className="dj-cdj-disc-status" role="status">
+              {s.loading ? "READING…" : s.name ? "CD LOADED" : compact ? "NO DISC" : "INSERT CD · LOAD MUSIC"}
+            </span>
+          </div>
+        )}
+        {showDisc && (
+          <div className="dj-cdj-loader" aria-hidden="true">
+            <div
+              key={s.loadSeq}
+              className="dj-cdj-disc"
+              data-testid={`cd-insert-${id}`}
+              onAnimationEnd={() => {
+                cdShown[id] = s.loadSeq;
+                redraw();
+              }}
+            >
+              <span className="dj-cdj-disc-hub" />
+            </div>
+          </div>
+        )}
         {!compact && (
           <>
-            <button
-              type="button"
-              className="dj-startstop"
-              disabled={!s.name || s.loading}
-              aria-pressed={s.playing}
-              onClick={() => {
-                unlock();
-                deck.toggle();
-              }}
-              aria-label={`Deck ${id} start / stop`}
-              title="Start / stop the record"
-            >
-              <span>START</span>
-              <span>STOP</span>
-            </button>
+            {cdj ? (
+              <div className="dj-cdj-keys" role="group" aria-label={`Deck ${id} CDJ transport`}>
+                <button
+                  type="button"
+                  className="dj-cdj-key is-cue"
+                  disabled={!s.name || s.loading}
+                  onClick={() => {
+                    unlock();
+                    deck.cue();
+                  }}
+                  aria-label={`Deck ${id} CDJ cue`}
+                  title="CUE — stopped: set the cue point here; playing: jump back to it and stop"
+                >
+                  CUE
+                </button>
+                <button
+                  type="button"
+                  className="dj-cdj-key is-play"
+                  disabled={!s.name || s.loading}
+                  aria-pressed={s.playing}
+                  onClick={() => {
+                    unlock();
+                    deck.toggle();
+                  }}
+                  aria-label={`Deck ${id} start / stop`}
+                  title="Play / pause"
+                >
+                  <span aria-hidden>▶❙❙</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="dj-startstop"
+                disabled={!s.name || s.loading}
+                aria-pressed={s.playing}
+                onClick={() => {
+                  unlock();
+                  deck.toggle();
+                }}
+                aria-label={`Deck ${id} start / stop`}
+                title="Start / stop the record"
+              >
+                <span>START</span>
+                <span>STOP</span>
+              </button>
+            )}
             <div className="dj-rpm" role="group" aria-label={`Deck ${id} speed`}>
               {([33, 45] as const).map((r) => (
                 <button

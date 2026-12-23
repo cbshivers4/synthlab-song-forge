@@ -530,7 +530,7 @@ function SynthTrackEditor({
 
   const pages = patch.guitar ? (
     fit ? (
-      <FitToBox label="Guitars and Basses controls" minScale={1}>
+      <FitToBox label="Guitars and Basses controls" minScale={1} maxScale={1.25}>
         <GuitarPanel track={track} />
       </FitToBox>
     ) : phone ? (
@@ -542,7 +542,7 @@ function SynthTrackEditor({
     )
   ) : patch.granular ? (
     fit ? (
-      <FitToBox label="Granular Synth controls" minScale={1}>
+      <FitToBox label="Granular Synth controls" minScale={1} maxScale={1.25}>
         <GranularSynth track={track} />
       </FitToBox>
     ) : (
@@ -550,7 +550,7 @@ function SynthTrackEditor({
     )
   ) : patch.modular ? (
     fit ? (
-      <FitToBox label="Modular Tech rack" minScale={0.4}>
+      <FitToBox label="Modular Tech rack" minScale={0.8}>
         <ModularSynth track={track} fit />
       </FitToBox>
     ) : (
@@ -2135,11 +2135,12 @@ function SynthCard({
 }
 
 function FitPages({ children }: { children: ReactNode }) {
-  return <FitToBox label="Synth page">{children}</FitToBox>;
+  // Pages grow into spare room on a big screen so knobs, keys and sliders are never left small.
+  return <FitToBox label="Synth page" minScale={0.9} maxScale={1.3}>{children}</FitToBox>;
 }
 
 function ReadableAcidPages({ children }: { children: ReactNode }) {
-  return <FitToBox label="Synth page" minScale={1}>{children}</FitToBox>;
+  return <FitToBox label="Synth page" minScale={1} maxScale={1.15}>{children}</FitToBox>;
 }
 
 function PlainPages({ children }: { children: ReactNode }) {

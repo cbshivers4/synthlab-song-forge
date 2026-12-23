@@ -7916,3 +7916,42 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 @media (max-height: 470px), (orientation: portrait) and (max-width: 470px) {
   .phone-console.phone-entry .login-soon-body { display: none; }
 }
+
+/* DJ Decks title: "DJ Decks" sits on a dark name plate with light letters so it reads on the silver face. */
+.studio-metal[data-metal-tool="dj"] .dj-brand { color: var(--tool-metal-ink); font-weight: 800; letter-spacing: 0.01em; }
+.studio-metal[data-metal-tool="dj"] .dj-brand b { margin-left: 4px; padding: 1px 9px 2px; border-radius: 4px; background: var(--tool-metal-screen); color: var(--tool-metal-screen-ink); box-shadow: inset 0 1px 2px var(--tool-metal-edge), 0 1px 0 var(--tool-metal-hi); }
+.studio-metal[data-metal-tool="dj"] > header > span { color: var(--tool-metal-ink); font-size: 12px; font-weight: 600; }
+
+/* Phone piano roll menus look like the computer's note menu: a flat dark pop-up with plain rows and no
+   title bar; it scrolls inside and a tap outside closes it. */
+.pz-note-menu-layer { background: transparent; }
+.pz-note-menu.pz-note-menu { width: min(14rem, 100%); max-height: min(100%, 19rem); padding: 8px; border-radius: 6px; font-size: 12px; font-weight: 400; box-shadow: 0 10px 30px oklch(0 0 0 / 0.6); scrollbar-width: thin; }
+.pz-note-menu.pz-note-menu button { height: 36px; min-height: 36px; font-size: 12px !important; font-weight: 500 !important; color: inherit !important; background: transparent !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+.pz-note-menu.pz-note-menu button.border { background: var(--background) !important; border-color: var(--border) !important; }
+.pz-note-menu.pz-note-menu button:disabled { opacity: 0.45; }
+.pz-note-menu.pz-note-menu button:active { background: var(--accent) !important; }
+
+/* Nice-size controls on every synth: larger dials, keys and lettering before the page grows to fill the screen. */
+.synth-fit-pages .fit-to-box .hardware-knob:not(.hardware-knob-inline) { width: 4rem; gap: 3px; }
+.synth-fit-pages .fit-to-box .hardware-knob-dial { width: 44px !important; height: 44px !important; }
+.synth-hardware .hardware-knob-label { font-size: 11px; }
+.synth-hardware .hardware-knob-value { font-size: 11px; }
+.synth-hardware .synth-head-key { min-height: 26px; padding-inline: 8px; font-size: 10px; font-weight: 700; }
+
+/* Nice-size controls on every effect device: no dial under 56px, readable learn keys and labels. */
+:is(.fx-face, .fx-editor) .hardware-knob-dial { min-width: 48px; min-height: 48px; }
+:is(.fx-face, .fx-editor) .gear-panel:not([data-gear-kind="sixfx"]) .hardware-knob-dial { min-width: 56px; min-height: 56px; }
+:is(.fx-face, .fx-editor) button.h-6 { height: 28px; }
+:is(.fx-face, .fx-editor) .gear-panel:not([data-gear-kind="sixfx"]) .hardware-knob { min-width: 66px; }
+:is(.fx-face, .fx-editor) .gear-panel:not([data-gear-kind="sixfx"]) .hardware-knob-label { font-size: 11px; }
+:is(.fx-face, .fx-editor) .gear-panel:not([data-gear-kind="sixfx"]) .hardware-knob-value { font-size: 11px; font-weight: 700; }
+:is(.fx-face, .fx-editor) button[aria-label^="MIDI Learn"] { min-height: 28px; min-width: 46px; font-size: 10px; font-weight: 700; }
+:is(.fx-face, .fx-editor) .gear-panel[data-gear-kind="sixfx"] button[aria-label^="MIDI Learn"] { min-width: 0; }
+
+/* Modular Tech envelope sliders keep their whole name on one line (ATTACK, RELEASE, SUSTAIN). */
+.modular-workstation .modular-module .hardware-knob:has(.hardware-fader) { min-width: 60px; }
+.modular-workstation .modular-module .hardware-knob:has(.hardware-fader) .hardware-knob-label { overflow-wrap: normal; white-space: nowrap; }
+
+/* Phone synth dials are never under 48px. */
+.phone-console .synth-hardware .hardware-knob-dial { min-width: 48px; min-height: 48px; }
+:is(.fx-face, .fx-editor) .scope-expand-btn { min-width: 28px; min-height: 28px; }

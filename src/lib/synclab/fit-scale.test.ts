@@ -23,4 +23,20 @@ describe("fitScale", () => {
   it("never goes below the smallest size", () => {
     expect(fitScale(800, 100, () => ({ width: 800, height: 5000 }), 0.6)).toBe(0.6);
   });
+
+  it("grows a panel with room to spare, up to the largest size allowed", () => {
+    expect(fitScale(800, 600, (k) => ({ width: 800 / k, height: 200 }), 0.55, 1.3)).toBe(1.3);
+    const measure = reflowing(800 * 500);
+    const s = fitScale(800, 600, measure, 0.55, 1.3);
+    expect(s).toBeGreaterThan(1);
+    expect(s).toBeLessThan(1.3);
+    expect(measure(s).height * s).toBeLessThanOrEqual(600.5);
+  });
+
+  it("never grows unless a larger size is allowed, and still shrinks when it must", () => {
+    expect(fitScale(800, 600, (k) => ({ width: 800 / k, height: 200 }))).toBe(1);
+    expect(fitScale(800, 600, reflowing(800 * 900), 0.55, 1.3)).toBeLessThan(1);
+    // content that cannot get narrower (a fixed-width row) is never grown past the box
+    expect(fitScale(800, 600, () => ({ width: 800, height: 200 }), 0.55, 1.3)).toBeLessThan(1.01);
+  });
 });

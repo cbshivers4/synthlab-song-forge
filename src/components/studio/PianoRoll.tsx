@@ -924,7 +924,7 @@ export function PianoRoll({
       onPointerCancel={endDrag}
     >
       {compact ? (
-        // Phone: same centred, scrolling sheet as the note menu.
+        // Phone: same small pop-up as the note menu.
         trackMenu && (
           <div
             className="pz-note-menu-layer"
@@ -939,16 +939,6 @@ export function PianoRoll({
               aria-label="Selected track actions"
               className="pz-note-menu app-menu space-y-1 p-2"
             >
-              <div className="pz-note-menu-head">
-                <span className="font-mono text-xs font-bold">TRACK MENU</span>
-                <Button
-                  variant="outline"
-                  className="h-10 px-3 text-xs"
-                  onClick={() => setTrackMenu(false)}
-                >
-                  Close
-                </Button>
-              </div>
               {trackMenuBody}
             </div>
           </div>
@@ -971,8 +961,8 @@ export function PianoRoll({
       )}
       <div ref={trackAnchor} />
       {compact ? (
-        // Phone: the note menu sits in the middle of the screen, clear of the keys and notes,
-        // and scrolls so every action can be reached.
+        // Phone: the note menu looks like the computer's pop-up (no title bar, plain rows), sits in the
+        // middle of the screen clear of the keys and notes, scrolls inside, and a tap outside closes it.
         noteMenu && (
           <div
             className="pz-note-menu-layer"
@@ -987,16 +977,6 @@ export function PianoRoll({
               aria-label="Selected note actions"
               className="pz-note-menu app-menu space-y-1 p-2"
             >
-              <div className="pz-note-menu-head">
-                <span className="font-mono text-xs font-bold">NOTE MENU</span>
-                <Button
-                  variant="outline"
-                  className="h-10 px-3 text-xs"
-                  onClick={() => setNoteMenu(false)}
-                >
-                  Close
-                </Button>
-              </div>
               {noteMenuBody}
             </div>
           </div>
