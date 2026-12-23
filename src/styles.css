@@ -5956,16 +5956,17 @@ html.phone-console-active .fx-editor .fx-editor-header { padding-right: 112px; }
   background: color-mix(in oklab, var(--primary) 25%, transparent);
 }
 
-/* The 303 sequencer stays full size and scrolls instead of shrinking its controls. */
-.synth-hardware .acid-sequencer { font-size: 14px; }
-.synth-hardware .acid-sequencer button { min-height: 40px; font-size: 14px; padding-inline: 10px; }
-.synth-hardware .acid-sequencer :is(p, span.text-xs) { font-size: 13px; line-height: 1.5; }
-.synth-hardware .acid-sequencer h3 { font-size: 17px; }
-.synth-hardware .acid-sequencer .acid-step { min-height: 76px; padding-inline: 4px; }
-.synth-hardware.synth-hardware .acid-sequencer .hardware-knob.hardware-knob { width: 84px; gap: 5px; }
-.synth-hardware.synth-hardware .acid-sequencer .hardware-knob-dial { width: 64px !important; height: 64px !important; }
-.synth-hardware.synth-hardware[data-synth-style="acid"] .acid-sequencer .hardware-knob-label:not(#synth-look) { font-size: 13px !important; line-height: 1.35; }
-.synth-hardware.synth-hardware[data-synth-style="acid"] .acid-sequencer .hardware-knob-value { font-size: 14px !important; font-weight: 700; }
+/* The 303 sequencer sits at a mid size: smaller than the full-size pass, close to the
+   other synth tabs' knobs and buttons, and it still scrolls instead of shrinking further. */
+.synth-hardware .acid-sequencer { font-size: 13px; }
+.synth-hardware .acid-sequencer button { min-height: 36px; font-size: 12px; padding-inline: 8px; }
+.synth-hardware .acid-sequencer :is(p, span.text-xs) { font-size: 12px; line-height: 1.45; }
+.synth-hardware .acid-sequencer h3 { font-size: 15px; }
+.synth-hardware .acid-sequencer .acid-step { min-height: 62px; padding-inline: 3px; }
+.synth-hardware.synth-hardware .acid-sequencer .hardware-knob.hardware-knob { width: 64px; gap: 3px; }
+.synth-hardware.synth-hardware .acid-sequencer .hardware-knob-dial { width: 48px !important; height: 48px !important; }
+.synth-hardware.synth-hardware[data-synth-style="acid"] .acid-sequencer .hardware-knob-label:not(#synth-look) { font-size: 11px !important; line-height: 1.3; }
+.synth-hardware.synth-hardware[data-synth-style="acid"] .acid-sequencer .hardware-knob-value { font-size: 12px !important; font-weight: 700; }
 .synth-fit-pages .fit-to-box:has(.acid-sequencer) { scrollbar-width: auto; scrollbar-color: var(--look-ink) var(--look-deck); }
 
 /* Bassline Generator player: green on-beat / blue off-beat lanes, dark LCD strips, diamond picker and note display. */
