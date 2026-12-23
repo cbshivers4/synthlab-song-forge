@@ -75,8 +75,10 @@ describe("melody match", () => {
   });
 
   it("answers the melody with off-beat licks, accents and ghost notes, and funk drums get ghost taps", () => {
+    // A melody that leaves room to answer: one short call at the top of each bar.
+    const call: Melody = { steps: 32, notes: [n(0, 69), n(16, 72)] };
     for (const seed of [0, 1, 2, 3, 4, 5]) {
-      const answer = counterMelody(mel, key, 16, seed);
+      const answer = counterMelody(call, key, 16, seed);
       // Syncopated: notes land on the 16ths between the 8th notes, not only on the grid.
       expect(answer.some((x) => x.step % 2 === 1)).toBe(true);
       // Played dynamics: loud landing notes and softer passing notes.
@@ -84,7 +86,7 @@ describe("melody match", () => {
       expect(Math.min(...answer.map((x) => x.velocity))).toBeLessThan(0.7);
       // One line: notes never overlap.
       answer.forEach((x, i) =>
-        expect(x.step + x.length).toBeLessThanOrEqual(answer[i + 1]?.step ?? mel.steps),
+        expect(x.step + x.length).toBeLessThanOrEqual(answer[i + 1]?.step ?? call.steps),
       );
     }
     expect(
