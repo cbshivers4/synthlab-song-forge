@@ -1,3 +1,7 @@
+# Current — Reverse recordings
+- [x] Clip Reverse now changes playback, with a forward reset; whole-track / loop / fractional-bar ranges print 24-bit reversed audio on a new muted channel, keeping the original and manual saving.
+- [x] 38 focused tests pass. Browser at 1280×1800 and 360×669: short and whole-track recordings, clean peaks, continuing song playback and clip direction reset pass. Actual trimmed PCM plays backwards. Physical phone, long-song stress and Cloud save/reopen not exercised.
+
 # Current — TB-303-style Acid Bass
 - [x] Classic tone bank, pitch/time writing, ties, 1–16 steps, 64 memories and chain materialization.
 - [x] Phone/desktop test-mode controls pass; 38 focused tests pass. Actual offline sound engine: all seven tone controls change audio, accent raises level/brightness, slides have no silent blocks or clipping. JSON save/open and shared scheduling tested; actual Cloud save/open, physical MIDI and phone speaker not exercised. Slides do not cross the whole sequence loop boundary; modelled sound, not identical hardware.

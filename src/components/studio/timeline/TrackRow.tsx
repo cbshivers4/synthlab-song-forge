@@ -125,6 +125,8 @@ import {
   synthStyleOf,
 } from "./shared";
 import { TrackFavoritesMenu } from "./TrackFavoritesMenu";
+import { ReverseRecording } from "./ReverseRecording";
+import { toggleClipReverse } from "@/lib/synclab/reverse-recording";
 
 export const TrackRow = memo(function TrackRow({
   track,
@@ -281,6 +283,7 @@ export const TrackRow = memo(function TrackRow({
     openMenuAt(r.left, r.top, "button");
   };
   const [makingFile, setMakingFile] = useState(false);
+  const [reverseOpen, setReverseOpen] = useState(false);
   const [pastePosition, setPastePosition] = useState<number | null>(null);
   const clipTapRef = useRef<{ x: number; y: number } | null>(null);
   const hasClipboard = Boolean(clipboardName || clipClipboardName);
@@ -436,8 +439,12 @@ export const TrackRow = memo(function TrackRow({
 
   const clipOp = (op: "reverse" | "normalize" | "fade") => {
     if (!activeClip) return;
+    if (op === "reverse") {
+      writeClips(clips.map((c) => c.id === activeClip.id ? toggleClipReverse(c) : c));
+      toast.success(activeClip.reverse ? "Clip plays forward" : "Clip reversed");
+      return;
+    }
     let peaks = [...activeClip.peaks];
-    if (op === "reverse") peaks.reverse();
     if (op === "normalize") {
       const max = Math.max(0.0001, ...peaks);
       peaks = peaks.map((p) => Math.min(1, p / max));
@@ -453,7 +460,7 @@ export const TrackRow = memo(function TrackRow({
     }
     writeClips(clips.map((c) => (c.id === activeClip.id ? { ...c, peaks } : c)));
     toast.success(
-      op === "reverse" ? "Clip reversed" : op === "normalize" ? "Clip normalized" : "Fades applied",
+      op === "normalize" ? "Clip normalized" : "Fades applied",
     );
   };
 
@@ -1629,6 +1636,9 @@ export const TrackRow = memo(function TrackRow({
                     className="timeline-channel-submenu track-tinted-menu"
                     style={trackMenuStyle(track.color)}
                   >
+                    <DropdownMenuItem onClick={() => setReverseOpen(true)}>
+                      <Repeat className="size-4" /> Record track in reverse…
+                    </DropdownMenuItem>
                     {activeClip && (
                       <>
                         <DropdownMenuItem onClick={splitClip}>
@@ -1641,7 +1651,7 @@ export const TrackRow = memo(function TrackRow({
                           <ArrowLeftToLine className="size-4" /> Trim end to playhead
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => clipOp("reverse")}>
-                          <Repeat className="size-4" /> Reverse clip
+                          <Repeat className="size-4" /> {activeClip.reverse ? "Play clip forward" : "Reverse clip"}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => clipOp("normalize")}>
                           <Volume2 className="size-4" /> Normalize clip
@@ -2363,6 +2373,7 @@ export const TrackRow = memo(function TrackRow({
             }}
           />
         )}
+        {reverseOpen && <ReverseRecording track={track} onClose={() => setReverseOpen(false)} />}
         <AlertDialog open={confirm} onOpenChange={setConfirm}>
           <AlertDialogContent>
             <AlertDialogHeader>
