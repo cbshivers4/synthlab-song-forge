@@ -326,7 +326,7 @@ export function DeviceBar() {
             </div>
             <div className="live-device-body">
               <div className="live-device-display">
-                <Scope scopeId={`ch:${track.id}`} height={72} compact />
+                <Scope scopeId={`ch:${track.id}`} height={72} compact keysAbove />
                 <HardwareBypass track={track} />
               </div>
             </div>

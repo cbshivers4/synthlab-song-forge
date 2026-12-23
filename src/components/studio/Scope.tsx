@@ -8,7 +8,7 @@ import {
   LEVEL_RED,
 } from "@/lib/synclab/level-colors";
 import { cssVarOf, elementSize, releaseElementSize } from "@/lib/display-cache";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { Button } from "@/components/ui/button";
 import { waveformDisplayGain } from "@/lib/synclab/signal-display";
@@ -25,12 +25,15 @@ export function Scope({
   compact = false,
   color,
   effectKind,
+  keysAbove = false,
 }: {
   scopeId: string;
   height?: number;
   compact?: boolean;
   color?: string;
   effectKind?: PluginKind;
+  /** Compact scopes on devices: put Expand in a row above the picture instead of on it. */
+  keysAbove?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const [mode, setMode] = useState<Mode>("wave");
@@ -120,8 +123,24 @@ export function Scope({
   }, [scopeId]);
 
   if (compact) {
+    const above = keysAbove || !!effectKind;
+    const expand = (
+      <ExpandScopeButton
+        scopeId={scopeId}
+        view={mode === "wave" ? "wave" : "spectrum"}
+        className={above ? "" : "absolute right-0.5 top-0.5"}
+      />
+    );
     return (
-      <div className="scope-expand-host relative w-full">
+      <div
+        className={
+          above
+            ? "scope-expand-host scope-with-tools w-full"
+            : "scope-expand-host relative w-full"
+        }
+      >
+        {/* On an effect device no key sits on the picture: Expand gets its own row above it. */}
+        {above && <div className="scope-tools">{expand}</div>}
         <Button
           variant="ghost"
           type="button"
@@ -144,43 +163,39 @@ export function Scope({
             {mode === "wave" ? "SCOPE" : "SPEC"}
           </span>
         </Button>
-        <ExpandScopeButton
-          scopeId={scopeId}
-          view={mode === "wave" ? "wave" : "spectrum"}
-          className="absolute right-0.5 top-0.5"
-        />
+        {!above && expand}
       </div>
     );
   }
 
+  // The Scope/Spectrum/Expand keys sit in their own row above the screen, never on the picture.
   return (
-    <div
-      data-effect-scope={effectKind}
-      className="effect-live-scope scope-with-tools signal-screen panel relative overflow-hidden"
-      style={{ height, "--scope-h": `${height}px` } as CSSProperties}
-    >
-      <canvas
-        ref={ref}
-        className="h-full w-full"
-        aria-label="Live channel or effect waveform"
-        role="img"
-      />
-      <div className="scope-tools absolute right-1 top-1 flex gap-1">
+    <div className="scope-with-tools">
+      <div className="scope-tools">
         {(["wave", "spectrum"] as Mode[]).map((m) => (
           <Button
             variant="ghost"
             key={m}
             onClick={() => setMode(m)}
-            className={`rounded-[3px] px-1.5 py-0.5 font-mono text-[8px] tracking-wider uppercase ${
-              mode === m
-                ? "bg-primary/25 text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            aria-pressed={mode === m}
+            className="scope-tool-key"
           >
             {m === "wave" ? "SCOPE" : "SPECTRUM"}
           </Button>
         ))}
         <ExpandScopeButton scopeId={scopeId} view={mode === "wave" ? "wave" : "spectrum"} />
+      </div>
+      <div
+        data-effect-scope={effectKind}
+        className="effect-live-scope signal-screen panel relative overflow-hidden"
+        style={{ height }}
+      >
+        <canvas
+          ref={ref}
+          className="h-full w-full"
+          aria-label="Live channel or effect waveform"
+          role="img"
+        />
       </div>
     </div>
   );

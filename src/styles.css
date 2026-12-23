@@ -3716,7 +3716,7 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
 .fx-workbench .fx-section-display, .fx-workbench[data-display-kind="delay"] .fx-section-display { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(160px,1fr); align-items: center; }
 .fx-workbench .fx-section-display h4 { grid-column: 1 / -1; }
 .fx-workbench .effect-live-scope { width: 100%; }
-.fx-workbench .fx-section-display > .effect-live-scope { height: 76px !important; }
+.fx-workbench .fx-section-display > :is(.effect-live-scope, .scope-with-tools > .effect-live-scope) { height: 76px !important; }
 .fx-editor:is([data-fx-skin="gain"],[data-fx-skin="width"],[data-fx-skin="tremolo"],[data-fx-skin="autopan"]) { width: min(97vw,620px); }
 .plugin-rack-workstation { max-width: 1060px; margin-inline: auto; gap: 10px; }
 .plugin-rack-cabinet { padding: 10px; }
@@ -3736,7 +3736,7 @@ body:has(.phone-console) [data-sonner-toast] button { pointer-events: auto; }
   .fx-workbench, .fx-workbench[data-fx-family="buffer"], .fx-workbench[data-fx-family="dynamics"], .fx-workbench[data-fx-family="space"] { grid-template-columns: minmax(0,1fr); grid-template-areas: "display" "controls" "steps" "footer" "motion"; }
   .fx-controls-bank > .fx-section-core { flex-basis: 140px; }
   .fx-workbench .fx-section-display, .fx-workbench[data-display-kind="delay"] .fx-section-display { grid-template-columns: minmax(0,1fr); }
-  .fx-workbench .fx-section-display > .effect-live-scope { height: 52px !important; }
+  .fx-workbench .fx-section-display > :is(.effect-live-scope, .scope-with-tools > .effect-live-scope) { height: 52px !important; }
   .fx-control-dock, .fx-face .eq-control-dock, .fx-editor .eq-control-dock { grid-template-columns: minmax(0,1fr); }
   .fx-step-faders { grid-template-columns: repeat(8,minmax(0,1fr)); }
 }
@@ -7340,12 +7340,15 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
 .gear-unit .fx-nameplate span { color: var(--gear-ink); font-size: 11px; font-weight: 600; }
 /* Phone: the name gets its own full row so it never breaks in the middle of a word. */
 .phone-console .fx-face.gear-unit .fx-nameplate { order: -1; flex: 1 0 100%; }
-/* Phone keys are finger-sized, so a display's Scope/Spectrum keys sit in their own row above the
-   picture instead of on top of it. */
-.phone-console .effect-live-scope.scope-with-tools { display: flex; flex-direction: column; height: auto !important; min-height: 0; }
-.phone-console .effect-live-scope.scope-with-tools > .scope-tools { position: static; order: -1; flex: none; justify-content: flex-end; flex-wrap: wrap; padding: 4px; border-bottom: 1px solid var(--fx-window-edge, var(--border)); }
-.phone-console .effect-live-scope.scope-with-tools > .scope-tools button { font-size: 11px; font-weight: 700; color: oklch(0.96 0 0); }
-.phone-console .effect-live-scope.scope-with-tools > canvas { flex: none; height: var(--scope-h, 72px); }
+/* A display's Scope/Spectrum/Expand keys sit in their own row above the screen, never on the
+   picture: dark keys with light lettering so they read on every faceplate. */
+.scope-with-tools { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; }
+.scope-with-tools > .scope-tools { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.scope-with-tools > .scope-tools :is(.scope-tool-key, .scope-expand-btn) { height: auto; min-height: 22px; padding: 2px 8px; border: 1px solid oklch(1 0 0 / 0.22); border-radius: 3px; background: oklch(0.14 0 0); color: oklch(0.9 0 0); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; line-height: 1; }
+.scope-with-tools > .scope-tools .scope-expand-btn { padding: 2px; min-width: 22px; }
+.scope-with-tools > .scope-tools .scope-tool-key[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 30%, oklch(0.14 0 0)); color: oklch(0.98 0 0); }
+.phone-console .scope-with-tools > .scope-tools :is(.scope-tool-key, .scope-expand-btn) { min-height: 32px; font-size: 11px; }
+.phone-console .scope-with-tools > .scope-tools .scope-expand-btn { min-width: 32px; }
 .phone-console .fx-face.gear-unit .fx-nameplate :is(h3, span) { overflow-wrap: normal; word-break: normal; }
 /* Keys are dark even on silver instruments: their ink must not inherit the faceplate ink. */
 .gear-unit :is(.hardware-device-header, .fx-editor-header, .fx-preset-strip) button:not(.fx-preset-window) {
@@ -7404,7 +7407,7 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
 .gear-panel:is([data-screen-layout="left"], [data-screen-layout="right"]) > :is(.gear-footer, .gear-motion, .gear-steps) { grid-column: 1 / -1; }
 .gear-panel .gear-screens :is(.effect-response-window, .effect-live-scope) { border-color: var(--gear-line); background: var(--hardware-black); box-shadow: inset 0 0 0 1px var(--gear-line), 0 2px 3px var(--gear-line); }
 .gear-screens > * { flex: 1 1 200px; min-width: 0; max-width: 460px; }
-.gear-screens > .effect-live-scope { border: 3px solid oklch(0.05 0 0); border-radius: 4px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.25); background: oklch(0.04 0 0); }
+.gear-screens > :is(.effect-live-scope, .scope-with-tools > .effect-live-scope) { border: 3px solid oklch(0.05 0 0); border-radius: 4px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.25); background: oklch(0.04 0 0); }
 .gear-sections { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px 0; min-width: 0; }
 .gear-section { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
 .gear-section + .gear-section { box-shadow: -1px 0 0 var(--gear-line); }
