@@ -37,6 +37,25 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "control-names-and-values",
+    category: "Getting started",
+    title: "See what a control is and how far you moved it",
+    tags: "tooltip hover mouse name label what is this button knob slider value amount readout pan left right center panning how much",
+    body: [
+      "Rest a mouse pointer on any button, knob, slider, switch, tab or box and a small label names it and says what kind of control it is. This works with a mouse on a computer, a tablet or a phone, in every part of the studio, including windows opened on another monitor.",
+      "Move a knob or slider (with the mouse, a finger, the scroll wheel or the arrow keys) and the label shows how much it is set to while you move it, in that control's own units (dB, Hz, %, semitones and so on).",
+      "Panning is shown in words: Center, Left 35% or Right 35%. Switches and toggle buttons show On or Off.",
+    ],
+    can: [
+      "Name any control under the mouse",
+      "Show the live amount while a knob or slider moves",
+      "Show panning as Left, Right or Center with a percentage",
+    ],
+    cant: [
+      "A finger alone cannot hover, so on a touch screen without a mouse the name appears when you start moving a knob or slider.",
+    ],
+  },
+  {
     id: "open-instrument-exit-studio",
     category: "Getting started",
     title: "Open an instrument and exit the studio",
@@ -1114,7 +1133,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     title: "Melody Match",
     tags: "melody match lyrics words sing say separate drum sounds kick snare hat vocals voice singer robot vocal sample ghetto tech chant repeat drums chords arpeggio arp counter melody answer synth stabs fx sound effects riser downlifter add parts",
     body: [
-      "Melody Match adds parts written to fit a melody already in your song. Open it from the tools list, pick the melody to match, press Preview with song to hear a part, then Add to song.",
+      "Melody Match adds parts written to fit a melody already in your song. The parts are written with a funk and soul feel: chords are stabbed and pushed ahead of the beat with the seventh on top, the answer melody plays short call-and-response licks in the gaps your melody leaves, arpeggios are broken up and accented, and funk, boom bap, breakbeat and electro drums add quiet ghost taps around the backbeat. Open it from the tools list, pick the melody to match, press Preview with song to hear a part, then Add to song.",
       "Voice on your melody: a singer (Ah, Oh, Oo, Ee) or a robot sings your melody's notes with no words. Or type your own words under Your words, pick a voice and accent, and press Say it (speech pieces fitted to melody attacks) or Sing it on my melody (pieces follow the notes and rhythm). Quiet boundaries are estimated rather than recognized words; long phrases on short beats can sound rushed.",
       "Voice controls: OCTAVE moves the voice up or down, BRIGHT makes it darker or more open, VIBRATO adds pitch wobble and BREATH adds air. The repeated vocal sample has the same four knobs; its OCTAVE re-pitches the voice like a sampler key (higher is also faster), or moves the robot's note when Robot is on.",
       "Vocoder shapes a synth carrier with your voice using twelve speech-envelope bands. PITCH moves it by semitones, CHARACTER shifts its tone colour, and VOCODER MIX blends voice and vocoder. These controls reuse the voice without more AI calls. Say/Sing fitting preserves the rhythmic duration when pitch changes.",
