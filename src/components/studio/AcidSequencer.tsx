@@ -70,7 +70,7 @@ export function AcidSequencer({ track }: { track: Track }) {
   return (
     <div
       ref={rootRef}
-      className="space-y-3 rounded-md border border-border bg-surface/70 p-3"
+      className="acid-sequencer space-y-3 rounded-md border border-border bg-surface/70 p-3"
       role="region"
       aria-label="303-style Acid Bass"
     >

@@ -526,7 +526,7 @@ function SynthTrackEditor({
   // The Touch Synth plays from its own pad, so the fit layout gives it the keyboard's space.
   const special = Boolean(patch.granular || patch.modular || patch.guitar);
   const keysShown = showKeyboard && !(fit && page === "touch" && !special);
-  const Pages = fit ? FitPages : PlainPages;
+  const Pages = fit ? (isAcid && page === "sequencer" ? ReadableAcidPages : FitPages) : PlainPages;
 
   const pages = patch.guitar ? (
     fit ? (
@@ -2136,6 +2136,10 @@ function SynthCard({
 
 function FitPages({ children }: { children: ReactNode }) {
   return <FitToBox label="Synth page">{children}</FitToBox>;
+}
+
+function ReadableAcidPages({ children }: { children: ReactNode }) {
+  return <FitToBox label="Synth page" minScale={1}>{children}</FitToBox>;
 }
 
 function PlainPages({ children }: { children: ReactNode }) {
