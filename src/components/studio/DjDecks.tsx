@@ -53,7 +53,7 @@ import { canShareFile, downloadBlob, encodeWav, shareFile } from "@/lib/synclab/
 import { songSteps } from "@/lib/synclab/timebase";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import { DJ_TRACK_DRAG, DjPlaylist, loadPlaylistTrack } from "./DjPlaylist";
-import { Turntable } from "./DjTurntable";
+import { Turntable, type DeckStyle } from "./DjTurntable";
 import { DjTrackBrowser } from "./DjTrackBrowser";
 import { DjController } from "./DjController";
 import { getDjMidi } from "@/lib/synclab/dj-midi";
@@ -94,6 +94,9 @@ function PhoneSheet({
 const cssVar = (el: Element, name: string, fallback: string) =>
   getComputedStyle(el).getPropertyValue(name).trim() || fallback;
 
+// Presentation only, retained when the DJ panel is reopened during this app session.
+let lastDeckStyle: DeckStyle = "turntable";
+
 /** The decks' audio is created in the browser only, after the panel has mounted. */
 export function DjDecks() {
   const [ready, setReady] = useState(false);
@@ -103,6 +106,7 @@ export function DjDecks() {
 
 function DjDesk() {
   useDjVersion();
+  const [deckStyle, setDeckStyle] = useState<DeckStyle>(lastDeckStyle);
   const dj = getDj();
   const replay = dj.replaying;
   const anyPlaying = dj.A.state.playing || dj.B.state.playing || replay;
@@ -154,13 +158,22 @@ function DjDesk() {
           </span>
         </header>
       )}
+      <div className="dj-style-picker" role="group" aria-label="DJ deck style">
+        <span className="dj-label">MIX WITH</span>
+        {(["turntable", "cdj"] as const).map((style) => (
+          <Button key={style} variant="outline" aria-pressed={deckStyle === style}
+            onClick={() => { lastDeckStyle = style; setDeckStyle(style); }}>
+            <Disc3 className="size-4" /> {style === "turntable" ? "Turntables" : "Pioneer CDJ-style"}
+          </Button>
+        ))}
+      </div>
       <div className="dj-waves">
         <ScrollingWave id="A" active={anyPlaying} />
         <ScrollingWave id="B" active={anyPlaying} />
       </div>
       {!phone && <DjTrackBrowser />}
       <div className="dj-console">
-        <DeckPanel id="A" />
+        <DeckPanel id="A" deckStyle={deckStyle} />
         <MixerPanel
           active={anyPlaying}
           onPlaylist={() => setListOpen(true)}
@@ -168,7 +181,7 @@ function DjDesk() {
           onHardware={() => setHwOpen(true)}
           onFx={() => setFxOpen(true)}
         />
-        <DeckPanel id="B" />
+        <DeckPanel id="B" deckStyle={deckStyle} />
       </div>
       {!phone && (
         <div className="dj-extras">
@@ -394,7 +407,7 @@ function Overview({ id }: { id: DeckId }) {
   );
 }
 
-function DeckPanel({ id }: { id: DeckId }) {
+function DeckPanel({ id, deckStyle }: { id: DeckId; deckStyle: DeckStyle }) {
   const dj = getDj();
   const deck = dj.deck(id);
   // shows the recorded performance during "Replay moves"; buttons act on the live deck
@@ -693,11 +706,11 @@ function DeckPanel({ id }: { id: DeckId }) {
       <div className="dj-deck-body">
         {phone ? (
           <div className="dj-turntable-col">
-            <Turntable id={id} compact />
+            <Turntable id={id} compact style={deckStyle} />
             {loadRow}
           </div>
         ) : (
-          <Turntable id={id} />
+          <Turntable id={id} style={deckStyle} />
         )}
         <div className="dj-deck-controls">
           {!phone && loadRow}

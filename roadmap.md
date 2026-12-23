@@ -1,3 +1,7 @@
+# Current — DJ deck choice
+- [x] MIX WITH offers Turntables / Pioneer CDJ-style on phone and desktop, with digital displays and jog-wheel scratching/seeking on the same live deck engine.
+- [x] Browser at 1280×1800, 360×669 and 740×360: uploaded files on both decks keep playing through style switches; audio sources, gain, crossfader and active mix recording retained. Jog keyboard seek and return to tone-arm view pass. 53 DJ tests pass. Physical phones/controllers not tested; on-screen CDJ styling does not add hardware support.
+
 # Current — Reverse recordings
 - [x] Clip Reverse now changes playback, with a forward reset; whole-track / loop / fractional-bar ranges print 24-bit reversed audio on a new muted channel, keeping the original and manual saving.
 - [x] 38 focused tests pass. Browser at 1280×1800 and 360×669: short and whole-track recordings, clean peaks, continuing song playback and clip direction reset pass. Actual trimmed PCM plays backwards. Physical phone, long-song stress and Cloud save/reopen not exercised.

@@ -1,0 +1,41 @@
+/* One live deck engine; this optional face changes only the on-screen hardware. */
+.dj-style-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dj-style-picker button { min-height: 36px; font-weight: 700; }
+.dj-style-picker button[aria-pressed="true"] {
+  background: var(--primary); color: var(--primary-foreground); border-color: var(--primary);
+}
+.dj-turntable[data-deck-style="cdj"] .dj-plinth {
+  background: repeating-linear-gradient(90deg, transparent 0 2px, color-mix(in oklab, var(--foreground) 4%, transparent) 2px 3px),
+    linear-gradient(160deg, var(--surface-2), var(--background) 65%, var(--surface));
+  border: 2px solid var(--tt-metal-dark);
+  box-shadow: inset 0 1px 0 var(--tt-silver-lo), 0 6px 14px color-mix(in oklab, var(--background) 80%, transparent);
+}
+.dj-turntable[data-deck-style="cdj"] .dj-platter {
+  left: 20cqw; top: 19cqw; width: 58cqw;
+  background: repeating-conic-gradient(var(--tt-metal-dark) 0deg 1deg, var(--tt-silver-lo) 1deg 3deg);
+  border: 1cqw solid var(--tt-silver-lo);
+  box-shadow: 0 0 0 0.6cqw var(--background), 0 0 0 1.2cqw var(--dj-a), inset 0 0 3cqw var(--background);
+}
+.dj-turntable[data-deck-style="cdj"][data-deck="B"] .dj-platter { box-shadow: 0 0 0 0.6cqw var(--background), 0 0 0 1.2cqw var(--dj-b), inset 0 0 3cqw var(--background); }
+.dj-turntable[data-deck-style="cdj"] .dj-vinyl {
+  inset: 7%; background: radial-gradient(circle, var(--surface-2), var(--background) 75%);
+  box-shadow: inset 0 0 0 0.7cqw var(--tt-metal-dark);
+}
+.dj-turntable[data-deck-style="cdj"] .dj-vinyl::after {
+  background: conic-gradient(transparent 0deg 355deg, var(--foreground) 355deg 360deg);
+}
+.dj-turntable[data-deck-style="cdj"] .dj-record-label { inset: 25%; background: var(--background); border: 0.7cqw solid var(--tt-metal-dark); }
+.dj-jog-readout { display: flex; height: 100%; flex-direction: column; justify-content: center; align-items: center; color: var(--foreground); font-family: var(--font-mono); }
+.dj-jog-readout small { font-size: 2.5cqw; letter-spacing: 0.12em; }
+.dj-jog-readout b { font-size: 8cqw; line-height: 1.2; }
+.dj-turntable[data-deck-style="cdj"] :is(.dj-strobe, .dj-spindle, .dj-sheen, .dj-strobe-light, .dj-armrest) { display: none; }
+.dj-cdj-screen { position: absolute; left: 5cqw; right: 5cqw; top: 3cqw; height: 12cqw; display: flex; justify-content: space-between; align-items: center; gap: 2cqw; padding: 2cqw; border: 1px solid var(--tt-metal-dark); border-radius: 1cqw; background: var(--background); color: var(--foreground); font-family: var(--font-mono); }
+.dj-cdj-screen span { font-size: max(8px, 2cqw); font-weight: 700; }
+.dj-cdj-screen strong { font-size: max(10px, 4cqw); font-variant-numeric: tabular-nums; }
+.dj-turntable[data-deck-style="cdj"] .dj-badge { top: auto; bottom: 3cqw; color: var(--foreground); }
+.dj-turntable[data-deck-style="cdj"] .dj-badge small { opacity: 1; }
+.dj-turntable[data-deck-style="cdj"] .dj-rpm { left: 3cqw; top: 53cqw; flex-direction: column; }
+.dj-turntable[data-deck-style="cdj"] .dj-rpm-btn { width: 13cqw; height: 6cqw; }
+.dj-turntable[data-deck-style="cdj"][data-compact="1"] .dj-cdj-screen { display: none; }
+.dj-turntable[data-deck-style="cdj"][data-compact="1"] .dj-platter { top: 12cqw; left: 10cqw; width: 78cqw; }
+.dj-turntable[data-deck-style="cdj"] .dj-platter:focus-visible { outline: 2px solid var(--primary); outline-offset: 5px; }

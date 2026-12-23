@@ -3,10 +3,13 @@ import { ImagePlus } from "lucide-react";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { getDj, type DeckId } from "@/lib/synclab/dj-engine";
-import { angleDelta, armFraction, DEG_PER_SEC, scrubTo } from "@/lib/synclab/dj";
+import { angleDelta, armFraction, clock, DEG_PER_SEC, scrubTo } from "@/lib/synclab/dj";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
 import { useFrame } from "./dj-frame";
 import "./dj-replay.css";
+import "./dj-cdj.css";
+
+export type DeckStyle = "turntable" | "cdj";
 
 /**
  * A silver direct-drive turntable per deck (classic club-turntable layout): strobe-dotted platter,
@@ -19,7 +22,10 @@ import "./dj-replay.css";
  * Pick up the tone arm and set it down anywhere on the record to play from that spot (outer edge =
  * start, near the label = end); the music is silent while the arm is lifted.
  */
-export function Turntable({ id, compact = false }: { id: DeckId; compact?: boolean }) {
+export function Turntable({ id, compact = false, style = "turntable" }: {
+  id: DeckId; compact?: boolean; style?: DeckStyle;
+}) {
+  const cdj = style === "cdj";
   const dj = getDj();
   const deck = dj.deck(id);
   // during "Replay moves" this is the recorded performance, otherwise the live deck
@@ -154,16 +160,30 @@ export function Turntable({ id, compact = false }: { id: DeckId; compact?: boole
   return (
     <div
       className="dj-turntable"
+      data-deck-style={style}
+      data-compact={compact ? "1" : undefined}
       data-replay={replay ? "1" : undefined}
       data-deck={id}
       data-playing={s.playing ? "1" : "0"}
       data-loaded={s.name ? "1" : "0"}
     >
       <div className="dj-plinth">
+        {cdj && <div className="dj-cdj-screen" aria-label={`Deck ${id} CDJ display`}>
+          <span>CDJ-STYLE · {id}</span>
+          <strong>{clock(deck.shownPosition())}</strong>
+          <span>{s.bpm ? `${deck.shownEffectiveBpm.toFixed(1)} BPM` : "LOAD MUSIC"}</span>
+        </div>}
         <div
           ref={platter}
           className="dj-platter"
           data-grab={s.name ? "1" : "0"}
+          role={cdj ? "slider" : undefined}
+          tabIndex={cdj && s.name ? 0 : -1}
+          aria-label={cdj ? `Deck ${id} jog wheel — drag to scratch, arrows to seek` : undefined}
+          aria-valuemin={cdj ? 0 : undefined}
+          aria-valuemax={cdj ? Math.round(s.duration) : undefined}
+          aria-valuenow={cdj ? Math.round(deck.shownPosition()) : undefined}
+          aria-disabled={cdj ? !s.name : undefined}
           title={
             s.name
               ? "Turn the record by hand — back to wind back to the start, forward to move ahead"
@@ -174,6 +194,14 @@ export function Turntable({ id, compact = false }: { id: DeckId; compact?: boole
           onPointerUp={onUp}
           onPointerCancel={onUp}
           onClickCapture={swallowClick}
+          onKeyDown={(e) => {
+            if (!cdj || !deck.buffer || replay) return;
+            const direction = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1
+              : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+            if (!direction) return;
+            e.preventDefault();
+            deck.seek(deck.position() + direction * (e.shiftKey ? 1 : 0.1));
+          }}
         >
           <span className="dj-strobe" aria-hidden />
           <span className="dj-strobe is-inner" aria-hidden />
@@ -181,7 +209,7 @@ export function Turntable({ id, compact = false }: { id: DeckId; compact?: boole
           <div
             key={s.loadSeq}
             className="dj-vinyl"
-            data-drop={s.loadSeq && s.loadSeq !== mountSeq.current ? "1" : undefined}
+            data-drop={!cdj && s.loadSeq && s.loadSeq !== mountSeq.current ? "1" : undefined}
             aria-hidden={!s.name}
           >
             <button
@@ -193,6 +221,8 @@ export function Turntable({ id, compact = false }: { id: DeckId; compact?: boole
             >
               {s.art ? (
                 <img src={s.art} alt="" draggable={false} />
+              ) : cdj ? (
+                <span className="dj-jog-readout"><small>JOG</small><b>{id}</b></span>
               ) : (
                 <span className="dj-record-blank">
                   <img src={synclabLogoAsset.url} alt="" draggable={false} />
@@ -206,7 +236,7 @@ export function Turntable({ id, compact = false }: { id: DeckId; compact?: boole
         </div>
         <span className="dj-sheen" aria-hidden />
         <span className="dj-strobe-light" aria-hidden title={s.playing ? "Spinning" : "Stopped"} />
-        <div ref={armBase} className="dj-arm-base">
+        {!cdj && <div ref={armBase} className="dj-arm-base">
           <span className="dj-counterweight" aria-hidden />
           <div ref={arm} className="dj-tonearm">
             <span className="dj-tonearm-head" aria-hidden />
@@ -245,7 +275,7 @@ export function Turntable({ id, compact = false }: { id: DeckId; compact?: boole
               }}
             />
           </div>
-        </div>
+        </div>}
         <span className="dj-armrest" aria-hidden />
         {!compact && (
           <>
@@ -278,13 +308,13 @@ export function Turntable({ id, compact = false }: { id: DeckId; compact?: boole
                       : "33⅓ RPM — normal speed"
                   }
                 >
-                  {r}
+                  {cdj ? r === 33 ? "1×" : "1.35×" : r}
                 </button>
               ))}
             </div>
             <span className="dj-badge" aria-hidden>
               <b>SYNCLAB</b>
-              <small>DIRECT DRIVE TURNTABLE</small>
+              <small>{cdj ? "CDJ-STYLE DIGITAL PLAYER" : "DIRECT DRIVE TURNTABLE"}</small>
             </span>
           </>
         )}
