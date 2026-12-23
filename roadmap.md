@@ -1,6 +1,6 @@
 # Current — TB-303-style Acid Bass
-- [ ] Add classic tone bank, pitch/time writing, ties, lengths, 64 memories and chain materialization.
-- [ ] Verify slide/accent audio, persistence-compatible track data, focused tests and phone/desktop controls.
+- [x] Classic tone bank, pitch/time writing, ties, 1–16 steps, 64 memories and chain materialization.
+- [x] Phone/desktop test-mode controls pass; 38 focused tests pass. Actual offline sound engine: all seven tone controls change audio, accent raises level/brightness, slides have no silent blocks or clipping. JSON save/open and shared scheduling tested; actual Cloud save/open, physical MIDI and phone speaker not exercised. Slides do not cross the whole sequence loop boundary; modelled sound, not identical hardware.
 
 # Dec 22 — Desktop playback pauses while tweaking
 - [x] Timeline rows, menu bar, tool rail, toolbars, status bar, shortcuts and live-player bridges no longer redraw on sound/mix edits; closed preset browser and closed drop-down options are not rebuilt; Melody Match voice knobs render once the hand rests (180 ms) and queue the song ahead first.

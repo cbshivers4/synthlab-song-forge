@@ -316,7 +316,7 @@ export function scheduleStep(
           (gesture?.length ?? note.length) * stepDur,
           note.velocity,
           swung + (note.step - step0) * stepDur,
-          gesture?.pitches.map(p => ({ time: p.step * stepDur, pitch: p.pitch + (t.octave ?? 0) * 12 + keyShift })),
+          ...(gesture ? [gesture.pitches.map(p => ({ time: p.step * stepDur, pitch: p.pitch + (t.octave ?? 0) * 12 + keyShift }))] as const : [] as const),
         );
       }
     }

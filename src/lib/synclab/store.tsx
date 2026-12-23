@@ -405,6 +405,10 @@ const synthRanges: Record<string, [number, number, number?]> = {
   "filter2.cutoff": [40, 16000, 10],
   "filter2.resonance": [0, 28, 0.5],
   "filterEnv.amount": [-6000, 6000, 50],
+  "filterEnv.decay": [0.03, 2, 0.01],
+  "master.tune": [-100, 100, 1],
+  "master.level": [0, 1.5, 0.01],
+  "acidTone.accent": [0, 1, 0.01],
   "unison.voices": [1, 7, 1],
   "unison.detune": [0, 60, 1],
   "arp.octaves": [1, 4, 1],
@@ -1845,11 +1849,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                   patch: { ...patch, fx: { ...patch.fx, [path[1]]: v } },
                 });
               if (
-                ["amp", "filterEnv", "modEnv", "filter2", "unison", "arp"].includes(field) &&
+                ["amp", "filterEnv", "modEnv", "filter2", "unison", "arp", "master", "acidTone"].includes(field) &&
                 path[1]
               ) {
                 const group =
-                  patch[field as "amp" | "filterEnv" | "modEnv" | "filter2" | "unison" | "arp"];
+                  patch[field as "amp" | "filterEnv" | "modEnv" | "filter2" | "unison" | "arp" | "master" | "acidTone"] ??
+                  (field === "master" ? { level: 1, tune: 0 } : field === "acidTone" ? { accent: 0 } : undefined);
                 if (
                   !group ||
                   typeof group !== "object" ||

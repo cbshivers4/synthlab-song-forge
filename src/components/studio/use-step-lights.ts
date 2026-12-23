@@ -19,7 +19,10 @@ export function useStepLights(root: RefObject<HTMLElement | null>, playing: bool
       if (!el) return;
       for (const cell of el.querySelectorAll<HTMLElement>("[data-step-index]")) {
         const period = Math.max(1, Number(cell.dataset["stepPeriod"]) || 1);
-        if (step % period === Number(cell.dataset["stepIndex"])) {
+        const offsets = cell.dataset["stepOffsets"]?.split(",").map(Number) ?? [0];
+        if (
+          offsets.some((offset) => step % period === Number(cell.dataset["stepIndex"]) + offset)
+        ) {
           cell.setAttribute("data-step-live", "true");
           lit.push(cell);
         }

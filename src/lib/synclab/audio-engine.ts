@@ -4911,7 +4911,7 @@ export class SyncLabEngine {
         }
       }, 8000);
     });
-    this.lastMidi.set(trackId, midi);
+    this.lastMidi.set(trackId, slides?.at(-1)?.pitch ?? midi);
     if (mode !== "poly") {
       this.monoVoice.set(trackId, {
         out: voiceOut,
