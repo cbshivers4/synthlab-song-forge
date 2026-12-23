@@ -1618,6 +1618,15 @@ body:has(.payment-test-banner) .phone-console.mobile-studio { height: calc(100dv
 .login-feature-title { display: block; font-size: calc(12.5 * var(--ls)); font-weight: 600; line-height: 1.25; }
 .login-feature-body { display: block; font-size: calc(10.5 * var(--ls)); line-height: 1.3; color: var(--muted-foreground); }
 
+/* Desktop: four rolls of features instead of three, and a wider page so each roll
+   keeps its reading width. The list ends a row sooner, which lifts the AI tools
+   section clear of the bottom edge. Phones keep their own three-roll layout below. */
+@media (min-width: 1200px) {
+  .login-inner { max-width: 1560px; }
+  .login-cols { grid-template-columns: minmax(0, 1fr) minmax(0, calc(360 * var(--ls))); gap: calc(56 * var(--ls)); }
+  .login-features { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(7 * var(--ls)) calc(14 * var(--ls)); }
+}
+
 .login-soon-title { display: flex; align-items: baseline; gap: calc(8 * var(--ls)); margin-bottom: calc(6 * var(--ls)); font-size: calc(13 * var(--ls)); font-weight: 600; }
 .login-soon-note { font-size: calc(10 * var(--ls)); font-weight: 400; color: var(--muted-foreground); }
 .login-soon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(8 * var(--ls)); }
