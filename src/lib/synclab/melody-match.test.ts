@@ -74,6 +74,31 @@ describe("melody match", () => {
     }
   });
 
+  it("answers the melody with off-beat licks, accents and ghost notes, and funk drums get ghost taps", () => {
+    for (const seed of [0, 1, 2, 3, 4, 5]) {
+      const answer = counterMelody(mel, key, 16, seed);
+      // Syncopated: notes land on the 16ths between the 8th notes, not only on the grid.
+      expect(answer.some((x) => x.step % 2 === 1)).toBe(true);
+      // Played dynamics: loud landing notes and softer passing notes.
+      expect(Math.max(...answer.map((x) => x.velocity))).toBeGreaterThan(0.9);
+      expect(Math.min(...answer.map((x) => x.velocity))).toBeLessThan(0.7);
+      // One line: notes never overlap.
+      answer.forEach((x, i) =>
+        expect(x.step + x.length).toBeLessThanOrEqual(answer[i + 1]?.step ?? mel.steps),
+      );
+    }
+    expect(
+      new Set([0, 1, 2, 3].map((s) => JSON.stringify(counterMelody(mel, key, 16, s)))).size,
+    ).toBe(4);
+    const funk = drumPattern({ notes: [], steps: 32 }, 16, "funk", 0);
+    expect(funk.some((h) => h.kind === "snare" && h.velocity <= 0.3)).toBe(true);
+    expect(funk.some((h) => h.kind === "snare" && h.step === 4 && h.velocity >= 0.8)).toBe(true);
+    // Stabbed chords carry the seventh and a quiet ghost chop.
+    const stabbed = padChords(mel, key, 16, 2);
+    expect(stabbed.some((c) => c.velocity <= 0.4)).toBe(true);
+    expect(new Set(stabbed.filter((c) => c.step === 2).map((c) => c.pitch % 12)).size).toBe(3);
+  });
+
   it("gives a different arpeggio and a different beat each time", () => {
     const sig = (x: unknown) => JSON.stringify(x);
     expect(sig(arpeggio(mel, key, 16, 0))).not.toBe(sig(arpeggio(mel, key, 16, 1)));

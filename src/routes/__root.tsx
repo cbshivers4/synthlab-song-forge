@@ -22,6 +22,7 @@ import { AppProvider } from "@/lib/synclab/app-state";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installSidewaysModalScroll } from "@/lib/sideways-scroll";
 import { installSidewaysKeyboard } from "@/lib/sideways-keyboard";
+import { installControlTips } from "@/lib/control-tip";
 import { FOUNDER_TOASTER_ID, FounderAlerts } from "@/components/founder/FounderAlerts";
 import { VisitTracker } from "@/components/founder/VisitTracker";
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
@@ -173,6 +174,7 @@ function RootComponent() {
   useEffect(() => {
     installSidewaysModalScroll();
     installSidewaysKeyboard();
+    return installControlTips();
   }, []);
   useEffect(() => {
     // This provider does not read Consent Mode: load only while analytics is permitted.

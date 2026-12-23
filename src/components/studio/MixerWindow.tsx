@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { startControlColors } from "@/lib/synclab/control-colors";
 import { PortalHostProvider } from "@/components/ui/portal-host";
+import { installControlTips } from "@/lib/control-tip";
 
 /** Panels that can be popped out into their own window (e.g. a second monitor), in menu order. */
 export const DETACHABLE = [
@@ -121,6 +122,8 @@ export function DetachedWindow({
     root.style.overflow = "auto";
     win.document.body.appendChild(root);
     win.focus();
+    // Name controls and show knob/slider values in this window too.
+    const stopControlTips = installControlTips(win.document);
     setContainer(root);
     setWinRef(win);
 
@@ -156,6 +159,7 @@ export function DetachedWindow({
     return () => {
       window.clearInterval(poll);
       stopControlColors();
+      stopControlTips();
       window.removeEventListener("beforeunload", closeChild);
       // React Strict Mode replays effects in development. Defer closing so its
       // immediate second setup can reuse the same native/browser window.

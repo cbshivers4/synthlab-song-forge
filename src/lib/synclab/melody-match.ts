@@ -145,27 +145,40 @@ export const CHORD_STYLES = [
   "Seventh chords",
   "Pulsing chords",
 ] as const;
-/** Where each chord style strikes in a bar: [step, length]; lengths are capped at the bar. */
+/**
+ * Where each chord style strikes in a bar: [step, length]; lengths are capped at the bar.
+ * One-step hits are quiet ghost chops, the way a rhythm player's hand keeps time between chords.
+ */
 const CHORD_HITS: [number, number][][] = [
   [[0, 16]],
   [[0, 16]],
+  // House/gospel skank with a ghost chop pushing into the last stab.
   [
     [2, 2],
     [6, 2],
     [10, 2],
+    [13, 1],
     [14, 2],
   ],
-  [
-    [0, 6],
-    [6, 4],
-    [10, 6],
-  ],
-  [[0, 16]],
+  // Pushed: every chord lands a 16th early, leaning into the next beat.
   [
     [0, 3],
-    [4, 3],
-    [8, 3],
-    [12, 3],
+    [3, 3],
+    [6, 4],
+    [11, 3],
+    [14, 2],
+  ],
+  [[0, 16]],
+  // Clavinet-style comping: chords on the beat, ghost chops in between.
+  [
+    [0, 2],
+    [3, 1],
+    [4, 2],
+    [7, 1],
+    [8, 2],
+    [11, 1],
+    [12, 2],
+    [14, 1],
   ],
 ];
 export const chordStyleName = (seed = 0) => CHORD_STYLES[seed % CHORD_STYLES.length]!;
@@ -186,13 +199,18 @@ export function padChords(mel: Melody, key: SongKey, barSteps: number, seed = 0)
       const at = scale.indexOf(tri[0]!);
       if (at >= 0) pitches.push(above(scale[(at + 6) % 7]!, fifth));
     }
-    const short = style === 2 || style === 5;
+    // Stabbed styles carry the seventh on top: the soul chord of house and Detroit techno.
+    if (style === 2 || style === 3 || style === 5) {
+      const at = scale.indexOf(tri[0]!);
+      if (at >= 0) pitches = [third, fifth, above(scale[(at + 6) % 7]!, fifth)];
+    }
+    const short = style === 2 || style === 3 || style === 5;
     return CHORD_HITS[style]!.filter(([s]) => s < barSteps).flatMap(([s, len]) =>
       pitches.map((pitch) => ({
         step: b * barSteps + s,
         length: Math.max(1, Math.min(len === 16 ? barSteps : len, barSteps - s)),
         pitch,
-        velocity: short ? 0.7 : 0.55,
+        velocity: !short ? 0.55 : len === 1 ? 0.4 : s % 4 === 0 ? 0.78 : 0.7,
       })),
     );
   });
@@ -205,11 +223,12 @@ const ARP_SHAPES = [
   [0, 2, 1, 3],
   [0, 3, 1, 2, 3, 1],
 ];
+// Broken, syncopated 16ths rather than a straight machine-gun run.
 const ARP_RHYTHMS = [
-  "xxxxxxxxxxxxxxxx",
-  "x.x.x.x.x.x.x.x.",
-  "x.xxx.xxx.xxx.xx",
-  "xx.xx.xxxx.xx.xx",
+  "x.xx.xx.x.xx.x.x",
+  "x..x..x.x..x..xx",
+  "x.x.xx.xx.x.xxx.",
+  "xx.x.xx.xx.x.xx.",
 ];
 
 /** Broken chords that run through each bar's chord; every seed gives another shape and rhythm. */
@@ -228,7 +247,8 @@ export function arpeggio(mel: Melody, key: SongKey, barSteps: number, seed = 0):
         step: b * barSteps + s,
         length: 1,
         pitch: tones[shape[k % shape.length]!]!,
-        velocity: s % 4 === 0 ? 0.8 : 0.6,
+        // Accent the beat, lean on the 8ths, and let the in-between 16ths sit back.
+        velocity: s % 4 === 0 ? 0.84 : s % 2 === 0 ? 0.66 : 0.5,
       });
       k++;
     }
@@ -332,47 +352,99 @@ export function fxPattern(mel: Melody, key: SongKey, barSteps: number, seed = 0)
   });
 }
 
-/** A second line that answers in the melody's gaps, in another register, using each bar's chord. */
+/**
+ * Answer-lick rhythms, one bar of 16ths: "x" a note, "X" an accented landing note, "g" a quiet
+ * ghost repeat. All of them lean off the beat, the way a soul or funk player answers a singer.
+ */
+const LICKS = [
+  "..x.x..X.g....x.",
+  ".x.X..x...xX..g.",
+  "...x.xX....x.xX.",
+  "..X..x.g..X..xx.",
+  "x..x..X...x.gx.X",
+  "..xx.X....x.x.X.",
+];
+
+/**
+ * A second line that answers in the melody's gaps like a call and response: short five-note
+ * (pentatonic) licks that step up and down, land accented on the bar's chord, and come home to
+ * the chord's root at the end of every second bar. Stays in the key and in another register.
+ */
 export function counterMelody(mel: Melody, key: SongKey, barSteps: number, seed = 0): MatchNote[] {
   const busy = busySteps(mel);
   const chords = barChords(mel, key, barSteps);
   const scale = scaleOf(key);
+  const five = (key.minor ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5]).map((i) => scale[i]!);
   const mean = mel.notes.reduce((a, n) => a + n.pitch, 0) / Math.max(1, mel.notes.length);
   const floor = mean >= 66 ? 52 : 72;
+  const ladder: number[] = [];
+  for (let p = floor - 3; p <= floor + 17; p++)
+    if (five.includes(((p % 12) + 12) % 12)) ladder.push(p);
+  const nearest = (pitch: number) =>
+    ladder.reduce(
+      (best, p, i) => (Math.abs(p - pitch) < Math.abs(ladder[best]! - pitch) ? i : best),
+      0,
+    );
   const out: MatchNote[] = [];
-  let last = -1;
+  let at = nearest(above(chords[0]?.[0] ?? scale[0]!, floor));
+  let started = false;
   chords.forEach((tri, b) => {
+    const lick = LICKS[(seed + Math.floor(b / 2)) % LICKS.length]!;
+    const answer = b % 2 === 1;
+    const lastAccent = lick.lastIndexOf("X");
     let inBar = 0;
-    for (let s = 0; s < barSteps; s += 2) {
+    for (let s = 0; s < barSteps; s++) {
+      const mark = lick[s % lick.length];
+      if (mark === "." || mark === undefined) continue;
       const step = b * barSteps + s;
-      const free = !busy[step] && !busy[step + 1];
-      const want = free ? 0.62 : 0.08;
-      if (rand01(seed, step, 7) > want) continue;
-      const chordTone = rand01(seed, step, 11) < 0.65 || last < 0;
+      if (busy[step] && rand01(seed, step, 7) > 0.12) continue;
       let pitch: number;
-      if (chordTone) pitch = above(tri[Math.floor(rand01(seed, step, 3) * 3)]!, floor);
-      else {
-        // Walk to the neighbouring scale note for a singable line.
-        const dir = rand01(seed, step, 5) < 0.5 ? -1 : 1;
-        pitch = last + dir;
-        while (!scale.includes(((pitch % 12) + 12) % 12)) pitch += dir;
-        if (pitch < floor - 2 || pitch > floor + 14) pitch = above(tri[0]!, floor);
+      let velocity: number;
+      if (mark === "g") {
+        if (!started) continue;
+        pitch = out[out.length - 1]!.pitch;
+        velocity = 0.4;
+      } else if (mark === "X") {
+        // Land on the chord; the answering bar comes home to its root.
+        const tone = answer && s === lastAccent ? 0 : Math.floor(rand01(seed, step, 3) * 3);
+        pitch = above(tri[tone]!, floor);
+        at = nearest(pitch);
+        velocity = 0.92;
+      } else {
+        // Step along the five-note scale, falling a little more often than rising.
+        const dir = rand01(seed, step, 5) < 0.56 ? -1 : 1;
+        const jump = rand01(seed, step, 13) < 0.15 ? 2 : 1;
+        at = Math.max(0, Math.min(ladder.length - 1, at + dir * jump));
+        if (!started) at = nearest(above(tri[0]!, floor));
+        pitch = ladder[at]!;
+        velocity = s % 2 === 0 ? 0.72 : 0.62;
       }
-      last = pitch;
-      out.push({ step, length: 2, pitch, velocity: 0.7 });
+      started = true;
+      out.push({ step, length: 1, pitch, velocity });
       inBar++;
     }
-    // Never leave a bar empty: answer on the off-beats with the chord's own notes.
+    // Never leave a bar empty: answer off the beat with the chord's own notes.
     if (!inBar)
-      [2, 10].forEach((s, i) => {
+      [3, 10].forEach((s, i) => {
         if (s < barSteps)
           out.push({
             step: b * barSteps + s,
-            length: 2,
+            length: 1,
             pitch: above(tri[i === 0 ? 0 : 2]!, floor),
-            velocity: 0.65,
+            velocity: i ? 0.85 : 0.68,
           });
       });
+  });
+  // Every answer leans on at least one note, even when the melody covered the landing spots.
+  if (out.length && !out.some((n) => n.velocity > 0.9)) {
+    const lead = out.reduce((best, n) => (n.velocity > best.velocity ? n : best));
+    lead.velocity = 0.92;
+  }
+  // Notes ring until the next one (accents a little longer), ghosts stay clipped.
+  out.forEach((n, i) => {
+    const room = Math.min(out[i + 1]?.step ?? mel.steps, mel.steps) - n.step;
+    const want = n.velocity < 0.5 ? 1 : n.velocity > 0.9 ? 3 : 2;
+    n.length = Math.max(1, Math.min(want, room));
   });
   return out;
 }
@@ -406,7 +478,7 @@ const BEATS: Record<DrumStyleId, Record<string, string[]>> = {
   },
   electro: {
     kick: ["x..x..x...x.....", "x.....x..x..x...", "x..x......x..x.."],
-    snare: ["....x.......x...", "....x..x....x..."],
+    snare: ["....x.......x...", "....x..g....x.g."],
     hat: ["x.x.x.x.x.x.x.x.", "xxx.xxx.xxx.xxx."],
     openhat: ["..............x.", "......x......."],
   },
@@ -419,13 +491,13 @@ const BEATS: Record<DrumStyleId, Record<string, string[]>> = {
   },
   breaks: {
     kick: ["x.........x.....", "x..x......x.....", "x.....x...x....."],
-    snare: ["....x.......x...", "....x..x.x..x..."],
+    snare: ["....x..g.g..x...", "....x..x.x..x.g."],
     hat: ["x.x.x.x.x.x.x.x.", "x.xxx.x.x.xxx.x."],
     openhat: ["......x.........", "..............x."],
   },
   halftime: {
     kick: ["x......x..x.....", "x.....x......x..", "x..x......x....."],
-    snare: ["........x.......", "........x.....x."],
+    snare: ["........x.......", "..g.....x..g..x."],
     hat: ["x.x.x.x.x.x.xxxx", "xxx.x.x.xxx.x.xx"],
     openhat: ["....x...........", "............x..."],
   },
@@ -452,7 +524,7 @@ const BEATS: Record<DrumStyleId, Record<string, string[]>> = {
   },
   boombap: {
     kick: ["x.....x...x.....", "x......x..x.....", "x..x......xx...."],
-    snare: ["....x.......x...", "....x..x....x..."],
+    snare: ["....x..g....x...", "....x..x.g..x..."],
     hat: ["x.x.x.x.x.x.x.x.", "x.x.x.xxx.x.x.x."],
     openhat: ["................", "......x........."],
   },
@@ -464,13 +536,13 @@ const BEATS: Record<DrumStyleId, Record<string, string[]>> = {
   },
   funk: {
     kick: ["x..x......x..x..", "x.....x..xx.....", "x..x...x..x....."],
-    snare: ["....x.......x...", "....x..x.x..x...", "....x.......x..x"],
+    snare: ["....x..g.g..x..g", "..g.x..x.g..x...", "....x..g....x.gx"],
     hat: ["xxxxxxxxxxxxxxxx", "x.x.x.x.x.x.x.x."],
     openhat: ["......x.......x.", "..............x."],
   },
   disco: {
     kick: ["x...x...x...x..."],
-    snare: ["....x.......x...", "....x.......x.xx"],
+    snare: ["....x.......x...", "....x..g....x.xx"],
     clap: ["....x.......x..."],
     hat: ["x.x.x.x.x.x.x.x.", "xx.xxx.xxx.xxx.x"],
     openhat: ["..x...x...x...x."],
@@ -524,13 +596,17 @@ export function drumPattern(
   Object.entries(lanes).forEach(([kind, options], lane) => {
     const row = options[(seed + lane * (seed % 2)) % options.length]!;
     for (let b = 0; b < bars; b++)
-      for (let s = 0; s < barSteps; s++)
-        if (row[s % row.length] === "x")
+      for (let s = 0; s < barSteps; s++) {
+        const mark = row[s % row.length];
+        // "g" is a ghost note: the quiet in-between taps a drummer plays around the backbeat.
+        if (mark === "g") put(b * barSteps + s, kind, 0.3);
+        else if (mark === "x")
           put(
             b * barSteps + s,
             kind,
             kind === "hat" ? (s % 4 === 2 ? 0.75 : s % 2 ? 0.4 : 0.6) : s % 4 === 0 ? 0.95 : 0.8,
           );
+      }
   });
   // Follow the melody: mark the notes that land off the beat.
   const onsets = [...new Set(mel.notes.map((n) => n.step))].filter((s) => s % 4 !== 0);

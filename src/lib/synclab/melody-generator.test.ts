@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { blgNotes, BLG_PRESETS, currentLine, presetPattern } from "./bassline-player";
+import {
+  blgNotes,
+  BLG_PRESETS,
+  currentLine,
+  defaultBlgPattern,
+  presetPattern,
+} from "./bassline-player";
+import { SOUL_BASSLINES, SOUL_MELODIES } from "./soul-phrases";
 import {
   MELODY_PRESETS,
-  GENRE_PHRASES,
   GENERATOR_CHORD_PRESETS,
   generatorSound,
   generatorPreviewSound,
@@ -25,14 +31,15 @@ import { bassPlaybackSound } from "./bass-playback-sound";
 
 describe("Melody Generator", () => {
   it("moves a phrase's first source note to step zero in both the display and timeline output", () => {
-    const recipe = MELODY_PRESETS.find((preset) => preset.id === "melody-piano");
-    if (!recipe) throw new Error("Missing piano recipe");
-    const original = presetPattern(recipe);
+    // A generated (not written) phrase that does not start on step one: off-beat lane only.
+    const start = defaultBlgPattern(0);
+    const original = { ...start, steps: 32, on: { ...start.on, velocity: 0 } };
     const before = currentLine(original);
-    expect(before.findIndex(Boolean)).toBe(4);
+    const first = before.findIndex(Boolean);
+    expect(first).toBeGreaterThan(0);
     const aligned = generatorStartPattern(original);
     const display = currentLine(aligned);
-    expect(display[0]?.iv).toBe(before[4]?.iv);
+    expect(display[0]?.iv).toBe(before[first]?.iv);
     expect(display.filter(Boolean)).toHaveLength(before.filter(Boolean).length);
     const rendered = blgNotes(aligned, { bars: 4, barSteps: 16, octave: 4 });
     expect(rendered[0]?.step).toBe(0);
@@ -49,11 +56,13 @@ describe("Melody Generator", () => {
     expect(original.edits).toBeNull();
   });
   it("retains deliberate shift and manual note positions after aligning generated phrases", () => {
-    const recipe = MELODY_PRESETS[0];
-    if (!recipe) throw new Error("Missing recipe");
-    const pattern = presetPattern(recipe);
-    expect(currentLine(generatorStartPattern({ ...pattern, shift: 2 })).findIndex(Boolean)).toBe(2);
-    const edited = { ...pattern, edits: currentLine(pattern) };
+    const pattern = { ...defaultBlgPattern(0), steps: 32 };
+    const home = currentLine(generatorStartPattern(pattern));
+    const moved = currentLine(generatorStartPattern({ ...pattern, shift: 2 }));
+    expect(home[0]).toBeTruthy();
+    expect(moved[2]?.iv).toBe(home[0]?.iv);
+    const late: typeof home = [null, null, null, null, ...home.slice(0, 28)];
+    const edited = { ...pattern, edits: late };
     expect(generatorStartPattern(edited)).toBe(edited);
     expect(currentLine(generatorStartPattern(edited)).findIndex(Boolean)).toBe(4);
   });
@@ -165,9 +174,10 @@ describe("Melody Generator", () => {
       bassPlaybackSound("spec4", "Round Bass", { patch: piano, instrument: piano.name }).patch,
     ).toBe(piano);
   });
-  it("retains every original bass pattern separately from melody recipes", () => {
-    expect(BLG_PRESETS.some((p) => p.id === "detroit-strings")).toBe(true);
+  it("keeps bass recipes and melody recipes as separate lists", () => {
     expect(MELODY_PRESETS.every((m) => !BLG_PRESETS.some((b) => b.id === m.id))).toBe(true);
+    expect(new Set(BLG_PRESETS.map((p) => p.id)).size).toBe(BLG_PRESETS.length);
+    expect(new Set(MELODY_PRESETS.map((p) => p.id)).size).toBe(MELODY_PRESETS.length);
   });
   it("offers Detroit electro, techno and ghetto tech melodies as editable two-bar phrases", () => {
     for (const style of ["Detroit Electro", "Detroit Techno", "Ghetto Tech"]) {
@@ -176,23 +186,41 @@ describe("Melody Generator", () => {
       for (const preset of group) {
         const pattern = presetPattern(preset);
         expect(pattern.edits).toHaveLength(32);
-        expect(pattern.edits?.[0] ?? pattern.edits?.find(Boolean)).toBeTruthy();
+        expect(pattern.edits?.[0]).toBeTruthy();
         expect(generatorStartPattern(pattern)).toBe(pattern);
       }
     }
     const ghetto = MELODY_PRESETS.filter((p) => p.genre.endsWith("Ghetto Tech"));
     expect(ghetto.every((p) => p.bpm >= 150)).toBe(true);
   });
-  it("adds two-bar melodies in nine more styles, each its own phrase starting on beat one", () => {
-    expect(GENRE_PHRASES.length).toBeGreaterThanOrEqual(27);
-    expect(new Set(GENRE_PHRASES.map((p) => p[2])).size).toBe(9);
-    for (const [id, , , , , , text] of GENRE_PHRASES) {
-      const line = phraseLine(text);
-      expect(line, id).toHaveLength(32);
-      expect(line[0], id).toBeTruthy();
-      expect(MELODY_PRESETS.some((p) => p.id === `genre-melody-${id}`)).toBe(true);
+  it("every bassline and melody is a written two-bar phrase with a played feel", () => {
+    expect(SOUL_BASSLINES.length).toBeGreaterThanOrEqual(40);
+    expect(SOUL_MELODIES.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(SOUL_MELODIES.map((p) => p[2])).size).toBeGreaterThanOrEqual(8);
+    for (const preset of [...BLG_PRESETS, ...MELODY_PRESETS]) {
+      const line = preset.line;
+      expect(line, preset.id).toHaveLength(32);
+      // Starts on "the one".
+      expect(line?.[0], preset.id).toBeTruthy();
+      const cells = (line ?? []).filter((c) => c !== null);
+      // Dynamics, not one flat loudness: at least one accent and a softer note.
+      expect(Math.max(...cells.map((c) => c.vel)), preset.id).toBe(1);
+      expect(Math.min(...cells.map((c) => c.vel)), preset.id).toBeLessThan(0.9);
+      // Syncopation: something lands on a 16th between the 8th notes.
+      expect(
+        line?.some((c, i) => c && i % 2 === 1),
+        preset.id,
+      ).toBe(true);
+      // The second bar answers the first instead of repeating it.
+      const bar = (from: number) =>
+        (line ?? [])
+          .slice(from, from + 16)
+          .map((c) => (c ? c.iv : "."))
+          .join(" ");
+      expect(bar(0), preset.id).not.toBe(bar(16));
     }
-    expect(new Set(GENRE_PHRASES.map((p) => p[6])).size).toBe(GENRE_PHRASES.length);
+    const texts = [...SOUL_BASSLINES, ...SOUL_MELODIES].map((p) => p[7]);
+    expect(new Set(texts).size).toBe(texts.length);
   });
   it("reads a written phrase: rests, held notes and one cell per step", () => {
     const line = phraseLine("0 . 7_3 12");
