@@ -277,6 +277,16 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
           </div>
         </div>}
         <span className="dj-armrest" aria-hidden />
+        {cdj && <div className="dj-cdj-loader" aria-label={`Deck ${id} CD slot`}>
+          {s.name && <div key={s.loadSeq} className="dj-cdj-disc" data-testid={`cd-insert-${id}`} aria-hidden="true">
+            <span className="dj-cdj-disc-hub" />
+          </div>}
+          <div className="dj-cdj-slot-cover" aria-hidden="true" />
+          <div className="dj-cdj-slot" aria-hidden="true" />
+          <span className="dj-cdj-disc-status" role="status">
+            {s.loading ? "READING TRACK…" : s.name ? "CD LOADED" : "INSERT CD · LOAD MUSIC"}
+          </span>
+        </div>}
         {!compact && (
           <>
             <button

@@ -5,6 +5,7 @@
   background: var(--primary); color: var(--primary-foreground); border-color: var(--primary);
 }
 .dj-turntable[data-deck-style="cdj"] .dj-plinth {
+  aspect-ratio: 1 / 1.12;
   background: repeating-linear-gradient(90deg, transparent 0 2px, color-mix(in oklab, var(--foreground) 4%, transparent) 2px 3px),
     linear-gradient(160deg, var(--surface-2), var(--background) 65%, var(--surface));
   border: 2px solid var(--tt-metal-dark);
@@ -37,5 +38,22 @@
 .dj-turntable[data-deck-style="cdj"] .dj-rpm { left: 3cqw; top: 53cqw; flex-direction: column; }
 .dj-turntable[data-deck-style="cdj"] .dj-rpm-btn { width: 13cqw; height: 6cqw; }
 .dj-turntable[data-deck-style="cdj"][data-compact="1"] .dj-cdj-screen { display: none; }
-.dj-turntable[data-deck-style="cdj"][data-compact="1"] .dj-platter { top: 12cqw; left: 10cqw; width: 78cqw; }
+.dj-turntable[data-deck-style="cdj"][data-compact="1"] .dj-plinth { aspect-ratio: 1 / 1.04; }
+.dj-turntable[data-deck-style="cdj"][data-compact="1"] .dj-platter { top: 14cqw; left: 18cqw; width: 65cqw; }
 .dj-turntable[data-deck-style="cdj"] .dj-platter:focus-visible { outline: 2px solid var(--primary); outline-offset: 5px; }
+
+/* A finite load animation, keyed to the actual loaded track; no audio timers or sources. */
+.dj-cdj-loader { position: absolute; z-index: 2; left: 22cqw; top: 79cqw; width: 56cqw; height: 22cqw; overflow: hidden; pointer-events: none; }
+.dj-cdj-disc { position: absolute; left: 6cqw; top: 4cqw; width: 44cqw; height: 14cqw; border-radius: 50%; border: 1px solid var(--tt-silver-lo); background: conic-gradient(from 25deg, var(--tt-silver-lo), var(--foreground), var(--dj-a), var(--tt-silver-lo), var(--dj-b), var(--foreground), var(--tt-silver-lo)); box-shadow: inset 0 0 0 1cqw var(--tt-silver-lo), 0 1cqw 2cqw var(--background); animation: dj-cd-insert 1.6s ease-in-out both; }
+.dj-cdj-disc-hub { position: absolute; inset: 33% 38%; border-radius: 50%; border: 1cqw solid var(--tt-silver-lo); background: var(--background); }
+.dj-cdj-slot-cover { position: absolute; inset: 0 0 auto; height: 8cqw; background: linear-gradient(var(--surface-2), var(--background)); }
+.dj-cdj-slot { position: absolute; left: 2cqw; right: 2cqw; top: 7cqw; height: 2cqw; border-radius: 1cqw; background: var(--background); border: 1px solid var(--tt-metal-dark); box-shadow: 0 1px 0 var(--tt-silver-lo), inset 0 1px 3px var(--background); }
+.dj-cdj-disc-status { position: absolute; top: 18cqw; left: 0; right: 0; text-align: center; color: var(--foreground); font: 700 max(8px, 2cqw) var(--font-mono); letter-spacing: 0.08em; }
+@keyframes dj-cd-insert {
+  0%, 18% { transform: translateY(10cqw); opacity: 1; }
+  85% { transform: translateY(-12cqw); opacity: 1; }
+  100% { transform: translateY(-12cqw); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dj-cdj-disc { animation: none; opacity: 0; }
+}
