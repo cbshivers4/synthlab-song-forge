@@ -50,30 +50,56 @@ describe("pasting copied blocks keeps them separate", () => {
     steps: 64,
     cuts: [64],
     notes: [0, 16, 32, 48].map((step) => ({
-      id: `melody-${step}`, step, pitch: 36, length: 4, velocity: 0.8, recordedEnd: 64,
+      id: `melody-${step}`,
+      step,
+      pitch: 36,
+      length: 4,
+      velocity: 0.8,
+      recordedEnd: 64,
     })),
   };
-  const blocks = (t: Track) => regionsOf(t.cuts, t.steps)
-    .filter((region) => notesInRegion(t.notes ?? [], region).length);
+  const blocks = (t: Track) =>
+    regionsOf(t.cuts, t.steps).filter((region) => notesInRegion(t.notes ?? [], region).length);
   it("an absolute generator melody pasted twice at its end stays in three separate blocks", () => {
     const first = pasteTrackContent(melody, melody, pasteEndStep(melody, 0.125), 0.125);
     const next = pasteTrackContent(first, melody, pasteEndStep(first, 0.125), 0.125);
-    expect(blocks(first)).toEqual([[0, 64], [64, 128]]);
-    expect(blocks(next)).toEqual([[0, 64], [64, 128], [128, 192]]);
-    expect(next.notes?.map((n) => n.step)).toEqual([0, 16, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176]);
+    expect(blocks(first)).toEqual([
+      [0, 64],
+      [64, 128],
+    ]);
+    expect(blocks(next)).toEqual([
+      [0, 64],
+      [64, 128],
+      [128, 192],
+    ]);
+    expect(next.notes?.map((n) => n.step)).toEqual([
+      0, 16, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176,
+    ]);
   });
   it("an uncut repeating melody gets separate outer boundaries when pasted", () => {
-    const repeating = { ...melody, cuts: [], notes: melody.notes!.map(({ recordedEnd: _end, ...n }) => n) };
+    const repeating = {
+      ...melody,
+      cuts: [],
+      notes: melody.notes!.map(({ recordedEnd: _end, ...n }) => n),
+    };
     const copy = noteCopy(repeating, [0, 64])!;
     const next = pasteTrackContent(repeating, { ...repeating, notes: copy.notes }, 64, 0.125, {
-      origin: 0, length: 64, shownEnd: 64,
+      origin: 0,
+      length: 64,
+      shownEnd: 64,
     });
-    expect(blocks(next)).toEqual([[0, 64], [64, 128]]);
+    expect(blocks(next)).toEqual([
+      [0, 64],
+      [64, 128],
+    ]);
   });
   it("pasting a boxed melody preserves the outer edges without an interior cut", () => {
     const copy = copyPartSpan(melody, [16, 32], 0.125);
     const next = pasteTrackContent(melody, copy.track, 64, 0.125, { origin: 16, length: 16 });
-    expect(blocks(next)).toEqual([[0, 64], [64, 80]]);
+    expect(blocks(next)).toEqual([
+      [0, 64],
+      [64, 80],
+    ]);
   });
   it("eight copied 1-bar blocks paste as eight 1-bar blocks, not one long block", () => {
     const next = pasteTrackContent(eightBlocks, eightBlocks, 128, 0.125);
@@ -122,9 +148,17 @@ describe("copying only the boxed blocks", () => {
 
 describe("studio tool outputs paste as independent blocks", () => {
   const noteTrack = (name: string, kind: Track["kind"], absolute: boolean): Track => ({
-    ...base, name, kind, pads: undefined, steps: 16,
+    ...base,
+    name,
+    kind,
+    pads: undefined,
+    steps: 16,
     notes: [0, 4, 8, 12].map((step) => ({
-      id: `${name}-${step}`, step, length: 1, pitch: 60, velocity: 0.8,
+      id: `${name}-${step}`,
+      step,
+      length: 1,
+      pitch: 60,
+      velocity: 0.8,
       ...(absolute ? { recordedEnd: 16 } : {}),
     })),
   });
@@ -139,13 +173,20 @@ describe("studio tool outputs paste as independent blocks", () => {
     const opts = { origin: 0, length: 16, shownEnd: 16 };
     const first = pasteTrackContent(source, copied, pasteEndStep(source, 0.125), 0.125, opts);
     const next = pasteTrackContent(first, copied, pasteEndStep(first, 0.125), 0.125, opts);
-    expect(regionsOf(next.cuts, next.steps)
-      .filter((region) => notesInRegion(next.notes ?? [], region).length))
-      .toEqual([[0, 16], [16, 32], [32, 48]]);
+    expect(
+      regionsOf(next.cuts, next.steps).filter(
+        (region) => notesInRegion(next.notes ?? [], region).length,
+      ),
+    ).toEqual([
+      [0, 16],
+      [16, 32],
+      [32, 48],
+    ]);
     expect(next.notes).toHaveLength(12);
   });
   it.each(["Melody Match drums", "Live Drummer"])(
-    "%s keeps repeated end pastes in separate drum blocks", (name) => {
+    "%s keeps repeated end pastes in separate drum blocks",
+    (name) => {
       const source: Track = { ...base, name, patternRegion: [0, 16] };
       const first = pasteTrackContent(source, source, pasteEndStep(source, 0.125), 0.125);
       const next = pasteTrackContent(first, source, pasteEndStep(first, 0.125), 0.125);
@@ -159,7 +200,10 @@ describe("studio tool outputs paste as independent blocks", () => {
     ["Generate Stem", "audio"],
   ] as const)("%s keeps copied audio as independent clips", (name, kind) => {
     const source: Track = {
-      ...base, name, kind, pads: undefined,
+      ...base,
+      name,
+      kind,
+      pads: undefined,
       clips: [{ id: "tool-audio", name, start: 0, duration: 2, length: 2, peaks: [0.5] }],
       ...(kind === "sampler" ? { printedAudio: true } : {}),
     };

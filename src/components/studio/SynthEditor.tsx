@@ -2136,11 +2136,19 @@ function SynthCard({
 
 function FitPages({ children }: { children: ReactNode }) {
   // Pages grow into spare room on a big screen so knobs, keys and sliders are never left small.
-  return <FitToBox label="Synth page" minScale={0.9} maxScale={1.3}>{children}</FitToBox>;
+  return (
+    <FitToBox label="Synth page" minScale={0.9} maxScale={1.3}>
+      {children}
+    </FitToBox>
+  );
 }
 
 function ReadableAcidPages({ children }: { children: ReactNode }) {
-  return <FitToBox label="Synth page" minScale={1} maxScale={1.15}>{children}</FitToBox>;
+  return (
+    <FitToBox label="Synth page" minScale={1} maxScale={1.15}>
+      {children}
+    </FitToBox>
+  );
 }
 
 function PlainPages({ children }: { children: ReactNode }) {

@@ -669,12 +669,7 @@ export function Mixer({
           ))}
           {showBuses &&
             (counts.bus === 0 ? activeBuses : BUS_STRIPS.slice(0, counts.bus)).map((id) => (
-              <BusStrip
-                key={id}
-                id={id}
-                state={buses[id]}
-                onChange={(p) => setBus(id, p)}
-              />
+              <BusStrip key={id} id={id} state={buses[id]} onChange={(p) => setBus(id, p)} />
             ))}
           {customBuses.map((b) => (
             <BusStrip

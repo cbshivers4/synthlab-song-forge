@@ -36,9 +36,7 @@ export function atSongEnd(step: number, tp: Pick<Transport, "bars" | "loop">): b
   return !tp.loop && step >= songSteps(tp.bars);
 }
 /** After a natural song-end stop, Play starts a new pass; an ordinary pause still resumes in place. */
-export function playStartStep(
-  tp: Pick<Transport, "bars" | "loop" | "step" | "paused">,
-): number {
+export function playStartStep(tp: Pick<Transport, "bars" | "loop" | "step" | "paused">): number {
   const step = tp.step ?? 0;
   return !tp.paused && atSongEnd(step + 1, tp) ? 0 : step;
 }

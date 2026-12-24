@@ -8,7 +8,14 @@ import {
 } from "./work-draft";
 
 const NOW = 1_800_000_000_000;
-const project = { name: "Night Drive", bpm: 128, key: "A Minor", timeSig: "4/4", template: "", openedAt: NOW };
+const project = {
+  name: "Night Drive",
+  bpm: 128,
+  key: "A Minor",
+  timeSig: "4/4",
+  template: "",
+  openedAt: NOW,
+};
 const draft = (over: Record<string, unknown> = {}) => ({
   project,
   panel: "pads",
@@ -58,7 +65,9 @@ describe("restoring everything you did after the app was closed", () => {
       c: "https://cdn/x.wav",
     });
     expect(blobUrlsIn(json)).toEqual(["blob:https://app/1", "blob:https://app/2"]);
-    const back = JSON.parse(swapBlobUrls(json, new Map([["blob:https://app/1", "blob:https://app/9"]])));
+    const back = JSON.parse(
+      swapBlobUrls(json, new Map([["blob:https://app/1", "blob:https://app/9"]])),
+    );
     expect(back.a.url).toBe("blob:https://app/9");
     expect(back.b[1].url).toBe("blob:https://app/9");
     // a sound that could not be kept is left empty rather than pointing at a dead link

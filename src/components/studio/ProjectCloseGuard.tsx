@@ -34,9 +34,7 @@ export function ProjectCloseGuard() {
   useEffect(() => {
     // Work brought back after the app was closed is not in the account yet: leaving still asks to save.
     if (stage === "studio")
-      baseline.current = takeRestoredUnsaved()
-        ? ""
-        : projectFingerprint(latest.current.snapshot());
+      baseline.current = takeRestoredUnsaved() ? "" : projectFingerprint(latest.current.snapshot());
   }, [stage]);
 
   useEffect(() => {

@@ -4,7 +4,12 @@ const mocks = vi.hoisted(() => ({
   ctx: { currentTime: 0 },
   playNote: vi.fn(),
   silenceChannels: vi.fn(),
-  song: null as { step: number; time: number; dur: number; loopRange?: readonly [number, number] } | null,
+  song: null as {
+    step: number;
+    time: number;
+    dur: number;
+    loopRange?: readonly [number, number];
+  } | null,
   transport: { playing: false, loop: false },
   setTransport: vi.fn(),
   togglePlay: vi.fn(),
@@ -48,28 +53,42 @@ afterEach(() => {
 });
 
 describe("Bass Generator loops until Stop", () => {
-  it.each([-12, 12])("Run pattern follows a bridge shift of %i and returns to its original octave", (shift) => {
-    const run = useLoopPreview();
-    setSongParts([{ id: "bridge", name: "BRIDGE", start: 16, length: 16, color: "grey", transpose: shift }]);
-    mocks.song = { step: 0, time: 0, dur: 0.125 };
-    run.play({ notes: [{ step: 0, pitch: 60, length: 1, velocity: 0.8 }], steps: 4, patch: applyPreset("Init Saw") }, 120);
-    for (let tick = 1; tick <= 200; tick++) {
-      mocks.ctx.currentTime = tick * 0.025;
-      const step = Math.floor(mocks.ctx.currentTime / 0.125);
-      mocks.song = { step, time: step * 0.125, dur: 0.125 };
-      vi.advanceTimersByTime(25);
-    }
-    const calls = mocks.playNote.mock.calls;
-    expect(calls.length).toBeGreaterThan(5);
-    for (const call of calls) {
-      const when = Number(call[5]);
-      expect(call[2]).toBe(when >= 2 && when < 4 ? 60 + shift : 60);
-    }
-    run.stop();
-  });
+  it.each([-12, 12])(
+    "Run pattern follows a bridge shift of %i and returns to its original octave",
+    (shift) => {
+      const run = useLoopPreview();
+      setSongParts([
+        { id: "bridge", name: "BRIDGE", start: 16, length: 16, color: "grey", transpose: shift },
+      ]);
+      mocks.song = { step: 0, time: 0, dur: 0.125 };
+      run.play(
+        {
+          notes: [{ step: 0, pitch: 60, length: 1, velocity: 0.8 }],
+          steps: 4,
+          patch: applyPreset("Init Saw"),
+        },
+        120,
+      );
+      for (let tick = 1; tick <= 200; tick++) {
+        mocks.ctx.currentTime = tick * 0.025;
+        const step = Math.floor(mocks.ctx.currentTime / 0.125);
+        mocks.song = { step, time: step * 0.125, dur: 0.125 };
+        vi.advanceTimersByTime(25);
+      }
+      const calls = mocks.playNote.mock.calls;
+      expect(calls.length).toBeGreaterThan(5);
+      for (const call of calls) {
+        const when = Number(call[5]);
+        expect(call[2]).toBe(when >= 2 && when < 4 ? 60 + shift : 60);
+      }
+      run.stop();
+    },
+  );
 
   it("keeps standalone Run pattern at its chosen octave even with a bridge in the arrangement", () => {
-    setSongParts([{ id: "bridge", name: "BRIDGE", start: 0, length: 16, color: "grey", transpose: 12 }]);
+    setSongParts([
+      { id: "bridge", name: "BRIDGE", start: 0, length: 16, color: "grey", transpose: 12 },
+    ]);
     const run = useLoopPreview();
     run.play({ notes: [{ step: 0, pitch: 60, length: 1, velocity: 1 }], steps: 4 }, 120);
     expect(mocks.playNote.mock.calls[0]?.[2]).toBe(60);
@@ -77,7 +96,9 @@ describe("Bass Generator loops until Stop", () => {
   });
 
   it("retains the bridge octave when a held generator sound is replaced", () => {
-    setSongParts([{ id: "bridge", name: "BRIDGE", start: 16, length: 16, color: "grey", transpose: 12 }]);
+    setSongParts([
+      { id: "bridge", name: "BRIDGE", start: 16, length: 16, color: "grey", transpose: 12 },
+    ]);
     mocks.song = { step: 16, time: 0, dur: 0.125 };
     const run = useLoopPreview();
     const notes = [{ step: 0, pitch: 60, length: 16, velocity: 1 }];
@@ -92,7 +113,9 @@ describe("Bass Generator loops until Stop", () => {
   });
 
   it("uses the bridge octave at a song loop wrap even when the note is queued before the wrap", () => {
-    setSongParts([{ id: "bridge", name: "BRIDGE", start: 0, length: 4, color: "grey", transpose: 12 }]);
+    setSongParts([
+      { id: "bridge", name: "BRIDGE", start: 0, length: 4, color: "grey", transpose: 12 },
+    ]);
     const run = useLoopPreview();
     mocks.song = { step: 15, time: 0, dur: 0.125, loopRange: [0, 16] };
     run.play({ notes: [{ step: 0, pitch: 60, length: 1, velocity: 1 }], steps: 4 }, 120);

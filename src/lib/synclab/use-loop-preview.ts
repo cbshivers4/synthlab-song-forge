@@ -21,7 +21,7 @@ function arrangedPitch(pitch: number, when: number, now: number): number {
     const [lo, hi] = song.loopRange;
     const length = hi - lo;
     if (length > 0 && (step >= hi || step < lo))
-      step = lo + (((step - lo) % length) + length) % length;
+      step = lo + ((((step - lo) % length) + length) % length);
   }
   return pitch + keyShiftAt(songParts(), step);
 }

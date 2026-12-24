@@ -10,13 +10,18 @@ describe("returning to where you were after the phone restarts the app", () => {
   });
 
   it("keeps the song when no tool was open", () => {
-    expect(resumablePlace({ projectId: "song-1", panel: null, trackId: null, at: NOW }, NOW)).toEqual(
-      { projectId: "song-1", panel: null, trackId: null, at: NOW },
-    );
+    expect(
+      resumablePlace({ projectId: "song-1", panel: null, trackId: null, at: NOW }, NOW),
+    ).toEqual({ projectId: "song-1", panel: null, trackId: null, at: NOW });
   });
 
   it("opens the project list as usual after a long time away", () => {
-    const old = { projectId: "song-1", panel: "pads", trackId: null, at: NOW - RESUME_WINDOW_MS - 1 };
+    const old = {
+      projectId: "song-1",
+      panel: "pads",
+      trackId: null,
+      at: NOW - RESUME_WINDOW_MS - 1,
+    };
     expect(resumablePlace(old, NOW)).toBeNull();
   });
 

@@ -444,7 +444,15 @@ export function LibraryPanel() {
           <RefreshCw className="size-4" />
         </Button>
       </div>
-      <DropboxFiles location={location} folder={folder} onImported={(savedFolder) => { setKind("sample"); setOpen((o) => ({ ...o, [savedFolder]: true })); refresh(); }} />
+      <DropboxFiles
+        location={location}
+        folder={folder}
+        onImported={(savedFolder) => {
+          setKind("sample");
+          setOpen((o) => ({ ...o, [savedFolder]: true }));
+          refresh();
+        }}
+      />
       <div className="grid grid-cols-2 gap-1">
         {(["cloud", "device"] as const).map((l) => (
           <button

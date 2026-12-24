@@ -8,7 +8,11 @@ import { ClockTempo, onMidiRealtime } from "@/lib/synclab/midi-clock";
  * Renders nothing; mounted once inside the studio.
  */
 export function MidiClockFollow() {
-  const { transport, setTransport, togglePlay } = useStudioFields(["transport", "setTransport", "togglePlay"]);
+  const { transport, setTransport, togglePlay } = useStudioFields([
+    "transport",
+    "setTransport",
+    "togglePlay",
+  ]);
   const latest = useRef({ transport, setTransport, togglePlay });
   latest.current = { transport, setTransport, togglePlay };
 

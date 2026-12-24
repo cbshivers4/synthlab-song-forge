@@ -32,7 +32,8 @@ gtag("consent", "default", {
       var saved = JSON.parse(localStorage.getItem("cookie_consent_" + purpose) || "null");
       if (
         saved &&
-        (saved.choice === "denied" || (saved.choice === "granted" && Date.now() - saved.at < 365 * 86400000))
+        (saved.choice === "denied" ||
+          (saved.choice === "granted" && Date.now() - saved.at < 365 * 86400000))
       ) {
         choice = saved.choice;
       }

@@ -4345,7 +4345,10 @@ export class SyncLabEngine {
     const prevMidi = this.lastMidi.get(trackId);
     const glide = patch.glide ?? 0;
     const doGlide =
-      slides === undefined && glide > 0 && prevMidi !== undefined && (patch.glideMode !== "legato" || mode !== "poly");
+      slides === undefined &&
+      glide > 0 &&
+      prevMidi !== undefined &&
+      (patch.glideMode !== "legato" || mode !== "poly");
 
     const lean = this.lightFor(ctx);
     const light = patch.lightVoices === true || lean;
@@ -4409,7 +4412,10 @@ export class SyncLabEngine {
         let previousPitch = midi;
         for (const slide of slides ?? []) {
           const at = t0 + slide.time;
-          o.frequency.setValueAtTime(midiToFreq(previousPitch + osc.octave * 12 + osc.semitone), at);
+          o.frequency.setValueAtTime(
+            midiToFreq(previousPitch + osc.octave * 12 + osc.semitone),
+            at,
+          );
           o.frequency.exponentialRampToValueAtTime(
             Math.max(20, midiToFreq(slide.pitch + osc.octave * 12 + osc.semitone)),
             at + Math.min(0.06, Math.max(0.005, duration - slide.time)),
@@ -4704,7 +4710,8 @@ export class SyncLabEngine {
         if (
           next.cutoff !== old.cutoff ||
           next.keyTracking !== old.keyTracking ||
-          next.filterEnv !== old.filterEnv || next.acidTone !== old.acidTone
+          next.filterEnv !== old.filterEnv ||
+          next.acidTone !== old.acidTone
         ) {
           holdAt(filter.frequency, time);
           const base = clamp(
@@ -4718,7 +4725,11 @@ export class SyncLabEngine {
             Math.max(0, time - t0),
           )) {
             filter.frequency.linearRampToValueAtTime(
-              clamp(base + next.filterEnv.amount * level * acidAccent(next, velocity).envelope, 40, 18000),
+              clamp(
+                base + next.filterEnv.amount * level * acidAccent(next, velocity).envelope,
+                40,
+                18000,
+              ),
               Math.max(time, t0 + age) + 0.015,
             );
           }

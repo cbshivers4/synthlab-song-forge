@@ -25,8 +25,14 @@ const cdShown: Partial<Record<DeckId, number>> = {};
  * Pick up the tone arm and set it down anywhere on the record to play from that spot (outer edge =
  * start, near the label = end); the music is silent while the arm is lifted.
  */
-export function Turntable({ id, compact = false, style = "turntable" }: {
-  id: DeckId; compact?: boolean; style?: DeckStyle;
+export function Turntable({
+  id,
+  compact = false,
+  style = "turntable",
+}: {
+  id: DeckId;
+  compact?: boolean;
+  style?: DeckStyle;
 }) {
   const cdj = style === "cdj";
   const dj = getDj();
@@ -233,8 +239,12 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
           onClickCapture={swallowClick}
           onKeyDown={(e) => {
             if (!cdj || !deck.buffer || replay) return;
-            const direction = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1
-              : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+            const direction =
+              e.key === "ArrowRight" || e.key === "ArrowUp"
+                ? 1
+                : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                  ? -1
+                  : 0;
             if (!direction) return;
             e.preventDefault();
             deck.seek(deck.position() + direction * (e.shiftKey ? 1 : 0.1));
@@ -259,7 +269,10 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
               {s.art ? (
                 <img src={s.art} alt="" draggable={false} />
               ) : cdj ? (
-                <span className="dj-jog-readout"><small>JOG</small><b>{id}</b></span>
+                <span className="dj-jog-readout">
+                  <small>JOG</small>
+                  <b>{id}</b>
+                </span>
               ) : (
                 <span className="dj-record-blank">
                   <img src={synclabLogoAsset.url} alt="" draggable={false} />
@@ -286,53 +299,61 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
         )}
         <span className="dj-sheen" aria-hidden />
         <span className="dj-strobe-light" aria-hidden title={s.playing ? "Spinning" : "Stopped"} />
-        {!cdj && <div ref={armBase} className="dj-arm-base">
-          <span className="dj-counterweight" aria-hidden />
-          <div ref={arm} className="dj-tonearm">
-            <span className="dj-tonearm-head" aria-hidden />
-            <span
-              className="dj-arm-grab"
-              role="slider"
-              tabIndex={s.name ? 0 : -1}
-              aria-label={`Deck ${id} tone arm — drag onto the record to play from that spot`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(
-                deck.buffer && s.duration ? (deck.position() / s.duration) * 100 : 0,
-              )}
-              aria-disabled={!s.name}
-              data-grab={s.name ? "1" : "0"}
-              title={
-                s.name
-                  ? "Pick up the tone arm and set it down anywhere on the record — the outer edge is the start, near the label is the end"
-                  : undefined
-              }
-              onPointerDown={onArmDown}
-              onPointerMove={onArmMove}
-              onPointerUp={onArmUp}
-              onPointerCancel={onArmUp}
-              onKeyDown={(e) => {
-                if (!deck.buffer || !s.duration) return;
-                const step =
-                  e.key === "ArrowRight" || e.key === "ArrowDown"
-                    ? 5
-                    : e.key === "ArrowLeft" || e.key === "ArrowUp"
-                      ? -5
-                      : 0;
-                if (!step) return;
-                e.preventDefault();
-                deck.seek(deck.position() + step);
-              }}
-            />
+        {!cdj && (
+          <div ref={armBase} className="dj-arm-base">
+            <span className="dj-counterweight" aria-hidden />
+            <div ref={arm} className="dj-tonearm">
+              <span className="dj-tonearm-head" aria-hidden />
+              <span
+                className="dj-arm-grab"
+                role="slider"
+                tabIndex={s.name ? 0 : -1}
+                aria-label={`Deck ${id} tone arm — drag onto the record to play from that spot`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(
+                  deck.buffer && s.duration ? (deck.position() / s.duration) * 100 : 0,
+                )}
+                aria-disabled={!s.name}
+                data-grab={s.name ? "1" : "0"}
+                title={
+                  s.name
+                    ? "Pick up the tone arm and set it down anywhere on the record — the outer edge is the start, near the label is the end"
+                    : undefined
+                }
+                onPointerDown={onArmDown}
+                onPointerMove={onArmMove}
+                onPointerUp={onArmUp}
+                onPointerCancel={onArmUp}
+                onKeyDown={(e) => {
+                  if (!deck.buffer || !s.duration) return;
+                  const step =
+                    e.key === "ArrowRight" || e.key === "ArrowDown"
+                      ? 5
+                      : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                        ? -5
+                        : 0;
+                  if (!step) return;
+                  e.preventDefault();
+                  deck.seek(deck.position() + step);
+                }}
+              />
+            </div>
           </div>
-        </div>}
+        )}
         <span className="dj-armrest" aria-hidden />
         {cdj && (
           <div className="dj-cdj-front" aria-label={`Deck ${id} CD slot`}>
             <span className="dj-cdj-slot" aria-hidden="true" />
             <span className="dj-cdj-led" data-on={s.name ? "1" : "0"} aria-hidden="true" />
             <span className="dj-cdj-disc-status" role="status">
-              {s.loading ? "READING…" : s.name ? "CD LOADED" : compact ? "NO DISC" : "INSERT CD · LOAD MUSIC"}
+              {s.loading
+                ? "READING…"
+                : s.name
+                  ? "CD LOADED"
+                  : compact
+                    ? "NO DISC"
+                    : "INSERT CD · LOAD MUSIC"}
             </span>
           </div>
         )}
@@ -414,7 +435,7 @@ export function Turntable({ id, compact = false, style = "turntable" }: {
                       : "33⅓ RPM — normal speed"
                   }
                 >
-                  {cdj ? r === 33 ? "1×" : "1.35×" : r}
+                  {cdj ? (r === 33 ? "1×" : "1.35×") : r}
                 </button>
               ))}
             </div>

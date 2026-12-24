@@ -306,8 +306,10 @@ export function scheduleStep(
         if (live.skipNote(note.id, when)) continue;
         if (note.recordedEnd != null ? step0 !== abs || abs >= note.recordedEnd : step0 % len !== s)
           continue;
-        const gesture = note.acidSlide != null && note.recordedEnd == null
-          ? acidGesture(t.notes, note, len) : undefined;
+        const gesture =
+          note.acidSlide != null && note.recordedEnd == null
+            ? acidGesture(t.notes, note, len)
+            : undefined;
         if (gesture === null) continue;
         engine.playNote(
           t.id,
@@ -316,7 +318,14 @@ export function scheduleStep(
           (gesture?.length ?? note.length) * stepDur,
           note.velocity,
           swung + (note.step - step0) * stepDur,
-          ...(gesture ? [gesture.pitches.map(p => ({ time: p.step * stepDur, pitch: p.pitch + (t.octave ?? 0) * 12 + keyShift }))] as const : [] as const),
+          ...(gesture
+            ? ([
+                gesture.pitches.map((p) => ({
+                  time: p.step * stepDur,
+                  pitch: p.pitch + (t.octave ?? 0) * 12 + keyShift,
+                })),
+              ] as const)
+            : ([] as const)),
         );
       }
     }

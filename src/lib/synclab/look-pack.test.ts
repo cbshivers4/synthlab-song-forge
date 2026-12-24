@@ -79,4 +79,3 @@ describe("Tron theme", () => {
     expect(THEMES.some((t) => t.id === "tron" && t.name === "Tron")).toBe(true);
   });
 });
-

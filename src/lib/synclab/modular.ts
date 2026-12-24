@@ -2446,7 +2446,6 @@ const PRO_RACKS: [string, Spec][] = [
 ];
 MODULAR_PRESETS.push(...PRO_RACKS.map(([name, spec]) => ({ name, modular: build(spec) })));
 
-
 export const initModularPatch = (): ModularPatch =>
   structuredClone(
     MODULAR_PRESETS.find((p) => p.name === "Modular Tech Basic Voice")?.modular ?? emptyModular(),

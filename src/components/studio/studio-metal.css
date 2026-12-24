@@ -111,7 +111,15 @@
   color: var(--tool-metal-ink);
 }
 .studio-metal[data-metal-tool="dj"]
-  :is(.dj-label, .dj-fx-hint, .dj-pad-num, .dj-hw-status, .dj-hw-note, .hardware-knob-label, .hardware-knob-value) {
+  :is(
+    .dj-label,
+    .dj-fx-hint,
+    .dj-pad-num,
+    .dj-hw-status,
+    .dj-hw-note,
+    .hardware-knob-label,
+    .hardware-knob-value
+  ) {
   font-weight: 700;
 }
 .studio-metal[data-metal-tool="dj"] :is(.dj-fx-btn:disabled, .dj-pad:disabled) {

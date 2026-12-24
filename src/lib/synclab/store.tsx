@@ -929,10 +929,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       getEngine().setBus(id, bus.volume, bus.muted, bus.gain ?? 1);
       if (patch.volume !== undefined)
         showLiveMix(id === "master" ? "master" : `bus:${id}`, "volume", patch.volume);
-      commits.add(() => {
-        setBuses((b) => ({ ...b, [id]: { ...b[id], ...patch } }));
-        clearLiveMix();
-      }, patch.volume !== undefined ? "rest" : true);
+      commits.add(
+        () => {
+          setBuses((b) => ({ ...b, [id]: { ...b[id], ...patch } }));
+          clearLiveMix();
+        },
+        patch.volume !== undefined ? "rest" : true,
+      );
     },
     [commits],
   );
@@ -1849,12 +1852,35 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                   patch: { ...patch, fx: { ...patch.fx, [path[1]]: v } },
                 });
               if (
-                ["amp", "filterEnv", "modEnv", "filter2", "unison", "arp", "master", "acidTone"].includes(field) &&
+                [
+                  "amp",
+                  "filterEnv",
+                  "modEnv",
+                  "filter2",
+                  "unison",
+                  "arp",
+                  "master",
+                  "acidTone",
+                ].includes(field) &&
                 path[1]
               ) {
                 const group =
-                  patch[field as "amp" | "filterEnv" | "modEnv" | "filter2" | "unison" | "arp" | "master" | "acidTone"] ??
-                  (field === "master" ? { level: 1, tune: 0 } : field === "acidTone" ? { accent: 0 } : undefined);
+                  patch[
+                    field as
+                      | "amp"
+                      | "filterEnv"
+                      | "modEnv"
+                      | "filter2"
+                      | "unison"
+                      | "arp"
+                      | "master"
+                      | "acidTone"
+                  ] ??
+                  (field === "master"
+                    ? { level: 1, tune: 0 }
+                    : field === "acidTone"
+                      ? { accent: 0 }
+                      : undefined);
                 if (
                   !group ||
                   typeof group !== "object" ||

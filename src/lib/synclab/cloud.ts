@@ -280,7 +280,8 @@ async function restoreSession(session: CloudSession, keepLocal = false): Promise
           return {
             ...clip,
             alts: clip.alts ? await Promise.all(clip.alts.map(down)) : undefined,
-            url: clip.cloudPath && !local(clip.url) ? await link(clip.cloudPath, clip.url) : clip.url,
+            url:
+              clip.cloudPath && !local(clip.url) ? await link(clip.cloudPath, clip.url) : clip.url,
           };
         }),
       ),
@@ -295,14 +296,17 @@ async function restoreSession(session: CloudSession, keepLocal = false): Promise
         : undefined,
       patch:
         track.patch?.granular?.sampleCloudPath && !local(track.patch.granular.sampleUrl)
-        ? {
-            ...track.patch,
-            granular: {
-              ...track.patch.granular,
-              sampleUrl: await link(track.patch.granular.sampleCloudPath, track.patch.granular.sampleUrl),
-            },
-          }
-        : track.patch,
+          ? {
+              ...track.patch,
+              granular: {
+                ...track.patch.granular,
+                sampleUrl: await link(
+                  track.patch.granular.sampleCloudPath,
+                  track.patch.granular.sampleUrl,
+                ),
+              },
+            }
+          : track.patch,
       recording: false,
     })),
   );

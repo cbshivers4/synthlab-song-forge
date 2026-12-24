@@ -26,15 +26,22 @@ describe("robot voice gate", () => {
     expect(data).toEqual(before);
   });
   it("quiets low-level noise without lowering sustained speech", () => {
-    const data = Float32Array.from({ length: SR }, (_, i) =>
-      (i < SR / 2 ? 0.3 : 0.002) * Math.sin(2 * Math.PI * 220 * i / SR));
+    const data = Float32Array.from(
+      { length: SR },
+      (_, i) => (i < SR / 2 ? 0.3 : 0.002) * Math.sin((2 * Math.PI * 220 * i) / SR),
+    );
     const before = data.slice();
     applyRobotGate(data, SR, 1);
     expect(rms(data, 2000, 8000)).toBeCloseTo(rms(before, 2000, 8000), 5);
-    expect(rms(data, Math.floor(SR * 0.85))).toBeLessThan(rms(before, Math.floor(SR * 0.85)) * 0.01);
+    expect(rms(data, Math.floor(SR * 0.85))).toBeLessThan(
+      rms(before, Math.floor(SR * 0.85)) * 0.01,
+    );
   });
   it("higher Gate cuts sounds that a low Gate leaves audible", () => {
-    const low = Float32Array.from({ length: SR }, (_, i) => 0.01 * Math.sin(2 * Math.PI * 220 * i / SR));
+    const low = Float32Array.from(
+      { length: SR },
+      (_, i) => 0.01 * Math.sin((2 * Math.PI * 220 * i) / SR),
+    );
     const high = low.slice();
     applyRobotGate(low, SR, 0.1);
     applyRobotGate(high, SR, 1);

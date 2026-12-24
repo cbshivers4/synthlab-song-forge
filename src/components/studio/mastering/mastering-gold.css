@@ -3,7 +3,9 @@
   border: 2px solid var(--master-gold-edge);
   border-radius: 5px;
   background: var(--master-gold-rack);
-  box-shadow: inset 0 1px 0 var(--master-gold-hi), inset 0 -3px 0 var(--master-gold-screen);
+  box-shadow:
+    inset 0 1px 0 var(--master-gold-hi),
+    inset 0 -3px 0 var(--master-gold-screen);
 }
 
 .mastering-gold .master-gold-plate {
@@ -18,18 +20,63 @@
   border: 1px solid var(--master-gold-edge);
   border-bottom-width: 3px;
   border-radius: 4px;
-  background: var(--master-gold-brush), linear-gradient(112deg, var(--master-gold-lo), var(--master-gold-hi) 24%, var(--master-gold-mid) 53%, var(--master-gold-hi) 77%, var(--master-gold-lo));
-  box-shadow: inset 0 1px 0 var(--master-gold-light), inset 1px 0 0 var(--master-gold-hi), inset 0 -1px 0 var(--master-gold-lo), 0 3px 5px var(--master-gold-screen);
+  background:
+    var(--master-gold-brush),
+    linear-gradient(
+      112deg,
+      var(--master-gold-lo),
+      var(--master-gold-hi) 24%,
+      var(--master-gold-mid) 53%,
+      var(--master-gold-hi) 77%,
+      var(--master-gold-lo)
+    );
+  box-shadow:
+    inset 0 1px 0 var(--master-gold-light),
+    inset 1px 0 0 var(--master-gold-hi),
+    inset 0 -1px 0 var(--master-gold-lo),
+    0 3px 5px var(--master-gold-screen);
 }
 
 .mastering-gold .master-gold-device {
   padding: 14px 18px;
   background-image:
-    radial-gradient(circle at 7px 7px, var(--master-gold-light) 0 1px, var(--master-gold-edge) 1.5px 3px, var(--master-gold-screen) 3.5px 4px, transparent 4.5px),
-    radial-gradient(circle at calc(100% - 7px) 7px, var(--master-gold-light) 0 1px, var(--master-gold-edge) 1.5px 3px, var(--master-gold-screen) 3.5px 4px, transparent 4.5px),
-    radial-gradient(circle at 7px calc(100% - 7px), var(--master-gold-light) 0 1px, var(--master-gold-edge) 1.5px 3px, var(--master-gold-screen) 3.5px 4px, transparent 4.5px),
-    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), var(--master-gold-light) 0 1px, var(--master-gold-edge) 1.5px 3px, var(--master-gold-screen) 3.5px 4px, transparent 4.5px),
-    var(--master-gold-brush), linear-gradient(112deg, var(--master-gold-lo), var(--master-gold-hi) 24%, var(--master-gold-mid) 53%, var(--master-gold-hi) 77%, var(--master-gold-lo));
+    radial-gradient(
+      circle at 7px 7px,
+      var(--master-gold-light) 0 1px,
+      var(--master-gold-edge) 1.5px 3px,
+      var(--master-gold-screen) 3.5px 4px,
+      transparent 4.5px
+    ),
+    radial-gradient(
+      circle at calc(100% - 7px) 7px,
+      var(--master-gold-light) 0 1px,
+      var(--master-gold-edge) 1.5px 3px,
+      var(--master-gold-screen) 3.5px 4px,
+      transparent 4.5px
+    ),
+    radial-gradient(
+      circle at 7px calc(100% - 7px),
+      var(--master-gold-light) 0 1px,
+      var(--master-gold-edge) 1.5px 3px,
+      var(--master-gold-screen) 3.5px 4px,
+      transparent 4.5px
+    ),
+    radial-gradient(
+      circle at calc(100% - 7px) calc(100% - 7px),
+      var(--master-gold-light) 0 1px,
+      var(--master-gold-edge) 1.5px 3px,
+      var(--master-gold-screen) 3.5px 4px,
+      transparent 4.5px
+    ),
+    var(--master-gold-brush),
+    linear-gradient(
+      112deg,
+      var(--master-gold-lo),
+      var(--master-gold-hi) 24%,
+      var(--master-gold-mid) 53%,
+      var(--master-gold-hi) 77%,
+      var(--master-gold-lo)
+    );
 }
 
 .mastering-gold .master-gold-device > header {
@@ -90,10 +137,14 @@
 
 .mastering-gold .master-gold-preset.border-primary {
   border-color: var(--master-gold-glow);
-  box-shadow: inset 3px 0 0 var(--master-gold-glow), inset 0 2px 4px var(--master-gold-rack);
+  box-shadow:
+    inset 3px 0 0 var(--master-gold-glow),
+    inset 0 2px 4px var(--master-gold-rack);
 }
 
-.mastering-gold .master-gold-plate :is(svg.bg-background, [aria-label="Playback position"], .master-gold-device .bg-surface-2) {
+.mastering-gold
+  .master-gold-plate
+  :is(svg.bg-background, [aria-label="Playback position"], .master-gold-device .bg-surface-2) {
   --foreground: var(--master-gold-hi);
   --muted-foreground: var(--master-gold-hi);
   --primary: var(--master-gold-glow);

@@ -557,356 +557,350 @@ export function PianoRoll({
 
   const trackMenuBody = (
     <>
-          <div className="border-b border-border px-2 py-1 font-mono text-xs">{track.name}</div>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            onClick={() => setTrackMenu(false)}
-          >
-            <Pencil className="size-4" />
-            Edit notes
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            onClick={() => {
-              copyTrack(track.id);
-              setTrackMenu(false);
-            }}
-          >
-            <Copy className="size-4" />
-            Copy track content
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            onClick={() => {
-              cutTrack(track.id);
-              setTrackMenu(false);
-            }}
-          >
-            <Scissors className="size-4" />
-            Cut track content
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 text-xs"
-            disabled={!clipboardName}
-            onClick={() => {
-              pasteTrack(track.id);
-              setTrackMenu(false);
-            }}
-          >
-            <ClipboardPaste className="size-4" />
-            Paste at playhead
-          </Button>
+      <div className="border-b border-border px-2 py-1 font-mono text-xs">{track.name}</div>
+      <Button
+        variant="ghost"
+        className="h-10 w-full justify-start gap-2 text-xs"
+        onClick={() => setTrackMenu(false)}
+      >
+        <Pencil className="size-4" />
+        Edit notes
+      </Button>
+      <Button
+        variant="ghost"
+        className="h-10 w-full justify-start gap-2 text-xs"
+        onClick={() => {
+          copyTrack(track.id);
+          setTrackMenu(false);
+        }}
+      >
+        <Copy className="size-4" />
+        Copy track content
+      </Button>
+      <Button
+        variant="ghost"
+        className="h-10 w-full justify-start gap-2 text-xs"
+        onClick={() => {
+          cutTrack(track.id);
+          setTrackMenu(false);
+        }}
+      >
+        <Scissors className="size-4" />
+        Cut track content
+      </Button>
+      <Button
+        variant="ghost"
+        className="h-10 w-full justify-start gap-2 text-xs"
+        disabled={!clipboardName}
+        onClick={() => {
+          pasteTrack(track.id);
+          setTrackMenu(false);
+        }}
+      >
+        <ClipboardPaste className="size-4" />
+        Paste at playhead
+      </Button>
     </>
   );
 
   const noteMenuBody = (
     <>
-          <div className="border-b border-border px-2 py-1 font-mono text-xs">
-            {sel.length
-              ? `${sel.length} note${sel.length === 1 ? "" : "s"} selected`
-              : "No notes selected"}{" "}
-            · Step {cursor + 1}
-          </div>
-          {(
-            [
-              {
-                label: "Copy",
-                icon: Copy,
-                run: () => copySelected(),
-                disabled: !sel.length,
-                keys: "⌘C",
-              },
-              {
-                label: "Cut",
-                icon: Scissors,
-                run: () => copySelected(true),
-                disabled: !sel.length,
-                keys: "⌘X",
-              },
-              {
-                label: "Paste at cursor",
-                icon: ClipboardPaste,
-                run: paste,
-                disabled: !clipboardCount,
-                keys: "⌘V",
-              },
-              {
-                label: "Duplicate after",
-                icon: CopyPlus,
-                run: duplicate,
-                disabled: !sel.length,
-                keys: "",
-              },
-            ] as const
-          ).map((action) => (
-            <Button
-              key={action.label}
-              variant="ghost"
-              className="h-9 w-full justify-start gap-2 text-xs"
-              disabled={action.disabled}
-              onClick={() => {
-                action.run();
-                setNoteMenu(false);
-              }}
-            >
-              <action.icon className="size-4" />
-              {action.label}
-              {action.keys && (
-                <span className="ml-auto font-mono text-[10px] text-muted-foreground">
-                  {action.keys}
-                </span>
-              )}
-            </Button>
-          ))}
-          <div className="border-t border-border px-2 pt-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            Move notes
-          </div>
-          <div
-            className="grid grid-cols-4 gap-1 px-1"
-            role="group"
-            aria-label="Move selected notes"
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9"
-              disabled={!sel.length}
-              aria-label="Move earlier"
-              title="Earlier (one grid step)"
-              onClick={() => nudge(-grid, 0)}
-            >
-              <ArrowLeft className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9"
-              disabled={!sel.length}
-              aria-label="Move later"
-              title="Later (one grid step)"
-              onClick={() => nudge(grid, 0)}
-            >
-              <ArrowRight className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9"
-              disabled={!sel.length}
-              aria-label="Move up a semitone"
-              title="Up a semitone"
-              onClick={() => nudge(0, 1)}
-            >
-              <ArrowUp className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9"
-              disabled={!sel.length}
-              aria-label="Move down a semitone"
-              title="Down a semitone"
-              onClick={() => nudge(0, -1)}
-            >
-              <ArrowDown className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="col-span-2 h-9 text-[11px]"
-              disabled={!sel.length}
-              onClick={() => nudge(0, 12)}
-            >
-              Octave +
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="col-span-2 h-9 text-[11px]"
-              disabled={!sel.length}
-              onClick={() => nudge(0, -12)}
-            >
-              Octave −
-            </Button>
-          </div>
-          <p className="px-2 text-[10px] leading-snug text-muted-foreground">
-            Or drag any selected note — the whole group moves.
-          </p>
-          <div className="border-t border-border pt-1" />
-          <Button
-            variant="ghost"
-            className="h-9 w-full justify-start gap-2 text-xs"
-            disabled={!notes.length}
-            onClick={() => setSel(notes.map((n) => n.id))}
-          >
-            <MousePointer2 className="size-4" />
-            Select all
-            <span className="ml-auto font-mono text-[10px] text-muted-foreground">⌘A</span>
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-9 w-full justify-start gap-2 text-xs"
-            disabled={!sel.length}
-            onClick={() => {
-              setSel([]);
-              setNoteMenu(false);
-            }}
-          >
-            <X className="size-4" />
-            Unselect
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-9 w-full justify-start gap-2 text-xs text-destructive"
-            disabled={!sel.length}
-            onClick={() => {
-              deleteSelected();
-              setNoteMenu(false);
-            }}
-          >
-            <Trash2 className="size-4" />
-            Delete notes
-            <span className="ml-auto font-mono text-[10px] text-muted-foreground">Del</span>
-          </Button>
+      <div className="border-b border-border px-2 py-1 font-mono text-xs">
+        {sel.length
+          ? `${sel.length} note${sel.length === 1 ? "" : "s"} selected`
+          : "No notes selected"}{" "}
+        · Step {cursor + 1}
+      </div>
+      {(
+        [
+          {
+            label: "Copy",
+            icon: Copy,
+            run: () => copySelected(),
+            disabled: !sel.length,
+            keys: "⌘C",
+          },
+          {
+            label: "Cut",
+            icon: Scissors,
+            run: () => copySelected(true),
+            disabled: !sel.length,
+            keys: "⌘X",
+          },
+          {
+            label: "Paste at cursor",
+            icon: ClipboardPaste,
+            run: paste,
+            disabled: !clipboardCount,
+            keys: "⌘V",
+          },
+          {
+            label: "Duplicate after",
+            icon: CopyPlus,
+            run: duplicate,
+            disabled: !sel.length,
+            keys: "",
+          },
+        ] as const
+      ).map((action) => (
+        <Button
+          key={action.label}
+          variant="ghost"
+          className="h-9 w-full justify-start gap-2 text-xs"
+          disabled={action.disabled}
+          onClick={() => {
+            action.run();
+            setNoteMenu(false);
+          }}
+        >
+          <action.icon className="size-4" />
+          {action.label}
+          {action.keys && (
+            <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+              {action.keys}
+            </span>
+          )}
+        </Button>
+      ))}
+      <div className="border-t border-border px-2 pt-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+        Move notes
+      </div>
+      <div className="grid grid-cols-4 gap-1 px-1" role="group" aria-label="Move selected notes">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9"
+          disabled={!sel.length}
+          aria-label="Move earlier"
+          title="Earlier (one grid step)"
+          onClick={() => nudge(-grid, 0)}
+        >
+          <ArrowLeft className="size-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9"
+          disabled={!sel.length}
+          aria-label="Move later"
+          title="Later (one grid step)"
+          onClick={() => nudge(grid, 0)}
+        >
+          <ArrowRight className="size-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9"
+          disabled={!sel.length}
+          aria-label="Move up a semitone"
+          title="Up a semitone"
+          onClick={() => nudge(0, 1)}
+        >
+          <ArrowUp className="size-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9"
+          disabled={!sel.length}
+          aria-label="Move down a semitone"
+          title="Down a semitone"
+          onClick={() => nudge(0, -1)}
+        >
+          <ArrowDown className="size-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="col-span-2 h-9 text-[11px]"
+          disabled={!sel.length}
+          onClick={() => nudge(0, 12)}
+        >
+          Octave +
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="col-span-2 h-9 text-[11px]"
+          disabled={!sel.length}
+          onClick={() => nudge(0, -12)}
+        >
+          Octave −
+        </Button>
+      </div>
+      <p className="px-2 text-[10px] leading-snug text-muted-foreground">
+        Or drag any selected note — the whole group moves.
+      </p>
+      <div className="border-t border-border pt-1" />
+      <Button
+        variant="ghost"
+        className="h-9 w-full justify-start gap-2 text-xs"
+        disabled={!notes.length}
+        onClick={() => setSel(notes.map((n) => n.id))}
+      >
+        <MousePointer2 className="size-4" />
+        Select all
+        <span className="ml-auto font-mono text-[10px] text-muted-foreground">⌘A</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className="h-9 w-full justify-start gap-2 text-xs"
+        disabled={!sel.length}
+        onClick={() => {
+          setSel([]);
+          setNoteMenu(false);
+        }}
+      >
+        <X className="size-4" />
+        Unselect
+      </Button>
+      <Button
+        variant="ghost"
+        className="h-9 w-full justify-start gap-2 text-xs text-destructive"
+        disabled={!sel.length}
+        onClick={() => {
+          deleteSelected();
+          setNoteMenu(false);
+        }}
+      >
+        <Trash2 className="size-4" />
+        Delete notes
+        <span className="ml-auto font-mono text-[10px] text-muted-foreground">Del</span>
+      </Button>
     </>
   );
 
   const controllerLanes = (
     <>
-    {/* pitch-bend & mod-wheel lanes: click or drag to draw, right-click a point to delete */}
-    {(["bendLane", "modLane"] as const).map((key) => {
-      const pts = track[key] ?? [];
-      const bipolar = key === "bendLane";
-      const draw = (e: React.PointerEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        const r = editorRect(e.currentTarget);
-        let cur = [...(track[key] ?? [])];
-        const put = (cx: number, cy: number) => {
-          const step = Math.max(
-            0,
-            Math.min(steps - 1, Math.floor(((cx - r.left) / r.width) * steps)),
-          );
-          const y = Math.min(1, Math.max(0, 1 - (cy - r.top) / r.height));
-          const value = bipolar
-            ? Math.round((y * 2 - 1) * 20) / 20
-            : Math.round(y * 20) / 20;
-          cur = [...cur.filter((p) => p.step !== step), { step, value }].sort(
-            (a, b) => a.step - b.step,
-          );
-          updateTrack(track.id, { [key]: cur });
+      {/* pitch-bend & mod-wheel lanes: click or drag to draw, right-click a point to delete */}
+      {(["bendLane", "modLane"] as const).map((key) => {
+        const pts = track[key] ?? [];
+        const bipolar = key === "bendLane";
+        const draw = (e: React.PointerEvent<HTMLDivElement>) => {
+          e.preventDefault();
+          const r = editorRect(e.currentTarget);
+          let cur = [...(track[key] ?? [])];
+          const put = (cx: number, cy: number) => {
+            const step = Math.max(
+              0,
+              Math.min(steps - 1, Math.floor(((cx - r.left) / r.width) * steps)),
+            );
+            const y = Math.min(1, Math.max(0, 1 - (cy - r.top) / r.height));
+            const value = bipolar ? Math.round((y * 2 - 1) * 20) / 20 : Math.round(y * 20) / 20;
+            cur = [...cur.filter((p) => p.step !== step), { step, value }].sort(
+              (a, b) => a.step - b.step,
+            );
+            updateTrack(track.id, { [key]: cur });
+          };
+          const initial = canvasPoint(e.clientX, e.clientY);
+          put(initial.x, initial.y);
+          const mv = (ev: PointerEvent) => {
+            const pt = canvasPoint(ev.clientX, ev.clientY);
+            put(pt.x, pt.y);
+          };
+          const up = () => {
+            window.removeEventListener("pointermove", mv);
+            window.removeEventListener("pointerup", up);
+          };
+          window.addEventListener("pointermove", mv);
+          window.addEventListener("pointerup", up);
         };
-        const initial = canvasPoint(e.clientX, e.clientY);
-        put(initial.x, initial.y);
-        const mv = (ev: PointerEvent) => {
-          const pt = canvasPoint(ev.clientX, ev.clientY);
-          put(pt.x, pt.y);
-        };
-        const up = () => {
-          window.removeEventListener("pointermove", mv);
-          window.removeEventListener("pointerup", up);
-        };
-        window.addEventListener("pointermove", mv);
-        window.addEventListener("pointerup", up);
-      };
-      return (
-        <div
-          key={key}
-          className="pr-lane relative h-12 touch-none border-t border-border bg-surface/70"
-          onPointerDown={draw}
-          title={
-            bipolar
-              ? "Pitch bend: draw up/down (±2 semitones). Right-click a point to remove it."
-              : "Mod wheel: draw vibrato depth. Right-click a point to remove it."
-          }
-        >
-          <span className="label-xs pointer-events-none absolute top-0.5 left-1 z-10">
-            {bipolar ? "PITCH BEND" : "MOD WHEEL"}
-          </span>
-          {pts.length > 0 && (
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => updateTrack(track.id, { [key]: undefined })}
-              className="label-xs absolute top-0.5 right-1 z-10 text-muted-foreground hover:text-destructive"
-            >
-              CLEAR
-            </button>
-          )}
-          {bipolar && (
-            <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-border" />
-          )}
-          {pts.map((p) => (
-            <div
-              key={p.step}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                updateTrack(track.id, { [key]: pts.filter((x) => x.step !== p.step) });
-              }}
-              onPointerDown={(e) => {
-                if (e.button === 2) e.stopPropagation();
-              }}
-              className="absolute w-1.5 rounded-[1px] bg-primary"
-              style={{
-                left: `${(p.step / steps) * 100}%`,
-                ...(bipolar
-                  ? p.value >= 0
-                    ? { bottom: "50%", height: `${p.value * 50}%` }
-                    : { top: "50%", height: `${-p.value * 50}%` }
-                  : { bottom: 0, height: `${p.value * 100}%` }),
-                minHeight: 2,
-              }}
-            />
-          ))}
-        </div>
-      );
-    })}
+        return (
+          <div
+            key={key}
+            className="pr-lane relative h-12 touch-none border-t border-border bg-surface/70"
+            onPointerDown={draw}
+            title={
+              bipolar
+                ? "Pitch bend: draw up/down (±2 semitones). Right-click a point to remove it."
+                : "Mod wheel: draw vibrato depth. Right-click a point to remove it."
+            }
+          >
+            <span className="label-xs pointer-events-none absolute top-0.5 left-1 z-10">
+              {bipolar ? "PITCH BEND" : "MOD WHEEL"}
+            </span>
+            {pts.length > 0 && (
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => updateTrack(track.id, { [key]: undefined })}
+                className="label-xs absolute top-0.5 right-1 z-10 text-muted-foreground hover:text-destructive"
+              >
+                CLEAR
+              </button>
+            )}
+            {bipolar && (
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-border" />
+            )}
+            {pts.map((p) => (
+              <div
+                key={p.step}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  updateTrack(track.id, { [key]: pts.filter((x) => x.step !== p.step) });
+                }}
+                onPointerDown={(e) => {
+                  if (e.button === 2) e.stopPropagation();
+                }}
+                className="absolute w-1.5 rounded-[1px] bg-primary"
+                style={{
+                  left: `${(p.step / steps) * 100}%`,
+                  ...(bipolar
+                    ? p.value >= 0
+                      ? { bottom: "50%", height: `${p.value * 50}%` }
+                      : { top: "50%", height: `${-p.value * 50}%` }
+                    : { bottom: 0, height: `${p.value * 100}%` }),
+                  minHeight: 2,
+                }}
+              />
+            ))}
+          </div>
+        );
+      })}
 
-    {/* velocity lane */}
-    <div className="pr-lane relative h-16 border-t border-border bg-surface/70">
-      <span className="label-xs absolute top-0.5 left-1 z-10">VELOCITY</span>
-      {notes.map((n) => (
-        <div
-          key={n.id}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            setSel([n.id]);
-            const el = e.currentTarget.parentElement;
-            if (!el) return;
-            const r = editorRect(el);
-            const set = (cy: number) =>
-              setNotes(
-                track.id,
-                (track.notes ?? []).map((x) =>
-                  x.id === n.id
-                    ? {
-                        ...x,
-                        velocity: Math.min(1, Math.max(0.05, 1 - (cy - r.top) / r.height)),
-                      }
-                    : x,
-                ),
-              );
-            set(canvasPoint(e.clientX, e.clientY).y);
-            const mv = (ev: PointerEvent) => set(canvasPoint(ev.clientX, ev.clientY).y);
-            const up = () => {
-              window.removeEventListener("pointermove", mv);
-              window.removeEventListener("pointerup", up);
-            };
-            window.addEventListener("pointermove", mv);
-            window.addEventListener("pointerup", up);
-          }}
-          className="absolute bottom-0 w-2.5 cursor-ns-resize touch-none rounded-t-[1px] bg-clip-midi"
-          style={{
-            left: `calc(${(n.step / steps) * 100}% )`,
-            height: `${n.velocity * 100}%`,
-            outline: sel.includes(n.id) ? "1px solid var(--foreground)" : "none",
-          }}
-        />
-      ))}
-    </div>
+      {/* velocity lane */}
+      <div className="pr-lane relative h-16 border-t border-border bg-surface/70">
+        <span className="label-xs absolute top-0.5 left-1 z-10">VELOCITY</span>
+        {notes.map((n) => (
+          <div
+            key={n.id}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              setSel([n.id]);
+              const el = e.currentTarget.parentElement;
+              if (!el) return;
+              const r = editorRect(el);
+              const set = (cy: number) =>
+                setNotes(
+                  track.id,
+                  (track.notes ?? []).map((x) =>
+                    x.id === n.id
+                      ? {
+                          ...x,
+                          velocity: Math.min(1, Math.max(0.05, 1 - (cy - r.top) / r.height)),
+                        }
+                      : x,
+                  ),
+                );
+              set(canvasPoint(e.clientX, e.clientY).y);
+              const mv = (ev: PointerEvent) => set(canvasPoint(ev.clientX, ev.clientY).y);
+              const up = () => {
+                window.removeEventListener("pointermove", mv);
+                window.removeEventListener("pointerup", up);
+              };
+              window.addEventListener("pointermove", mv);
+              window.addEventListener("pointerup", up);
+            }}
+            className="absolute bottom-0 w-2.5 cursor-ns-resize touch-none rounded-t-[1px] bg-clip-midi"
+            style={{
+              left: `calc(${(n.step / steps) * 100}% )`,
+              height: `${n.velocity * 100}%`,
+              outline: sel.includes(n.id) ? "1px solid var(--foreground)" : "none",
+            }}
+          />
+        ))}
+      </div>
     </>
   );
 

@@ -39,7 +39,9 @@ describe("Live Drummer + Live Keys preview together", () => {
     try {
       const keys = getKeysPlayer();
       keys.sync(keysTrack, 120, 0, 16);
-      const play = keys as unknown as { play: (step: number, time: number, dur: number, follow: boolean) => void };
+      const play = keys as unknown as {
+        play: (step: number, time: number, dur: number, follow: boolean) => void;
+      };
       const note = vi.mocked(getEngine().playNote);
       const pitches = () => note.mock.calls.map((call) => call[2]);
       const playBar = (follow: boolean) => {
@@ -50,7 +52,9 @@ describe("Live Drummer + Live Keys preview together", () => {
       setSongParts([]);
       const original = playBar(true);
       expect(original.length).toBeGreaterThan(0);
-      setSongParts([{ id: "bridge", name: "BRIDGE", start: 0, length: 16, color: "grey", transpose: 12 }]);
+      setSongParts([
+        { id: "bridge", name: "BRIDGE", start: 0, length: 16, color: "grey", transpose: 12 },
+      ]);
       expect(playBar(true)).toEqual(original.map((pitch) => pitch + 12));
       expect(playBar(false)).toEqual(original);
     } finally {

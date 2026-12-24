@@ -196,7 +196,12 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
       const a = Math.min(s, end);
       const b = Math.max(s, end);
       const loopEnd = Math.max(a + 1, b);
-      setTransport({ loopStart: a, loopEnd, bars: Math.max(bars, barsForSteps(loopEnd)), loop: true });
+      setTransport({
+        loopStart: a,
+        loopEnd,
+        bars: Math.max(bars, barsForSteps(loopEnd)),
+        loop: true,
+      });
     };
     const edge = rulerEdgeScroll(gridRef.current, at);
     const move = (ev: PointerEvent) => {
@@ -223,12 +228,16 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
       const s = stepFromX(x, y);
       if (which === "start")
         setTransport({ loopStart: Math.max(0, Math.min(s, hi - 1)), loop: true });
-      else if (which === "end")
-        setTransport({ ...nudgeLoopEnd(transport, s - hi, 1), loop: true });
+      else if (which === "end") setTransport({ ...nudgeLoopEnd(transport, s - hi, 1), loop: true });
       else {
         const shift = s - from;
         const start = Math.max(0, Math.min(total - len, lo + shift));
-        setTransport({ loopStart: start, loopEnd: start + len, bars: Math.max(bars, barsForSteps(start + len)), loop: true });
+        setTransport({
+          loopStart: start,
+          loopEnd: start + len,
+          bars: Math.max(bars, barsForSteps(start + len)),
+          loop: true,
+        });
       }
     };
     const edge = rulerEdgeScroll(gridRef.current, at);

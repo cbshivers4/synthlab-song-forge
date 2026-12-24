@@ -22,33 +22,40 @@ describe("loop end controls", () => {
   });
   it("moves an end inside a longer song without shortening the song", () => {
     expect(nudgeLoopEnd({ bars: 16, loopStart: 16, loopEnd: 64 }, 16)).toEqual({
-      bars: 16, loopEnd: 80,
+      bars: 16,
+      loopEnd: 80,
     });
     expect(nudgeLoopEnd({ bars: 8, loopStart: 16, loopEnd: 128 }, -16)).toEqual({
-      bars: 8, loopEnd: 112,
+      bars: 8,
+      loopEnd: 112,
     });
   });
   it("keeps at least one bar after START and respects the 512-bar maximum", () => {
     expect(nudgeLoopEnd({ bars: 4, loopStart: 48, loopEnd: 64 }, -16)).toEqual({
-      bars: 4, loopEnd: 64,
+      bars: 4,
+      loopEnd: 64,
     });
     expect(nudgeLoopEnd({ bars: 512, loopStart: 0, loopEnd: 8192 }, 16)).toEqual({
-      bars: 512, loopEnd: 8192,
+      bars: 512,
+      loopEnd: 8192,
     });
   });
   it("extends by one whole bar in 3/4, including a song with no explicit end", () => {
     setBeatsPerBar(3);
     expect(nudgeLoopEnd({ bars: 4, loopStart: 0 }, stepsPerBar())).toEqual({
-      bars: 5, loopEnd: 60,
+      bars: 5,
+      loopEnd: 60,
     });
   });
   it("lets ruler arrows extend the song a step at a time without changing short loops", () => {
     setBeatsPerBar(4);
     expect(nudgeLoopEnd({ bars: 4, loopStart: 0, loopEnd: 64 }, 1, 1)).toEqual({
-      bars: 5, loopEnd: 65,
+      bars: 5,
+      loopEnd: 65,
     });
     expect(nudgeLoopEnd({ bars: 4, loopStart: 60, loopEnd: 62 }, -1, 1)).toEqual({
-      bars: 4, loopEnd: 61,
+      bars: 4,
+      loopEnd: 61,
     });
   });
 });

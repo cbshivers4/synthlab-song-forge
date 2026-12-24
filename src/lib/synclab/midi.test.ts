@@ -40,11 +40,25 @@ describe("focused MIDI note consumers", () => {
     stop();
   });
   it("keeps fast USB re-strikes while filtering a mirrored DAW port", () => {
-    type Port = { id: string; name: string; onmidimessage: ((e: { data: Uint8Array }) => void) | null };
+    type Port = {
+      id: string;
+      name: string;
+      onmidimessage: ((e: { data: Uint8Array }) => void) | null;
+    };
     const keys: Port = { id: "usb", name: "USB keyboard", onmidimessage: null };
     const daw: Port = { id: "daw", name: "DAW port", onmidimessage: null };
     const received: string[] = [];
-    const stop = subscribe({ inputs: new Map([[keys.id, keys], [daw.id, daw]]), onstatechange: null }, "all", (msg) => received.push(msg.type));
+    const stop = subscribe(
+      {
+        inputs: new Map([
+          [keys.id, keys],
+          [daw.id, daw],
+        ]),
+        onstatechange: null,
+      },
+      "all",
+      (msg) => received.push(msg.type),
+    );
     for (let i = 0; i < 3; i++) {
       for (const data of [new Uint8Array([0x90, 60, 100]), new Uint8Array([0x80, 60, 0])]) {
         keys.onmidimessage?.({ data });

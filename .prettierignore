@@ -2,6 +2,7 @@ node_modules
 dist
 .output
 .vinxi
+.oj-cache
 pnpm-lock.yaml
 package-lock.json
 bun.lock
@@ -11,6 +12,7 @@ routeTree.gen.ts
 src/integrations/supabase/
 supabase/
 drizzle/
+src/generated/
 
 # Left byte-for-byte as-is: payments/webhooks, account deletion (cancels billing) and Electron security
 src/lib/paddle.ts

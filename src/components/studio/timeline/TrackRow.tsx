@@ -440,7 +440,7 @@ export const TrackRow = memo(function TrackRow({
   const clipOp = (op: "reverse" | "normalize" | "fade") => {
     if (!activeClip) return;
     if (op === "reverse") {
-      writeClips(clips.map((c) => c.id === activeClip.id ? toggleClipReverse(c) : c));
+      writeClips(clips.map((c) => (c.id === activeClip.id ? toggleClipReverse(c) : c)));
       toast.success(activeClip.reverse ? "Clip plays forward" : "Clip reversed");
       return;
     }
@@ -459,9 +459,7 @@ export const TrackRow = memo(function TrackRow({
       });
     }
     writeClips(clips.map((c) => (c.id === activeClip.id ? { ...c, peaks } : c)));
-    toast.success(
-      op === "normalize" ? "Clip normalized" : "Fades applied",
-    );
+    toast.success(op === "normalize" ? "Clip normalized" : "Fades applied");
   };
 
   const duplicateClip = () => {
@@ -1651,7 +1649,8 @@ export const TrackRow = memo(function TrackRow({
                           <ArrowLeftToLine className="size-4" /> Trim end to playhead
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => clipOp("reverse")}>
-                          <Repeat className="size-4" /> {activeClip.reverse ? "Play clip forward" : "Reverse clip"}
+                          <Repeat className="size-4" />{" "}
+                          {activeClip.reverse ? "Play clip forward" : "Reverse clip"}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => clipOp("normalize")}>
                           <Volume2 className="size-4" /> Normalize clip

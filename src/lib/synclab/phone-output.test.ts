@@ -71,7 +71,10 @@ describe("phone output protection", () => {
     expect(curve[2048 + 512]).toBeCloseTo(0.5, 6);
   });
   it("resumes a visible interrupted phone once without restarting its context", async () => {
-    const ctx = Object.assign(new EventTarget(), { state: "interrupted", resume: vi.fn().mockResolvedValue(undefined) });
+    const ctx = Object.assign(new EventTarget(), {
+      state: "interrupted",
+      resume: vi.fn().mockResolvedValue(undefined),
+    });
     const off = watchPhoneAudio(ctx as unknown as AudioContext, () => true);
     ctx.dispatchEvent(new Event("statechange"));
     ctx.dispatchEvent(new Event("statechange"));
@@ -102,7 +105,9 @@ describe("phone output protection", () => {
   it("a hot kick-and-bass mix is louder than before yet still passes unchanged", () => {
     const hotMixPeak = 1.45;
     expect(PHONE_OUTPUT_HEADROOM * hotMixPeak).toBeLessThanOrEqual(PHONE_OUTPUT_KNEE);
-    expect(phoneCeiling(PHONE_OUTPUT_HEADROOM * hotMixPeak)).toBe(PHONE_OUTPUT_HEADROOM * hotMixPeak);
+    expect(phoneCeiling(PHONE_OUTPUT_HEADROOM * hotMixPeak)).toBe(
+      PHONE_OUTPUT_HEADROOM * hotMixPeak,
+    );
     expect(PHONE_OUTPUT_HEADROOM).toBeGreaterThan(0.35);
   });
   it("turns a quiet song up and a hot one down so peaks sit just under the knee", () => {

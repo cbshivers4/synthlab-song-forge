@@ -161,9 +161,17 @@ function DjDesk() {
       <div className="dj-style-picker" role="group" aria-label="DJ deck style">
         <span className="dj-label">MIX WITH</span>
         {(["turntable", "cdj"] as const).map((style) => (
-          <Button key={style} variant="outline" aria-pressed={deckStyle === style}
-            onClick={() => { lastDeckStyle = style; setDeckStyle(style); }}>
-            <Disc3 className="size-4" /> {style === "turntable" ? "Turntables" : "Pioneer CDJ-style"}
+          <Button
+            key={style}
+            variant="outline"
+            aria-pressed={deckStyle === style}
+            onClick={() => {
+              lastDeckStyle = style;
+              setDeckStyle(style);
+            }}
+          >
+            <Disc3 className="size-4" />{" "}
+            {style === "turntable" ? "Turntables" : "Pioneer CDJ-style"}
           </Button>
         ))}
       </div>

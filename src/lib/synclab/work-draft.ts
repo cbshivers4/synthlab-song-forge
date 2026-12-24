@@ -102,7 +102,11 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T | undefined> => {
 };
 
 /** Keeps the song as it is right now. The song itself goes first, then its sounds. */
-export function saveWorkDraft(note: Omit<WorkDraftNote, "at">, session: CloudSession, now = Date.now()) {
+export function saveWorkDraft(
+  note: Omit<WorkDraftNote, "at">,
+  session: CloudSession,
+  now = Date.now(),
+) {
   return enqueue(async () => {
     const json = JSON.stringify(session);
     const signature = `${note.userId}|${note.project.id ?? ""}|${note.project.name}|${note.panel}|${note.trackId}|${json}`;

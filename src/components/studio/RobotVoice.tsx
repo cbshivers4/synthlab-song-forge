@@ -83,18 +83,20 @@ const KNOBS: { key: RobotKnob; label: string; name: string; step: number }[] = [
 ];
 const knobText = (key: RobotKnob, v: number) =>
   key === "gate"
-    ? v === 0 ? "Off" : `${Math.round(-60 + v * 36)} dB`
+    ? v === 0
+      ? "Off"
+      : `${Math.round(-60 + v * 36)} dB`
     : key === "note"
-    ? robotNoteName(v)
-    : key === "size"
-      ? v < 0.95
-        ? `Big ${Math.round((1 - v) * 100)}`
-        : v > 1.05
-          ? `Small ${Math.round((v - 1) * 100)}`
-          : "Normal"
-      : key === "speed"
-        ? `${Math.round(v * 100)}%`
-        : `${Math.round(v * 100)}`;
+      ? robotNoteName(v)
+      : key === "size"
+        ? v < 0.95
+          ? `Big ${Math.round((1 - v) * 100)}`
+          : v > 1.05
+            ? `Small ${Math.round((v - 1) * 100)}`
+            : "Normal"
+        : key === "speed"
+          ? `${Math.round(v * 100)}%`
+          : `${Math.round(v * 100)}`;
 
 function Chip({
   label,
@@ -765,8 +767,8 @@ export function RobotVoice() {
           PITCH is the note the robot speaks on. A chord makes the vocoder sound: a synth chord
           shaped into words. SIZE makes a giant or a tiny robot, METAL adds a tube ring, RING a
           growl and GRIT the crunch of an old speech chip. GATE quiets noise between spoken sounds;
-          turn it up for a tighter cutoff, or down to Off to keep the whole voice. The song keeps playing while you try
-          voices.
+          turn it up for a tighter cutoff, or down to Off to keep the whole voice. The song keeps
+          playing while you try voices.
         </p>
       </div>
     </section>

@@ -39,7 +39,10 @@ export async function getMidiAccess(): Promise<AnyAccess | null> {
 
 /* Bluetooth LE MIDI devices connected through Web Bluetooth act as extra inputs. */
 const virtualPorts = new Map<string, string>();
-const virtualHandlers = new Set<{ id: string; fn: (e: { data: Uint8Array }, inputId: string) => void }>();
+const virtualHandlers = new Set<{
+  id: string;
+  fn: (e: { data: Uint8Array }, inputId: string) => void;
+}>();
 export function addVirtualInput(id: string, name: string) {
   virtualPorts.set(id, name);
 }

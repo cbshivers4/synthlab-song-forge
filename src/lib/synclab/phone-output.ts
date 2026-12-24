@@ -48,7 +48,11 @@ export function watchPhoneLevel(
     const next = phoneLevelFor(held);
     if (Math.abs(next - level) < 0.005) return;
     // Down quickly so a louder part is not rounded off for long; up gently so nothing swells.
-    headroom.gain.setTargetAtTime(next / PHONE_CURVE_RANGE, ctx.currentTime, next < level ? 0.01 : 0.25);
+    headroom.gain.setTargetAtTime(
+      next / PHONE_CURVE_RANGE,
+      ctx.currentTime,
+      next < level ? 0.01 : 0.25,
+    );
     level = next;
   });
 }
@@ -64,7 +68,7 @@ export const audioLatencyHint = (phone: boolean): AudioContextLatencyCategory | 
 /** Remove subsonic energy that wastes the small speaker's cone travel, not the saved bass. */
 export const PHONE_OUTPUT_LOWCUT = 35;
 /** Queue extra notes on phones; live faders/knobs still change existing audio immediately. */
-export const playbackScheduleAhead = (phone: boolean) => phone ? 0.6 : 0.3;
+export const playbackScheduleAhead = (phone: boolean) => (phone ? 0.6 : 0.3);
 /** Level the ceiling curve leaves untouched, and the most it ever lets through. */
 export const PHONE_OUTPUT_KNEE = 0.8;
 export const PHONE_OUTPUT_CEILING = 0.98;
@@ -79,7 +83,9 @@ export function phoneCeiling(level: number): number {
   const size = Math.abs(level);
   if (size <= PHONE_OUTPUT_KNEE) return level;
   const room = PHONE_OUTPUT_CEILING - PHONE_OUTPUT_KNEE;
-  return Math.sign(level) * (PHONE_OUTPUT_KNEE + room * Math.tanh((size - PHONE_OUTPUT_KNEE) / room));
+  return (
+    Math.sign(level) * (PHONE_OUTPUT_KNEE + room * Math.tanh((size - PHONE_OUTPUT_KNEE) / room))
+  );
 }
 
 export function phoneCeilingCurve(points = 4097): Float32Array<ArrayBuffer> {
@@ -138,7 +144,12 @@ export function watchPhoneAudio(ctx: AudioContext, visible: () => boolean) {
   const recover = () => {
     if (resuming || !visible() || !["suspended", "interrupted"].includes(ctx.state)) return;
     resuming = true;
-    void ctx.resume().catch(() => undefined).finally(() => { resuming = false; });
+    void ctx
+      .resume()
+      .catch(() => undefined)
+      .finally(() => {
+        resuming = false;
+      });
   };
   ctx.addEventListener("statechange", recover);
   return () => ctx.removeEventListener("statechange", recover);

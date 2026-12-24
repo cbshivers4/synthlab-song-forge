@@ -134,9 +134,7 @@ export function Scope({
     return (
       <div
         className={
-          above
-            ? "scope-expand-host scope-with-tools w-full"
-            : "scope-expand-host relative w-full"
+          above ? "scope-expand-host scope-with-tools w-full" : "scope-expand-host relative w-full"
         }
       >
         {/* On an effect device no key sits on the picture: Expand gets its own row above it. */}

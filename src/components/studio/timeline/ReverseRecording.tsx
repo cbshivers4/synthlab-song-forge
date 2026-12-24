@@ -77,8 +77,14 @@ export function ReverseRecording({ track, onClose }: { track: Track; onClose: ()
         throw new Error("The original track was removed.");
       const id = addTrack("audio", `${track.name} REVERSE`, undefined, { keepPanel: true });
       // A copy starts muted so creating it never doubles the currently playing song.
-      updateTrack(id, { muted: true, color: track.color, volume: 1, gain: 1, pan: 0,
-        sends: { reverb: 0, delay: 0, chorus: 0 } });
+      updateTrack(id, {
+        muted: true,
+        color: track.color,
+        volume: 1,
+        gain: 1,
+        pan: 0,
+        sends: { reverb: 0, delay: 0, chorus: 0 },
+      });
       addClip(id, {
         id: uid(),
         name: `${track.name} REVERSE`,
