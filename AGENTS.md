@@ -71,4 +71,3 @@ Both Paddle webhook paths (/api/public/payments/webhook and legacy /api/public/p
 
 Always-mounted screens use useStudioFields/useStudioSelect, never useStudio(), so sound edits redraw only what shows them; visual clocks pause when hidden.
 - Effect builders read knobs via a newest-value map fed by live callbacks; the build-time plugin is a stale snapshot.
-- Fast-changing readouts (knob numbers, song position) use SteadyText/`.steady-text` and in-place text updates; plain text changes re-measure and restyle whole panels and stall the song clock.
