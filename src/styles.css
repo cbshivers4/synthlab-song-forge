@@ -2247,6 +2247,23 @@ body:has(.name-editor-dialog) [data-sonner-toast] {
     transform-origin: top left;
     transform: rotate(-90deg);
   }
+  /* The app keyboard follows the canvas, so naming must follow it too. Only
+     counter-rotate for Phone keys (the native keyboard), never mix both axes. */
+  .phone-sideways-default:has(.sw-kbd:not([hidden])) .name-editor-dialog {
+    left: 8px;
+    top: 8px;
+    width: calc(100dvh - 16px);
+    max-height: calc(100dvw - var(--sw-keyboard-height, 158px) - 16px);
+    transform: none;
+    gap: 8px;
+    padding: 12px;
+  }
+  .phone-sideways-default:has(.sw-kbd:not([hidden])) .name-editor-dialog form {
+    gap: 8px;
+  }
+  .phone-sideways-default:has(.sw-kbd:not([hidden])) .name-editor-dialog input {
+    height: 44px;
+  }
 }
 /* Sideways phone Edit screen: one scrolling page (title + timeline move together) */
 .phone-edit-scroll {

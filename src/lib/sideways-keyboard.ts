@@ -167,6 +167,13 @@ export function installSidewaysKeyboard() {
 
   const place = () => {
     if (!target) return;
+    // Naming dialogs normally face the native keyboard. With our sideways keyboard,
+    // reserve its full height and keep the whole form (not just the input) above it.
+    document.documentElement.style.setProperty("--sw-keyboard-height", `${root.offsetHeight}px`);
+    if (target.closest(".name-editor-dialog")) {
+      root.dataset["dock"] = "bottom";
+      return;
+    }
     const r = canvasRect(target);
     root.dataset["dock"] = dockFor(r, window.innerWidth, root.offsetHeight);
   };
