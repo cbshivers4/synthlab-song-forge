@@ -1,3 +1,7 @@
+# Dec 24 — First-pass playback
+- [x] Keep the song clock at the requested start while active recordings/samples decode; warm songs start immediately, and Stop cancels pending playback.
+- [x] Browser audio capture at 1280×1800 and 360×670: cold first pass, warm replay and Stop during loading pass. All 1,636 sound tests pass; physical phone and the owner's specific song not tested.
+
 # Current — DJ deck choice
 - [x] MIX WITH offers Turntables / Pioneer CDJ-style on phone and desktop, with digital displays and jog-wheel scratching/seeking on the same live deck engine.
 - [x] Browser at 1280×1800, 360×669 and 740×360: uploaded files on both decks keep playing through style switches; audio sources, gain, crossfader and active mix recording retained. Jog keyboard seek and return to tone-arm view pass. 53 DJ tests pass. Physical phones/controllers not tested; on-screen CDJ styling does not add hardware support.

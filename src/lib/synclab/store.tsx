@@ -1,4 +1,5 @@
 import { clearLiveMix, showLiveMix, showLiveMixChanges } from "./live-mix";
+import { playbackReady } from "./playback-ready";
 import { wakePad } from "./pad-wake";
 import { changesTrackSound, editableTakeSound } from "./editable-take";
 import {
@@ -2480,9 +2481,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     engine.syncMix(tracksRef.current);
     for (const track of tracksRef.current) engine.setInserts(track.id, track.plugins ?? []);
     for (const [target, list] of Object.entries(fxChains)) engine.setFxInserts(target, list);
-    // make sure every arrangement clip is decoded before the playhead reaches it
-    for (const t of tracksRef.current)
-      for (const c of t.clips ?? []) if (c.url) void engine.ensureBuffer(c.url);
+    // Do not advance past a clip's only start event while its audio is still decoding.
+    // Already-decoded songs retain the immediate start path.
+    const mediaReady = playbackReady(engine, tracksRef.current);
+    let waitingForMedia = mediaReady !== null;
 
     // Seconds of audio scheduled in advance. Generous on purpose: a busy page (dragging a knob,
     // adding a track, generating a part) can block the main thread for a few hundred ms, and
@@ -2690,7 +2692,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     };
 
     const pump = () => {
-      if (cancelled || heldAtLoopEnd || heldAtSongEnd) return;
+      if (cancelled || waitingForMedia || heldAtLoopEnd || heldAtSongEnd) return;
       const now = ctx.currentTime;
       const wall = performance.now();
       stallMs = trackStall(stallMs, wall - lastPump - TICK);
@@ -2764,6 +2766,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     };
 
     void ctx.resume?.();
+    if (mediaReady) {
+      void mediaReady.then(() => {
+        if (cancelled) return;
+        waitingForMedia = false;
+        // Loading time is not song time: keep the requested step and rebase its clock.
+        nextTime = ctx.currentTime + 0.06;
+        if (wanted != null && wanted > nextTime && wanted - nextTime < 1) nextTime = wanted;
+        songStartRef.current = { step, time: nextTime };
+        lastPump = performance.now();
+        pump();
+      });
+    }
     pump();
     let raf = requestAnimationFrame(frame);
     const interval = window.setInterval(pump, TICK);
