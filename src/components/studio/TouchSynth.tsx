@@ -1,6 +1,13 @@
 import { getPlayStep } from "@/lib/synclab/playhead";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import {
   ArrowRightToLine,
   ChevronLeft,
@@ -127,7 +134,17 @@ const drumPad = (kind: string, kit?: string) => ({
 const noteName = (pitch: number) => `${KEYS[pitch % 12]}${Math.floor(pitch / 12) - 1}`;
 
 /** `fit`: computer layout — pad and part controls side by side, loop notes swap in for the pad, nothing scrolls. */
-export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean }) {
+export function TouchSynth({
+  track,
+  fit = false,
+  shown = true,
+}: {
+  track: Track;
+  fit?: boolean;
+  /** False while another synth tab is open: loops keep playing, but nothing is redrawn. */
+  shown?: boolean;
+}) {
+  const drawn = useRef<ReactNode>(null);
   const [fitView, setFitView] = useState<"pad" | "notes" | "lfos">("pad");
   const { previewNote, updatePatch, transport, updateTrack, setTransport } = useStudio();
   const settings = track.patch?.touch ?? {
@@ -759,6 +776,10 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
   useEffect(() => {
     say(`SET · ${setName.toUpperCase()}`);
   }, [setName]);
+
+  // Hidden behind another tab: hand back the last picture untouched, so turning knobs elsewhere
+  // on the synth never pays for redrawing this whole page.
+  if (!shown && drawn.current) return drawn.current;
 
   const header = (
     <>
@@ -1646,7 +1667,7 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
       />
     ) : null;
 
-  return (
+  const picture = (
     <section
       ref={root}
       className={`kaoss-face min-w-0 rounded-lg ${fit ? "space-y-2 p-2" : "space-y-3 p-3"}`}
@@ -1684,4 +1705,6 @@ export function TouchSynth({ track, fit = false }: { track: Track; fit?: boolean
       )}
     </section>
   );
+  drawn.current = picture;
+  return picture;
 }

@@ -118,6 +118,17 @@ function sliderFrom(target: El): El | null {
   return null;
 }
 
+/**
+ * Rewrites a label's words in place. Replacing the text node counts as adding an element to the
+ * page, which makes the browser re-check its "contains…" style rules and restyle whole panels.
+ */
+function setWords(el: HTMLElement, words: string) {
+  const node = el.firstChild;
+  if (node && node.nodeType === 3 && !node.nextSibling) {
+    if (node.nodeValue !== words) node.nodeValue = words;
+  } else el.textContent = words;
+}
+
 const installed = new WeakSet<Document>();
 
 /** Call once per document (the main page and each pop-out window). Returns an uninstaller. */
@@ -147,9 +158,22 @@ export function installControlTips(doc: Document = document): () => void {
   let showTimer = 0;
   let hideTimer = 0;
   let lastShown = 0;
+  let shownName = "";
+  // A value changing under the hand only rewrites the number: naming and placing the label read
+  // the page layout, which made every knob step wait for the whole studio to be measured again.
   const watcher = new win.MutationObserver(() => {
-    if (current) render(current, true);
+    if (current) refresh(current);
   });
+
+  function refresh(el: El) {
+    if (!el.isConnected) return hide();
+    const value = isSlider(el)
+      ? sliderValue(el, shownName)
+      : stateWords(el.getAttribute("aria-pressed"), el.getAttribute("aria-checked"));
+    setWords(valueEl, value);
+    if (valueEl.hidden !== !value) valueEl.hidden = !value;
+    lastShown = win!.performance.now();
+  }
 
   const restoreTitle = () => {
     if (current && savedTitle && !current.hasAttribute("title")) {
@@ -177,14 +201,15 @@ export function installControlTips(doc: Document = document): () => void {
   function render(el: El, moved: boolean) {
     if (!el.isConnected) return hide();
     const name = nameOf(el, savedTitle);
+    shownName = name;
     const kind = kindOf(el);
     const slider = isSlider(el);
     const value = slider
       ? sliderValue(el, name)
       : stateWords(el.getAttribute("aria-pressed"), el.getAttribute("aria-checked"));
     if (!name && !value) return hide();
-    nameEl.textContent = name ? (kind ? `${name} · ${kind}` : name) : kind;
-    valueEl.textContent = value;
+    setWords(nameEl, name ? (kind ? `${name} · ${kind}` : name) : kind);
+    setWords(valueEl, value);
     valueEl.hidden = !value;
     // A longer explanation the control already carries (its title), when it adds something.
     const extra = clip(savedTitle, 110);

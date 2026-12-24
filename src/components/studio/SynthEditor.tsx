@@ -612,7 +612,7 @@ function SynthTrackEditor({
         )}
         {/* Stays mounted while other tabs are open so Touch loops keep playing as you turn knobs elsewhere. */}
         <TabsContent value="touch" forceMount className="pt-3 data-[state=inactive]:hidden">
-          <TouchSynth track={track} fit={fit} />
+          <TouchSynth track={track} fit={fit} shown={page === "touch"} />
         </TabsContent>
         <TabsContent value="xy" className="space-y-3 pt-3">
           <div className="synth-xy-grid grid min-w-0 gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">

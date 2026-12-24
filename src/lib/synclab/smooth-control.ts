@@ -346,6 +346,8 @@ export const STREAM_QUIET_MS = 60;
 export const STREAM_HOLD_MS = 900;
 /** While a hardware knob keeps turning, the studio is redrawn at most this often. */
 export const STREAM_MIN_HOLD_MS = 150;
+/** While an on-screen knob or fader is held and redraws are slow, the studio is redrawn at most this often. */
+export const SCREEN_MIN_HOLD_MS = 100;
 /**
  * Mixer faders and pan knobs show their own position straight away (live-mix.ts), so the studio
  * itself is redrawn only once the hand has rested this long, or after a very long move.
@@ -437,6 +439,19 @@ export function pacedCommits({
       // An on-screen edit never waits behind a controller move that is still being held back.
       cancel?.();
       cancel = null;
+      if (lastCost > FREE_MS) {
+        // Redrawing is slow here, and the move is already heard and shown by its own control:
+        // draw when the hand rests, or now and then during a long move, so the playhead, meters
+        // and song clock get most of the time instead of half of it.
+        const hold = t + Math.min(STREAM_HOLD_MS, Math.max(SCREEN_MIN_HOLD_MS, lastCost * 3));
+        deadline = scheduled ? Math.min(deadline, hold) : hold;
+        scheduled = true;
+        cancel = later(
+          toFrame,
+          Math.max(0, busyUntil - t, Math.min(STREAM_QUIET_MS, deadline - t)),
+        );
+        return;
+      }
       scheduled = true;
       const wait = busyUntil - t;
       if (wait > 0) cancel = later(toFrame, wait);
