@@ -145,11 +145,15 @@ export function installControlTips(doc: Document = document): () => void {
   tip.hidden = true;
   const nameEl = doc.createElement("span");
   nameEl.className = "control-tip-name";
+  const valueBox = doc.createElement("span");
+  valueBox.className = "control-tip-value";
+  // The number sits in its own measured box (.steady-text), so a new value is drawn by itself.
   const valueEl = doc.createElement("span");
-  valueEl.className = "control-tip-value";
+  valueEl.className = "steady-text";
+  valueBox.append(valueEl);
   const noteEl = doc.createElement("span");
   noteEl.className = "control-tip-note";
-  tip.append(nameEl, valueEl, noteEl);
+  tip.append(nameEl, valueBox, noteEl);
 
   let current: El | null = null; // what the tip is about
   let hovered: El | null = null; // what the mouse rests on
@@ -165,13 +169,22 @@ export function installControlTips(doc: Document = document): () => void {
     if (current) refresh(current);
   });
 
+  let valueLength = -1;
+  function setValue(value: string) {
+    setWords(valueEl, value);
+    if (value.length !== valueLength) {
+      valueLength = value.length;
+      valueEl.style.setProperty("--steady-ch", String(value.length));
+    }
+    if (valueBox.hidden !== !value) valueBox.hidden = !value;
+  }
+
   function refresh(el: El) {
     if (!el.isConnected) return hide();
     const value = isSlider(el)
       ? sliderValue(el, shownName)
       : stateWords(el.getAttribute("aria-pressed"), el.getAttribute("aria-checked"));
-    setWords(valueEl, value);
-    if (valueEl.hidden !== !value) valueEl.hidden = !value;
+    setValue(value);
     lastShown = win!.performance.now();
   }
 
@@ -209,8 +222,7 @@ export function installControlTips(doc: Document = document): () => void {
       : stateWords(el.getAttribute("aria-pressed"), el.getAttribute("aria-checked"));
     if (!name && !value) return hide();
     setWords(nameEl, name ? (kind ? `${name} · ${kind}` : name) : kind);
-    setWords(valueEl, value);
-    valueEl.hidden = !value;
+    setValue(value);
     // A longer explanation the control already carries (its title), when it adds something.
     const extra = clip(savedTitle, 110);
     const adds = !!extra && !moved && extra.toLowerCase() !== name.toLowerCase();

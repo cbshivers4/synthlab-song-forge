@@ -75,6 +75,7 @@ describe("pacedCommits (one redraw at a time)", () => {
       timers: () => timers,
       advance: (ms: number) => {
         time += ms;
+        return time;
       },
       frame: () => frames.splice(0).forEach((run) => run()),
     };
@@ -108,6 +109,28 @@ describe("pacedCommits (one redraw at a time)", () => {
     expect(draws).toBe(2);
     // The song clock was told to queue ahead for the slow redraw before it started.
     expect(r.braces).toEqual([120]);
+  });
+
+  it("while redraws are slow, a held on-screen control is drawn when the hand rests, not every move", () => {
+    const r = rig();
+    let draws = 0;
+    r.commits.add(() => (draws += 1));
+    r.frame();
+    r.advance(50); // that redraw kept the page busy for 50 ms
+    r.frame();
+    // The hand keeps moving every 16 ms: no redraw is started in between…
+    for (let i = 0; i < 8; i += 1) {
+      r.advance(16);
+      for (const t of r.timers().filter((x) => x.at <= r.advance(0))) t.run();
+      r.commits.add(() => (draws += 1));
+      expect(r.frames).toHaveLength(0);
+    }
+    expect(draws).toBe(1);
+    // …until three times the redraw cost has passed, when everything waiting is drawn once.
+    r.advance(40);
+    r.timers()[0]!.run();
+    r.frame();
+    expect(draws).toBe(9);
   });
 
   it("draws on the very next frame when redraws are quick", () => {

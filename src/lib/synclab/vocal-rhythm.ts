@@ -8,6 +8,8 @@ export interface VocalSlot {
   pitch: number;
   from: number;
   to: number;
+  /** Steps until the next word starts (or the loop ends): how long this word may ring. */
+  room: number;
 }
 /** Split near quiet boundaries, then place every piece on a melody attack, in source order.
  * Boundaries are acoustic estimates, not speech recognition or exact word alignment. */
@@ -64,7 +66,28 @@ export function vocalSlots(
     ),
     from: cuts[i]! / sampleRate,
     to: cuts[i + 1]! / sampleRate,
+    room: Math.max(0.01, (selected[i + 1]?.step ?? steps) - n.step),
   }));
+}
+
+/** A word is never squeezed below this share of its spoken length… */
+export const WORD_MIN_SHARE = 0.6;
+/** …and may run this long (seconds) into the next word while it fades. */
+export const WORD_OVERLAP_SECONDS = 0.08;
+
+/**
+ * How long a spoken word lasts once it starts on its beat (all in samples). A word that fits
+ * before the next one is left exactly as spoken, so nothing is stretched or chopped. A longer
+ * word is tightened, but only a little (WORD_MIN_SHARE); what still does not fit fades out under
+ * the next word instead of being cut off. `fit` is the length to time-stretch to, `heard` how much
+ * of that plays.
+ */
+export function wordFit(natural: number, room: number, sampleRate: number) {
+  const spoken = Math.max(1, Math.round(natural));
+  const space = Math.max(1, Math.round(room));
+  if (spoken <= space) return { fit: spoken, heard: spoken };
+  const fit = Math.max(space, Math.round(spoken * WORD_MIN_SHARE));
+  return { fit, heard: Math.min(fit, space + Math.round(WORD_OVERLAP_SECONDS * sampleRate)) };
 }
 /** Fit a whole source piece into its rhythmic slot without changing its pitch. */
 export function fitVocalSlice(data: Float32Array, target: number): Float32Array {

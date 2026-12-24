@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitVocalSlice, vocalSlots } from "./vocal-rhythm";
+import { fitVocalSlice, vocalSlots, wordFit, WORD_MIN_SHARE } from "./vocal-rhythm";
 import { matchVocoder } from "./match-vocoder";
 const sr = 8000;
 const source = Float32Array.from(
@@ -41,6 +41,21 @@ describe("on-beat words", () => {
       expect(out.every(Number.isFinite)).toBe(true);
       expect(Math.max(...out.map(Math.abs))).toBeGreaterThan(0.2);
     }
+  });
+  it("gives each word the time until the next word starts", () => {
+    const slots = vocalSlots(source, sr, line, 16, "move your body");
+    expect(slots.map((s) => s.room)).toEqual([4, 4, 8]);
+  });
+  it("leaves a word that fits exactly as spoken (no stretching, no chopping)", () => {
+    expect(wordFit(3000, 4000, sr)).toEqual({ fit: 3000, heard: 3000 });
+  });
+  it("only tightens a long word a little and lets the rest fade under the next word", () => {
+    const { fit, heard } = wordFit(10000, 2000, sr);
+    expect(fit).toBe(10000 * WORD_MIN_SHARE);
+    expect(heard).toBeGreaterThan(2000);
+    expect(heard).toBeLessThanOrEqual(2000 + 0.08 * sr);
+    // A word slightly too long still ends where the next one begins.
+    expect(wordFit(2400, 2000, sr)).toEqual({ fit: 2000, heard: 2000 });
   });
   it("does not make a vocal with no melody", () =>
     expect(vocalSlots(source, sr, [], 16)).toEqual([]));

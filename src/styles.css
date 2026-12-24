@@ -6159,14 +6159,15 @@ main[data-panel-full="true"] .mx-console:not(.mx-phone) .mx-master .mx-row-fader
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }
-/* A knob's number and a slider's moving cap are measured on their own: a value changing under the
-   hand must not make the browser measure and restyle the whole instrument on every step. */
+/* Fast-changing readouts (components/studio/SteadyText.tsx) and a slider's moving cap are measured
+   on their own: a value changing under the hand, or the song position ticking, must not make the
+   browser measure and restyle the whole panel around it on every step. */
 @supports (contain-intrinsic-inline-size: 1ch) and (height: 1lh) {
-  .knob-num {
+  .steady-text {
     display: block;
     position: relative;
     contain: layout size;
-    contain-intrinsic-inline-size: calc(var(--knob-ch, 4) * 1ch + 1px);
+    contain-intrinsic-inline-size: calc(var(--steady-ch, 4) * 1ch + 1px);
     height: 1lh;
     white-space: nowrap;
   }

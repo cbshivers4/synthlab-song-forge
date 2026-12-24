@@ -116,6 +116,7 @@ import { useEffect, useRef, useState } from "react";
 import { importAudioToTimeline, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
 import { clipFromFile } from "@/lib/synclab/local-files";
 import { SkipBack } from "lucide-react";
+import { SteadyText } from "./SteadyText";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 const synclabLogo = synclabLogoAsset.url;
 
@@ -1070,9 +1071,14 @@ function PositionDisplay({ bpm, playing }: { bpm: number; playing: boolean }) {
     >
       <span className="label-xs">{abs ? "H:MM:SS.MS" : "BAR | BEAT | TICK"}</span>
       <div className="min-w-[13ch] whitespace-nowrap text-base leading-none tabular-nums text-primary">
-        {abs
-          ? `${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}.${String(ms).padStart(3, "0")}`
-          : `${Math.floor(whole / stepsPerBar()) + 1} | ${Math.floor((whole % stepsPerBar()) / STEPS_PER_BEAT) + 1} | ${String(tick).padStart(3, "0")}`}
+        <SteadyText
+          minCh={13}
+          text={
+            abs
+              ? `${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}.${String(ms).padStart(3, "0")}`
+              : `${Math.floor(whole / stepsPerBar()) + 1} | ${Math.floor((whole % stepsPerBar()) / STEPS_PER_BEAT) + 1} | ${String(tick).padStart(3, "0")}`
+          }
+        />
       </div>
     </button>
   );

@@ -9,7 +9,7 @@ import { airy, robotize, toPeak, trimSilence } from "./robot-voice";
 import { sing } from "./sample-library";
 import { peaksOf } from "./stems";
 
-import { vocalSlots, fitVocalSlice } from "./vocal-rhythm";
+import { vocalSlots, fitVocalSlice, wordFit } from "./vocal-rhythm";
 import { matchVocoder } from "./match-vocoder";
 
 const SR = 44100;
@@ -314,8 +314,8 @@ export async function renderWords(
       controls,
       mode === "sing" || controls.vocoder ? midi : null,
     );
-    // Sample pitch is applied first, then WSOLA restores the slot's exact duration.
-    const target = Math.max(1, Math.round(slot.length * sec * sample.sampleRate));
+    // Sample pitch is applied first; the word then starts on its beat and keeps its spoken length
+    // whenever it fits, so the phrase flows instead of being squeezed and cut note by note.
     const pitched =
       shaped.rate === 1
         ? shaped.sample.data
@@ -331,9 +331,16 @@ export async function renderWords(
               );
             },
           );
-    const fitted = fitVocalSlice(pitched, target);
+    const { fit, heard } = wordFit(
+      pitched.length,
+      slot.room * sec * sample.sampleRate,
+      sample.sampleRate,
+    );
+    const fitted = fit === pitched.length ? pitched : fitVocalSlice(pitched, fit);
     const buf = bufferOf(ctx, { data: fitted, sampleRate: sample.sampleRate });
-    piece(ctx, bus, buf, slot.step * sec, 0, buf.duration, 1, controls.release);
+    // Every word ends on a short fade, never a hard edge.
+    const fade = Math.max(controls.release ?? 0, 0.03);
+    piece(ctx, bus, buf, slot.step * sec, 0, heard / sample.sampleRate, 1, fade);
   }
   return levelled(await ctx.startRendering());
 }

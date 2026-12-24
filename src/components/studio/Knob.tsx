@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useId, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import { canvasPoint } from "@/lib/synclab/canvas-point";
 import { controlWheelAllowed, usePacedValue, watchWheel } from "@/lib/synclab/smooth-control";
 import { MidiLearnButton } from "./MidiLearn";
+import { SteadyText } from "./SteadyText";
 import { cn } from "@/lib/utils";
 
 interface KnobProps {
@@ -27,19 +28,6 @@ interface KnobProps {
   onCommit?: (() => void) | undefined;
   /** "fader" draws the same control as an upright slider (synth envelopes); the cap follows the hand. */
   shape?: "dial" | "fader";
-}
-
-/**
- * The number under a knob. It keeps its own measured box (sized by its character count), so a
- * value changing under the hand is redrawn on its own; without it every step made the browser
- * measure the whole instrument again, which is what interrupted the song clock and the playhead.
- */
-function KnobNumber({ text }: { text: string }) {
-  return (
-    <span className="knob-num" style={{ "--knob-ch": text.length } as CSSProperties}>
-      {text}
-    </span>
-  );
 }
 
 /** Envelope stages are drawn as upright sliders on every synth. */
@@ -319,7 +307,7 @@ export function Knob({
         <span className="flex min-w-0 flex-col leading-none">
           <span className="hardware-knob-label label-xs text-[9px] leading-none">{label}</span>
           <span className="hardware-knob-value font-mono text-[11px] font-semibold text-foreground">
-            <KnobNumber text={display} />
+            <SteadyText text={display} />
           </span>
         </span>
         {midiTarget && <MidiLearnButton {...midiTarget} label={ariaLabel ?? label} />}
@@ -339,7 +327,7 @@ export function Knob({
       <span className="hardware-knob-label label-xs text-[9px] leading-none">{label}</span>
       {midiTarget && <MidiLearnButton {...midiTarget} label={ariaLabel ?? label} />}
       <span className="hardware-knob-value font-mono text-[10px] text-foreground/70">
-        <KnobNumber text={display} />
+        <SteadyText text={display} />
       </span>
     </div>
   );
