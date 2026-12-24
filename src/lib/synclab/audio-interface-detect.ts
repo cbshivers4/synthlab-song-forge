@@ -1,11 +1,13 @@
 /**
  * Decides whether an audio interface is plugged in, from the device names the browser reports.
  * Built-in microphones/speakers and Bluetooth headsets are not interfaces, so Settings hides
- * every interface detail until a real one (USB or a known interface brand) shows up.
+ * interface details unless a recognizable interface name shows up. USB alone does not
+ * identify an interface: webcams, microphones and headsets also expose USB audio.
  */
 const BRANDS =
-  /\b(usb|volt|focusrite|scarlett|clarett|universal audio|apollo|presonus|audiobox|studio ?\d+c|steinberg|ur\d{2}|behringer|umc\d+|motu|m-?audio|m-?track|audient|evo \d|id\d+|ssl ?\d|solid state logic|komplete audio|native instruments|zoom|tascam|rme|babyface|fireface|roland|rubix|arturia|minifuse|apogee|duet|antelope|irig|ik multimedia|mbox|avid|line ?6|mackie|esi|yamaha ag|ag0\d|rode(caster)?|shure mvi|interface)\b/i;
-const NOT_INTERFACE = /\b(bluetooth|airpods|hands-?free|headset|beats|buds)\b/i;
+  /\b(volt|focusrite|scarlett|clarett|universal audio|apollo|presonus|audiobox|studio ?\d+c|steinberg|ur\d{2}|behringer|umc\d+|motu|m-?audio|m-?track|audient|evo \d|id\d+|ssl ?\d|solid state logic|komplete audio|native instruments|zoom|tascam|rme|babyface|fireface|roland|rubix|arturia|minifuse|apogee|duet|antelope|irig|ik multimedia|mbox|avid|line ?6|mackie|esi|yamaha ag|ag0\d|rodecaster|shure mvi|audio interface)\b/i;
+const NOT_INTERFACE =
+  /\b(bluetooth|airpods|hands-?free|headset|headphones|beats|buds|webcam|virtual|aggregate|blackhole|loopback|screen recording)\b/i;
 
 /** Chrome lists the system default twice ("Default - Scarlett 2i2"); compare the real name. */
 export function cleanDeviceLabel(label: string): string {
