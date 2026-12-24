@@ -139,8 +139,16 @@ export function tidyMarkers(markers: WarpMarker[], length: number, endDst = leng
   return out;
 }
 
-export function warpSegments(markers: WarpMarker[], length: number, endDst = length): WarpSegment[] {
-  const pts = [{ src: 0, dst: 0 }, ...tidyMarkers(markers, length, endDst), { src: length, dst: endDst }];
+export function warpSegments(
+  markers: WarpMarker[],
+  length: number,
+  endDst = length,
+): WarpSegment[] {
+  const pts = [
+    { src: 0, dst: 0 },
+    ...tidyMarkers(markers, length, endDst),
+    { src: length, dst: endDst },
+  ];
   const segs: WarpSegment[] = [];
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i - 1]!;
@@ -549,7 +557,8 @@ export function speechWav(mono: Float32Array, sampleRate: number): Uint8Array {
   const frames = Math.floor(mono.length / factor);
   const bytes = new Uint8Array(44 + frames * 2);
   const v = new DataView(bytes.buffer);
-  const text = (o: number, s: string) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  const text = (o: number, s: string) =>
+    [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
   text(0, "RIFF");
   v.setUint32(4, 36 + frames * 2, true);
   text(8, "WAVEfmt ");

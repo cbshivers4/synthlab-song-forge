@@ -13,7 +13,8 @@ export const transcribeLyricsFn = createServerFn({ method: "POST" })
     const file = d.get("file");
     if (!(file instanceof Blob)) throw new Error("Send the clip audio as a file.");
     if (file.size < 1024) throw new Error("This clip is too short to hear any words.");
-    if (file.size > MAX_BYTES) throw new Error("This clip is too long. Trim it to ten minutes or less.");
+    if (file.size > MAX_BYTES)
+      throw new Error("This clip is too long. Trim it to ten minutes or less.");
     return { file };
   })
   .handler(async ({ data, context }) => {

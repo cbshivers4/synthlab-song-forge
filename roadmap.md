@@ -1,3 +1,7 @@
+# Dec 24 — Audio clip tools
+- [x] AUDIO TOOLS in the audio clip editor: Warp (markers, hits to grid, fit to bars, pitch kept), Strip silence with fades, Chords (on-device, add as chord track), Lyrics (AI, timed lines, editable), Note pitch (own note editor) and Melodyne WAV round trip. Clip gain and fades were already in the editor; gain knob now labelled CLIP GAIN.
+- [x] 15 focused tests on generated audio; browser at 1334x986 in test mode exercised every tool on an imported recording; lyric service tried once on a generated spoken line (timed lines returned). Not checked: phone layout, listening by ear, long songs, Cloud save/reopen of warped clips, lyrics through a signed-in account. ARA/Melodyne inside the app is not possible in a browser and is stated as such.
+
 # Dec 24 — Compact computer timeline
 - [x] Medium 104px desktop lanes and tighter 64px bar spacing; matching ruler and unchanged 360px logo. Browser checks at 1334×986 confirm alignment, visible controls and keyboard resizing; build OK. Phone presentation and audio processing unchanged.
 

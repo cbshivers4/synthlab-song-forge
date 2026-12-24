@@ -52,7 +52,14 @@ describe("strip silence", () => {
     expect(soundRegions(talk, SR, 0, talk.length / SR)).toHaveLength(1);
   });
   it("leaves every piece where it was heard on the timeline", () => {
-    const clip: AudioClip = { id: "a", name: "Vox", peaks: [], duration: 3.5, start: 16, offset: 0 };
+    const clip: AudioClip = {
+      id: "a",
+      name: "Vox",
+      peaks: [],
+      duration: 3.5,
+      start: 16,
+      offset: 0,
+    };
     let n = 0;
     const pieces = stripSilenceClips(
       clip,

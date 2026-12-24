@@ -91,11 +91,12 @@ export function ClipTools({
   const beatClip = stepSec * 4 * rate;
   const songStep = (t: number) => clipStart + t / rate / stepSec;
 
+  const open = tab !== null;
   useEffect(() => {
     let off = false;
     setAudio(null);
     setLoadError("");
-    if (!tab) return;
+    if (!open) return;
     if (!clip.url) {
       setLoadError("This clip has no audio file attached.");
       return;
@@ -117,7 +118,8 @@ export function ClipTools({
           return d;
         });
         const mono = new Float32Array(b - a);
-        for (const c of chs) for (let i = 0; i < mono.length; i++) mono[i]! += (c[i] ?? 0) / chs.length;
+        for (const c of chs)
+          for (let i = 0; i < mono.length; i++) mono[i]! += (c[i] ?? 0) / chs.length;
         setAudio({
           chs,
           mono,
@@ -128,7 +130,7 @@ export function ClipTools({
     return () => {
       off = true;
     };
-  }, [tab === null, clip.url, offset, length, clip.reverse]);
+  }, [open, clip.url, offset, length, clip.reverse]);
 
   /** Puts new audio in the clip at the same place and keeps the earlier audio as a take. */
   const replaceAudio = async (chs: Float32Array[], sr: number, was: string) => {
@@ -243,7 +245,8 @@ export function ClipTools({
                       activeClipId: pieces[0]!.id,
                     });
                     toast.success(`Silence removed — ${pieces.length} clips`, {
-                      description: "Each piece has a short fade and stays in time. Undo brings the clip back.",
+                      description:
+                        "Each piece has a short fade and stays in time. Undo brings the clip back.",
                     });
                     onClose();
                   }}
@@ -261,7 +264,8 @@ export function ClipTools({
                       updateClip(track.id, clip.id, { chords });
                       if (!chords.length)
                         toast("No clear chords found", {
-                          description: "Chord reading needs notes that ring together, like keys, pads or guitar.",
+                          description:
+                            "Chord reading needs notes that ring together, like keys, pads or guitar.",
                         });
                     })
                   }
@@ -308,7 +312,9 @@ export function ClipTools({
                       const form = new FormData();
                       form.append(
                         "file",
-                        new Blob([speechWav(audio.mono, audio.sr) as BlobPart], { type: "audio/wav" }),
+                        new Blob([speechWav(audio.mono, audio.sr) as BlobPart], {
+                          type: "audio/wav",
+                        }),
                         "clip.wav",
                       );
                       let res: Awaited<ReturnType<typeof transcribe>>;
@@ -356,24 +362,36 @@ export function ClipTools({
                     if (!audio) return;
                     downloadBlob(
                       new Blob(
-                        [pcmWavBytes([audio.chs[0]!, audio.chs[1] ?? audio.chs[0]!], audio.sr, 24) as BlobPart],
+                        [
+                          pcmWavBytes(
+                            [audio.chs[0]!, audio.chs[1] ?? audio.chs[0]!],
+                            audio.sr,
+                            24,
+                          ) as BlobPart,
+                        ],
                         { type: "audio/wav" },
                       ),
                       safeFileName(`${clip.name} for Melodyne`),
                     );
                     toast.success("Clip saved as a WAV file", {
-                      description: "Open it in Melodyne, save the tuned file, then bring it back here.",
+                      description:
+                        "Open it in Melodyne, save the tuned file, then bring it back here.",
                     });
                   }}
                   onReturn={(file) =>
                     void run("Bringing the file back…", async () => {
-                      const buf = await decodeAudioFile(getEngine().init(), await file.arrayBuffer());
-                      const chs = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) =>
-                        buf.getChannelData(c).slice(),
+                      const buf = await decodeAudioFile(
+                        getEngine().init(),
+                        await file.arrayBuffer(),
+                      );
+                      const chs = Array.from(
+                        { length: Math.min(2, buf.numberOfChannels) },
+                        (_, c) => buf.getChannelData(c).slice(),
                       );
                       await replaceAudio(chs, buf.sampleRate, "before Melodyne");
                       toast.success("Tuned file is back in the clip", {
-                        description: "Same place on the timeline. The earlier audio is under Takes.",
+                        description:
+                          "Same place on the timeline. The earlier audio is under Takes.",
                       });
                     })
                   }
@@ -488,7 +506,11 @@ function WarpTool({
   const beatPhase = (((phaseSteps * stepClip) % beatClip) + beatClip) % beatClip;
   const beats = useMemo(() => {
     const out: number[] = [];
-    for (let t = beatPhase > 1e-6 ? beatClip - beatPhase : 0; t < total && out.length < 400; t += beatClip)
+    for (
+      let t = beatPhase > 1e-6 ? beatClip - beatPhase : 0;
+      t < total && out.length < 400;
+      t += beatClip
+    )
       out.push(t);
     return out;
   }, [beatClip, beatPhase, total]);
@@ -512,7 +534,8 @@ function WarpTool({
       const hi = (ms[i + 1]?.dst ?? endDst) - 0.02;
       return ms.map((m, j) => (j === i ? { ...m, dst: Math.max(lo, Math.min(hi, dst)) } : m));
     });
-  const moved = markers.some((m) => Math.abs(m.dst - m.src) > 0.002) || Math.abs(endDst - length) > 0.002;
+  const moved =
+    markers.some((m) => Math.abs(m.dst - m.src) > 0.002) || Math.abs(endDst - length) > 0.002;
   const bars = Math.max(1, Math.round(length / barClip));
 
   return (
@@ -588,7 +611,13 @@ function WarpTool({
           className={toolButton}
           title="Put a marker on every hit found in the clip"
           onClick={() => {
-            setMarkers(tidyMarkers(hits.map((t) => ({ src: t, dst: t })), length, endDst));
+            setMarkers(
+              tidyMarkers(
+                hits.map((t) => ({ src: t, dst: t })),
+                length,
+                endDst,
+              ),
+            );
             if (!hits.length) toast("No clear hits found in this clip.");
           }}
         >
@@ -681,10 +710,38 @@ function SilenceTool({
     [audio, length, opts],
   );
   const kept = regions.reduce((s, r) => s + r.end - r.start, 0);
-  const controls: { key: keyof typeof opts; label: string; min: number; max: number; step: number; show: string }[] = [
-    { key: "thresholdDb", label: "QUIETER THAN", min: -70, max: -10, step: 1, show: `${opts.thresholdDb} dB` },
-    { key: "minSilence", label: "GAPS LONGER THAN", min: 0.05, max: 2, step: 0.05, show: `${opts.minSilence.toFixed(2)} s` },
-    { key: "pad", label: "KEEP AROUND SOUND", min: 0, max: 0.3, step: 0.005, show: `${Math.round(opts.pad * 1000)} ms` },
+  const controls: {
+    key: keyof typeof opts;
+    label: string;
+    min: number;
+    max: number;
+    step: number;
+    show: string;
+  }[] = [
+    {
+      key: "thresholdDb",
+      label: "QUIETER THAN",
+      min: -70,
+      max: -10,
+      step: 1,
+      show: `${opts.thresholdDb} dB`,
+    },
+    {
+      key: "minSilence",
+      label: "GAPS LONGER THAN",
+      min: 0.05,
+      max: 2,
+      step: 0.05,
+      show: `${opts.minSilence.toFixed(2)} s`,
+    },
+    {
+      key: "pad",
+      label: "KEEP AROUND SOUND",
+      min: 0,
+      max: 0.3,
+      step: 0.005,
+      show: `${Math.round(opts.pad * 1000)} ms`,
+    },
   ];
   return (
     <>
@@ -694,7 +751,10 @@ function SilenceTool({
             key={r.start}
             aria-hidden
             className="pointer-events-none absolute inset-y-0 border-x border-primary bg-primary/20"
-            style={{ left: `${(r.start / length) * 100}%`, width: `${((r.end - r.start) / length) * 100}%` }}
+            style={{
+              left: `${(r.start / length) * 100}%`,
+              width: `${((r.end - r.start) / length) * 100}%`,
+            }}
           />
         ))}
       </Strip>
@@ -759,18 +819,39 @@ function ChordTool({
   return (
     <>
       <Row>
-        <Button size="sm" variant="secondary" className={toolButton} disabled={Boolean(busy)} onClick={onRead}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className={toolButton}
+          disabled={Boolean(busy)}
+          onClick={onRead}
+        >
           {chords.length ? "READ CHORDS AGAIN" : "READ CHORDS"}
         </Button>
-        <Button size="sm" variant="secondary" className={toolButton} disabled={!chords.length} onClick={onTrack}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className={toolButton}
+          disabled={!chords.length}
+          onClick={onTrack}
+        >
           ADD AS CHORD TRACK
         </Button>
-        <Button size="sm" variant="ghost" className={toolButton} disabled={!chords.length} onClick={onClear}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className={toolButton}
+          disabled={!chords.length}
+          onClick={onClear}
+        >
           CLEAR
         </Button>
       </Row>
       {chords.length > 0 && (
-        <ul className="flex max-h-32 flex-wrap gap-1 overflow-y-auto" aria-label="Chords in this clip">
+        <ul
+          className="flex max-h-32 flex-wrap gap-1 overflow-y-auto"
+          aria-label="Chords in this clip"
+        >
           {chords.map((c) => (
             <li
               key={c.t}
@@ -812,7 +893,13 @@ function LyricTool({
   return (
     <>
       <Row>
-        <Button size="sm" variant="secondary" className={toolButton} disabled={Boolean(busy)} onClick={onWrite}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className={toolButton}
+          disabled={Boolean(busy)}
+          onClick={onWrite}
+        >
           {lines.length ? "WRITE DOWN AGAIN" : "WRITE DOWN LYRICS"}
         </Button>
         <Button
@@ -892,11 +979,24 @@ function PitchTool({
     setPicked(0);
     if (!found.length)
       toast("No single notes found", {
-        description: "This works on one voice at a time — a vocal, a bass or a lead — not on chords or drums.",
+        description:
+          "This works on one voice at a time — a vocal, a bass or a lead — not on chords or drums.",
       });
   };
-  const lo = Math.floor(Math.min(...(notes?.map((n, i) => n.midi + (shift[i] ?? 0)) ?? [60]), ...(notes?.map((n) => n.midi) ?? [60]))) - 2;
-  const hi = Math.ceil(Math.max(...(notes?.map((n, i) => n.midi + (shift[i] ?? 0)) ?? [60]), ...(notes?.map((n) => n.midi) ?? [60]))) + 2;
+  const lo =
+    Math.floor(
+      Math.min(
+        ...(notes?.map((n, i) => n.midi + (shift[i] ?? 0)) ?? [60]),
+        ...(notes?.map((n) => n.midi) ?? [60]),
+      ),
+    ) - 2;
+  const hi =
+    Math.ceil(
+      Math.max(
+        ...(notes?.map((n, i) => n.midi + (shift[i] ?? 0)) ?? [60]),
+        ...(notes?.map((n) => n.midi) ?? [60]),
+      ),
+    ) + 2;
   const span = Math.max(4, hi - lo);
   const H = 150;
   const yOf = (m: number) => ((hi - m) / span) * H;
@@ -970,7 +1070,9 @@ function PitchTool({
               style={{ top: yOf(m) }}
             >
               {m % 12 === 0 && (
-                <span className="absolute left-1 -top-2 font-mono text-[10px] text-primary">{midiName(m)}</span>
+                <span className="absolute left-1 -top-2 font-mono text-[10px] text-primary">
+                  {midiName(m)}
+                </span>
               )}
             </span>
           ))}
@@ -1057,7 +1159,13 @@ function MelodyneTool({
   return (
     <>
       <Row>
-        <Button size="sm" variant="secondary" className={toolButton} disabled={!ready} onClick={onSend}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className={toolButton}
+          disabled={!ready}
+          onClick={onSend}
+        >
           1 · SAVE CLIP FOR MELODYNE
         </Button>
         <Button
