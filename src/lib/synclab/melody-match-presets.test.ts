@@ -19,7 +19,7 @@ describe("melody match presets", () => {
   it("synth presets use real sounds, stay inside the knob ranges and all differ", () => {
     const names = new Set(SYNTH_PRESETS.map((p) => p.name));
     for (const list of Object.values(SYNTH_MATCH_PRESETS)) {
-      expect(list).toHaveLength(12);
+      expect(list.length).toBeGreaterThanOrEqual(12);
       unique(list);
       expect(new Set(list.map((p) => JSON.stringify(p.data))).size).toBe(list.length);
       for (const { data } of list) {
@@ -36,8 +36,10 @@ describe("melody match presets", () => {
     expect(Object.keys(SYNTH_MATCH_PRESETS).sort()).toEqual([
       "answer",
       "arp",
+      "bass",
       "chords",
       "fx",
+      "lead",
       "stabs",
     ]);
     // The first preset of each part is the sound exactly as it was made.

@@ -11,7 +11,7 @@ export interface MatchPreset<T> {
   name: string;
   data: T;
 }
-export type SynthPart = "chords" | "answer" | "arp" | "stabs" | "fx";
+export type SynthPart = "chords" | "answer" | "arp" | "stabs" | "fx" | "bass" | "lead";
 /** The sound and shape of one added synth part. */
 export interface SynthSet {
   sound: string;
@@ -81,6 +81,14 @@ export const SYNTH_MATCH_PRESETS: Record<SynthPart, MatchPreset<SynthSet>[]> = {
     ["Bright Horn Section", "Horn Section", 1, 1.3],
     ["Muted House Stab", "SYNCE 4 Muted House Stab", 0, 0.7],
     ["Choir Air", "Choir Air", 0, 1, 0.3, 2],
+    ["Dark Lab Pad", "Dark Lab Pad"],
+    ["Midnight Choir Pad", "Midnight Choir Pad"],
+    ["Cold Storage Pad", "Cold Storage Pad"],
+    ["Black Glass Pad", "Black Glass Pad"],
+    ["Underground Swell", "Underground Swell Pad"],
+    ["Night Shift Pad", "Night Shift Pad"],
+    ["Deep Dark Drone Pad", "Dark Drone Pad", 0, 0.8],
+    ["Submerged Dark Pad", "Submerge Pad", -1, 0.6, 1.2, 3],
   ]),
   answer: synths([
     ["Bell Pluck", "Bell Pluck"],
@@ -137,6 +145,34 @@ export const SYNTH_MATCH_PRESETS: Record<SynthPart, MatchPreset<SynthSet>[]> = {
     ["Digital Drop", "Chiptune Blip", -1, 0.7, 0.001, 0.4],
     ["Electro Bleep", "Electro Bleep", 1],
     ["Submerged Atmosphere", "Submerge Pad", -1, 0.7, 1.5, 3],
+  ]),
+  bass: synths([
+    ["Electro Tech Bass", "Electro Tech Bass"],
+    ["Techno City Bass", "Techno City Bass"],
+    ["Robot Funk Bass", "Robot Funk Bass"],
+    ["Machine Sub Pluck", "Machine Sub Pluck"],
+    ["Cyber Glide Bass", "Cyber Glide Bass"],
+    ["Ghetto Tech Bass", "Ghetto Tech Bass"],
+    ["Deep Sub", "Sub Pressure"],
+    ["Round Funk Bass", "Round Bass"],
+    ["Analog Mono Bass", "Analog Mono Bass"],
+    ["Punch Bass", "Punch Bass"],
+    ["Dark Tech Bass", "Electro Tech Bass", 0, 0.6],
+    ["Sine Thump", "Sine Thump Bass"],
+  ]),
+  lead: synths([
+    ["Cybotron Lead", "Cybotron Lead"],
+    ["Electro Bleep", "Electro Bleep"],
+    ["Dark Mono Lead", "Dark Mono Lead"],
+    ["Funk Lead", "ARP Odyssey Style Funk Lead"],
+    ["Glide Mono Lead", "Mono Glide Lead"],
+    ["Bell Pluck", "Bell Pluck"],
+    ["Talkbox Vox", "Talkbox Vox"],
+    ["Clav Funk", "Clav Funk"],
+    ["Rhodes Soul", "Rhodes Soul"],
+    ["Whistle Lead High", "Whistle Lead", 1],
+    ["Square Caller", "Square Caller"],
+    ["Vocal Lead", "Vocal Lead"],
   ]),
 };
 

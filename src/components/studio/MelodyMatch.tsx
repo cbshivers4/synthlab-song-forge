@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { braceForStall } from "@/lib/synclab/smooth-control";
 import {
+  AudioLines,
   Bot,
   Drum,
   Mic2,
@@ -72,7 +73,6 @@ import {
   melodyCandidates,
   melodyOf,
   padChords,
-  pickMelodyTrack,
   stabs,
   stabStyleName,
   vocalLine,
@@ -80,6 +80,7 @@ import {
   type DrumStyleId,
   type MatchHit,
   type MatchNote,
+  type SongKey,
 } from "@/lib/synclab/melody-match";
 import {
   SAMPLE_DEFAULTS,
@@ -98,6 +99,18 @@ import {
   type VoiceStyleId,
   type WordsMode,
 } from "@/lib/synclab/melody-match-render";
+import {
+  BASS_STYLES,
+  bassFromBeat,
+  bassStyleName,
+  beatCandidates,
+  beatFromHits,
+  beatMelody,
+  beatOf,
+  pickSource,
+  songKeyNotes,
+  type BassStyleId,
+} from "@/lib/synclab/beat-match";
 import { speakPhraseFn } from "@/utils/vocal-phrase.functions";
 import "./melody-match.css";
 
@@ -110,7 +123,12 @@ const SOUND_GROUPS: Record<SynthPart, string[]> = {
   arp: ["Arpeggio", "Sequence", "Pluck", "Plucks", "Bells", "Percussive"],
   stabs: ["Stabs", "Brass", "Rave", "Dub", "Detroit Techno", "Poly Synth", "Acid Bass"],
   fx: ["FX", "Industrial", "Robotic", "Rave", "Retro", "Detroit Techno", "Detroit Electro"],
+  bass: ["Bass", "Detroit Electro", "Ghetto Tech", "Poly Synth · Bass"],
+  lead: ["Lead", "Detroit Electro", "Pluck", "Bells", "Keyboard", "Synth", "Detroit Classics"],
 };
+const KEY_NOTES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+/** The key a beat starts in when the song has no synth notes to take it from. */
+const DEFAULT_BEAT_KEY: SongKey = { root: 5, minor: true };
 const soundsFor = (part: SynthPart) =>
   SOUND_GROUPS[part].map((category) => ({
     category,
@@ -166,6 +184,9 @@ interface Settings {
   /** typed words on the voice part, or null for the wordless singer/robot */
   words: WordsMode | null;
   drumStyle: DrumStyleId;
+  bassStyle: BassStyleId;
+  /** the key picked for a beat, or null to take it from the song's own synth parts */
+  beatKey: SongKey | null;
   /** drum sounds left out of the whole beat */
   drumOff: string[];
   robot: boolean;
@@ -382,27 +403,24 @@ export function MelodyMatch() {
   const speak = useServerFn(speakPhraseFn);
   const barSteps = stepsPerBar();
 
-  const [sourceId, setSourceId] = useState<string | null>(null);
-  const candidates = useMemo(() => melodyCandidates(tracks), [tracks]);
-  const source = useMemo(
-    () => pickMelodyTrack(tracks, sourceId ?? selectedId),
-    [tracks, sourceId, selectedId],
-  );
-  // Adding a part selects its new channel; keep matching the melody that was chosen first.
-  useEffect(() => {
-    if (source && sourceId !== source.id) setSourceId(source.id);
-  }, [source, sourceId]);
-  const mel = useMemo(
-    () => (source ? melodyOf(source, barSteps) : null),
-    [source?.notes, source?.steps, barSteps], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  const key = useMemo(() => (mel ? detectKey(mel.notes) : null), [mel]);
-
   const [cfg, setCfg] = useState<Settings>(() => ({
-    seed: { voice: 0, chop: 0, drums: 0, chords: 0, answer: 0, arp: 0, stabs: 0, fx: 0 },
+    seed: {
+      voice: 0,
+      chop: 0,
+      drums: 0,
+      chords: 0,
+      answer: 0,
+      arp: 0,
+      stabs: 0,
+      fx: 0,
+      bass: 0,
+      lead: 0,
+    },
     voice: "ah",
     words: null,
     drumStyle: "ghettotech",
+    bassStyle: "electrofunk",
+    beatKey: null,
     drumOff: [],
     robot: false,
     voiceCtl: VOICE_DEFAULTS,
@@ -413,14 +431,67 @@ export function MelodyMatch() {
       arp: synthSet("Metro Pluck"),
       stabs: synthSet("SYNCE 4 Detroit Chord Stab"),
       fx: synthSet("Riser FX"),
+      bass: synthSet("Electro Tech Bass"),
+      lead: synthSet("Cybotron Lead"),
     },
   }));
+
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const candidates = useMemo(() => melodyCandidates(tracks), [tracks]);
+  const beats = useMemo(() => beatCandidates(tracks), [tracks]);
+  const source = useMemo(
+    () => pickSource(tracks, sourceId, selectedId),
+    [tracks, sourceId, selectedId],
+  );
+  // Adding a part selects its new channel; keep matching what was chosen first.
+  useEffect(() => {
+    if (source && sourceId !== source.id) setSourceId(source.id);
+  }, [source, sourceId]);
+  /** Matching a drum beat: the melody is written from the beat instead of read from a synth. */
+  const sourceBeat = useMemo(
+    () => (source?.kind === "drum" ? beatOf(source, barSteps) : null),
+    [source?.kind, source?.pads, source?.steps, barSteps], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const autoKey = useMemo(() => {
+    const notes = sourceBeat ? songKeyNotes(tracks) : [];
+    return notes.length ? detectKey(notes) : DEFAULT_BEAT_KEY;
+  }, [sourceBeat, tracks]);
+  const beatKey = cfg.beatKey ?? autoKey;
+  const mel = useMemo(
+    () =>
+      sourceBeat
+        ? beatMelody(sourceBeat, beatKey, barSteps, cfg.seed.lead)
+        : source
+          ? melodyOf(source, barSteps)
+          : null,
+    [sourceBeat, beatKey, cfg.seed.lead, source?.notes, source?.steps, barSteps], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const key = useMemo(
+    () => (sourceBeat ? beatKey : mel ? detectKey(mel.notes) : null),
+    [sourceBeat, beatKey, mel],
+  );
   // The newest settings, song and spoken voices, read by work that finishes after a render.
   const cfgRef = useRef(cfg);
   const [spoken, setSpokenState] = useState<{ chop?: Spoken; voice?: Spoken }>({});
   const spokenRef = useRef(spoken);
-  const now = useRef({ mel, key, tracks, bpm: transport.bpm, playing: transport.playing });
-  now.current = { mel, key, tracks, bpm: transport.bpm, playing: transport.playing };
+  const live = {
+    mel,
+    key,
+    tracks,
+    bpm: transport.bpm,
+    playing: transport.playing,
+    beat: sourceBeat,
+    autoKey,
+  };
+  const now = useRef(live);
+  now.current = live;
+  /** The melody and key for the newest settings (a beat's melody follows its key and version). */
+  const songNow = () => {
+    const { beat, autoKey: auto } = now.current;
+    if (!beat) return { m: now.current.mel, k: now.current.key };
+    const k = cfgRef.current.beatKey ?? auto;
+    return { m: beatMelody(beat, k, barSteps, cfgRef.current.seed.lead), k };
+  };
 
   const [phrase, setPhrase] = useState("");
   const [lyrics, setLyrics] = useState("");
@@ -562,6 +633,8 @@ export function MelodyMatch() {
       arp: "MATCH ARPEGGIO",
       stabs: "MATCH STABS",
       fx: "MATCH FX",
+      bass: "MATCH BASSLINE",
+      lead: "BEAT MELODY",
     }[part];
   };
 
@@ -581,7 +654,8 @@ export function MelodyMatch() {
 
   /** Works the part out for the newest settings (voices are rendered to audio first). */
   const prepare = async (part: PartKey): Promise<Made | null> => {
-    const { mel: m, key: k, bpm } = now.current;
+    const { bpm } = now.current;
+    const { m, k } = songNow();
     const c = cfgRef.current;
     if (!m || !k) return null;
     const s = c.seed[part];
@@ -622,16 +696,34 @@ export function MelodyMatch() {
     }
     if (part === "drums")
       return { kind: "drums", hits: withoutSounds(drumHits(c), c.drumOff), steps: m.steps };
+    if (part === "lead" && !now.current.beat) return null;
     const notes =
-      part === "chords"
-        ? padChords(m, k, barSteps, s)
-        : part === "answer"
-          ? counterMelody(m, k, barSteps, s)
-          : part === "arp"
-            ? arpeggio(m, k, barSteps, s)
-            : part === "stabs"
-              ? stabs(m, k, barSteps, s)
-              : fxPattern(m, k, barSteps, s);
+      part === "lead"
+        ? m.notes
+        : part === "bass"
+          ? bassFromBeat(
+              m,
+              k,
+              // The beat being matched, otherwise Melody Match's own drums for this melody.
+              now.current.beat ??
+                beatFromHits(
+                  drumPattern(m, barSteps, c.drumStyle, c.seed.drums),
+                  m.steps,
+                  barSteps,
+                ),
+              barSteps,
+              c.bassStyle,
+              s,
+            )
+          : part === "chords"
+            ? padChords(m, k, barSteps, s)
+            : part === "answer"
+              ? counterMelody(m, k, barSteps, s)
+              : part === "arp"
+                ? arpeggio(m, k, barSteps, s)
+                : part === "stabs"
+                  ? stabs(m, k, barSteps, s)
+                  : fxPattern(m, k, barSteps, s);
     return { kind: "notes", notes, steps: m.steps, set: c.synths[part] };
   };
 
@@ -748,8 +840,17 @@ export function MelodyMatch() {
     );
     toast.success(`${label} added to the timeline on its own channel`);
   };
-  const another = (part: PartKey) =>
-    change({ seed: { ...cfgRef.current.seed, [part]: cfgRef.current.seed[part] + 1 } }, part);
+  /** A new beat melody or key changes what every part fits: parts being tried follow along. */
+  const changeSong = (patch: Partial<Settings>) => {
+    const lead = previews.current.lead ? ("lead" as const) : undefined;
+    change(patch, lead);
+    for (const p of Object.keys(previews.current) as PartKey[]) if (p !== "lead") void play(p);
+  };
+  const another = (part: PartKey) => {
+    const seed = { ...cfgRef.current.seed, [part]: cfgRef.current.seed[part] + 1 };
+    if (part === "lead") changeSong({ seed });
+    else change({ seed }, part);
+  };
 
   const savePhrase = async () => {
     const text = phrase.trim();
@@ -913,6 +1014,98 @@ export function MelodyMatch() {
     ], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  /** One synth part: preset menu, sound, knobs and its preview/add buttons. */
+  const synthModule = (part: SynthPart, label: string, hint: string, extra?: ReactNode) => {
+    const set = synths[part];
+    return (
+      <div
+        key={part}
+        className="match-synth-module space-y-2 border-t border-border pt-2 first:border-0"
+        role="group"
+        aria-label={label}
+      >
+        <p className="text-xs">
+          <span className="font-semibold">{label}</span>{" "}
+          <span className="text-muted-foreground" data-testid={`${part}-hint`}>
+            · {hint}
+          </span>
+        </p>
+        <MatchPresetMenu<SynthSet>
+          scope={`melody-match:${part}`}
+          label={label}
+          factory={SYNTH_MATCH_PRESETS[part]}
+          value={set}
+          onLoad={(d) => setSynth(part, d)}
+        />
+        <Select
+          value={set.sound}
+          onValueChange={(sound) => setSynth(part, { ...synthSet(sound), octave: set.octave })}
+        >
+          <SelectTrigger aria-label={`${label} sound`} className="min-h-11 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {soundsFor(part).map((g) => (
+              <SelectGroup key={g.category}>
+                <SelectLabel>{g.category}</SelectLabel>
+                {g.names.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="flex flex-wrap items-start gap-4">
+          <Knob
+            label="OCTAVE"
+            value={set.octave}
+            min={-2}
+            max={2}
+            step={1}
+            defaultValue={0}
+            format={octText}
+            ariaLabel={`${label} octave`}
+            onChange={(v) => setSynth(part, { octave: v })}
+          />
+          <Knob
+            label="BRIGHT"
+            value={cutoffPos(set.cutoff)}
+            min={0}
+            max={1}
+            step={0.01}
+            format={(v) => hzText(cutoffHz(v))}
+            ariaLabel={`${label} brightness`}
+            onChange={(v) => setSynth(part, { cutoff: cutoffHz(v) })}
+          />
+          <Knob
+            label="ATTACK"
+            value={set.attack}
+            min={0}
+            max={2}
+            step={0.005}
+            format={secText}
+            ariaLabel={`${label} attack`}
+            onChange={(v) => setSynth(part, { attack: v })}
+          />
+          <Knob
+            label="RELEASE"
+            value={set.release}
+            min={0.02}
+            max={4}
+            step={0.01}
+            format={secText}
+            ariaLabel={`${label} release`}
+            onChange={(v) => setSynth(part, { release: v })}
+          />
+        </div>
+        {extra}
+        {buttons(part)}
+      </div>
+    );
+  };
+
   return (
     <section className="melody-match-gear space-y-4 rounded-md border border-border bg-surface-1 p-4">
       <header className="flex items-start gap-2">
@@ -920,34 +1113,81 @@ export function MelodyMatch() {
         <div className="min-w-0">
           <h2 className="font-mono text-sm font-bold tracking-[0.18em]">MELODY MATCH</h2>
           <p className="text-xs text-muted-foreground">
-            Adds parts written to fit a melody already in your song: a voice, a repeated vocal
-            sample, drums, chords, an answering melody, an arpeggio, stabs and FX sounds. Listen
-            with the song first, then add what you like. Each part lands on its own channel.
+            Adds parts written to fit a melody or a drum beat already in your song: a bassline, a
+            voice, a repeated vocal sample, drums, chords, an answering melody, an arpeggio, stabs
+            and FX sounds. Pick a beat and it writes the melody too. Listen with the song first,
+            then add what you like. Each part lands on its own channel.
           </p>
         </div>
       </header>
 
       {!source || !mel || !key ? (
         <p className="rounded-md border border-border bg-surface-2 p-3 text-sm">
-          There is no melody to match yet. Play or draw a few notes on a synth channel (or add one
-          from the Melody Generator), then come back here.
+          There is nothing to match yet. Make a beat on a drum channel, or play or draw a few notes
+          on a synth channel (or add one from the Melody Generator), then come back here.
         </p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted-foreground">Matching</span>
             <Select value={source.id} onValueChange={setSourceId}>
-              <SelectTrigger aria-label="Melody to match" className="min-h-11 w-56">
+              <SelectTrigger aria-label="Melody or beat to match" className="min-h-11 w-56">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {candidates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
+                {candidates.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Melodies</SelectLabel>
+                    {candidates.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+                {beats.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Beats</SelectLabel>
+                    {beats.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.name} (beat)
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
               </SelectContent>
             </Select>
+            {sourceBeat && (
+              <>
+                <Select
+                  value={String(key.root)}
+                  onValueChange={(v) => changeSong({ beatKey: { ...key, root: Number(v) } })}
+                >
+                  <SelectTrigger aria-label="Home note for the beat" className="min-h-11 w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {KEY_NOTES.map((name, i) => (
+                      <SelectItem key={name} value={String(i)}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={key.minor ? "minor" : "major"}
+                  onValueChange={(v) => changeSong({ beatKey: { ...key, minor: v === "minor" } })}
+                >
+                  <SelectTrigger aria-label="Minor or major" className="min-h-11 w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="minor">Minor (dark)</SelectItem>
+                    <SelectItem value="major">Major (bright)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </>
+            )}
             <span className="font-mono text-muted-foreground" data-testid="match-summary">
               {keyName(key)} · {mel.steps / barSteps} {mel.steps / barSteps === 1 ? "bar" : "bars"}{" "}
               · {transport.bpm} BPM
@@ -955,6 +1195,43 @@ export function MelodyMatch() {
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
+            <Card
+              icon={<AudioLines className="size-4" />}
+              title={sourceBeat ? "BASSLINE & MELODY FROM YOUR BEAT" : "BASSLINE FOR YOUR MELODY"}
+              className="self-start"
+              about={
+                sourceBeat
+                  ? "A bassline and a lead melody written around your beat's kicks and backbeat: heavy on the one, pushed off the beat, with ghost notes, octave pops and a second half that answers the first. Every other part on this page follows this melody."
+                  : "A bassline in your melody's key that follows its chords and locks to the drums on this page. Pick a beat in the menu above to have the melody written too."
+              }
+            >
+              {synthModule(
+                "bass",
+                "Bassline",
+                bassStyleName(cfg.bassStyle),
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Bassline style">
+                  {BASS_STYLES.map((b) => (
+                    <Button
+                      key={b.id}
+                      size="sm"
+                      variant={cfg.bassStyle === b.id ? "default" : "outline"}
+                      aria-pressed={cfg.bassStyle === b.id}
+                      className="min-h-9"
+                      onClick={() => change({ bassStyle: b.id }, "bass")}
+                    >
+                      {b.label}
+                    </Button>
+                  ))}
+                </div>,
+              )}
+              {sourceBeat &&
+                synthModule(
+                  "lead",
+                  "Melody from your beat",
+                  `${mel.notes.length} notes · call and response`,
+                )}
+            </Card>
+
             <Card
               icon={voice === "robot" ? <Bot className="size-4" /> : <Mic2 className="size-4" />}
               title="VOICE ON YOUR MELODY"
@@ -1369,97 +1646,7 @@ export function MelodyMatch() {
                   ["stabs", "Stabs", stabStyleName(seed.stabs)],
                   ["fx", "FX sounds", fxStyleName(seed.fx)],
                 ] as const
-              ).map(([part, label, hint]) => {
-                const set = synths[part];
-                return (
-                  <div
-                    key={part}
-                    className="match-synth-module space-y-2 border-t border-border pt-2 first:border-0"
-                    role="group"
-                    aria-label={label}
-                  >
-                    <p className="text-xs">
-                      <span className="font-semibold">{label}</span>{" "}
-                      <span className="text-muted-foreground" data-testid={`${part}-hint`}>
-                        · {hint}
-                      </span>
-                    </p>
-                    <MatchPresetMenu<SynthSet>
-                      scope={`melody-match:${part}`}
-                      label={label}
-                      factory={SYNTH_MATCH_PRESETS[part]}
-                      value={set}
-                      onLoad={(d) => setSynth(part, d)}
-                    />
-                    <Select
-                      value={set.sound}
-                      onValueChange={(sound) =>
-                        setSynth(part, { ...synthSet(sound), octave: set.octave })
-                      }
-                    >
-                      <SelectTrigger aria-label={`${label} sound`} className="min-h-11 w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {soundsFor(part).map((g) => (
-                          <SelectGroup key={g.category}>
-                            <SelectLabel>{g.category}</SelectLabel>
-                            {g.names.map((name) => (
-                              <SelectItem key={name} value={name}>
-                                {name}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <div className="flex flex-wrap items-start gap-4">
-                      <Knob
-                        label="OCTAVE"
-                        value={set.octave}
-                        min={-2}
-                        max={2}
-                        step={1}
-                        defaultValue={0}
-                        format={octText}
-                        ariaLabel={`${label} octave`}
-                        onChange={(v) => setSynth(part, { octave: v })}
-                      />
-                      <Knob
-                        label="BRIGHT"
-                        value={cutoffPos(set.cutoff)}
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        format={(v) => hzText(cutoffHz(v))}
-                        ariaLabel={`${label} brightness`}
-                        onChange={(v) => setSynth(part, { cutoff: cutoffHz(v) })}
-                      />
-                      <Knob
-                        label="ATTACK"
-                        value={set.attack}
-                        min={0}
-                        max={2}
-                        step={0.005}
-                        format={secText}
-                        ariaLabel={`${label} attack`}
-                        onChange={(v) => setSynth(part, { attack: v })}
-                      />
-                      <Knob
-                        label="RELEASE"
-                        value={set.release}
-                        min={0.02}
-                        max={4}
-                        step={0.01}
-                        format={secText}
-                        ariaLabel={`${label} release`}
-                        onChange={(v) => setSynth(part, { release: v })}
-                      />
-                    </div>
-                    {buttons(part)}
-                  </div>
-                );
-              })}
+              ).map(([part, label, hint]) => synthModule(part, label, hint))}
             </Card>
           </div>
           <p className="text-xs text-muted-foreground">
