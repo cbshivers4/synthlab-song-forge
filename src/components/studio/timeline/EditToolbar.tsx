@@ -45,6 +45,7 @@ import { clipCopyAfter } from "@/lib/synclab/workflow";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { parseMidiFile } from "@/lib/synclab/midi-file";
 import { GRID_OPTIONS, RazorIcon, SNAP_OPTIONS, setCutFree, useCutFree } from "./shared";
+import { TrackStacks } from "./TrackStacks";
 
 export function EditToolbar() {
   const phone = useIsLandscapePhone();
@@ -376,6 +377,7 @@ export function EditToolbar() {
         <Settings2 className="size-3.5" />
         <span className="tool-text">Mixer</span>
       </Button>
+      <TrackStacks />
       <Button
         size="sm"
         variant="ghost"

@@ -12,7 +12,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
-import { useStudio } from "@/lib/synclab/store";
+import { useStudio, useStudioFields, useTrackFolders } from "@/lib/synclab/store";
+import { visibleStackTracks } from "@/lib/synclab/track-stacks";
 import { TrackIcon } from "@/components/studio/TrackStyle";
 import { BUILT_IN_PLUGINS } from "@/lib/synclab/plugins";
 import type { AuxId, Track, TrackBusId, VcaId } from "@/lib/synclab/types";
@@ -148,11 +149,26 @@ export function PhoneTouchStrips({
     setAuxReturn,
     updateTrack,
     select,
-  } = useStudio();
+  } = useStudioFields([
+    "tracks",
+    "selectedId",
+    "busStateOf",
+    "busName",
+    "customBuses",
+    "setBus",
+    "buses",
+    "vcas",
+    "setVca",
+    "auxReturns",
+    "setAuxReturn",
+    "updateTrack",
+    "select",
+  ]);
+  const folders = useTrackFolders();
   const scrollRef = useRef<HTMLDivElement>(null);
   const palette = usePhoneColors().tracks;
-  const shown = tracks
-    .map((track, index) => ({ track, index }))
+  const shown = visibleStackTracks(tracks, folders)
+    .map((track) => ({ track, index: tracks.indexOf(track) }))
     .filter(({ track }) => filter === "all" || FILTER_KIND[track.kind] === filter);
   return (
     <div className="flex min-h-0 flex-1 flex-col">

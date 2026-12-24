@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { toast } from "sonner";
 import { clipFromLocalFile } from "@/lib/synclab/local-files";
 import { SectionLane } from "./SectionLane";
-import { useStudioFields } from "@/lib/synclab/store";
+import { useStudioFields, useTrackFolders } from "@/lib/synclab/store";
 import { AddTrackMenu } from "@/components/studio/AddTrackMenu";
 import { TrackSearch } from "@/components/studio/TrackSearch";
 import type { Track } from "@/lib/synclab/types";
@@ -25,6 +25,7 @@ import { mergePaintSelection, paintTrackRange } from "@/lib/synclab/track-paint"
 import { EditToolbar, TimelineOptionsPanel } from "./timeline/EditToolbar";
 import { Ruler, SongPlayhead, TimelineOverview } from "./timeline/Ruler";
 import { FolderRow, TrackRow } from "./timeline/TrackRow";
+import { stackTrackOrder } from "@/lib/synclab/track-stacks";
 import { SelectionMenu } from "./timeline/SelectionMenu";
 import { readDrag, synclabLogo } from "./timeline/shared";
 import { zoomAround } from "./timeline/drop-position";
@@ -85,7 +86,6 @@ export function Timeline({
     addClip,
     setPanel,
     loadSample,
-    folders,
     renameFolder,
     removeFolder,
     toggleFolderCollapsed,
@@ -103,7 +103,6 @@ export function Timeline({
     "addClip",
     "setPanel",
     "loadSample",
-    "folders",
     "renameFolder",
     "removeFolder",
     "toggleFolderCollapsed",
@@ -115,6 +114,7 @@ export function Timeline({
     "paintSelectIds",
     "editTool",
   ]);
+  const folders = useTrackFolders();
   // Pop-up with Copy / Cut / Paste where a selection ends (box drag, name drag, or a press on picked tracks).
   const [selMenu, setSelMenu] = useState<{ x: number; y: number } | null>(null);
   const closeSelMenu = useCallback(() => setSelMenu(null), []);
@@ -487,7 +487,7 @@ export function Timeline({
   const scrollRef = useRef<HTMLDivElement>(null);
   const timelineHeaderRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
-  const shownTracks = tracks;
+  const shownTracks = stackTrackOrder(tracks);
 
   // Press in the channel-name column and drag: every channel you pass over is highlighted,
   // so COPY / CUT / PASTE take that whole group. A native capture listener is used because
@@ -883,7 +883,10 @@ export function Timeline({
                 const i = tracks.indexOf(t);
                 const folder = t.folderId ? folders.find((f) => f.id === t.folderId) : undefined;
                 const firstInFolder =
-                  folder && !tracks.slice(0, i).some((x) => x.folderId === folder.id);
+                  folder &&
+                  !shownTracks
+                    .slice(0, shownTracks.indexOf(t))
+                    .some((x) => x.folderId === folder.id);
                 if (folder?.collapsed && !firstInFolder) return null;
                 return (
                   <Fragment key={t.id}>

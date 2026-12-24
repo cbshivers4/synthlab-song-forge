@@ -25,6 +25,7 @@ export function SelectionMenu({
     clipboardName,
     clearTimelineSelection,
     transport,
+    createTrackStack,
   } = useStudioFields([
     "selected",
     "selectedIds",
@@ -38,6 +39,7 @@ export function SelectionMenu({
     "clipboardName",
     "clearTimelineSelection",
     "transport",
+    "createTrackStack",
   ]);
   const ref = useRef<HTMLDivElement>(null);
   const picked = selectedIds.length > 1 ? selectedIds : selected ? [selected.id] : [];
@@ -128,6 +130,14 @@ export function SelectionMenu({
         Paste at end of track
       </button>
       <div className="my-1 h-px bg-border" />
+      <button
+        type="button"
+        role="menuitem"
+        className={item}
+        onClick={run(() => createTrackStack(picked))}
+      >
+        Create Track Stack
+      </button>
       <button type="button" role="menuitem" className={item} onClick={run(clearTimelineSelection)}>
         <X className="size-3.5" />
         Unselect

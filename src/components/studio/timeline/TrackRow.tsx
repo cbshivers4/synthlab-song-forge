@@ -87,11 +87,12 @@ import { InsertRack } from "../mixer/InsertRack";
 import { EffectMenuItems } from "../EffectPicker";
 import { availableEffects } from "@/lib/synclab/effect-catalog";
 import { BUILT_IN_PLUGINS } from "@/lib/synclab/plugins";
-import { useStudioFields, useTrackOutline } from "@/lib/synclab/store";
+import { useStudioFields, useTrackFolders, useTrackOutline } from "@/lib/synclab/store";
 import { useApp } from "@/lib/synclab/app-state";
 import { INSTRUMENTS, KIND_LABEL, uid } from "@/lib/synclab/presets";
 import type { PanelId } from "@/lib/synclab/store";
 import type { AutomationParam, MidiNote, Track, TrackFolder } from "@/lib/synclab/types";
+import { StackLevel } from "./TrackStacks";
 import { LevelBar } from "@/components/studio/LevelBar";
 import { clipRate } from "@/lib/synclab/types";
 import { canvasPoint, canvasRect } from "@/lib/synclab/canvas-point";
@@ -177,7 +178,6 @@ export const TrackRow = memo(function TrackRow({
     pasteClip,
     clipClipboardName,
     clearTrackContent,
-    folders,
     addFolder,
     assignTrackFolder,
     swapTake,
@@ -212,7 +212,6 @@ export const TrackRow = memo(function TrackRow({
     "pasteClip",
     "clipClipboardName",
     "clearTrackContent",
-    "folders",
     "addFolder",
     "assignTrackFolder",
     "swapTake",
@@ -227,6 +226,7 @@ export const TrackRow = memo(function TrackRow({
   ]);
   // Order, names and kinds only: a knob or fader on another channel must not redraw this row.
   const allTracks = useTrackOutline();
+  const folders = useTrackFolders();
   const fileStudio = useStudioFields([
     "addClip",
     "addTrack",
@@ -1548,7 +1548,7 @@ export const TrackRow = memo(function TrackRow({
                 </DropdownMenuSub>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
-                    Move to folder
+                    Move to Track Stack
                     {track.folderId
                       ? ` (${folders.find((f) => f.id === track.folderId)?.name ?? ""})`
                       : ""}
@@ -1558,7 +1558,7 @@ export const TrackRow = memo(function TrackRow({
                     style={trackMenuStyle(track.color)}
                   >
                     <DropdownMenuItem onClick={() => assignTrackFolder(track.id, null)}>
-                      <span className="w-4">{!track.folderId ? "✓" : ""}</span>No folder
+                      <span className="w-4">{!track.folderId ? "✓" : ""}</span>No stack
                     </DropdownMenuItem>
                     {folders.map((f) => (
                       <DropdownMenuItem
@@ -1575,7 +1575,7 @@ export const TrackRow = memo(function TrackRow({
                     ))}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => assignTrackFolder(track.id, addFolder())}>
-                      <Plus className="size-4" /> New folder with this track
+                      <Plus className="size-4" /> New stack with this track
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
@@ -2248,7 +2248,10 @@ export const TrackRow = memo(function TrackRow({
           tabIndex={0}
           aria-valuemin={isMobile ? 132 : 96}
           aria-valuemax={600}
-          aria-valuenow={Math.max(isMobile ? 132 : 104, (track.height ?? 140) - (isMobile ? 0 : 36))}
+          aria-valuenow={Math.max(
+            isMobile ? 132 : 104,
+            (track.height ?? 140) - (isMobile ? 0 : 36),
+          )}
           onKeyDown={(e) => {
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();
@@ -2414,7 +2417,10 @@ export function FolderRow({
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(folder.name);
   return (
-    <div className="flex border-b border-border bg-surface-2/60">
+    <div
+      className="flex min-h-11 border-b border-border bg-surface-2/60"
+      data-track-stack={folder.id}
+    >
       <div className="sticky left-0 z-[35] flex w-[var(--timeline-header-width)] shrink-0 items-center gap-1.5 border-r border-border bg-surface-2 px-2 py-1 sm:px-3">
         <button
           type="button"
@@ -2425,8 +2431,9 @@ export function FolderRow({
               : `Collapse ${folder.name}`
           }
           aria-label={
-            folder.collapsed ? `Open folder ${folder.name}` : `Collapse folder ${folder.name}`
+            folder.collapsed ? `Open stack ${folder.name}` : `Collapse stack ${folder.name}`
           }
+          aria-expanded={!folder.collapsed}
           className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
         >
           {folder.collapsed ? <Folder className="size-3.5" /> : <FolderOpen className="size-3.5" />}
@@ -2472,15 +2479,17 @@ export function FolderRow({
           onClick={onUngroup}
           title="Ungroup — the tracks stay, the folder goes"
           className="ml-auto text-muted-foreground hover:text-destructive"
-          aria-label={`Ungroup folder ${folder.name}`}
+          aria-label={`Ungroup stack ${folder.name}`}
         >
           <X className="size-3" />
         </button>
       </div>
       <div
-        className="flex-1"
+        className="flex min-w-56 flex-1 items-center"
         style={{ background: `color-mix(in oklab, ${folder.color} 8%, transparent)` }}
-      />
+      >
+        <StackLevel folder={folder} />
+      </div>
     </div>
   );
 }

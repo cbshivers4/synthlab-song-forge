@@ -1,3 +1,7 @@
+# Dec 24 — Track Stacks
+- [x] Track Stacks: create/name/edit members, shared linked fader, collapse in timeline and mixer, ungroup keeps all tracks and levels. Reuses saved/shared folders; existing bus/VCA routing, notes and effects retained.
+- [x] Seven focused tests plus existing mixer/history tests; all 1,783 studio tests pass. Desktop browser checks creation, relative fader balance, zero/reset, live sound, collapse and Undo/Redo with no missed steps; sideways phone checks creation, rename, membership, fader and ungroup. JSON save/reopen tested; real Cloud save/reopen, a second live collaborator and physical phone not exercised.
+
 # Dec 24 — Audio clip tools
 - [x] AUDIO TOOLS in the audio clip editor: Warp (markers, hits to grid, fit to bars, pitch kept), Strip silence with fades, Chords (on-device, add as chord track), Lyrics (AI, timed lines, editable), Note pitch (own note editor) and Melodyne WAV round trip. Clip gain and fades were already in the editor; gain knob now labelled CLIP GAIN.
 - [x] 15 focused tests on generated audio; browser at 1334x986 in test mode exercised every tool on an imported recording; lyric service tried once on a generated spoken line (timed lines returned). Not checked: phone layout, listening by ear, long songs, Cloud save/reopen of warped clips, lyrics through a signed-in account. ARA/Melodyne inside the app is not possible in a browser and is stated as such.

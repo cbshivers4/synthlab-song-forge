@@ -726,6 +726,10 @@ export interface TrackFolder {
   name: string;
   color: string;
   collapsed: boolean;
+  /** Linked fader, not a second gain stage; absent in earlier projects = unity. */
+  volume?: number;
+  /** Virtual member faders preserve balance through zero, save/open and Undo. */
+  faderLinks?: Record<string, { virtual: number; applied: number; silent?: boolean }>;
 }
 
 /** A named part of the arrangement — intro, verse, drop and so on. */

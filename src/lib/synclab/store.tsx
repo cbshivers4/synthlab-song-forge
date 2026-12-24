@@ -102,6 +102,12 @@ import { insertRigDevice } from "./guitar-rig";
 import { isCustomBusId, newCustomBusId, templatePlugins, type BusTemplate } from "./bus-templates";
 import { applyVcaLink, bakeLegacyVca, type LinkMemory } from "./vca-link";
 import {
+  commitStackFader,
+  moveStackFader,
+  sameStackFolders,
+  stackTrackOrder,
+} from "./track-stacks";
+import {
   claimControllerMidi,
   getMidiAccess,
   listInputs,
@@ -596,6 +602,8 @@ interface StudioApi extends StudioState {
   /** track folders shown as collapsible groups on the timeline */
   folders: TrackFolder[];
   addFolder: (name?: string) => string;
+  createTrackStack: (trackIds: string[], name?: string) => string;
+  setStackVolume: (id: string, volume: number) => void;
   renameFolder: (id: string, name: string) => void;
   /** removes the folder; its tracks stay, ungrouped */
   removeFolder: (id: string) => void;
@@ -4474,12 +4482,52 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           ...list,
           {
             id,
-            name: (name ?? `FOLDER ${list.length + 1}`).toUpperCase().slice(0, 18),
+            name: (name ?? `STACK ${list.length + 1}`).toUpperCase().slice(0, 18),
             color: SECTION_COLORS[list.length % SECTION_COLORS.length] as string,
             collapsed: false,
           },
         ]);
         return id;
+      },
+      createTrackStack: (trackIds, name) => {
+        braceForStall();
+        const id = uid();
+        const folder: TrackFolder = {
+          id,
+          name: (name?.trim() || `STACK ${foldersRef.current.length + 1}`)
+            .toUpperCase()
+            .slice(0, 18),
+          color: SECTION_COLORS[foldersRef.current.length % SECTION_COLORS.length] as string,
+          collapsed: false,
+          volume: 1,
+        };
+        setFolders((list) => [...list, folder]);
+        const ids = new Set(trackIds);
+        setTracks((ts) =>
+          stackTrackOrder(ts.map((t) => (ids.has(t.id) ? { ...t, folderId: id } : t))),
+        );
+        return id;
+      },
+      setStackVolume: (id, volume) => {
+        const folder = foldersRef.current.find((f) => f.id === id);
+        if (!folder) return;
+        const next = moveStackFader(tracksRef.current, folder, volume);
+        foldersRef.current = commitStackFader(foldersRef.current, next.folder);
+        const levels = new Map(
+          next.tracks.filter((t) => t.folderId === id).map((t) => [t.id, t.volume]),
+        );
+        levels.forEach((level, trackId) => touchAutomation(trackId, { volume: level }));
+        liveTracks(
+          (ts) =>
+            ts.map((t) => {
+              const level = levels.get(t.id);
+              return t.folderId === id && level !== undefined && level !== t.volume
+                ? { ...t, volume: level }
+                : t;
+            }),
+          true,
+        );
+        commits.add(() => setFolders((list) => commitStackFader(list, next.folder)), true);
       },
       renameFolder: (id, name) =>
         setFolders((list) =>
@@ -4491,13 +4539,17 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setFolders((list) => list.filter((f) => f.id !== id));
         setTracks((ts) => ts.map((t) => (t.folderId === id ? { ...t, folderId: undefined } : t)));
       },
-      toggleFolderCollapsed: (id) =>
+      toggleFolderCollapsed: (id) => {
+        braceForStall();
         setFolders((list) =>
           list.map((f) => (f.id === id ? { ...f, collapsed: !f.collapsed } : f)),
-        ),
+        );
+      },
       assignTrackFolder: (trackId, folderId) =>
         setTracks((ts) =>
-          ts.map((t) => (t.id === trackId ? { ...t, folderId: folderId ?? undefined } : t)),
+          stackTrackOrder(
+            ts.map((t) => (t.id === trackId ? { ...t, folderId: folderId ?? undefined } : t)),
+          ),
         ),
       setPanel: (p) => {
         // Opening a screen redraws a lot: queue the song ahead first so it never slips.
@@ -5981,6 +6033,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     auditionEdit,
     setTransportState,
     liveTracks,
+    commits,
+    touchAutomation,
   ]);
 
   apiRef.current = api; // hardware transport buttons call the newest actions
@@ -6051,6 +6105,8 @@ export function useStudioLatest(): () => StudioApi {
 
 /** The channel list as the arrangement shows it: order, names and kinds, not sound settings. */
 export const useTrackOutline = () => useStudioSelect<Track[]>((api) => api.tracks, sameOutline);
+/** Folder layout only; fader controls subscribe to their own level separately. */
+export const useTrackFolders = () => useStudioSelect((api) => api.folders, sameStackFolders);
 
 /** Subscribe only to the fields this control displays; actions remain stable and always current. */
 export function useStudioFields<K extends keyof StudioApi>(keys: readonly K[]): Pick<StudioApi, K> {

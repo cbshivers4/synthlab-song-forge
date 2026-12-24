@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Maximize2, Minimize2, Palette, Sliders, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useStudioFields } from "@/lib/synclab/store";
+import { useStudioFields, useTrackFolders } from "@/lib/synclab/store";
 import { MidiLearnStrip } from "./MidiLearn";
 import { QuickNotes } from "@/components/studio/QuickNotes";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,8 @@ import {
 } from "./mixer/PhoneMixer";
 import { PhoneMixerMenu, type RouteKind } from "./mixer/PhoneMixerMenu";
 import { Strip } from "./mixer/Strip";
+import { MixerStackGroups, TrackStacks } from "./timeline/TrackStacks";
+import { visibleStackTracks } from "@/lib/synclab/track-stacks";
 import {
   AUX_IDS,
   BUS_STRIPS,
@@ -81,6 +83,7 @@ export function Mixer({
     "addTrack",
     "customBuses",
   ]);
+  const folders = useTrackFolders();
   useMeters(
     tracks,
     customBuses.map((b) => b.id),
@@ -594,6 +597,10 @@ export function Mixer({
         )}
       </div>
 
+      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-2 py-1">
+        <TrackStacks />
+      </div>
+      <MixerStackGroups />
       {!mobileDevice &&
         (() => {
           const st = tracks.find((x) => x.id === selectedId);
@@ -652,8 +659,11 @@ export function Mixer({
         >
           {!isMobile && <LabelRail />}
           {(isMobile && phoneChannels != null
-            ? tracks.slice(phonePage * phoneChannels, (phonePage + 1) * phoneChannels)
-            : tracks
+            ? visibleStackTracks(tracks, folders).slice(
+                phonePage * phoneChannels,
+                (phonePage + 1) * phoneChannels,
+              )
+            : visibleStackTracks(tracks, folders)
           ).map((t) => (
             <Strip
               key={t.id}

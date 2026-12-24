@@ -37,6 +37,27 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "track-stacks",
+    category: "Timeline & editing",
+    title: "Track Stacks: group tracks and move their faders together",
+    tags: "track stack folder logic group collapse shared fader volume",
+    body: [
+      "Press Track Stacks above the timeline or in the mixer. Name your stack, tick its member tracks and press Create stack. Selected tracks are ticked for you. You can also use Move to Track Stack in a track menu, or Create Track Stack in the multi-track selection menu.",
+      "Press the folder arrow to collapse or open the stack. Its tracks keep playing while hidden; the same collapsed state applies in the timeline and mixer. Move the stack volume slider to move the member channels' own faders together in dB, keeping their relative balance. Reset returns the stack fader to 0 dB.",
+      "To change the name or members, open Track Stacks, select a stack and press Update stack. Ungroup removes only the folder; all tracks, sounds, effects and their current levels remain. Choose Save to keep the stack in your saved project. Saving stays manual.",
+    ],
+    can: [
+      "Collapse tracks in the timeline and mixer without muting them",
+      "Move member faders together",
+      "Rename a stack and change its members",
+      "Save stacks with the song and undo edits",
+    ],
+    cant: [
+      "A linked-fader stack is not a summing bus and has no separate effect chain; use an effect bus for shared processing.",
+      "A track belongs to one stack. Nested stacks are not supported.",
+    ],
+  },
+  {
     id: "control-names-and-values",
     category: "Getting started",
     title: "See what a control is and how far you moved it",
