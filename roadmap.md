@@ -1,3 +1,7 @@
+# Dec 24 — Acid Bass classic models
+- [x] Classic Models in Acid Bass: SH-101-style source mixer/sub/manual pulse width/portamento/arpeggio and MS-20-style dual oscillators/ring/high-low filters/envelopes/signed patch connections; four recipes per model, existing controls retained.
+- [x] Browser at 1280×1800 and 360×670: model switches, pulse/filter knobs, ring, arp and MG→HP edits preserve playback, notes and 303 memories; phone scroll reaches patching. Eight presets produce non-clipped audio and distinct measured spectra (minimum distance 0.42). All 1,642 sound tests pass; build OK. Physical phone, MIDI hardware, listening by ear and Cloud save/reopen not checked. External CV/ESP, hardware self-oscillation, automatic PWM and original 100-note SH-101 sequencing are not implemented. Dev-only source-tag Fragment warnings were observed on the phone; no page errors.
+
 # Dec 24 — First-pass playback
 - [x] Keep the song clock at the requested start while active recordings/samples decode; warm songs start immediately, and Stop cancels pending playback.
 - [x] Browser audio capture at 1280×1800 and 360×670: cold first pass, warm replay and Stop during loading pass. All 1,636 sound tests pass; physical phone and the owner's specific song not tested.

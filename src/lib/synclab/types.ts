@@ -92,6 +92,8 @@ export interface FilterStage {
 }
 
 export interface SynthPatch {
+  /** Classic-model control page; sound stays in the ordinary oscillator/filter fields. */
+  acidModel?: "sh101" | "ms20";
   /** Optional 303-style accent response; absent preserves older sounds. */
   acidTone?: { accent: number };
   touch?: {

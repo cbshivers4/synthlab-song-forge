@@ -56,6 +56,7 @@ import { GuitarNeckFor, GuitarPanel } from "./GuitarPanel";
 import { defaultGuitar } from "@/lib/synclab/guitar";
 import { GRANULAR_PRESET_TYPES, defaultGranular } from "@/lib/synclab/granular";
 import { AcidSequencer } from "./AcidSequencer";
+import { AcidModels } from "./AcidModels";
 import { PresetNavigator } from "./PresetNavigator";
 import { HardwareBypass } from "./HardwareBypass";
 import { EffectScroll } from "./EffectScroll";
@@ -405,7 +406,11 @@ function SynthTrackEditor({
           : patch.modular
             ? "MODULAR TECH SYNTH"
             : patch.name.startsWith("TD-3") || /ACID/i.test(track.name)
-              ? "ACID BASS · TD-3 STYLE"
+              ? patch.acidModel === "sh101"
+                ? "ACID BASS · SH-101 STYLE"
+                : patch.acidModel === "ms20"
+                  ? "ACID BASS · MS-20 STYLE"
+                  : "ACID BASS · TD-3 STYLE"
               : patch.name.startsWith("Poly Synth") || /POLY/i.test(track.name)
                 ? "POLY SYNTH · 8 VOICE"
                 : "SPEC 4 · ANALOG MODELING SYNTH"}
@@ -578,6 +583,7 @@ function SynthTrackEditor({
         }
       >
         {fit && isAcid && <TabsTrigger value="sequencer">303 Sequencer</TabsTrigger>}
+        {isAcid && <TabsTrigger value="classic">Classic Models</TabsTrigger>}
         <TabsTrigger value="oscillators">Oscillators</TabsTrigger>
         <TabsTrigger value="mixer">Mixer</TabsTrigger>
         <TabsTrigger value="wavefolder">Wavefolder</TabsTrigger>
@@ -594,6 +600,11 @@ function SynthTrackEditor({
         <TabsTrigger value="xy">X-Y Pads</TabsTrigger>
       </TabsList>
       <Pages>
+        {isAcid && (
+          <TabsContent value="classic">
+            <AcidModels track={track} />
+          </TabsContent>
+        )}
         {fit && isAcid && (
           <TabsContent value="sequencer">
             <AcidSequencer track={track} />
