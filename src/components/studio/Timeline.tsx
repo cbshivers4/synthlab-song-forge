@@ -707,8 +707,8 @@ export function Timeline({
         {
           "--timeline-header-width": `${headerWidth}px`,
           "--tl-bars": Math.max(1, transport.bars),
-          "--desktop-song-width": `${canvasBars * 76 * zoom}px`,
-          "--desktop-project-lane-width": `${Math.max(1, transport.bars) * 76 * zoom}px`,
+          "--desktop-song-width": `${canvasBars * 64 * zoom}px`,
+          "--desktop-project-lane-width": `${Math.max(1, transport.bars) * 64 * zoom}px`,
           "--desktop-zoom-width": `${zoom * 100}%`,
         } as CSSProperties
       }

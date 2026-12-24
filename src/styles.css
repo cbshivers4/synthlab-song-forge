@@ -24564,6 +24564,25 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
 .arrangement-workspace .track-touch-header > div {
   margin-top: 2px;
 }
+.arrangement-workspace:not(.mobile-studio) .track-touch-header {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+}
+.arrangement-workspace:not(.mobile-studio) .track-touch-header > div {
+  flex-shrink: 0;
+  margin-block: 0 !important;
+}
+.arrangement-workspace:not(.mobile-studio) .track-touch-header > div:first-child,
+.arrangement-workspace:not(.mobile-studio) .track-touch-header > div:first-child button {
+  height: 24px;
+  min-height: 0;
+}
+.arrangement-workspace:not(.mobile-studio) .track-touch-header .phone-track-editor {
+  height: 22px;
+  min-height: 0;
+}
 .arrangement-workspace [aria-label="Device chain"] > div:nth-child(2) {
   height: 220px;
   overflow-y: auto;

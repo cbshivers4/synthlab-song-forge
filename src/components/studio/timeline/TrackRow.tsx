@@ -826,7 +826,7 @@ export const TrackRow = memo(function TrackRow({
         style={{
           height: compact
             ? 80
-            : Math.max(isMobile ? 132 : 118, (track.height ?? 140) - (isMobile ? 0 : 22)),
+            : Math.max(isMobile ? 132 : 104, (track.height ?? 140) - (isMobile ? 0 : 36)),
         }}
         onPointerDownCapture={(e) => {
           const target = e.target as HTMLElement;
@@ -2248,7 +2248,7 @@ export const TrackRow = memo(function TrackRow({
           tabIndex={0}
           aria-valuemin={isMobile ? 132 : 96}
           aria-valuemax={600}
-          aria-valuenow={Math.max(isMobile ? 132 : 96, (track.height ?? 140) - (isMobile ? 0 : 36))}
+          aria-valuenow={Math.max(isMobile ? 132 : 104, (track.height ?? 140) - (isMobile ? 0 : 36))}
           onKeyDown={(e) => {
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();

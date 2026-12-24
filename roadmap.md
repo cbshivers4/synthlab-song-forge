@@ -1,3 +1,6 @@
+# Dec 24 — Compact computer timeline
+- [x] Medium 104px desktop lanes and tighter 64px bar spacing; matching ruler and unchanged 360px logo. Browser checks at 1334×986 confirm alignment, visible controls and keyboard resizing; build OK. Phone presentation and audio processing unchanged.
+
 # Dec 24 — Granular space textures
 - [x] Twelve original space textures added to the existing Granular Synth and regular preset browser; SPACE TEXTURES picker, stars/arrows, existing sources and controls retained. Not copied samples or the SpaceCraft dual engine.
 - [x] Browser at 1280×1800 and 360×670: texture selection, measured non-clipped audio, live switches and grain edits preserve playback and notes; readable picker checked. All twelve measured distinct spectra (minimum distance 0.86); all 1,645 sound tests pass and build OK. Physical phone, listening by ear and Cloud save/reopen not checked.
