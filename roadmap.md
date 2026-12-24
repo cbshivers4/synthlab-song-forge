@@ -1,3 +1,8 @@
+# Dec 24 — Bounce in place
+- [x] Track menu → Bounce in place: prints the track with its own effects (2 s tail when effects are on) to a new BOUNCE audio track that inherits fader, pan, bus, VCA, sends and stack; original muted, not removed; repeated bounces are numbered.
+- [x] Five focused tests; desktop browser at 1280×1800 bounced the bass during playback with 0 missed steps, level/pan carried over, 8 s clip for 4 bars at 120. Not checked: listening by ear, phone menu tap, long songs, Cloud save/reopen.
+- [x] Short phones: Track Stacks button moved into the phone mixer's top row (its own row cut off channel buttons at 312px tall).
+
 # Dec 24 — Track Stacks
 - [x] Track Stacks: create/name/edit members, shared linked fader, collapse in timeline and mixer, ungroup keeps all tracks and levels. Reuses saved/shared folders; existing bus/VCA routing, notes and effects retained.
 - [x] Seven focused tests plus existing mixer/history tests; all 1,783 studio tests pass. Desktop browser checks creation, relative fader balance, zero/reset, live sound, collapse and Undo/Redo with no missed steps; sideways phone checks creation, rename, membership, fader and ungroup. JSON save/reopen tested; real Cloud save/reopen, a second live collaborator and physical phone not exercised.

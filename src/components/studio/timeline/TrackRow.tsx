@@ -32,6 +32,7 @@ import {
   Mic,
   MoreVertical,
   NotebookPen,
+  Disc,
   Repeat,
   Music2,
   Piano,
@@ -127,6 +128,7 @@ import {
 } from "./shared";
 import { TrackFavoritesMenu } from "./TrackFavoritesMenu";
 import { ReverseRecording } from "./ReverseRecording";
+import { useBounceInPlace } from "./useBounceInPlace";
 import { toggleClipReverse } from "@/lib/synclab/reverse-recording";
 
 export const TrackRow = memo(function TrackRow({
@@ -284,6 +286,7 @@ export const TrackRow = memo(function TrackRow({
   };
   const [makingFile, setMakingFile] = useState(false);
   const [reverseOpen, setReverseOpen] = useState(false);
+  const { bounce, busy: bouncing } = useBounceInPlace();
   const [pastePosition, setPastePosition] = useState<number | null>(null);
   const clipTapRef = useRef<{ x: number; y: number } | null>(null);
   const hasClipboard = Boolean(clipboardName || clipClipboardName);
@@ -1628,6 +1631,13 @@ export const TrackRow = memo(function TrackRow({
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                 }
+                <DropdownMenuItem
+                  disabled={bouncing}
+                  title="Record this track with its effects onto a new track and mute the original"
+                  onClick={() => void bounce(track.id)}
+                >
+                  <Disc className="size-4" /> {bouncing ? "Bouncing…" : "Bounce in place"}
+                </DropdownMenuItem>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>Clip &amp; note editing</DropdownMenuSubTrigger>
                   <DropdownMenuSubContent

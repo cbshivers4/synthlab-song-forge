@@ -403,6 +403,7 @@ export function Mixer({
               <VolumeX className="size-4" /> Unmute
             </Button>
             <div className="ml-auto flex shrink-0 items-center gap-2">
+              <TrackStacks />
               <QuickNotes label />
             </div>
           </>
@@ -422,6 +423,7 @@ export function Mixer({
                 Full screen
               </Button>
               <AddBusButton className="shrink-0" />
+              <TrackStacks />
               <QuickNotes label />
               <PhoneFxMenu />
               <PhoneEqButton />
@@ -438,6 +440,7 @@ export function Mixer({
             </span>
             <div className="ml-auto flex shrink-0 items-center gap-1">
               <AddBusButton className="h-6 px-2 font-mono text-[9px] uppercase tracking-wider" />
+              {mobileDevice && <TrackStacks />}
               {mobileDevice && (
                 <Button
                   variant="secondary"
@@ -597,9 +600,11 @@ export function Mixer({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-2 py-1">
-        <TrackStacks />
-      </div>
+      {!mobileDevice && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-2 py-1">
+          <TrackStacks />
+        </div>
+      )}
       <MixerStackGroups />
       {!mobileDevice &&
         (() => {
