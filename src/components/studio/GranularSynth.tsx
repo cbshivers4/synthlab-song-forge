@@ -13,12 +13,22 @@ import { defaultPatch } from "@/lib/synclab/presets";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Knob, isEnvelopeParam } from "./Knob";
+import { PresetNavigator } from "./PresetNavigator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useStudioFields } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
 import {
   GRANULAR_KNOBS,
   GRANULAR_SOURCES,
+  SPACE_GRANULAR_VOICES,
+  granularFromPreset,
   defaultGranular,
   synthSource,
   type GrainShape,
@@ -64,6 +74,12 @@ export function GranularSynth({ track }: { track: Track }) {
   const { updatePatch, previewNote } = useStudioFields(["updatePatch", "previewNote"]);
   const g: GranularPatch = { ...defaultGranular(), ...(track.patch?.granular ?? {}) };
   const set = (p: Partial<GranularPatch>) => updatePatch(track.id, { granular: { ...g, ...p } });
+  const spaceNames = SPACE_GRANULAR_VOICES.map(([name]) => name);
+  const selectSpace = (name: string) => {
+    const granular = granularFromPreset(name);
+    if (!granular) return;
+    updatePatch(track.id, { name, granular });
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(false);
@@ -162,6 +178,47 @@ export function GranularSynth({ track }: { track: Track }) {
 
   return (
     <div className="granular-synth space-y-3" aria-label="Granular Synth">
+      <section
+        className="granular-section space-y-2 rounded border border-border p-3"
+        aria-label="Space textures"
+      >
+        <h3 className="text-sm font-bold">SPACE TEXTURES</h3>
+        <p className="text-xs">
+          Original spacey clouds, frozen pads, reverse swells and rhythmic grains. Inspired by the
+          granular feel, not SpaceCraft samples or its dual engine.
+        </p>
+        <PresetNavigator
+          label="space texture"
+          options={spaceNames}
+          current={track.patch?.name ?? ""}
+          onSelect={selectSpace}
+          favScope="granular-space"
+        >
+          <Select
+            value={spaceNames.includes(track.patch?.name ?? "") ? track.patch!.name : ""}
+            onValueChange={selectSpace}
+          >
+            <SelectTrigger
+              aria-label="Space texture preset"
+              className="min-h-10 w-64 max-w-full"
+              style={{ color: "var(--foreground)" }}
+            >
+              <SelectValue placeholder="Choose a space texture" />
+            </SelectTrigger>
+            <SelectContent>
+              {spaceNames.map((name) => (
+                <SelectItem value={name} key={name}>
+                  {name.replace("Granular ", "")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </PresetNavigator>
+        <p className="text-xs">
+          Play keys or your song, then shape Grain Size, Density, Scan, Spray and Freeze below. Load
+          sample uses your own sound.
+        </p>
+      </section>
       <Tabs defaultValue="grains" className="min-w-0">
         <TabsList className="h-auto flex-wrap" aria-label="Granular features">
           <TabsTrigger value="grains">Grain / Cloud / Tone</TabsTrigger>

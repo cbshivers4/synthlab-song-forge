@@ -1,3 +1,7 @@
+# Dec 24 — Granular space textures
+- [x] Twelve original space textures added to the existing Granular Synth and regular preset browser; SPACE TEXTURES picker, stars/arrows, existing sources and controls retained. Not copied samples or the SpaceCraft dual engine.
+- [x] Browser at 1280×1800 and 360×670: texture selection, measured non-clipped audio, live switches and grain edits preserve playback and notes; readable picker checked. All twelve measured distinct spectra (minimum distance 0.86); all 1,645 sound tests pass and build OK. Physical phone, listening by ear and Cloud save/reopen not checked.
+
 # Dec 24 — Acid Bass classic models
 - [x] Classic Models in Acid Bass: SH-101-style source mixer/sub/manual pulse width/portamento/arpeggio and MS-20-style dual oscillators/ring/high-low filters/envelopes/signed patch connections; four recipes per model, existing controls retained.
 - [x] Browser at 1280×1800 and 360×670: model switches, pulse/filter knobs, ring, arp and MG→HP edits preserve playback, notes and 303 memories; phone scroll reaches patching. Eight presets produce non-clipped audio and distinct measured spectra (minimum distance 0.42). All 1,642 sound tests pass; build OK. Physical phone, MIDI hardware, listening by ear and Cloud save/reopen not checked. External CV/ESP, hardware self-oscillation, automatic PWM and original 100-note SH-101 sequencing are not implemented. Dev-only source-tag Fragment warnings were observed on the phone; no page errors.

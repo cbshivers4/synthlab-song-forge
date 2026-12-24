@@ -77,8 +77,8 @@ describe("Granular Synth", () => {
     }
   });
 
-  it("has 73 presets that each load a grain cloud", () => {
-    expect(GRANULAR_PRESETS).toHaveLength(101);
+  it("keeps existing presets and adds twelve space textures that load grain clouds", () => {
+    expect(GRANULAR_PRESETS).toHaveLength(113);
     for (const p of GRANULAR_PRESETS) expect(applyPreset(p.name).granular, p.name).toBeTruthy();
   });
 });
