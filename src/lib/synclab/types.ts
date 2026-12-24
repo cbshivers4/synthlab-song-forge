@@ -360,6 +360,10 @@ export interface AudioClip {
   takeOf?: string | undefined;
   /** earlier takes recorded over this region, kept for comping (newest first) */
   alts?: AudioClip[] | undefined;
+  /** Chords read from this clip (seconds from its trimmed start when they were read). */
+  chords?: { t: number; dur: number; root: number; kind: string }[] | undefined;
+  /** Lyrics transcribed from this clip. */
+  lyrics?: { t: number | null; text: string }[] | undefined;
 }
 
 /** Value of a piano-roll lane at a pattern step, linearly interpolated between points; null when the lane is empty. */

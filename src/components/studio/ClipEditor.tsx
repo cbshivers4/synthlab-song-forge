@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Knob } from "@/components/studio/Knob";
 import { WaveformView } from "@/components/studio/WaveformView";
+import { ClipTools } from "@/components/studio/ClipTools";
 import { useStudio } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { clipRate } from "@/lib/synclab/types";
@@ -241,7 +242,7 @@ export function ClipEditor({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="clip-editor-dialog max-w-3xl">
+      <DialogContent className="clip-editor-dialog max-h-[92%] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">AUDIO CLIP EDITOR</DialogTitle>
           <DialogDescription>
@@ -368,6 +369,8 @@ export function ClipEditor({
             on the waveform are the song's beats
           </span>
         </div>
+
+        <ClipTools track={track} clip={clip} onClose={onClose} />
 
         <div className="flex flex-wrap items-center gap-2 rounded-[3px] border border-border bg-surface-2 px-2 py-2">
           <Toggle
@@ -546,7 +549,7 @@ export function ClipEditor({
         {/* knobs = sound shaping */}
         <div className="flex flex-wrap items-start gap-3 rounded-[3px] border border-border bg-surface-2 p-3">
           <Knob
-            label="GAIN"
+            label="CLIP GAIN"
             value={gain}
             min={0}
             max={2}
@@ -573,10 +576,9 @@ export function ClipEditor({
             onChange={(v) => set({ speed: v })}
           />
           <div className="flex-1 self-center text-[11px] leading-relaxed text-muted-foreground">
-            In the browser, pitch and speed share one playback rate — raising the pitch also
-            shortens the clip ({rate.toFixed(2)}× right now). Independent time stretching that keeps
-            the length needs the SYNCLAB desktop companion, so it isn't offered here rather than
-            faked.
+            These two knobs share one playback rate — raising the pitch also shortens the clip (
+            {rate.toFixed(2)}× right now). To change timing without changing pitch use WARP, and to
+            re-pitch single notes without changing length use NOTE PITCH, both under AUDIO TOOLS.
             <button
               type="button"
               className="ml-2 inline-flex items-center gap-1 text-primary hover:underline"
