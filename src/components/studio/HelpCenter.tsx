@@ -314,6 +314,11 @@ export function HelpCenter() {
           {tab === "messages" && <MySupportMessages userId={userId} />}
           {tab === "help" && (
             <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Every article explains how to use a feature, what it can do and its limits. Start
+                with “What SYNCLAB can and cannot do”, or search for clip tools, Melodyne, Track
+                Stacks, Bounce in place, recovery or app screen size.
+              </p>
               <div className="relative">
                 <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
                 <Input

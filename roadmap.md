@@ -1,3 +1,8 @@
+# Dec 26 — Help & Support capability guidance
+- [x] Add searchable capabilities/limits overview, audio clip tools, Melodyne round trip, Bounce in place and device recovery articles; keep existing Track Stacks and screen-size guides.
+- [x] Correct stale account-save, phone track-colour and tape/cassette guidance; keep support contact delivery unchanged.
+- [x] Preview checks passed for search and all five new expanded articles; capability limits and recovery guidance visible, build OK. Physical phone layout and support-message sending not re-tested; no support delivery or audio logic changed.
+
 # Dec 26 — Whole-app monitor sizing
 - [x] View → App screen size and Appearance slider (75–150%, reset); desktop-only device preference, whole-studio sizing and window-height fit; phone excluded, music untouched.
 - [x] Five focused tests pass. Browser checks at 1280×1800 and 1158×986: 80%/150% fill the monitor, menu placement, reload persistence, Appearance reset, scaled loop-end keyboard edit, and switching to phone clears scaling. Build OK. Physical monitors, detached windows and playback stress not checked.

@@ -37,6 +37,82 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "capabilities-and-limits",
+    category: "Getting started",
+    title: "What SYNCLAB can and cannot do",
+    tags: "capabilities limitations supported unsupported features can cannot browser daw logic ableton melodyne ara help",
+    body: [
+      "Each Help Center article has How to use it, What you can do and What you can't do. Search for a tool by name or choose its category to find instructions and limits for phone, computer and hardware.",
+      "Recent additions include Track Stacks, Bounce in place, audio clip tools and whole-app screen sizing. Search those names here for the steps. They are SYNCLAB features, not Logic Pro, Ableton Live or Melodyne running inside the app.",
+      "Save projects manually to keep them in your account. Restore your project? brings back a separate recovery copy on that device; it is not the latest saved song from another device. Free Access and Pro include saving and export while active; AI tools and mastering require Premium or its trial.",
+    ],
+    can: [
+      "Record audio and instrument notes, edit and arrange parts, mix with built-in effects, and export with an eligible plan.",
+      "Group channels with Track Stacks, print a track with Bounce in place, and edit audio with warp, fades, gain, strip silence, chord reading and note pitch tools.",
+      "Use Melodyne on your computer by saving a clip as WAV and bringing the tuned file back.",
+    ],
+    cant: [
+      "Run Melodyne or ARA inside the studio, or run native VST, AU or CLAP plug-ins in the browser. Desktop plug-in scanning does not mean plug-in loading is ready.",
+      "Guarantee latency or uninterrupted sound on every device; browser support, hardware and song complexity still matter. Use Report a Problem for gaps or unexpected stops.",
+      "Control a physical CD burner from the browser, or capture another phone app's audio directly. See Tape & CD Recorder and sampling-source help for alternatives.",
+    ],
+  },
+  {
+    id: "audio-clip-tools",
+    category: "Timeline & editing",
+    title: "Audio clip editor: warp, silence, fades, gain, chords and lyrics",
+    tags: "audio clip editor audio tools warp strip silence fades clip gain chords extraction lyrics transcription note pitch melodyne ara waveform",
+    body: [
+      "On a computer, double-click an audio waveform block in the timeline to open AUDIO CLIP EDITOR. On a phone, select the waveform block, open its track menu and choose Edit. This editor is not a separate Studio Tools tile.",
+      "Use CLIP GAIN and the fade controls in the editor. Under AUDIO TOOLS, WARP adjusts timing with markers; STRIP SILENCE separates the audible sections; CHORDS reads chord estimates; LYRICS writes down words; NOTE PITCH detects notes for pitch and timing edits; MELODYNE saves and brings back tuned audio.",
+      "Audio replacements keep earlier audio under Takes, up to eight alternatives. Choose Save to keep your edits in the account. Synth-note blocks open the piano roll instead; Bounce in place creates an audio block when you want to work on their sound as audio.",
+    ],
+    can: [
+      "Adjust a clip's gain and fades, warp timing without intentionally changing pitch, and split out silence.",
+      "Read estimated chords and edit detected notes on the device, without an AI use.",
+      "Transcribe up to ten minutes of a clip with sign-in, internet and Premium access; each transcription uses one AI use.",
+    ],
+    cant: [
+      "Guarantee accurate chords or individual notes in a dense full mix. Note pitch works best with a single melodic voice; it is not Melodyne's polyphonic editor.",
+      "Restore detail lost in a clipped recording. Large timing or pitch changes can produce audible artifacts.",
+      "Transcribe lyrics offline or open the audio editor on a note-only block without first making audio.",
+    ],
+  },
+  {
+    id: "melodyne-round-trip",
+    category: "Desktop app & plugins",
+    title: "Use Melodyne with a clip — WAV round trip, not ARA",
+    tags: "melodyne ara integration plugin tuned file pitch correction export import wav round trip",
+    body: [
+      "Open an audio clip's editor, then AUDIO TOOLS → MELODYNE. Press 1 · SAVE CLIP FOR MELODYNE to download a 24-bit WAV.",
+      "Open that WAV in Melodyne on your computer, using your own Melodyne installation and license. Tune it and export the result at the same length, then return to the same SYNCLAB clip and press 2 · BRING BACK TUNED FILE.",
+      "The tuned audio replaces that clip at its existing timeline position; earlier audio stays under Takes. Save the song manually. For built-in editing without leaving SYNCLAB, use NOTE PITCH.",
+    ],
+    can: ["Exchange audio files with Melodyne and bring the tuned result back into the same clip."],
+    cant: [
+      "Load Melodyne inside SYNCLAB or use ARA synchronization. This is a manual file exchange, not a plug-in connection.",
+      "Include a Melodyne license or launch your computer's Melodyne application from the browser.",
+    ],
+  },
+  {
+    id: "bounce-in-place",
+    category: "Timeline & editing",
+    title: "Bounce in place: turn a track into audio",
+    tags: "bounce in place print render audio effects original muted waveform track",
+    body: [
+      "Open a track's menu and choose Bounce in place. SYNCLAB renders its notes, recordings and channel effects into a new audio track named BOUNCE. Wait for the render to finish; longer songs take more time.",
+      "The new track takes over the original channel's fader, pan, routing and sends. The original is muted, not deleted. To return to it, mute the bounce and unmute the original. Choose Save to keep the result in the account.",
+    ],
+    can: [
+      "Make an audio waveform from an instrument track, including its own channel effects, then open that waveform in the audio clip editor.",
+      "Keep the original notes, sound settings and recordings for later changes.",
+    ],
+    cant: [
+      "Print send or master effects into the bounce; they remain live so they are not applied twice.",
+      "Automatically update the bounce when you edit the original, or capture an external MIDI instrument's sound without recording its audio first.",
+    ],
+  },
+  {
     id: "app-screen-size",
     category: "Getting started",
     title: "Fit the whole studio to your monitor",
@@ -158,7 +234,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
     cant: [
       "Replicator repeats the slice it has just heard; it does not change the pitch of the repeats.",
-      "Tape Cassette is modelled, not a recording of a real deck, and its hiss is heard whenever the effect is on, including in exports.",
+      "Tape Cassette is modelled, not a recording of a real deck. Its Hiss control adds noise while input sound is present, including in exports; it does not make constant idle noise.",
       "Before the song has been played once, Song sync runs at the last tempo that was played (120 BPM in a new session).",
     ],
   },
@@ -213,7 +289,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     body: [
       "The start screen lists your cloud projects, projects opened on this device, starter templates and your own saved templates.",
       "Pick a template or a blank project to open the studio. On a computer the File–Help menus stay at the top. On a phone, tap MENU at the top right: it opens a drawer where you can search every command (save, export, add track, MIDI, settings, help) and shows the time.",
-      "On a phone the top bar always shows Record, Play, Stop, Return to start and Loop, the bar and beat you are on, the tempo (tap it for tempo, loop and count-in), the metronome and Undo/Redo. The tabs on the left never change order: TIMELINE, MIX, SOUNDS, TOOLS, FILES. Every button in the top bar has its name under it (REC, PLAY, STOP, RTZ for return to start, LOOP, METRO), and while you record the bar turns red with a flashing REC badge. Every timeline track is the same small row: the name, then M, S and ARM, with a ⋮ menu button beside them. Rename, colour and icon, notes, effects, automation, volume and Record on this track are in that menu under Track controls. The one row of chips above the tracks holds + Track, Replace, Overdub, Snap, Count-in, Loop part, Copy, Cut, Paste, Fit song, Follow and More (every other editing tool) — swipe it sideways or use the left/right arrows. Track order stays visible beside that row: tap it, then Up or Down beside a track name to reorder the whole track and its mixer channel together. Pinch the tracks with two fingers to zoom, and tap Fit song to see the whole song again. The white line is the playhead; its little flag shows the bar it is in, and a Jump to playhead chip appears when you have scrolled away from it. On the phone a red track is shown in one of the phone track colours instead, because red means recording; change those colours in Appearance. On SOUNDS and TOOLS, drag the tiles or the bar beside them to reach the lower rows. Messages appear as a small card under the top bar so they never cover the bottom row. In the mixer every channel has a level meter beside its fader that moves while the song plays. Every mixer strip (channels, buses, VCAs, aux returns and the master) has a ⋯ button above its name that opens its effects; a VCA has no sound of its own, so it shows the effects of the channels it controls. METRO turns the click on straight away, also while the song is only playing. Drop-down lists open as a window turned the same way as the app. The app goes full screen on your first tap on Android phones; on an iPhone, use Share → Add to Home Screen and open it from there, because Safari has no full-screen mode for web pages.",
+      "On a phone the top bar always shows Record, Play, Stop, Return to start and Loop, the bar and beat you are on, the tempo (tap it for tempo, loop and count-in), the metronome and Undo/Redo. The tabs on the left never change order: TIMELINE, MIX, SOUNDS, TOOLS, FILES. Every button in the top bar has its name under it (REC, PLAY, STOP, RTZ for return to start, LOOP, METRO), and while you record the bar turns red with a flashing REC badge. Every timeline track is the same small row: the name, then M, S and ARM, with a ⋮ menu button beside them. Rename, colour and icon, notes, effects, automation, volume and Record on this track are in that menu under Track controls. The one row of chips above the tracks holds + Track, Replace, Overdub, Snap, Count-in, Loop part, Copy, Cut, Paste, Fit song, Follow and More (every other editing tool) — swipe it sideways or use the left/right arrows. Track order stays visible beside that row: tap it, then Up or Down beside a track name to reorder the whole track and its mixer channel together. Pinch the tracks with two fingers to zoom, and tap Fit song to see the whole song again. The white line is the playhead; its little flag shows the bar it is in, and a Jump to playhead chip appears when you have scrolled away from it. Saved track colours are used on phone and computer, including red. Save the song after changing a track colour, then open that saved song on the other device; Restore brings back that device’s unfinished work instead. On SOUNDS and TOOLS, drag the tiles or the bar beside them to reach the lower rows. Messages appear as a small card under the top bar so they never cover the bottom row. In the mixer every channel has a level meter beside its fader that moves while the song plays. Every mixer strip (channels, buses, VCAs, aux returns and the master) has a ⋯ button above its name that opens its effects; a VCA has no sound of its own, so it shows the effects of the channels it controls. METRO turns the click on straight away, also while the song is only playing. Drop-down lists open as a window turned the same way as the app. The app goes full screen on your first tap on Android phones; on an iPhone, use Share → Add to Home Screen and open it from there, because Safari has no full-screen mode for web pages.",
       "The phone mixer shows tall channels with M, S and record on the left and a level meter beside each fader on the right, each in its own space and the master fixed on the right. Tap a channel name for gain, EQ, effects, sends and routing; double-tap a fader to reset it. SETUP chooses which channels, buses and sizes the mixer shows. Menu → Appearance has Phone colours (background, accent and record button) that change only this phone.",
       "The left menu (SYNCLAB TOOLS) opens every instrument and tool. Search Studio, above the timeline, finds any tool by name.",
     ],
@@ -246,8 +322,24 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Delete cloud projects; their files are cleaned up too.",
     ],
     cant: [
-      "There is no autosave — anything not saved is lost when you close.",
+      "There is no automatic account save. Device recovery is a separate best-effort copy, not a replacement for Save or a backup on another device.",
       "The free version can't save projects. Saving needs Free Access or a plan (Pro or Premium).",
+    ],
+  },
+  {
+    id: "project-recovery",
+    category: "Getting started",
+    title: "Restore your project? — recovery versus saved songs",
+    tags: "restore recovery restart closed unsaved lost work phone saved song different device",
+    body: [
+      "After the app closes unexpectedly, the start screen can offer Restore your project?. Choose Restore project to bring back the work-in-progress copy on this device, including unsaved song edits, recordings and loaded samples, and return to its selected screen and channel.",
+      "The recovery copy belongs to the same account on the same device and is kept for up to seven days. It never overwrites your saved account project. Choose Save after restoring to keep the song in your account.",
+      "To see changes saved on another computer or phone, open that song from your saved projects instead of choosing Restore. No, don't restore discards the offered recovery copy; leaving through Exit studio also clears it.",
+    ],
+    can: ["Recover recent unfinished work when the device still has its recovery copy."],
+    cant: [
+      "Recover a copy removed by clearing browser data, discarding recovery, or losing that device's storage.",
+      "Use recovery to synchronize two devices or guarantee every last edit survived an abrupt shutdown. Save manually and keep important exports.",
     ],
   },
   {
@@ -356,7 +448,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
     cant: [
       "A web page can't control your computer's CD drive, so the last step — the physical burn — happens in your computer's burning app. Phones and tablets have no CD drive.",
-      "Cassettes and CDs on the shelf are kept only while SYNCLAB is open. Use Save file, Add to project or Burn CD to keep them.",
+      "Unsaved recordings are not an account backup. Use Save reel, Save cassette or Save CD to keep the named medium across devices, or export its audio as a file.",
       "The machines have their own transport — they don't start, stop or follow the song's Play button.",
     ],
   },
