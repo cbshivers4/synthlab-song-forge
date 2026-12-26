@@ -1,4 +1,5 @@
 import { clearLiveMix, showLiveMix, showLiveMixChanges } from "./live-mix";
+import { clearMotorFaders, showMotorFaders } from "./motor-faders";
 import { playbackReady } from "./playback-ready";
 import { wakePad } from "./pad-wake";
 import { changesTrackSound, editableTakeSound } from "./editable-take";
@@ -2482,6 +2483,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!transport.playing) {
       automationGestureRef.current.clear();
+      clearMotorFaders();
       return;
     }
     const engine = getEngine();
@@ -2635,6 +2637,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           if (!taking) engine.syncMixIfChanged(next);
         }
       }
+      const motorPositions = new Map<string, number>();
       for (const t of tracksRef.current) {
         if (t.muted || t.deviceBypassed || t.frozen || (anySolo && !t.solo)) continue;
         if (!t.automation?.length) continue;
@@ -2693,7 +2696,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             ride[lane.param] = valueAt(lane.points, at);
         }
         if (Object.keys(ride).length > 0) engine.automate(t.id, ride);
+        if (ride["volume"] !== undefined) motorPositions.set(t.id, ride["volume"]);
       }
+      showMotorFaders(motorPositions);
       // The heard step moves the playhead only: no studio-wide re-render per step.
       transportRef.current = { ...transportRef.current, step: at };
       setPlayStep(at);
@@ -2795,6 +2800,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       offBrace();
       cancelAnimationFrame(raf);
       window.clearInterval(interval);
+      clearMotorFaders();
       clearSongClock();
       engine.silenceChannels(tracksRef.current.map((track) => track.id));
       engine.clearSongFade();

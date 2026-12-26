@@ -1,5 +1,7 @@
 import { faderPosition, faderTickPosition } from "@/lib/synclab/fader-taper";
 import { useLiveMix } from "@/lib/synclab/live-mix";
+import { useMotorFader } from "@/lib/synclab/motor-faders";
+import { SteadyText } from "../SteadyText";
 import { Slider } from "@/components/ui/slider";
 import type { ComponentProps } from "react";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
@@ -235,14 +237,35 @@ export function Meter({ id, muted, tall }: { id: string; muted?: boolean; tall?:
   );
 }
 
-/** A volume fader that follows a hardware controller at once, ahead of the studio's own redraw. */
+/** Follows heard automation; the shared slider retains priority for the hand during a drag. */
 export function LiveFader({
   liveId,
   volume,
   ...props
 }: { liveId: string; volume: number } & Omit<ComponentProps<typeof Slider>, "value">) {
-  const shown = useLiveMix(liveId, "volume", volume);
-  return <Slider {...props} value={[faderPosition(shown)]} />;
+  const manual = useLiveMix(liveId, "volume", volume);
+  const motor = useMotorFader(liveId);
+  const shown = motor ?? manual;
+  return (
+    <Slider
+      {...props}
+      aria-valuetext={shown === 0 ? "Silent" : `${toDb(shown).toFixed(1)} decibels`}
+      data-motorized={motor !== undefined ? "true" : "false"}
+      value={[faderPosition(shown)]}
+    />
+  );
+}
+
+/** Isolated level readout follows the same playback position as the fader cap. */
+export function LiveFaderDb({
+  liveId,
+  volume,
+  silenced = false,
+}: { liveId: string; volume: number; silenced?: boolean }) {
+  const manual = useLiveMix(liveId, "volume", volume);
+  const motor = useMotorFader(liveId);
+  const shown = silenced ? 0 : (motor ?? manual);
+  return <SteadyText text={shown === 0 ? "−∞" : toDb(shown).toFixed(1)} minCh={5} />;
 }
 
 /** A pan knob that follows a hardware controller at once, ahead of the studio's own redraw. */

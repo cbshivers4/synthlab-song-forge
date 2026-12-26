@@ -587,16 +587,20 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "automation",
     category: "Timeline & editing",
     title: "Automation",
-    tags: "automation auto lanes write touch latch read volume pan send",
+    tags: "automation auto lanes write touch latch read volume pan send motorized moving faders mixer",
     body: [
       "Press AUTO on a track to show automation lanes for volume, pan, sends and device knobs.",
       "Draw points, or choose Write, Touch or Latch and move a fader while playing to record the move.",
+      "For on-screen motorized faders, add a Volume automation lane, draw or record your moves, then set the lane to Read and press Play. Open the mixer: the channel fader follows the volume changes you hear. Touch and Latch also follow while their lanes are reading; the fader stays under your hand while you move it. Stop returns the display to the channel's manual level without rewriting your automation or saved fader setting.",
     ],
     can: [
       "Automate faders, pan, sends, mutes and effect settings.",
       "Record mute/solo presses during a take and hear them played back.",
     ],
-    cant: ["Live View performance effects are not recorded as automation and are not in exports."],
+    cant: [
+      "Live View performance effects are not recorded as automation and are not in exports.",
+      "On-screen motorized faders do not send motor feedback to a physical controller. Channels without a reading Volume lane stay manual; bus, VCA, aux and master controls do not gain new automation lanes from this feature.",
+    ],
   },
   {
     id: "notes",

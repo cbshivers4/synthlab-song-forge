@@ -26,7 +26,7 @@ import { EffectScroll } from "../EffectScroll";
 import { ChannelPresets } from "./ChannelPresets";
 import { PhoneChannelControls, type PhoneChannelTarget } from "./PhoneChannelControls";
 import { toast } from "sonner";
-import { BUS_COLOR, FADER_CAP, Meter, toDb, LiveFader } from "./shared";
+import { BUS_COLOR, FADER_CAP, Meter, toDb, LiveFader, LiveFaderDb } from "./shared";
 
 /** Phone mixer: add effects to the selected channel from one menu. */
 export function PhoneFxMenu() {
@@ -458,7 +458,7 @@ function TouchStrip({
         }
       />
       <output className="pz-strip-db" aria-label={`${name} level`}>
-        {db} <small>dB</small>
+        <LiveFaderDb liveId={meterId} volume={volume} /> <small>dB</small>
       </output>
       <div className="pz-strip-body">
         <div className="pz-strip-buttons">

@@ -43,6 +43,7 @@ import {
   fracToDb,
   toDb,
   LiveFader,
+  LiveFaderDb,
   LivePan,
 } from "./shared";
 
@@ -132,7 +133,6 @@ export function Strip({
     useStudio();
   const vcaState = t.vca ? vcas[t.vca] : undefined;
   // The VCA moves this fader itself; only a muted VCA changes what you hear beyond it.
-  const effective = vcaState?.muted ? 0 : t.volume;
   const customBus = customBuses.find((b) => b.id === t.bus);
   const advanced = useApp().mode === "advanced";
 
@@ -403,7 +403,7 @@ export function Strip({
           )}
           title={vcaState ? `Fader ${toDb(t.volume).toFixed(1)} dB, on VCA ${t.vca}` : undefined}
         >
-          {toDb(effective).toFixed(1)}
+          <LiveFaderDb liveId={t.id} volume={t.volume} silenced={!!vcaState?.muted} />
         </span>
         <span
           className={cn(
