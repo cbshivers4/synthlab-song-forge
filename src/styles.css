@@ -27020,3 +27020,8 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .control-tip [hidden] {
   display: none;
 }
+
+/* Whole desktop UI sizing: keep the workspace filling the real monitor height. */
+.arrangement-workspace:not(.mobile-studio) {
+  height: var(--desktop-screen-height, 100dvh);
+}

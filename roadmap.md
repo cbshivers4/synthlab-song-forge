@@ -1,3 +1,7 @@
+# Dec 26 — Whole-app monitor sizing
+- [x] View → App screen size and Appearance slider (75–150%, reset); desktop-only device preference, whole-studio sizing and window-height fit; phone excluded, music untouched.
+- [x] Five focused tests pass. Browser checks at 1280×1800 and 1158×986: 80%/150% fill the monitor, menu placement, reload persistence, Appearance reset, scaled loop-end keyboard edit, and switching to phone clears scaling. Build OK. Physical monitors, detached windows and playback stress not checked.
+
 # Dec 24 — Bounce in place
 - [x] Track menu → Bounce in place: prints the track with its own effects (2 s tail when effects are on) to a new BOUNCE audio track that inherits fader, pan, bus, VCA, sends and stack; original muted, not removed; repeated bounces are numbered.
 - [x] Five focused tests; desktop browser at 1280×1800 bounced the bass during playback with 0 missed steps, level/pan carried over, 8 s clip for 4 bars at 120. Not checked: listening by ear, phone menu tap, long songs, Cloud save/reopen.

@@ -12,6 +12,8 @@ import { refreshPreferences, PREFS_EVENT } from "./preferences";
 import { applyThemeVars, THEMES, themeById, type Theme, type ThemeVars } from "./themes";
 import { startColorPrefs } from "./color-prefs";
 import { startControlColors } from "./control-colors";
+import { startScreenSize } from "./screen-size";
+import { TEST_MODE } from "./test-mode";
 
 export type Stage = "welcome" | "start" | "studio";
 export type UiMode = "simple" | "advanced";
@@ -99,6 +101,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => startColorPrefs(), []);
   // Knob, slider and front-panel colours on every device (device-only).
   useEffect(() => startControlColors(), []);
+  useEffect(() => {
+    if ((stage === "studio" || TEST_MODE) && !isMobile) return startScreenSize();
+    return undefined;
+  }, [stage, isMobile]);
 
   // hydrate after mount so SSR markup matches
   useEffect(() => {

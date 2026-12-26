@@ -34,6 +34,7 @@ import {
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
 import { toast } from "sonner";
 import { ControlColorsSection } from "./ControlColors";
+import { ScreenSize } from "./ScreenSize";
 
 /** One picture, chosen once, shown behind the studio panels you tick. */
 function WallpaperSection() {
@@ -564,6 +565,7 @@ export function Appearance() {
   return (
     <div className="space-y-4">
       {phone && <PhoneColorSettings />}
+      {!phone && <ScreenSize />}
       <ControlColorsSection />
       <MenuColorsSection />
       <WallpaperSection />

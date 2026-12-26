@@ -47,10 +47,12 @@ import { SYNCLAB_VERSION } from "@/lib/synclab/support";
 import { AbletonHandoff } from "@/components/studio/AbletonHandoff";
 import { openShortcutSettings } from "./useShortcuts";
 import { qwertyEnabled, setQwertyEnabled } from "@/lib/synclab/qwerty";
+import { setScreenSize, useScreenSize } from "@/lib/synclab/screen-size";
 
 import { stepsPerBar } from "@/lib/synclab/timebase";
 /** Desktop top menu bar; `phone` renders the same menus as a compact touch row for the phone studio. */
 export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
+  const screenSize = useScreenSize();
   const detachedIds = useDetached();
   const {
     panel,
@@ -579,6 +581,23 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
           <MenubarTrigger className={trig}>{t("View")}</MenubarTrigger>
           <MenubarContent>
             <MenubarItem onClick={() => setPanel("live")}>{t("Live View")}</MenubarItem>
+            {!phone && (
+              <MenubarSub>
+                <MenubarSubTrigger>App screen size · {screenSize}%</MenubarSubTrigger>
+                <MenubarSubContent>
+                  {[75, 80, 85, 90, 95, 100, 110, 125, 150].map((size) => (
+                    <MenubarItem key={size} onClick={() => setScreenSize(size)}>
+                      {screenSize === size ? "✓ " : ""}
+                      {size}%{size === 100 ? " (Default)" : ""}
+                    </MenubarItem>
+                  ))}
+                  <MenubarSeparator />
+                  <MenubarItem onClick={() => setPanel("appearance")}>
+                    Adjust app screen size…
+                  </MenubarItem>
+                </MenubarSubContent>
+              </MenubarSub>
+            )}
             <MenubarItem onClick={() => setPanel("looper")}>{t("Live Looper")}</MenubarItem>
             <MenubarItem onClick={() => setPanel("drummer")}>{t("Live Drummer")}</MenubarItem>
             <MenubarItem onClick={() => setPanel("livekeys")}>{t("Live Keys")}</MenubarItem>
