@@ -1,3 +1,7 @@
+# Dec 27 — Vocal comping
+- [ ] Add take lanes, editable section choices, smooth joins and preview/apply with preserved originals.
+- [ ] Add focused audio/timing tests, Help and desktop/phone workflow checks.
+
 # Dec 27 — Mix Assistant
 - [x] Mixer → Mix Assistant: editable roles/focus, six-second real peak measurement, preview, atomic guarded Apply and Undo; free/on-device, faders only, active/locked volume automation and silent/muted/bypassed channels preserved. Manual Save unchanged.
 - [x] Eight focused rules tests and all 1,691 shared studio tests pass; build OK, targeted lint has no errors. Desktop 1280×1800, landscape phone 740×360 and sideways 360×670 checks passed for stopped guard, measurement, protected automation, stale proposals, Apply/Undo and Cancel with zero additional missed steps. Help updated. Not checked by ear, on physical devices, large sessions or Cloud save/reopen.
