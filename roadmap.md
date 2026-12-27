@@ -1,5 +1,6 @@
 # Current — Easier all-in-one beat workflow
-- [ ] Tracks, selected instrument or effects, and mixer together with fewer menu trips. Waiting on the open device choice (computer, phone, or both); preserve the existing layout until scope is confirmed.
+- [x] Computer-only opt-in All-in-one beat screen: timeline above the existing editor and mixer, Instrument/Notes/Effects shortcuts, previous/next channel, timeline resizing, independent scrolling and Standard screen return. Phone unchanged, logo and musical settings untouched; device-local layout, manual Save retained. Help updated.
+- [x] Four workspace tests, build and targeted lint passed. Browser checks at 1280×1800 and 1366×900 passed for instrument/channel switches, Notes/Effects, real fader changes while playing, timeline resizing, reload persistence and Standard screen return; zero additional skipped steps. Phone 360×670 ignores the computer preference. Physical monitors, large-song stress and account save/reopen not checked.
 
 # Dec 27 — Vocal comping
 - [x] AUDIO TOOLS → VOCAL COMP: existing/loaded aligned take lanes, exact section splits/merges, selected takes, 2–100 ms joins, background 24-bit WAV preview, dry Play/Stop and guarded Apply; originals and imports preserved under clip.alts without truncation. Same timeline position and length; manual Save and normal Undo/Redo retained. Draft choices are not saved.

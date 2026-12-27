@@ -6,6 +6,10 @@ describe("docked desktop mixer", () => {
   it("docks under the timeline by default", () => {
     expect(workspacePrefs().mixerDock).toBe(true);
   });
+  it("keeps the all-in-one screen opt-in without changing standard split settings", () => {
+    expect(workspacePrefs().allInOne).toBe(false);
+    expect(workspacePrefs().split).toBe(false);
+  });
   it("keeps the dragged mixer between one compact strip and most of the screen", () => {
     expect(clampMixerHeight(100, 1000)).toBe(240);
     expect(clampMixerHeight(2000, 1000)).toBe(780);

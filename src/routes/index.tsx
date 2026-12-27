@@ -44,6 +44,7 @@ import { TimelineTopBar, TopBar } from "@/components/studio/TopBar";
 import { NotesPanel } from "@/components/studio/TrackNotes";
 import { Timeline } from "@/components/studio/Timeline";
 import { Mixer } from "@/components/studio/Mixer";
+import { BeatWorkspaceBar } from "@/components/studio/BeatWorkspaceBar";
 import {
   DetachedWindow,
   isDetachable,
@@ -521,7 +522,7 @@ function Panels({
     selected?.patch && selected.kind !== "sampler"
       ? selected
       : tracks.find((t) => t.patch && t.kind !== "sampler");
-  if (!panel) return null;
+  if (!panel || (!isMobile && workspace.allInOne && panel === "mixer")) return null;
 
   const config: Record<Exclude<PanelId, null>, { title: string; icon: React.ReactNode }> = {
     mixer: { title: "MIXER", icon: <SlidersHorizontal className="size-4" /> },
@@ -566,6 +567,7 @@ function Panels({
       enabled={
         // Phones never float tool windows: a floated window covered the transport bar and tabs.
         !isMobile &&
+        !workspace.allInOne &&
         [
           "mixer",
           "synth",
@@ -670,9 +672,16 @@ function Panels({
                       ? "Give the editor the whole workspace"
                       : "Show the timeline above this editor (drag the bar between them to resize)"
                   }
-                  onClick={() => setWorkspacePrefs({ split: !workspace.split })}
+                  onClick={() =>
+                    setWorkspacePrefs(
+                      workspace.allInOne
+                        ? { allInOne: false, split: false }
+                        : { split: !workspace.split },
+                    )
+                  }
                 >
-                  <Rows2 className="size-3.5" /> {workspace.split ? "Full view" : "Split view"}
+                  <Rows2 className="size-3.5" />{" "}
+                  {workspace.allInOne || workspace.split ? "Full view" : "Split view"}
                 </Button>
               )}
               {panel !== "mixer" && <QuickNotes label={!isMobile} className="h-11 sm:h-7" />}
@@ -1118,8 +1127,10 @@ function StudioWorkspace() {
   const { panel } = useStudioFields(["panel"]);
   const workspace = useWorkspacePrefs();
   const mobileAccessibility = useMobileAccessibility();
+  const detachedPanels = useDetached();
   // Studio Pro layout: on a computer the mixer docks under the timeline unless the user chose Full view.
-  const mixerDock = !isMobile && panel === "mixer" && workspace.mixerDock;
+  const allInOne = !isMobile && workspace.allInOne;
+  const mixerDock = !allInOne && !isMobile && panel === "mixer" && workspace.mixerDock;
   const [float, setFloat] = useState<FloatState>({ synth: false, drums: false });
   const [beatMode, setBeatMode] = useState(false);
   // Opening the beat maker redraws the phone screen: queue the song ahead first.
@@ -1149,7 +1160,7 @@ function StudioWorkspace() {
   // CSS hides the timeline as soon as an editor takes over; Activity pauses it a moment later, so a
   // timeline menu whose item opened the editor finishes its closing animation and unmounts first
   // (a hidden Activity disconnects that listener and would leave the menu stuck on screen).
-  const timelineCovered = !isMobile && !!panel && !workspace.split && !mixerDock;
+  const timelineCovered = !allInOne && !isMobile && !!panel && !workspace.split && !mixerDock;
   const [timelineHidden, setTimelineHidden] = useState(timelineCovered);
   useEffect(() => {
     if (!timelineCovered) {
@@ -1209,22 +1220,25 @@ function StudioWorkspace() {
         )}
         <main
           data-panel-full={
-            !isMobile && panel && !workspace.split && !mixerDock ? "true" : undefined
+            !allInOne && !isMobile && panel && !workspace.split && !mixerDock ? "true" : undefined
           }
           data-panel-split={
-            !isMobile && panel && workspace.split && !mixerDock ? "true" : undefined
+            !allInOne && !isMobile && panel && workspace.split && !mixerDock ? "true" : undefined
           }
+          data-beat-workspace={allInOne ? "true" : undefined}
           data-mixer-dock={mixerDock ? "true" : undefined}
           style={
-            mixerDock
-              ? ({
-                  "--dock-mixer-h": workspace.mixerHeight
-                    ? `${workspace.mixerHeight}px`
-                    : `max(300px, ${DEFAULT_MIXER_SHARE * 100}dvh)`,
-                } as CSSProperties)
-              : !isMobile && panel && workspace.split
-                ? ({ "--split-timeline-h": `${workspace.timelineHeight}px` } as CSSProperties)
-                : undefined
+            allInOne
+              ? ({ "--split-timeline-h": `${workspace.timelineHeight}px` } as CSSProperties)
+              : mixerDock
+                ? ({
+                    "--dock-mixer-h": workspace.mixerHeight
+                      ? `${workspace.mixerHeight}px`
+                      : `max(300px, ${DEFAULT_MIXER_SHARE * 100}dvh)`,
+                  } as CSSProperties)
+                : !isMobile && panel && workspace.split
+                  ? ({ "--split-timeline-h": `${workspace.timelineHeight}px` } as CSSProperties)
+                  : undefined
           }
           className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         >
@@ -1234,22 +1248,61 @@ function StudioWorkspace() {
           )}
           <h1 className="sr-only">SYNCLAB Studio — browser digital audio workstation</h1>
           {!isMobile && <TimelineTopBar />}
+          {!isMobile && <BeatWorkspaceBar />}
           {/* While an editor fills the workspace the timeline is hidden; Activity keeps its state but stops
               redrawing it on every edit, which otherwise stalled the page during playback. */}
           <Activity mode={timelineCovered && timelineHidden ? "hidden" : "visible"}>
             <Timeline />
           </Activity>
-          {!isMobile && panel && workspace.split && !mixerDock && <SplitHandle />}
+          {(allInOne || (!isMobile && panel && workspace.split && !mixerDock)) && <SplitHandle />}
           {mixerDock && <MixerDockHandle />}
-          <SafePanels float={float} setFloat={setFloat} />
+          {allInOne ? (
+            <div className="beat-workspace-bottom">
+              <div className="beat-workspace-editor">
+                {allInOne && (!panel || panel === "mixer") && (
+                  <section
+                    aria-label="Beat editor"
+                    className="flex h-full flex-col items-center justify-center gap-3 bg-surface p-6 text-center"
+                  >
+                    <Music2 className="size-8 text-primary" />
+                    <h2 className="text-lg font-semibold">Choose your sound or notes</h2>
+                    <p className="max-w-sm text-sm text-muted-foreground">
+                      Select a track, then use Instrument, Notes or Effects above. Your timeline and
+                      mixer stay here.
+                    </p>
+                  </section>
+                )}
+                <SafePanels float={float} setFloat={setFloat} />
+              </div>
+              {allInOne && (
+                <section aria-label="Beat mixer" className="beat-workspace-mixer">
+                  <ToolErrorBoundary name="Beat mixer">
+                    {detachedPanels.includes("mixer") ? (
+                      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                        <p className="text-sm">Your mixer is open in its own window.</p>
+                        <Button variant="outline" onClick={() => setDetached("mixer", false)}>
+                          Bring mixer back
+                        </Button>
+                      </div>
+                    ) : (
+                      <Mixer />
+                    )}
+                  </ToolErrorBoundary>
+                </section>
+              )}
+            </div>
+          ) : (
+            <SafePanels float={float} setFloat={setFloat} />
+          )}
           <DetachedPanels />
           {/* The device strip steps out for tools that own the whole workspace: mixer and studio view. */}
-          {((!isMobile &&
-            panel !== "mixer" &&
-            panel !== "studio-view" &&
-            panel !== "drums" &&
-            panel !== "synth") ||
-            (isMobile && !panel)) && <DeviceBar />}
+          {!allInOne &&
+            ((!isMobile &&
+              panel !== "mixer" &&
+              panel !== "studio-view" &&
+              panel !== "drums" &&
+              panel !== "synth") ||
+              (isMobile && !panel)) && <DeviceBar />}
         </main>
       </div>
       <TrackSettingsDialog />

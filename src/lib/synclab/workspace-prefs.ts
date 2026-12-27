@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { braceForStall } from "./smooth-control";
 
 export interface WorkspacePrefs {
+  allInOne: boolean;
   split: boolean;
   timelineHeight: number;
   mixerDock: boolean;
@@ -15,6 +16,7 @@ export interface WorkspacePrefs {
 const KEY = "synclab.workspace";
 /** mixerHeight 0 = not dragged yet: the docked mixer takes a little under half the screen. */
 const DEFAULTS: WorkspacePrefs = {
+  allInOne: false,
   split: false,
   timelineHeight: 300,
   mixerDock: true,

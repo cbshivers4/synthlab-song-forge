@@ -37,6 +37,26 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "all-in-one-beat-screen",
+    category: "Getting started",
+    title: "All-in-one beat screen: fewer menu trips",
+    tags: "workflow easy fast computer desktop timeline mixer instrument notes effects combined screen",
+    body: [
+      "On a computer, click All-in-one beat screen above the timeline, or choose it in View. Tracks remain above, with the editor and mixer together below.",
+      "Select a track and click Instrument, Notes or Effects. Previous beat track and Next beat track switch channels without leaving the screen. The mixer uses your normal channels, faders, inserts and routing.",
+      "Drag the bar below the timeline to resize it, or focus the bar and press Up/Down. Each lower panel scrolls independently; controls are not shrunk. Use Standard screen to return to your usual workspace, or Full view in an editor for more room.",
+      "The layout is remembered on this computer, not in the song. Save your music manually as usual. The phone screen is unchanged.",
+    ],
+    can: [
+      "Arrange, edit a sound or notes, and move mixer faders on the same computer screen.",
+      "Use existing instruments and effects without creating extra audio players.",
+    ],
+    cant: [
+      "Fit every control on a small monitor without scrolling; use Full view or App screen size when needed.",
+      "Change the phone layout or automatically save your song.",
+    ],
+  },
+  {
     id: "capabilities-and-limits",
     category: "Getting started",
     title: "What SYNCLAB can and cannot do",

@@ -27025,3 +27025,58 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 .arrangement-workspace:not(.mobile-studio) {
   height: var(--desktop-screen-height, 100dvh);
 }
+
+/* Computer-only all-in-one beat screen. Normal timeline/logo geometry and phone canvas stay intact. */
+.arrangement-workspace main[data-beat-workspace="true"] > .arrangement-timeline {
+  flex: 0 1 var(--split-timeline-h, 300px);
+  min-height: 150px;
+  overflow: hidden;
+}
+.beat-workspace-bar > * { flex-shrink: 0; }
+.beat-workspace-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  flex: 1 1 0;
+  min-height: 200px;
+  overflow: auto;
+  background: var(--surface);
+}
+.beat-workspace-editor {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border-right: 2px solid var(--border);
+  contain: layout paint;
+}
+.beat-workspace-editor > .phone-tool-panel {
+  height: 100%;
+  min-width: 660px;
+  min-height: 460px;
+  overflow: auto;
+  border-top: 0;
+}
+.beat-workspace-editor .editor-panel-header {
+  flex-wrap: wrap;
+}
+.beat-workspace-editor .editor-panel-header > div {
+  flex-wrap: wrap;
+}
+.beat-workspace-editor .editor-body {
+  flex: 1 0 auto;
+  overflow: auto;
+}
+.beat-workspace-editor .editor-body:has(> .pz-synth) {
+  min-height: 440px;
+}
+.beat-workspace-mixer {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  contain: layout paint;
+}
+.beat-workspace-mixer .mx-console {
+  min-height: 640px;
+  height: 100%;
+  border: 0;
+}

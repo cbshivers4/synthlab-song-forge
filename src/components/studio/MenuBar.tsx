@@ -48,11 +48,13 @@ import { AbletonHandoff } from "@/components/studio/AbletonHandoff";
 import { openShortcutSettings } from "./useShortcuts";
 import { qwertyEnabled, setQwertyEnabled } from "@/lib/synclab/qwerty";
 import { setScreenSize, useScreenSize } from "@/lib/synclab/screen-size";
+import { setWorkspacePrefs, useWorkspacePrefs } from "@/lib/synclab/workspace-prefs";
 
 import { stepsPerBar } from "@/lib/synclab/timebase";
 /** Desktop top menu bar; `phone` renders the same menus as a compact touch row for the phone studio. */
 export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
   const screenSize = useScreenSize();
+  const workspace = useWorkspacePrefs();
   const detachedIds = useDetached();
   const {
     panel,
@@ -580,6 +582,11 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
         <MenubarMenu>
           <MenubarTrigger className={trig}>{t("View")}</MenubarTrigger>
           <MenubarContent>
+            {!phone && (
+              <MenubarItem onClick={() => setWorkspacePrefs({ allInOne: !workspace.allInOne })}>
+                {workspace.allInOne ? "Standard workspace" : "All-in-one beat screen"}
+              </MenubarItem>
+            )}
             <MenubarItem onClick={() => setPanel("live")}>{t("Live View")}</MenubarItem>
             {!phone && (
               <MenubarSub>
