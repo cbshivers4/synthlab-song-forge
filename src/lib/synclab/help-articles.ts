@@ -681,7 +681,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "On a phone the synth has one bar: Back, PLAY, SOUND, FX, ARP and ROLL, the preset arrows, and a ⋯ button. PLAY shows eight knobs (cutoff, resonance, attack, release, detune, drive, reverb, volume), an X-Y pad for the filter, HOLD and the keyboard with octave buttons. SOUND holds every other section, FX the effects, ARP the arpeggiator and ROLL the notes. ⋯ picks the synth channel and model and has Bypass, Save preset, Initialize, favorites, pitch wheels, colours and MIDI learn. Granular and Modular Tech show their own controls on SOUND.",
     ],
     can: [
-      "Play from a MIDI keyboard, the on-screen keys or your computer keys.",
+      "Play from a MIDI keyboard, the on-screen keys or your computer keys. Synth keyboards use longer piano-style keys; on a short phone screen, scroll PLAY to reach the full keyboard without shrinking it.",
       "Use the arpeggiator and X-Y pads; every move matches the knobs and saved presets.",
       "Hold a chord on an arp preset and it plays the chord one note at a time, in the song, in exports and when you play live.",
       "Play the modelled pianos softly for a mellow tone or hard for a bright, punchy one.",

@@ -241,7 +241,7 @@ export function Keyboard({
         </div>
         <div className="overflow-x-auto">
           <div
-            className="relative h-36 min-w-[360px] select-none overflow-hidden rounded border border-border"
+            className="keyboard-keybed relative h-48 min-w-[360px] select-none overflow-hidden rounded border border-border"
             data-keyboard-keys
           >
             <div className="flex h-full gap-px bg-border">
@@ -711,7 +711,7 @@ export function Keyboard({
           // Scrolling a panel past the keys must not shift the octave.
           if (controlWheelAllowed()) slideTo(octave + (e.deltaY > 0 ? -1 : 1));
         }}
-        className={`keyboard-keybed relative ${compact ? "min-h-0 flex-1" : "h-48"} w-full min-w-0 select-none overflow-hidden rounded-[3px] border border-border bg-background`}
+        className={`keyboard-keybed relative ${compact ? "min-h-48 flex-1" : "h-48"} w-full min-w-0 shrink-0 select-none overflow-hidden rounded-[3px] border border-border bg-background`}
         style={{ touchAction: "none" }}
         data-keyboard-keys
       >

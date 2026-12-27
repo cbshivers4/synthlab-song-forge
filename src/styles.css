@@ -13005,6 +13005,7 @@ html.phone-console-active [role="option"] {
 }
 .phone-console .instrument-keyboard .keyboard-keybed {
   height: 9rem;
+  min-height: 9rem;
 }
 
 /* Sideways phone drum roll: compact rows sized to their buttons, so tabs, patterns and Play/Tap REC never sit on each other. */
@@ -14445,7 +14446,7 @@ html.phone-console-active [role="option"] {
 .keys-board {
   position: relative;
   display: flex;
-  height: 104px;
+  height: 192px;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
@@ -14501,7 +14502,7 @@ html.phone-console-active [role="option"] {
   border-radius: 0;
 }
 .phone-console .keys-board {
-  height: 64px;
+  height: 144px;
 }
 .phone-console .keys-rig {
   padding: 3px 4px 4px;
@@ -23242,6 +23243,12 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
   flex-direction: column;
   gap: 4px;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+.phone-zones .pz-synth-play > .pz-synth-controls {
+  flex: 0 0 124px;
 }
 .phone-zones .pz-guitar-scroll-content {
   display: flex;
@@ -23302,9 +23309,12 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
   min-height: 44px !important;
 }
 .phone-zones .pz-synth-keys {
-  flex: 0 0 40%;
-  min-height: 104px;
-  max-height: 190px;
+  flex: 0 0 192px;
+  min-height: 192px;
+  max-height: none;
+}
+.phone-zones .pz-synth-keys .keyboard-keybed {
+  min-height: 144px;
 }
 .phone-zones .pz-synth-keys[data-neck] {
   flex: 1 1 60%;

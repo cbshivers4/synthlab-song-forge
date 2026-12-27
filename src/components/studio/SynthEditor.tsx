@@ -2061,7 +2061,7 @@ function SynthTrackEditor({
         {pages}
         {keysShown && (
           <div
-            className="synth-fit-keys flex h-[clamp(88px,13vh,140px)] min-w-0 shrink-0 gap-2"
+            className="synth-fit-keys flex h-60 min-w-0 shrink-0 gap-2"
             aria-label="Synth keyboard"
           >
             <PitchWheels trackId={track.id} compact />
