@@ -5,6 +5,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Native scrollbars are slim everywhere, including the desktop tools menu.
+   Low specificity preserves phone surfaces that intentionally hide native bars. */
+:where(*) {
+  scrollbar-width: thin;
+}
+:where(*)::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+:where(*)::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--muted-foreground);
+}
+:where(*)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 html[data-hide-tooltips] [role="tooltip"] {
   display: none !important;
 }
@@ -19831,7 +19848,7 @@ html.phone-console-active .fx-editor .fx-editor-header {
   font-weight: 700;
 }
 .synth-fit-pages .fit-to-box:has(.acid-sequencer) {
-  scrollbar-width: auto;
+  scrollbar-width: thin;
   scrollbar-color: var(--look-ink) var(--look-deck);
 }
 
@@ -26692,7 +26709,7 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: 0 18px 50px oklch(0 0 0 / 0.6);
-  scrollbar-width: auto;
+  scrollbar-width: thin;
   scrollbar-color: var(--muted-foreground) transparent;
 }
 .pz-note-menu-head {
@@ -27101,4 +27118,35 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   min-height: 640px;
   height: 100%;
   border: 0;
+}
+
+/* Custom scrollbars retain their existing pointer strip; only the visible
+   thumb is six pixels wide/high, in every editor, menu and device panel. */
+.timeline-vscroll.timeline-vscroll {
+  background: transparent;
+  border-left: 0;
+}
+.timeline-vscroll > .timeline-vscroll-thumb {
+  left: calc(50% - 3px) !important;
+  right: calc(50% - 3px) !important;
+  border-radius: 3px !important;
+}
+.timeline-hscroll.timeline-hscroll {
+  background: transparent;
+  border: 0;
+}
+.timeline-hscroll > .timeline-hscroll-thumb {
+  top: calc(50% - 3px) !important;
+  bottom: calc(50% - 3px) !important;
+  border-radius: 3px !important;
+}
+.timeline-vscroll > .timeline-vscroll-thumb::after,
+.timeline-hscroll > .timeline-hscroll-thumb::after {
+  display: none;
+}
+[data-radix-scroll-area-viewport] + [data-orientation="vertical"] {
+  width: 8px;
+}
+[data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] {
+  height: 8px;
 }
