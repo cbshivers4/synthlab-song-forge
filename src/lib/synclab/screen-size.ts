@@ -8,8 +8,10 @@ export function clampScreenSize(value: number) {
   return Number.isFinite(value) ? Math.min(150, Math.max(75, Math.round(value / 5) * 5)) : 100;
 }
 export function setScreenSize(value: number) {
+  const next = clampScreenSize(value);
+  if (next === size) return;
   braceForStall();
-  size = clampScreenSize(value);
+  size = next;
   try {
     localStorage.setItem(KEY, String(size));
   } catch {
@@ -36,20 +38,49 @@ export function startScreenSize() {
   } catch {
     size = 100;
   }
-  const apply = () => {
-    document.body.style.zoom = String(size / 100);
+  let displayed = size;
+  let frame = 0;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const paint = () => {
+    document.body.style.zoom = String(displayed / 100);
     document.documentElement.style.setProperty(
       "--desktop-screen-height",
-      `${(window.innerHeight * 100) / size}px`,
+      `${(window.innerHeight * 100) / displayed}px`,
     );
   };
+  const apply = () => {
+    cancelAnimationFrame(frame);
+    const from = displayed;
+    const target = size;
+    if (motion.matches || document.documentElement.hasAttribute("data-reduce-motion")) {
+      displayed = target;
+      paint();
+      return;
+    }
+    let started = performance.now();
+    let firstFrame = true;
+    const tick = (now: number) => {
+      // A busy editor may delay the first paint; do not jump straight to the end.
+      if (firstFrame) started = now - 16;
+      firstFrame = false;
+      const progress = Math.min(1, Math.max(0, (now - started) / 180));
+      // Only zoom and its matching height change; no studio store updates per frame.
+      displayed = from + (target - from) * (1 - (1 - progress) ** 3);
+      paint();
+      frame = progress < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    frame = requestAnimationFrame(tick);
+  };
   listeners.add(apply);
-  window.addEventListener("resize", apply);
-  apply();
-  for (const listener of listeners) listener();
+  window.addEventListener("resize", paint);
+  motion.addEventListener("change", apply);
+  paint();
+  for (const listener of listeners) if (listener !== apply) listener();
   return () => {
+    cancelAnimationFrame(frame);
     listeners.delete(apply);
-    window.removeEventListener("resize", apply);
+    window.removeEventListener("resize", paint);
+    motion.removeEventListener("change", apply);
     document.body.style.removeProperty("zoom");
     document.documentElement.style.removeProperty("--desktop-screen-height");
   };
