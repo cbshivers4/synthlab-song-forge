@@ -43,9 +43,12 @@ import {
   type WarpMarker,
 } from "@/lib/synclab/clip-tools";
 import { transcribeLyricsFn } from "@/utils/lyrics.functions";
+import { ClipComping } from "./ClipComping";
+import { compClipSignature } from "@/lib/synclab/vocal-comp";
 
-type Tab = "warp" | "silence" | "chords" | "lyrics" | "pitch" | "melodyne";
+type Tab = "comp" | "warp" | "silence" | "chords" | "lyrics" | "pitch" | "melodyne";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "comp", label: "VOCAL COMP" },
   { id: "warp", label: "WARP" },
   { id: "silence", label: "STRIP SILENCE" },
   { id: "chords", label: "CHORDS" },
@@ -92,11 +95,12 @@ export function ClipTools({
   const songStep = (t: number) => clipStart + t / rate / stepSec;
 
   const open = tab !== null;
+  const compOpen = tab === "comp";
   useEffect(() => {
     let off = false;
     setAudio(null);
     setLoadError("");
-    if (!open) return;
+    if (!open || compOpen) return;
     if (!clip.url) {
       setLoadError("This clip has no audio file attached.");
       return;
@@ -130,7 +134,7 @@ export function ClipTools({
     return () => {
       off = true;
     };
-  }, [open, clip.url, offset, length, clip.reverse]);
+  }, [open, compOpen, clip.url, offset, length, clip.reverse]);
 
   /** Puts new audio in the clip at the same place and keeps the earlier audio as a take. */
   const replaceAudio = async (chs: Float32Array[], sr: number, was: string) => {
@@ -193,7 +197,9 @@ export function ClipTools({
       </div>
       {tab && (
         <div className="mt-2 grid gap-2 text-xs" role="tabpanel">
-          {loadError ? (
+          {tab === "comp" ? (
+            <ClipComping key={compClipSignature(clip)} track={track} clip={clip} />
+          ) : loadError ? (
             <p className="text-destructive">{loadError}</p>
           ) : !audio && tab !== "melodyne" ? (
             <p className="text-muted-foreground">Reading the clip…</p>

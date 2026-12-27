@@ -1,6 +1,6 @@
 # Dec 27 — Vocal comping
-- [ ] Add take lanes, editable section choices, smooth joins and preview/apply with preserved originals.
-- [ ] Add focused audio/timing tests, Help and desktop/phone workflow checks.
+- [x] AUDIO TOOLS → VOCAL COMP: existing/loaded aligned take lanes, exact section splits/merges, selected takes, 2–100 ms joins, background 24-bit WAV preview, dry Play/Stop and guarded Apply; originals and imports preserved under clip.alts without truncation. Same timeline position and length; manual Save and normal Undo/Redo retained. Draft choices are not saved.
+- [x] Eleven focused audio/timing/preservation/cancel tests and all 1,702 shared studio tests pass; build and targeted lint clean. Desktop 1280×1800, landscape phone 740×360 and sideways phone 360×670 checks passed for section choices, short-take protection, preview invalidation, dry audition, Apply, original/import preservation, stereo WAV/pitches/join continuity, Undo/Redo and closing without Apply; zero additional missed steps. Help updated. Not checked by ear on real vocals, physical devices, ten-minute/many-take stress or Cloud save/reopen.
 
 # Dec 27 — Mix Assistant
 - [x] Mixer → Mix Assistant: editable roles/focus, six-second real peak measurement, preview, atomic guarded Apply and Undo; free/on-device, faders only, active/locked volume automation and silent/muted/bypassed channels preserved. Manual Save unchanged.

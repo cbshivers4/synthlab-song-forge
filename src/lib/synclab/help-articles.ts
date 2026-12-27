@@ -43,7 +43,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "capabilities limitations supported unsupported features can cannot browser daw logic ableton melodyne ara help",
     body: [
       "Each Help Center article has How to use it, What you can do and What you can't do. Search for a tool by name or choose its category to find instructions and limits for phone, computer and hardware.",
-      "Recent additions include Mix Assistant, Track Stacks, Bounce in place, audio clip tools and whole-app screen sizing. Search those names here for the steps. They are SYNCLAB features, not Logic Pro, Ableton Live or Melodyne running inside the app.",
+      "Recent additions include Vocal comping, Mix Assistant, Track Stacks, Bounce in place, audio clip tools and whole-app screen sizing. Search those names here for the steps. They are SYNCLAB features, not Logic Pro, Ableton Live or Melodyne running inside the app.",
       "Save projects manually to keep them in your account. Restore your project? brings back a separate recovery copy on that device; it is not the latest saved song from another device. Free Access and Pro include saving and export while active; AI tools and mastering require Premium or its trial.",
     ],
     can: [
@@ -64,8 +64,8 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "audio clip editor audio tools warp strip silence fades clip gain chords extraction lyrics transcription note pitch melodyne ara waveform",
     body: [
       "On a computer, double-click an audio waveform block in the timeline to open AUDIO CLIP EDITOR. On a phone, select the waveform block, open its track menu and choose Edit. This editor is not a separate Studio Tools tile.",
-      "Use CLIP GAIN and the fade controls in the editor. Under AUDIO TOOLS, WARP adjusts timing with markers; STRIP SILENCE separates the audible sections; CHORDS reads chord estimates; LYRICS writes down words; NOTE PITCH detects notes for pitch and timing edits; MELODYNE saves and brings back tuned audio.",
-      "Audio replacements keep earlier audio under Takes, up to eight alternatives. Choose Save to keep your edits in the account. Synth-note blocks open the piano roll instead; Bounce in place creates an audio block when you want to work on their sound as audio.",
+      "Use CLIP GAIN and the fade controls in the editor. Under AUDIO TOOLS, VOCAL COMP combines selected sections of takes; WARP adjusts timing with markers; STRIP SILENCE separates the audible sections; CHORDS reads chord estimates; LYRICS writes down words; NOTE PITCH detects notes for pitch and timing edits; MELODYNE saves and brings back tuned audio.",
+      "Audio replacements keep earlier audio under Takes, up to eight alternatives for Warp, Note Pitch and Melodyne. Vocal comping keeps all existing originals plus the loaded takes. Choose Save to keep your edits in the account. Synth-note blocks open the piano roll instead; Bounce in place creates an audio block when you want to work on their sound as audio.",
     ],
     can: [
       "Adjust a clip's gain and fades, warp timing without intentionally changing pitch, and split out silence.",
@@ -76,6 +76,28 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Guarantee accurate chords or individual notes in a dense full mix. Note pitch works best with a single melodic voice; it is not Melodyne's polyphonic editor.",
       "Restore detail lost in a clipped recording. Large timing or pitch changes can produce audible artifacts.",
       "Transcribe lyrics offline or open the audio editor on a note-only block without first making audio.",
+    ],
+  },
+  {
+    id: "vocal-comping",
+    category: "Timeline & editing",
+    title: "Vocal comping: choose the best sections of your takes",
+    tags: "vocal comping comp takes lanes phrases crossfade smooth joins recording alternatives",
+    body: [
+      "Open an audio clip's editor, then AUDIO TOOLS → VOCAL COMP. Current take and earlier alternatives appear as take lanes. Load aligned takes lets you add audio files; those files must begin at the same song position as this clip. A shorter take can be used for a section it covers.",
+      "Enter a time in Split at (seconds) and press Split section. Select a section, then press Use for section on the best take. Repeat for the other sections. Merge with next section removes a boundary and keeps the first section's chosen take. Choose a 2–100 ms Join fade for smooth transitions.",
+      "Build comp preview renders a lossless 24-bit WAV on the device, in the background. Play comp preview lets you hear it dry, without channel effects; Stop comp preview stops only that audition. Nothing in the timeline changes until Apply vocal comp. Cancel build cancels a render, and closing without Apply discards the draft.",
+      "Apply puts the compiled vocal into the same clip at the same song position and keeps every previous take plus imported originals under Takes. Use Undo clip edit to restore the earlier clip, or choose a take in the timeline track menu. Save manually to retain the comp and originals in your account. The section-selection draft is not saved; the finished WAV is.",
+    ],
+    can: [
+      "Combine selected phrases with sample-accurate timing, stereo handling and short smooth joins without shortening the clip. Trim, speed, pitch-rate, reverse and clip gain are accounted for in the rendered audio.",
+      "Keep original recordings and track settings. Overloaded rendered audio is peak-reduced before WAV encoding to avoid hard clipping.",
+      "Use up to 16 takes and 64 sections per comp, with a clip up to ten minutes and up to 128 MB of selected decoded audio. Missing audio or an uncovered section prevents a silent comp from being applied.",
+    ],
+    cant: [
+      "Automatically choose your best performance, align differently timed phrases, or tune pitch. Choose by listening; use Warp or Note Pitch for those edits.",
+      "Print channel effects into the dry comp preview, rebuild a saved section-selection draft, or guarantee click-free joins on every recording. Adjust the join fade and listen before Apply.",
+      "Apply while recording or replace a clip that changed after the preview was built. Finish the recording and build again.",
     ],
   },
   {
