@@ -1,3 +1,6 @@
+# Current — Easier all-in-one beat workflow
+- [ ] Tracks, selected instrument or effects, and mixer together with fewer menu trips. Waiting on the open device choice (computer, phone, or both); preserve the existing layout until scope is confirmed.
+
 # Dec 27 — Vocal comping
 - [x] AUDIO TOOLS → VOCAL COMP: existing/loaded aligned take lanes, exact section splits/merges, selected takes, 2–100 ms joins, background 24-bit WAV preview, dry Play/Stop and guarded Apply; originals and imports preserved under clip.alts without truncation. Same timeline position and length; manual Save and normal Undo/Redo retained. Draft choices are not saved.
 - [x] Eleven focused audio/timing/preservation/cancel tests and all 1,702 shared studio tests pass; build and targeted lint clean. Desktop 1280×1800, landscape phone 740×360 and sideways phone 360×670 checks passed for section choices, short-take protection, preview invalidation, dry audition, Apply, original/import preservation, stereo WAV/pitches/join continuity, Undo/Redo and closing without Apply; zero additional missed steps. Help updated. Not checked by ear on real vocals, physical devices, ten-minute/many-take stress or Cloud save/reopen.
