@@ -4,6 +4,19 @@ import { braceForStall } from "./smooth-control";
 const KEY = "synclab.desktop-screen-size";
 const listeners = new Set<() => void>();
 let size = 100;
+let dragging = false;
+let finishDrag: (() => void) | undefined;
+let dragControl: HTMLElement | undefined;
+export function beginScreenSizeDrag(control?: HTMLElement) {
+  dragControl = control;
+  dragging = true;
+}
+export function endScreenSizeDrag() {
+  dragging = false;
+  finishDrag?.();
+  dragControl?.style.removeProperty("--desktop-screen-zoom");
+  dragControl = undefined;
+}
 export function clampScreenSize(value: number) {
   return Number.isFinite(value) ? Math.min(150, Math.max(75, Math.round(value / 5) * 5)) : 100;
 }
@@ -45,26 +58,43 @@ export function startScreenSize() {
   let displayed = size;
   let frame = 0;
   let previousTime: number | undefined;
+  let layoutSize = size;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const paint = () => {
-    document.body.style.zoom = String(displayed / 100);
-    document.documentElement.style.setProperty("--desktop-screen-zoom", String(displayed / 100));
+    // Scope the moving value to the small controller, not the entire studio's style tree.
+    dragControl?.style.setProperty("--desktop-screen-zoom", String(displayed / 100));
+    document.body.style.transformOrigin = "0 0";
+    document.body.style.transform = `scale(${displayed / layoutSize})`;
+  };
+  const commit = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    displayed = size;
+    layoutSize = size;
+    document.body.style.zoom = String(size / 100);
+    document.body.style.removeProperty("transform");
+    document.body.style.removeProperty("transform-origin");
+    document.body.style.removeProperty("will-change");
+    document.documentElement.style.setProperty("--desktop-screen-zoom", String(size / 100));
     document.documentElement.style.setProperty(
       "--desktop-screen-height",
-      `${(window.innerHeight * 100) / displayed}px`,
+      `${(window.innerHeight * 100) / size}px`,
     );
   };
+  finishDrag = commit;
   const apply = () => {
     if (motion.matches || document.documentElement.hasAttribute("data-reduce-motion")) {
       cancelAnimationFrame(frame);
       frame = 0;
       previousTime = undefined;
       displayed = size;
-      paint();
+      if (dragging) paint();
+      else commit();
       return;
     }
     // A drag changes the destination, not the running animation. Never restart its clock.
     if (frame) return;
+    document.body.style.willChange = "transform";
     previousTime = undefined;
     const tick = (now: number) => {
       // Bound delayed frames so a busy editor cannot make one huge visual jump.
@@ -75,21 +105,28 @@ export function startScreenSize() {
       const settled = Math.abs(size - displayed) < 0.02;
       if (settled) displayed = size;
       paint();
+      if (settled && !dragging) commit();
       frame = settled ? 0 : requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   };
   listeners.add(apply);
-  window.addEventListener("resize", paint);
+  window.addEventListener("resize", commit);
   motion.addEventListener("change", apply);
-  paint();
+  commit();
   for (const listener of listeners) if (listener !== apply) listener();
   return () => {
     cancelAnimationFrame(frame);
     listeners.delete(apply);
-    window.removeEventListener("resize", paint);
+    window.removeEventListener("resize", commit);
     motion.removeEventListener("change", apply);
     document.body.style.removeProperty("zoom");
+    document.body.style.removeProperty("transform");
+    document.body.style.removeProperty("transform-origin");
+    document.body.style.removeProperty("will-change");
+    dragging = false;
+    dragControl = undefined;
+    finishDrag = undefined;
     document.documentElement.style.removeProperty("--desktop-screen-height");
     document.documentElement.style.removeProperty("--desktop-screen-zoom");
   };

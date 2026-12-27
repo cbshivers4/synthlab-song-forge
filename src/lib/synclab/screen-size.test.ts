@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clampScreenSize, draggedScreenSize, setScreenSize, startScreenSize } from "./screen-size";
+import {
+  beginScreenSizeDrag,
+  endScreenSizeDrag,
+  clampScreenSize,
+  draggedScreenSize,
+  setScreenSize,
+  startScreenSize,
+} from "./screen-size";
 
 vi.mock("./smooth-control", () => ({ braceForStall: vi.fn() }));
 
@@ -27,7 +34,17 @@ function screen(reduced = false) {
   let nextId = 0;
   const frames = new Map<number, FrameRequestCallback>();
   const properties = new Map<string, string>();
-  const body = { style: { zoom: "", removeProperty: vi.fn() } };
+  const body = {
+    style: {
+      zoom: "",
+      transform: "",
+      transformOrigin: "",
+      willChange: "",
+      removeProperty: vi.fn((key: string) => {
+        if (key === "transform") body.style.transform = "";
+      }),
+    },
+  };
   vi.stubGlobal("localStorage", { getItem: () => "100", setItem: vi.fn() });
   vi.stubGlobal("performance", { now: () => clock });
   vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
@@ -71,14 +88,38 @@ function screen(reduced = false) {
 }
 
 describe("smooth desktop screen sizing", () => {
+  it("keeps layout zoom and height unchanged throughout a drag, then commits once", () => {
+    const s = screen();
+    beginScreenSizeDrag();
+    setScreenSize(150);
+    for (let i = 0; i < 30; i++) s.advance(16);
+    expect(s.body.style.zoom).toBe("1");
+    expect(s.body.style.transform).toBe("scale(1.5)");
+    expect(s.properties.get("--desktop-screen-height")).toBe("1800px");
+    setScreenSize(75);
+    for (let i = 0; i < 30; i++) s.advance(16);
+    expect(s.body.style.zoom).toBe("1");
+    endScreenSizeDrag();
+    expect(s.body.style.zoom).toBe("0.75");
+    expect(s.properties.get("--desktop-screen-height")).toBe("2400px");
+    expect(s.body.style.removeProperty).toHaveBeenCalledWith("transform");
+    s.stop();
+  });
+
   it("eases through intermediate sizes while keeping the workspace height matched", () => {
     const s = screen();
     setScreenSize(150);
     expect(s.body.style.zoom).toBe("1");
     s.advance(16);
     s.advance(74);
-    expect(Number(s.body.style.zoom)).toBeGreaterThan(1);
-    expect(Number(s.body.style.zoom)).toBeLessThan(1.5);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeGreaterThan(1);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeLessThan(1.5);
     expect(
       parseFloat(s.properties.get("--desktop-screen-height")!) * Number(s.body.style.zoom),
     ).toBeCloseTo(1800);
@@ -90,11 +131,19 @@ describe("smooth desktop screen sizing", () => {
     const s = screen();
     setScreenSize(150);
     s.advance(60);
-    const current = Number(s.body.style.zoom);
+    const current =
+      Number(s.body.style.zoom) *
+      (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1);
     setScreenSize(75);
-    expect(Number(s.body.style.zoom)).toBe(current);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBe(current);
     s.advance(90);
-    expect(Number(s.body.style.zoom)).toBeLessThan(current);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeLessThan(current);
     s.stop();
     expect(s.frames.size).toBe(0);
   });
@@ -109,8 +158,14 @@ describe("smooth desktop screen sizing", () => {
     const s = screen();
     setScreenSize(150);
     s.advance(250);
-    expect(Number(s.body.style.zoom)).toBeGreaterThan(1);
-    expect(Number(s.body.style.zoom)).toBeLessThan(1.5);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeGreaterThan(1);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeLessThan(1.5);
     for (let i = 0; i < 30; i++) s.advance(16);
     expect(s.body.style.zoom).toBe("1.5");
     s.stop();
@@ -120,17 +175,34 @@ describe("smooth desktop screen sizing", () => {
     setScreenSize(125);
     s.advance(16);
     const scheduled = [...s.frames.keys()];
-    const current = Number(s.body.style.zoom);
+    const current =
+      Number(s.body.style.zoom) *
+      (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1);
     setScreenSize(150);
     expect([...s.frames.keys()]).toEqual(scheduled);
-    expect(Number(s.body.style.zoom)).toBe(current);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBe(current);
     s.advance(16);
-    expect(Number(s.body.style.zoom)).toBeGreaterThan(current);
-    expect(Number(s.body.style.zoom)).toBeLessThan(1.5);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeGreaterThan(current);
+    expect(
+      Number(s.body.style.zoom) *
+        (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeLessThan(1.5);
     setScreenSize(75);
-    const before = Number(s.body.style.zoom);
+    const before =
+      Number(s.body.style.zoom) *
+      (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1);
     s.advance(1000);
-    expect(before - Number(s.body.style.zoom)).toBeLessThan((before - 0.75) / 2);
+    expect(
+      before -
+        Number(s.body.style.zoom) *
+          (Number(s.body.style.transform.match(/scale\(([^)]+)\)/)?.[1]) || 1),
+    ).toBeLessThan((before - 0.75) / 2);
     for (let i = 0; i < 30; i++) s.advance(16);
     expect(s.body.style.zoom).toBe("0.75");
     s.stop();

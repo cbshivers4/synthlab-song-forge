@@ -160,7 +160,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     title: "Fit the whole studio to your monitor",
     tags: "monitor screen size zoom interface desktop display ableton",
     body: [
-      "On a computer, open View → App screen size and choose a percentage. Choose a smaller percentage to see more of the studio or a larger one for easier reading. Appearance & themes also has a Size slider and Reset to 100%. The preference stays on this computer and follows window resizing. Timeline zoom still changes only the music grid.",
+      "On a computer, open View → App screen size and choose a percentage. Choose a smaller percentage to see more of the studio or a larger one for easier reading. Appearance & themes also has a Size slider and Reset to 100%. Drag the slider for a lightweight size preview; release it to fit the workspace to the new size. The preference stays on this computer and follows window resizing. Timeline zoom still changes only the music grid.",
     ],
     can: [
       "Resize the whole desktop studio, including menus and devices, from 75% to 150% without changing the song.",

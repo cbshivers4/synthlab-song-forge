@@ -1,6 +1,12 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { draggedScreenSize, setScreenSize, useScreenSize } from "@/lib/synclab/screen-size";
+import {
+  beginScreenSizeDrag,
+  endScreenSizeDrag,
+  draggedScreenSize,
+  setScreenSize,
+  useScreenSize,
+} from "@/lib/synclab/screen-size";
 
 export function ScreenSize() {
   const size = useScreenSize();
@@ -22,10 +28,11 @@ export function ScreenSize() {
           held
             ? {
                 position: "fixed",
-                left: held.left / held.zoom,
-                top: held.top / held.zoom,
+                left: `calc(${held.left}px / var(--desktop-screen-zoom, 1))`,
+                top: `calc(${held.top}px / var(--desktop-screen-zoom, 1))`,
                 width: held.width / held.zoom,
-                zoom: `calc(${held.zoom} / var(--desktop-screen-zoom, 1))`,
+                transform: `scale(calc(${held.zoom} / var(--desktop-screen-zoom, 1)))`,
+                transformOrigin: "0 0",
                 zIndex: 1000,
               }
             : undefined
@@ -63,6 +70,7 @@ export function ScreenSize() {
                 e.preventDefault();
                 e.currentTarget.focus({ preventScroll: true });
                 e.currentTarget.setPointerCapture(e.pointerId);
+                beginScreenSizeDrag(section.current ?? undefined);
                 const zoom = Number(document.body.style.zoom) || 1;
                 const inset = 8 * zoom;
                 const width = Math.max(1, rect.width - 2 * inset);
@@ -85,6 +93,7 @@ export function ScreenSize() {
                   setScreenSize(draggedScreenSize(drag.value, e.clientX - drag.x, drag.width));
               }}
               onLostPointerCapture={() => {
+                endScreenSizeDrag();
                 gesture.current = null;
                 setHeld(null);
               }}
@@ -92,6 +101,7 @@ export function ScreenSize() {
                 e.currentTarget.releasePointerCapture(e.pointerId);
               }}
               onPointerCancel={() => {
+                endScreenSizeDrag();
                 gesture.current = null;
                 setHeld(null);
               }}
@@ -128,7 +138,8 @@ export function ScreenSize() {
           </Button>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Also available in View → App screen size. Timeline zoom remains separate.
+          Drag to preview the size; release to fit the workspace. Also in View → App screen size.
+          Timeline zoom remains separate.
         </p>
       </section>
     </div>
