@@ -31,7 +31,7 @@ const ROWS = ".pz-chip-scroll, .pz-roll-bar, .drum-note-bar";
 /** Wide tables inside a vertical sheet (Song Arranger grid): a drag picks its axis from the finger. */
 const WIDE = ".arr-wide";
 /** Sideways scroll surfaces: vertical menus, drop-down lists, tile grids, tool sheets, the piano roll's note/track menus, the Song Arranger sheet, and the rows above. */
-const LAYER = `[role='menu'], [role='listbox'], .pz-room-grid, .pz-roll-extra, .pz-note-menu, .song-arranger, ${ROWS}`;
+const LAYER = `[role='menu'], [role='listbox'], .pz-room-grid, .pz-roll-extra, .pz-note-menu, .song-arranger, .help-content-scroll, ${ROWS}`;
 
 /** Pure: which way a drag (layout px) scrolls when both a wide table and its sheet could move. */
 export function dragAxis(dx: number, dy: number): "x" | "y" {

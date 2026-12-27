@@ -27190,3 +27190,21 @@ html:not(.phone-console-active)
   top: calc(50% - 1.5px);
   height: 3px;
 }
+
+/* Keep phone Help headings fixed above a bounded scrolling body. */
+.help-center-dialog[data-phone-help] {
+  display: flex;
+  flex-direction: column;
+  height: calc(min(100dvw, 100dvh) - 16px);
+  max-height: calc(min(100dvw, 100dvh) - 16px);
+  overflow: hidden;
+}
+.help-center-dialog[data-phone-help] > :not(.effect-scroll) {
+  flex-shrink: 0;
+}
+@media (orientation: portrait) {
+  .phone-sideways-default .help-content-scroll,
+  .phone-sideways-default .help-content-scroll * {
+    touch-action: none;
+  }
+}

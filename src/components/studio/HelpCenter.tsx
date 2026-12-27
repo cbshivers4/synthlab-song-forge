@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useIsLandscapePhone } from "@/hooks/use-mobile";
+import { EffectScroll } from "./EffectScroll";
 import {
   BookOpen,
   Bug,
@@ -125,7 +127,19 @@ function Chip({
   );
 }
 
+function HelpBody({ children }: { children: ReactNode }) {
+  const phone = useIsLandscapePhone();
+  return phone ? (
+    <EffectScroll className="help-content-scroll pr-1" label="Scroll Help and About up and down">
+      {children}
+    </EffectScroll>
+  ) : (
+    <div className="max-h-[58vh] overflow-y-auto pr-1">{children}</div>
+  );
+}
+
 export function HelpCenter() {
+  const phone = useIsLandscapePhone();
   const qc = useQueryClient();
   const app = useMaybeApp();
   const projectName = app?.project?.name ?? "";
@@ -284,7 +298,7 @@ export function HelpCenter() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[88vh] overflow-hidden sm:max-w-3xl">
+      <DialogContent data-phone-help={phone || undefined} className="help-center-dialog max-h-[88vh] overflow-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="tracking-wide">SYNCLAB HELP CENTER</DialogTitle>
           <DialogDescription>
@@ -311,7 +325,7 @@ export function HelpCenter() {
           ))}
         </div>
 
-        <div className="max-h-[58vh] overflow-y-auto pr-1">
+        <HelpBody>
           <PhoneAvailabilityNotice />
           {tab === "messages" && <MySupportMessages userId={userId} />}
           {tab === "help" && (
@@ -607,7 +621,7 @@ export function HelpCenter() {
           )}
 
           {tab === "admin" && <AdminSettings settings={settings} onSaved={setSettings} />}
-        </div>
+        </HelpBody>
       </DialogContent>
     </Dialog>
   );
