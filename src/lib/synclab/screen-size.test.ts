@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clampScreenSize, setScreenSize, startScreenSize } from "./screen-size";
+import { clampScreenSize, draggedScreenSize, setScreenSize, startScreenSize } from "./screen-size";
 
 vi.mock("./smooth-control", () => ({ braceForStall: vi.fn() }));
 
@@ -14,6 +14,11 @@ describe("desktop screen size", () => {
   it("uses five percent steps and a safe default", () => {
     expect(clampScreenSize(103)).toBe(105);
     expect(clampScreenSize(NaN)).toBe(100);
+  });
+  it("maps a drag against its original rail, independent of changing zoom", () => {
+    expect(draggedScreenSize(100, 40, 120)).toBe(125);
+    expect(draggedScreenSize(100, -40, 120)).toBe(75);
+    expect(draggedScreenSize(125, 1000, 120)).toBe(150);
   });
 });
 
@@ -77,7 +82,7 @@ describe("smooth desktop screen sizing", () => {
     expect(
       parseFloat(s.properties.get("--desktop-screen-height")!) * Number(s.body.style.zoom),
     ).toBeCloseTo(1800);
-    s.advance(90);
+    for (let i = 0; i < 30; i++) s.advance(16);
     expect(s.body.style.zoom).toBe("1.5");
     s.stop();
   });
@@ -106,8 +111,28 @@ describe("smooth desktop screen sizing", () => {
     s.advance(250);
     expect(Number(s.body.style.zoom)).toBeGreaterThan(1);
     expect(Number(s.body.style.zoom)).toBeLessThan(1.5);
-    s.advance(180);
+    for (let i = 0; i < 30; i++) s.advance(16);
     expect(s.body.style.zoom).toBe("1.5");
+    s.stop();
+  });
+  it("retargets one running frame without restarting or jumping", () => {
+    const s = screen();
+    setScreenSize(125);
+    s.advance(16);
+    const scheduled = [...s.frames.keys()];
+    const current = Number(s.body.style.zoom);
+    setScreenSize(150);
+    expect([...s.frames.keys()]).toEqual(scheduled);
+    expect(Number(s.body.style.zoom)).toBe(current);
+    s.advance(16);
+    expect(Number(s.body.style.zoom)).toBeGreaterThan(current);
+    expect(Number(s.body.style.zoom)).toBeLessThan(1.5);
+    setScreenSize(75);
+    const before = Number(s.body.style.zoom);
+    s.advance(1000);
+    expect(before - Number(s.body.style.zoom)).toBeLessThan((before - 0.75) / 2);
+    for (let i = 0; i < 30; i++) s.advance(16);
+    expect(s.body.style.zoom).toBe("0.75");
     s.stop();
   });
 });
