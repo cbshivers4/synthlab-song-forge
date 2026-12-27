@@ -4813,9 +4813,7 @@ body:has(.payment-test-banner) .phone-console.mobile-studio {
   outline-offset: -2px;
 }
 .track-selected {
-  box-shadow:
-    inset 0 0 0 2px var(--playhead),
-    0 0 0 1px var(--playhead);
+  box-shadow: inset 0 0 0 1px var(--playhead);
   z-index: 3;
 }
 
@@ -4830,6 +4828,26 @@ body:has(.payment-test-banner) .phone-console.mobile-studio {
   --grid-line-faint: color-mix(in oklab, var(--playhead) 4%, transparent);
   --grid-line: color-mix(in oklab, var(--playhead) 9%, transparent);
   --grid-line-strong: color-mix(in oklab, var(--playhead) 22%, transparent);
+  --arrangement-selection-shadow: none;
+}
+.arrangement-timeline #timeline-scroll {
+  scrollbar-width: thin;
+}
+/* Keep the finger-sized drag strip, but draw only a slim timeline thumb. */
+.arrangement-timeline .timeline-vscroll,
+.pz-timeline-lanes > .timeline-vscroll {
+  background: transparent;
+  border-left: 0;
+}
+.arrangement-timeline .timeline-vscroll > .timeline-vscroll-thumb,
+.pz-timeline-lanes > .timeline-vscroll > .timeline-vscroll-thumb {
+  left: calc(50% - 3px);
+  right: calc(50% - 3px);
+  border-radius: 3px;
+}
+.arrangement-timeline .timeline-vscroll > .timeline-vscroll-thumb::after,
+.pz-timeline-lanes > .timeline-vscroll > .timeline-vscroll-thumb::after {
+  display: none;
 }
 .arrangement-timeline [data-lane] {
   background-color: transparent;
