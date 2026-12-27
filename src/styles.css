@@ -5,26 +5,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Straight three-pixel native bars, with Firefox's thin fallback.
+/* Straight three-pixel native bars on desktop only, with Firefox's thin fallback.
    Chromium's scrollbar-width: thin overrides pixel styling, so use auto there.
    Low specificity preserves surfaces that intentionally hide native bars. */
 @supports selector(::-webkit-scrollbar) {
-  :root {
+  :root:not(.phone-console-active) {
     --native-scrollbar-width: auto;
   }
 }
-:where(*) {
+:where(html:not(.phone-console-active), html:not(.phone-console-active) *) {
   scrollbar-width: var(--native-scrollbar-width, thin);
 }
-:where(*)::-webkit-scrollbar {
+:where(html:not(.phone-console-active), html:not(.phone-console-active) *)::-webkit-scrollbar {
   width: 3px;
   height: 3px;
 }
-:where(*)::-webkit-scrollbar-thumb {
+:where(html:not(.phone-console-active), html:not(.phone-console-active) *)::-webkit-scrollbar-thumb {
   border-radius: 0;
   background: var(--muted-foreground);
 }
-:where(*)::-webkit-scrollbar-track {
+:where(html:not(.phone-console-active), html:not(.phone-console-active) *)::-webkit-scrollbar-track {
   background: transparent;
 }
 
@@ -4853,23 +4853,23 @@ body:has(.payment-test-banner) .phone-console.mobile-studio {
   --grid-line-strong: color-mix(in oklab, var(--playhead) 22%, transparent);
   --arrangement-selection-shadow: none;
 }
-.arrangement-timeline #timeline-scroll {
+html:not(.phone-console-active) .arrangement-timeline #timeline-scroll {
   scrollbar-width: var(--native-scrollbar-width, thin);
 }
-/* Keep the finger-sized drag strip, but draw only a slim timeline thumb. */
-.arrangement-timeline .timeline-vscroll,
-.pz-timeline-lanes > .timeline-vscroll {
+/* Desktop timeline keeps its pointer drag strip with a slim thumb; phone keeps its own bar. */
+html:not(.phone-console-active) .arrangement-timeline .timeline-vscroll {
   background: transparent;
   border-left: 0;
 }
-.arrangement-timeline .timeline-vscroll > .timeline-vscroll-thumb,
-.pz-timeline-lanes > .timeline-vscroll > .timeline-vscroll-thumb {
+html:not(.phone-console-active) .arrangement-timeline .timeline-vscroll > .timeline-vscroll-thumb {
   left: calc(50% - 3px);
   right: calc(50% - 3px);
   border-radius: 3px;
 }
-.arrangement-timeline .timeline-vscroll > .timeline-vscroll-thumb::after,
-.pz-timeline-lanes > .timeline-vscroll > .timeline-vscroll-thumb::after {
+html:not(.phone-console-active)
+  .arrangement-timeline
+  .timeline-vscroll
+  > .timeline-vscroll-thumb::after {
   display: none;
 }
 .arrangement-timeline [data-lane] {
@@ -19854,8 +19854,11 @@ html.phone-console-active .fx-editor .fx-editor-header {
   font-weight: 700;
 }
 .synth-fit-pages .fit-to-box:has(.acid-sequencer) {
-  scrollbar-width: var(--native-scrollbar-width, thin);
+  scrollbar-width: auto;
   scrollbar-color: var(--look-ink) var(--look-deck);
+}
+html:not(.phone-console-active) .synth-fit-pages .fit-to-box:has(.acid-sequencer) {
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 
 /* Bassline Generator player: green on-beat / blue off-beat lanes, dark LCD strips, diamond picker and note display. */
@@ -26715,7 +26718,7 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: 0 18px 50px oklch(0 0 0 / 0.6);
-  scrollbar-width: var(--native-scrollbar-width, thin);
+  scrollbar-width: auto;
   scrollbar-color: var(--muted-foreground) transparent;
 }
 .pz-note-menu-head {
@@ -27126,54 +27129,60 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   border: 0;
 }
 
-/* Straight three-pixel lines, without a thick trough or grip decoration.
+/* Desktop only: straight three-pixel lines, without a thick trough or grip decoration.
    Custom bars retain their existing larger pointer/touch strip. */
-.timeline-vscroll.timeline-vscroll {
+html:not(.phone-console-active) .timeline-vscroll.timeline-vscroll {
   background: transparent;
   border-left: 0;
 }
-.timeline-vscroll > .timeline-vscroll-thumb {
+html:not(.phone-console-active) .timeline-vscroll > .timeline-vscroll-thumb {
   left: calc(50% - 1.5px) !important;
   right: calc(50% - 1.5px) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.timeline-hscroll.timeline-hscroll {
+html:not(.phone-console-active) .timeline-hscroll.timeline-hscroll {
   background: transparent;
   border: 0;
 }
-.timeline-hscroll > .timeline-hscroll-thumb {
+html:not(.phone-console-active) .timeline-hscroll > .timeline-hscroll-thumb {
   top: calc(50% - 1.5px) !important;
   bottom: calc(50% - 1.5px) !important;
   border-radius: 0 !important;
 }
-.timeline-vscroll > .timeline-vscroll-thumb::after,
-.timeline-hscroll > .timeline-hscroll-thumb::after {
+html:not(.phone-console-active) .timeline-vscroll > .timeline-vscroll-thumb::after,
+html:not(.phone-console-active) .timeline-hscroll > .timeline-hscroll-thumb::after {
   display: none;
 }
-[data-radix-scroll-area-viewport] + [data-orientation="vertical"] {
+html:not(.phone-console-active) [data-radix-scroll-area-viewport] + [data-orientation="vertical"] {
   width: 8px;
 }
-[data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] {
+html:not(.phone-console-active) [data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] {
   height: 8px;
 }
 /* Radix retains a wide drag target, but paints only its centered line. */
-[data-radix-scroll-area-viewport] ~ [data-orientation] > div {
+html:not(.phone-console-active) [data-radix-scroll-area-viewport] ~ [data-orientation] > div {
   background: transparent;
   border-radius: 0;
 }
-[data-radix-scroll-area-viewport] ~ [data-orientation] > div::after {
+html:not(.phone-console-active) [data-radix-scroll-area-viewport] ~ [data-orientation] > div::after {
   content: "";
   position: absolute;
   background: var(--muted-foreground);
 }
-[data-radix-scroll-area-viewport] ~ [data-orientation="vertical"] > div::after {
+html:not(.phone-console-active)
+  [data-radix-scroll-area-viewport]
+  ~ [data-orientation="vertical"]
+  > div::after {
   top: 0;
   bottom: 0;
   left: calc(50% - 1.5px);
   width: 3px;
 }
-[data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] > div::after {
+html:not(.phone-console-active)
+  [data-radix-scroll-area-viewport]
+  ~ [data-orientation="horizontal"]
+  > div::after {
   left: 0;
   right: 0;
   top: calc(50% - 1.5px);
