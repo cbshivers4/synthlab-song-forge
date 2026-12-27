@@ -1,4 +1,5 @@
 import { clearLiveMix, showLiveMix, showLiveMixChanges } from "./live-mix";
+import { applyBalance } from "./mix-assistant";
 import { clearMotorFaders, showMotorFaders } from "./motor-faders";
 import { playbackReady } from "./playback-ready";
 import { wakePad } from "./pad-wake";
@@ -634,6 +635,7 @@ interface StudioApi extends StudioState {
     opts?: { keepPanel?: boolean },
   ) => string;
   updateTrack: (id: string, patch: Partial<Track>) => void;
+  applyMixBalance: (moves: import("./mix-assistant").BalanceMove[]) => boolean;
   removeTrack: (id: string) => void;
   duplicateTrack: (id: string) => void;
   moveTrack: (id: string, dir: -1 | 1) => void;
@@ -4665,6 +4667,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return id;
       },
       updateTrack,
+      applyMixBalance: (moves) => {
+        if (transportRef.current.recording) return false;
+        const next = applyBalance(tracksRef.current, moves);
+        if (!next) return false;
+        liveTracks(() => next, true);
+        return true;
+      },
       swapTake: (trackId, clipId, altIndex) => {
         const stepDur = 60 / (transportRef.current.bpm || 120) / 4;
         setTracks((ts) =>

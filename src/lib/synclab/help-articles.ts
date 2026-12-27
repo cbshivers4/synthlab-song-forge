@@ -43,7 +43,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "capabilities limitations supported unsupported features can cannot browser daw logic ableton melodyne ara help",
     body: [
       "Each Help Center article has How to use it, What you can do and What you can't do. Search for a tool by name or choose its category to find instructions and limits for phone, computer and hardware.",
-      "Recent additions include Track Stacks, Bounce in place, audio clip tools and whole-app screen sizing. Search those names here for the steps. They are SYNCLAB features, not Logic Pro, Ableton Live or Melodyne running inside the app.",
+      "Recent additions include Mix Assistant, Track Stacks, Bounce in place, audio clip tools and whole-app screen sizing. Search those names here for the steps. They are SYNCLAB features, not Logic Pro, Ableton Live or Melodyne running inside the app.",
       "Save projects manually to keep them in your account. Restore your project? brings back a separate recovery copy on that device; it is not the latest saved song from another device. Free Access and Pro include saving and export while active; AI tools and mastering require Premium or its trial.",
     ],
     can: [
@@ -993,6 +993,27 @@ export const KNOWLEDGE_BASE: Article[] = [
   },
 
   // ───────────── Mixing & effects ─────────────
+  {
+    id: "mix-assistant",
+    category: "Mixing & effects",
+    title: "Mix Assistant: an undoable starting balance",
+    tags: "mix assistant balance roles focus vocal bass drums melody auto mix undo",
+    body: [
+      "Open the mixer and press Mix Assistant in its top bar, on computer or phone. Review the guessed track roles: Kick, Bass, Drums, Vocal, Lead, Pad or FX. Keep means leave that track alone. Choose Balanced, Beat & bass, Vocal or Melody as the focus.",
+      "Play a representative section of your song, without recording, then press Measure playing song. Keep your mix unchanged during the six-second measurement. You can cancel; stopping playback or changing the mix cancels too. Review the old and proposed fader levels before pressing Apply starting balance.",
+      "Apply changes channel faders together without restarting playback. Undo starting balance restores those faders if the mix has not changed since Apply. If you have edited other mix settings, use the normal studio Undo instead. Save your song manually to keep an applied balance. Roles and focus are suggestions in the open mixer, not saved song settings.",
+    ],
+    can: [
+      "Get a free, on-device starting balance from real channel peak readings; no audio is uploaded and no AI credits are used.",
+      "Keep sounds, recordings, effects, pans, buses, sends and automation. Muted tracks, tracks outside a solo, bypassed devices, silent faders and active or locked volume-automation lanes stay unchanged.",
+      "Preview every proposed fader move before applying it; tracks with no audible signal measured stay unchanged.",
+    ],
+    cant: [
+      "Judge artistic quality, identify instruments by listening, remove masking or guarantee a release-ready mix. This is a peak-based starting point, not AI or mastering.",
+      "Guarantee master headroom from a short excerpt: buses, aux returns, master gain and later sections can be louder. Listen through the full song and check the output meter.",
+      "Measure while stopped or recording, or overwrite an edited mix with an outdated suggestion. Measure again after changes.",
+    ],
+  },
   {
     id: "mixer",
     category: "Mixing & effects",

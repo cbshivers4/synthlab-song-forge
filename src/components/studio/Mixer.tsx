@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useIsLandscapePhone, useIsMobile } from "@/hooks/use-mobile";
 import { BusStrip, ControlStrip } from "./mixer/BusStrips";
 import { AddBusButton } from "./mixer/BusTemplates";
+import { MixAssistant } from "./mixer/MixAssistant";
 import { DeskPicker } from "./mixer/DeskPicker";
 import { MasterStrip } from "./mixer/MasterStrip";
 import {
@@ -273,6 +274,7 @@ export function Mixer({
     >
       {/* console toolbar */}
       <div className="mx-console-toolbar flex min-h-10 items-center gap-3 overflow-x-auto border-b border-border px-3 py-2">
+        <MixAssistant />
         {mobileDevice && !phone && (
           <Button
             variant="secondary"

@@ -1,3 +1,7 @@
+# Dec 27 — Mix Assistant
+- [x] Mixer → Mix Assistant: editable roles/focus, six-second real peak measurement, preview, atomic guarded Apply and Undo; free/on-device, faders only, active/locked volume automation and silent/muted/bypassed channels preserved. Manual Save unchanged.
+- [x] Eight focused rules tests and all 1,691 shared studio tests pass; build OK, targeted lint has no errors. Desktop 1280×1800, landscape phone 740×360 and sideways 360×670 checks passed for stopped guard, measurement, protected automation, stale proposals, Apply/Undo and Cancel with zero additional missed steps. Help updated. Not checked by ear, on physical devices, large sessions or Cloud save/reopen.
+
 # Dec 26 — On-screen motorized faders
 - [x] Shared mixer faders and isolated dB readouts follow heard Volume automation without changing saved levels; same 20 fps display clock, manual slider gestures retained.
 - [x] 11 focused tests pass; desktop/phone browser checks passed for rising/falling caps, live readout, Stop reset, Off/manual keyboard control and Touch recording; measured desktop playback with zero missed steps (without full-window screenshot capture). Help updated. Physical devices and large-session stress not checked.
