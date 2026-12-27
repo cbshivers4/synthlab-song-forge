@@ -26,6 +26,7 @@ import { LegalFooter } from "@/components/legal/LegalPage";
 import { openHelp } from "@/components/studio/HelpCenter";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useT } from "@/lib/i18n/language";
+import { PhoneAvailabilityNotice } from "./PhoneAvailabilityNotice";
 
 const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
@@ -400,6 +401,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
             <p className="login-fine login-browser-note">
               {t("Works in Chrome, Edge, Safari and Firefox. Best on desktop.")}
             </p>
+            <PhoneAvailabilityNotice />
             <label className="login-fine login-optin flex cursor-pointer items-start gap-2 text-left">
               <Checkbox
                 checked={marketingOptIn}

@@ -50,6 +50,7 @@ import { MAX_ATTACHMENTS, addAttachments, formatBytes } from "@/lib/synclab/supp
 import { MySupportMessages } from "./SupportConversation";
 import { useQueryClient } from "@tanstack/react-query";
 import { myMessagesKey } from "@/lib/synclab/support-messages";
+import { PhoneAvailabilityNotice } from "./PhoneAvailabilityNotice";
 
 export const HELP_EVENT = "synclab:help";
 export type HelpTab = "help" | "support" | "problem" | "messages" | "about" | "admin";
@@ -311,6 +312,7 @@ export function HelpCenter() {
         </div>
 
         <div className="max-h-[58vh] overflow-y-auto pr-1">
+          <PhoneAvailabilityNotice />
           {tab === "messages" && <MySupportMessages userId={userId} />}
           {tab === "help" && (
             <div className="space-y-3">
