@@ -219,7 +219,7 @@ export function Keyboard({
     const naturals = notes.filter((note) => !BLACK.has(note % 12));
     return (
       <div
-        className="instrument-keyboard space-y-2 border-t border-border bg-surface p-3"
+        className="instrument-keyboard space-y-2 rounded-md border border-border bg-surface p-3"
         aria-label="Video chop keyboard"
         data-keyboard-skin={skinKey}
         style={keyboardStyle}
@@ -241,7 +241,7 @@ export function Keyboard({
         </div>
         <div className="overflow-x-auto">
           <div
-            className="keyboard-keybed relative h-48 min-w-[360px] select-none overflow-hidden rounded border border-border"
+            className="keyboard-keybed relative h-48 min-w-[360px] shrink-0 select-none overflow-hidden rounded-[3px] border border-border bg-background"
             data-keyboard-keys
           >
             <div className="flex h-full gap-px bg-border">
@@ -266,14 +266,16 @@ export function Keyboard({
                     aria-label={`${label(note)} · Video chop ${index + 1}`}
                     aria-pressed={mappedPads.active === index}
                     data-active={mappedPads.active === index}
-                    data-pad-color={index % 4}
-                    className="keyboard-key keyboard-natural video-chop-key relative h-full min-w-0 flex-1 rounded-none p-0"
+                    className="keyboard-key keyboard-natural relative h-full min-w-0 flex-1 rounded-b-[3px] p-0 transition-colors"
                   >
-                    <span className="absolute bottom-2 flex flex-col items-center font-mono text-[10px]">
-                      <span>
-                        {index + 1} · {mappedPads.keys[index]?.toUpperCase()}
-                      </span>
-                      <span>{label(note)}</span>
+                    <span className="keyboard-natural-letter keyboard-key-label absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono">
+                      {index + 1} · {mappedPads.keys[index]?.toUpperCase()}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="keyboard-note-name keyboard-natural-name keyboard-key-label absolute left-1/2 -translate-x-1/2 whitespace-nowrap leading-none"
+                    >
+                      {NOTE_NAMES[note % 12]}
                     </span>
                   </Button>
                 );
@@ -303,16 +305,21 @@ export function Keyboard({
                     aria-label={`${label(note)} · Video chop ${index + 1}`}
                     aria-pressed={mappedPads.active === index}
                     data-active={mappedPads.active === index}
-                    data-pad-color={index % 4}
-                    className="keyboard-key keyboard-sharp video-chop-key absolute top-0 z-10 h-[58%] min-w-0 rounded-b p-0"
+                    className="keyboard-key keyboard-sharp absolute top-0 z-10 h-[58%] min-w-0 rounded-b-[3px] p-0 transition-colors"
                     style={{
-                      left: `${((pos - 0.31) / naturals.length) * 100}%`,
-                      width: `${(0.62 / naturals.length) * 100}%`,
+                      left: `${((pos - 0.33) / naturals.length) * 100}%`,
+                      width: `${(0.66 / naturals.length) * 100}%`,
                     }}
                   >
-                    <span className="absolute bottom-2 flex flex-col items-center font-mono text-[10px]">
-                      <span>{index + 1}</span>
-                      <span>{mappedPads.keys[index]?.toUpperCase()}</span>
+                    <span className="keyboard-sharp-letter keyboard-key-label absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono">
+                      {index + 1} · {mappedPads.keys[index]?.toUpperCase()}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="keyboard-note-name keyboard-sharp-name keyboard-key-label absolute left-1/2 flex -translate-x-1/2 flex-col items-center whitespace-nowrap leading-none"
+                    >
+                      <span>{FLAT_NAMES[note % 12]}</span>
+                      <span>{NOTE_NAMES[note % 12]?.replace("#", "♯")}</span>
                     </span>
                   </Button>
                 );
