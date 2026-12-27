@@ -146,6 +146,14 @@ function PhoneGuitarScroll({ children }: { children: ReactNode }) {
   );
 }
 
+function PhoneKeyboardScroll({ children }: { children: ReactNode }) {
+  return (
+    <EffectScroll label="Scroll synth keyboard up and down">
+      <div className="pz-guitar-scroll-content">{children}</div>
+    </EffectScroll>
+  );
+}
+
 export function SynthEditor({ track }: { track: Track }) {
   const { tracks, select } = useStudio();
   const isMobile = useIsMobile();
@@ -1739,7 +1747,7 @@ function SynthTrackEditor({
       else if (next === "sound" && (page === "fx" || page === "arp")) setPage("oscillators");
     };
     const pagesShown = shown === "sound" || shown === "fx" || shown === "arp" || shown === "lfos";
-    const PlayViewport = patch.guitar ? PhoneGuitarScroll : Fragment;
+    const PlayViewport = patch.guitar ? PhoneGuitarScroll : PhoneKeyboardScroll;
     return (
       <div
         className="pz-synth studio-wallpaper hardware-device synth-hardware"

@@ -705,6 +705,9 @@ function Panels({
                 panel === "drummer" ||
                 panel === "livekeys" ||
                 panel === "dj" ||
+                panel === "pads" ||
+                panel === "sampler" ||
+                panel === "video-sampler" ||
                 panel === "plugins" ||
                 panel === "amprig"
               }
