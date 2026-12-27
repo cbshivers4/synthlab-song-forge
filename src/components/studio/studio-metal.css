@@ -170,6 +170,102 @@
   color: var(--tool-metal-ink);
 }
 /* The mixing desk in the room is a dark unit: light lettering, not the chassis' dark ink. */
+/* Video Sampler stays full size and scrolls; the piano keyboard retains its own geometry. */
+.studio-metal.studio-metal[data-metal-tool="video"] {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.studio-metal.studio-metal[data-metal-tool="video"]
+  :is(.label-xs, .text-xs, .text-sm, .text-\[10px\], .text-\[11px\]):not(.instrument-keyboard *) {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.studio-metal.studio-metal[data-metal-tool="video"]
+  button:not(.keyboard-key):not(.video-chop-marker):not([role="switch"]):not([role="slider"]) {
+  min-height: 48px;
+  height: auto;
+  min-width: 48px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: normal;
+  padding: 10px 12px;
+}
+.studio-metal.studio-metal[data-metal-tool="video"]
+  button:not(.keyboard-key):not(.video-chop-marker)
+  > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] :is(select, input[type="number"]) {
+  min-height: 48px;
+  font-size: 15px;
+  min-width: 84px;
+  padding-inline: 10px;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] input[type="range"] {
+  min-height: 44px;
+  min-width: 160px;
+  accent-color: var(--tool-metal-led);
+}
+.studio-metal.studio-metal[data-metal-tool="video"] [role="switch"] {
+  width: 64px;
+  height: 36px;
+  min-height: 36px;
+  border-color: var(--tool-metal-edge);
+  background: var(--tool-metal-screen);
+}
+.studio-metal.studio-metal[data-metal-tool="video"] [role="switch"][data-state="checked"] {
+  background: var(--tool-metal-led);
+}
+.studio-metal.studio-metal[data-metal-tool="video"] [role="switch"] > span {
+  width: 28px;
+  height: 28px;
+  background: var(--tool-metal-hi);
+  transform: translateX(2px);
+}
+.studio-metal.studio-metal[data-metal-tool="video"] [role="switch"][data-state="checked"] > span {
+  transform: translateX(30px);
+}
+.studio-metal.studio-metal[data-metal-tool="video"] .video-chop-pad {
+  min-height: 160px;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] .video-chop-editor [role="group"] {
+  --foreground: var(--tool-metal-screen-ink);
+  --muted-foreground: var(--tool-metal-screen-ink);
+  --primary: var(--tool-metal-led);
+  --primary-foreground: var(--tool-metal-screen);
+  --secondary: var(--tool-metal-mid);
+  --secondary-foreground: var(--tool-metal-ink);
+  background: var(--tool-metal-screen);
+  color: var(--tool-metal-screen-ink);
+  padding: 14px;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] .hardware-knob {
+  min-width: 92px;
+  gap: 8px;
+  padding: 6px;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] .hardware-knob-value {
+  color: var(--tool-metal-screen-ink);
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 1;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] .hardware-knob-label {
+  font-size: 13px;
+  color: var(--tool-metal-screen-ink);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] .video-chop-editor .opacity-40 {
+  opacity: 0.75;
+}
+.studio-metal.studio-metal[data-metal-tool="video"] .video-chop-editor [role="group"] > .flex {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .studio-metal.studio-metal[data-metal-tool="studio-view"] .studio-console,
 .studio-metal.studio-metal[data-metal-tool="studio-view"] .studio-console :is(button, span) {
   --foreground: var(--tool-metal-screen-ink);

@@ -41,6 +41,7 @@ export function PadSoundEditor({
   name,
   midiTarget,
   sections = ["tune", "amp", "filter", "pitchEnv", "playback", "tempo"],
+  knobSize = 42,
 }: {
   sound: Partial<PadSound>;
   onChange: (next: Partial<PadSound>) => void;
@@ -48,6 +49,8 @@ export function PadSoundEditor({
   name: string;
   midiTarget?: (field: string) => { id: string; param: string } | undefined;
   sections?: Section[];
+  /** Larger faceplate controls without changing the other sampler editors. */
+  knobSize?: number;
 }) {
   const v = { ...DEFAULT_PAD_SOUND, ...sound };
   const show = (s: Section) => sections.includes(s);
@@ -68,7 +71,7 @@ export function PadSoundEditor({
         <Knob
           label={label}
           ariaLabel={`${name} ${label.toLowerCase()}`}
-          size={42}
+          size={knobSize}
           value={value}
           min={min}
           max={max}
@@ -141,7 +144,7 @@ export function PadSoundEditor({
               <Knob
                 label="CUTOFF"
                 ariaLabel={`${name} cutoff`}
-                size={42}
+                size={knobSize}
                 value={Math.log10(v.cutoff ?? 18000)}
                 min={Math.log10(20)}
                 max={Math.log10(20000)}

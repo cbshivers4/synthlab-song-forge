@@ -1045,7 +1045,7 @@ export function VideoSampler() {
               <Button
                 key={i}
                 variant="ghost"
-                className="absolute inset-y-0 z-10 h-full w-9 -translate-x-1/2 touch-none rounded-none p-0 text-destructive hover:bg-transparent"
+                className="video-chop-marker absolute inset-y-0 z-10 h-full w-9 -translate-x-1/2 touch-none rounded-none p-0 text-destructive hover:bg-transparent"
                 style={{ left: `${(time / buffer.duration) * 100}%` }}
                 aria-label={`Edit video chop ${i + 1}`}
                 title={`Chop ${i + 1} · ${time.toFixed(2)}s`}
@@ -1495,7 +1495,7 @@ export function VideoSampler() {
       )}
       {chops.length > 0 && !multiOn && (
         <section
-          className="space-y-2 rounded-md border border-border bg-surface-2/40 p-2"
+          className="video-chop-editor space-y-2 rounded-md border border-border bg-surface-2/40 p-2"
           aria-label="Video chop edit"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -1529,6 +1529,7 @@ export function VideoSampler() {
           <PadSoundEditor
             key={`video-chop-${Math.min(editIdx, chops.length - 1)}`}
             name={`Video chop ${Math.min(editIdx, chops.length - 1) + 1}`}
+            knobSize={60}
             sound={chopSounds[Math.min(editIdx, chops.length - 1)] ?? {}}
             sections={["tune", "amp", "filter", "pitchEnv", "playback"]}
             onChange={(next) => {
