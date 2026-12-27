@@ -1,8 +1,10 @@
+import { installStructuredClone } from "./lib/structured-clone-polyfill";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
+  installStructuredClone();
   const queryClient = new QueryClient();
 
   const router = createRouter({
