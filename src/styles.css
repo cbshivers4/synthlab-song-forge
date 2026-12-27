@@ -5,17 +5,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Native scrollbars are slim everywhere, including the desktop tools menu.
-   Low specificity preserves phone surfaces that intentionally hide native bars. */
+/* Straight three-pixel native bars, with Firefox's thin fallback.
+   Chromium's scrollbar-width: thin overrides pixel styling, so use auto there.
+   Low specificity preserves surfaces that intentionally hide native bars. */
+@supports selector(::-webkit-scrollbar) {
+  :root {
+    --native-scrollbar-width: auto;
+  }
+}
 :where(*) {
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 :where(*)::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 3px;
+  height: 3px;
 }
 :where(*)::-webkit-scrollbar-thumb {
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--muted-foreground);
 }
 :where(*)::-webkit-scrollbar-track {
@@ -2286,7 +2292,7 @@ body:has(.name-editor-dialog) [data-sonner-toast] {
 .phone-edit-scroll {
   touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 /* Keep the full arrangement in the outer Edit scrollport instead of shrinking
    its rows into a second, clipped vertical scrollport. */
@@ -2389,7 +2395,7 @@ body:has(.name-editor-dialog) [data-sonner-toast] {
 .phone-console .phone-page-viewport {
   overflow: auto;
   touch-action: pan-x pan-y;
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 .phone-console .phone-page-viewport button,
 .phone-console .phone-page-viewport [role="combobox"] {
@@ -2691,7 +2697,7 @@ body:has(.name-editor-dialog) [data-sonner-toast] {
   touch-action: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 .phone-console .phone-transport-signals {
   grid-column: 1 / -1;
@@ -3532,7 +3538,7 @@ body:has(.payment-test-banner) .phone-console.mobile-studio {
   flex-wrap: nowrap;
   overflow-x: auto;
   touch-action: pan-x;
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
   height: 56px;
   padding: 2px 4px;
   gap: 6px;
@@ -4848,7 +4854,7 @@ body:has(.payment-test-banner) .phone-console.mobile-studio {
   --arrangement-selection-shadow: none;
 }
 .arrangement-timeline #timeline-scroll {
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 /* Keep the finger-sized drag strip, but draw only a slim timeline thumb. */
 .arrangement-timeline .timeline-vscroll,
@@ -5212,7 +5218,7 @@ body:has(.payment-test-banner) .phone-console.mobile-studio {
   min-height: 0;
   overflow: auto;
   align-items: flex-start;
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 .phone-console .mx-console[data-touch-console] .mx-channel {
   width: 168px;
@@ -12845,7 +12851,7 @@ body:has(.phone-console) [data-sonner-toast] button {
 .phone-touch-strips {
   background: var(--mx-a, var(--mixer-desk));
   touch-action: pan-x;
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 .touch-mix-channel {
   background: color-mix(in oklab, var(--mixer-channel-color) 26%, var(--mixer-desk));
@@ -19848,7 +19854,7 @@ html.phone-console-active .fx-editor .fx-editor-header {
   font-weight: 700;
 }
 .synth-fit-pages .fit-to-box:has(.acid-sequencer) {
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
   scrollbar-color: var(--look-ink) var(--look-deck);
 }
 
@@ -26709,7 +26715,7 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: 0 18px 50px oklch(0 0 0 / 0.6);
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
   scrollbar-color: var(--muted-foreground) transparent;
 }
 .pz-note-menu-head {
@@ -26831,7 +26837,7 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 /* Computer and tablet note/track menus never run off the screen: they stop at the free space and scroll. */
 .note-menu-pop {
   max-height: min(24rem, var(--radix-popover-content-available-height, 24rem));
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 
 /* Short screens (tablets held sideways): a slimmer search bar leaves room for the whole effects strip, and
@@ -26911,7 +26917,7 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   font-size: 12px;
   font-weight: 400;
   box-shadow: 0 10px 30px oklch(0 0 0 / 0.6);
-  scrollbar-width: thin;
+  scrollbar-width: var(--native-scrollbar-width, thin);
 }
 .pz-note-menu.pz-note-menu button {
   height: 36px;
@@ -27120,25 +27126,26 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   border: 0;
 }
 
-/* Custom scrollbars retain their existing pointer strip; only the visible
-   thumb is six pixels wide/high, in every editor, menu and device panel. */
+/* Straight three-pixel lines, without a thick trough or grip decoration.
+   Custom bars retain their existing larger pointer/touch strip. */
 .timeline-vscroll.timeline-vscroll {
   background: transparent;
   border-left: 0;
 }
 .timeline-vscroll > .timeline-vscroll-thumb {
-  left: calc(50% - 3px) !important;
-  right: calc(50% - 3px) !important;
-  border-radius: 3px !important;
+  left: calc(50% - 1.5px) !important;
+  right: calc(50% - 1.5px) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 .timeline-hscroll.timeline-hscroll {
   background: transparent;
   border: 0;
 }
 .timeline-hscroll > .timeline-hscroll-thumb {
-  top: calc(50% - 3px) !important;
-  bottom: calc(50% - 3px) !important;
-  border-radius: 3px !important;
+  top: calc(50% - 1.5px) !important;
+  bottom: calc(50% - 1.5px) !important;
+  border-radius: 0 !important;
 }
 .timeline-vscroll > .timeline-vscroll-thumb::after,
 .timeline-hscroll > .timeline-hscroll-thumb::after {
@@ -27149,4 +27156,26 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
 }
 [data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] {
   height: 8px;
+}
+/* Radix retains a wide drag target, but paints only its centered line. */
+[data-radix-scroll-area-viewport] ~ [data-orientation] > div {
+  background: transparent;
+  border-radius: 0;
+}
+[data-radix-scroll-area-viewport] ~ [data-orientation] > div::after {
+  content: "";
+  position: absolute;
+  background: var(--muted-foreground);
+}
+[data-radix-scroll-area-viewport] ~ [data-orientation="vertical"] > div::after {
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1.5px);
+  width: 3px;
+}
+[data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] > div::after {
+  left: 0;
+  right: 0;
+  top: calc(50% - 1.5px);
+  height: 3px;
 }
