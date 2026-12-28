@@ -70,7 +70,6 @@ import {
   CHANT_IDEAS,
   DRUM_STYLES,
   arpeggio,
-  chopPattern,
   chordStyleName,
   counterMelody,
   detectKey,
@@ -581,6 +580,7 @@ export function MelodyMatch() {
     addClip,
     togglePlay,
     stop: stopSong,
+    setTransport,
   } = useStudio();
   const { requirePremium } = usePlan();
   const speak = useServerFn(speakPhraseFn);
@@ -770,8 +770,18 @@ export function MelodyMatch() {
   const hearNow = (id: string, m: Extract<Made, { kind: "audio" }>) =>
     requestAnimationFrame(() => playLoopNow(id, m.src.url, m.steps, m.src.duration));
 
+  const allowFullPhrase = (m: Made) => {
+    if (m.kind !== "audio" || transport.recording) return;
+    const end = transport.loopEnd ?? transport.bars * barSteps;
+    if (m.steps > end)
+      setTransport({
+        bars: Math.max(transport.bars, Math.ceil(m.steps / barSteps)),
+        loopEnd: m.steps,
+      });
+  };
   /** Makes the part as a new channel and returns its id. */
   const create = (m: Made, trackName: string) => {
+    allowFullPhrase(m);
     const name = trackName.slice(0, 40);
     if (m.kind === "notes") {
       const id = addTrack("instrument", name, m.set.sound, { keepPanel: true });
@@ -790,6 +800,7 @@ export function MelodyMatch() {
   };
   /** Changes a preview channel in place, so nothing stops while it is tweaked. */
   const applyTo = (id: string, m: Made) => {
+    allowFullPhrase(m);
     if (m.kind === "notes") updateTrack(id, notesPatch(m));
     else if (m.kind === "drums") writeDrums(id, m.hits, m.steps);
     else {
@@ -861,7 +872,7 @@ export function MelodyMatch() {
       return {
         kind: "audio",
         src: await ready(buf),
-        steps: m.steps,
+        steps: Math.round(buf.duration / stepSeconds(bpm)),
         clipName: words ? words.text : nameOf("voice"),
       };
     }
@@ -869,15 +880,13 @@ export function MelodyMatch() {
       const sp = spokenRef.current.chop;
       if (!sp) return null;
       const shaped = shapedSample(sp.sample, c.chopCtl, c.robot ? homeNote(k) : null);
-      const buf = await renderChop(
-        shaped.sample,
-        chopPattern(m.steps, barSteps, s),
-        bpm,
-        m.steps,
-        c.chopCtl,
-        shaped.rate,
-      );
-      return { kind: "audio", src: await ready(buf), steps: m.steps, clipName: sp.text };
+      const buf = await renderChop(shaped.sample, [], bpm, m.steps, c.chopCtl, shaped.rate);
+      return {
+        kind: "audio",
+        src: await ready(buf),
+        steps: Math.round(buf.duration / stepSeconds(bpm)),
+        clipName: sp.text,
+      };
     }
     if (part === "drums")
       return { kind: "drums", hits: withoutSounds(drumHits(c), c.drumOff), steps: m.steps };
@@ -1488,7 +1497,8 @@ export function MelodyMatch() {
                 }
               />
               <p className="text-xs text-muted-foreground">
-                Say and Sing follow the melody’s attacks at the song BPM. Vocoder uses your voice to
+                Say plays all your words together; Sing follows melody notes without cutting off
+                words. Longer verses get more bars before repeating. Vocoder uses your voice to
                 shape a synth tone; PITCH changes the note, CHARACTER changes its colour, and
                 VOCODER MIX blends it with the voice. Knobs reuse the voice — no extra AI use.
               </p>
@@ -1498,7 +1508,7 @@ export function MelodyMatch() {
             <Card
               icon={<Sparkles className="size-4" />}
               title="REPEATED VOCAL SAMPLE"
-              about="A short spoken phrase, repeated and stuttered on the beat like the vocal samples in Detroit ghetto tech. Pick a phrase or type your own; AI speaks it for you."
+              about="Your complete phrase or verse, repeated on the beat after every word finishes. Pick a phrase or type your own; AI speaks it for you."
             >
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -1668,13 +1678,14 @@ export function MelodyMatch() {
                     }
                   />
                   <p className="text-xs text-muted-foreground">
-                    Sample: {spoken.chop.text}. RELEASE fades each repeat out before the next hit.
+                    Sample: {spoken.chop.text}. Each repeat plays the complete verse. RELEASE
+                    smooths the ending without cutting off words.
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     OCTAVE re-pitches the voice like a sampler key (higher is also faster); with
                     Robot on it moves the robot's note instead.
                   </p>
-                  {buttons("chop")}
+                  {buttons("chop", false)}
                 </>
               )}
             </Card>

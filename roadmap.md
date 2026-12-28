@@ -1,3 +1,7 @@
+# Current — Complete Melody Match verses
+- [x] Keep full typed phrases and whole repeated verses; remove added air from typed speech and allow enough bars for long phrases.
+- [x] Desktop and landscape phone: six-second audio retains its ending through Say, Sing and repeat renders; imported verse becomes an eight-second complete cycle with matching loop end. Timing and clean-speech tests pass; build OK. Paid generated speech and physical devices not tested.
+
 # Current — Studio readability
 - [x] Larger, stronger text on all five AI tools, Melody Match, left tools menu, timeline bars and track names; orange active Mute and yellow active Solo with dark bold lettering.
 - [x] Desktop and landscape phone timeline, Mute/Solo clicks, Hum to Beat and Melody Match checked; all four paid AI panels inspected signed in on desktop without generating or saving. Build OK. Physical devices and paid AI generation not exercised.

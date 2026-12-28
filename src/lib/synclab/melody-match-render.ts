@@ -9,7 +9,7 @@ import { airy, robotize, toPeak, trimSilence } from "./robot-voice";
 import { sing } from "./sample-library";
 import { peaksOf } from "./stems";
 
-import { vocalSlots, fitVocalSlice, wordFit } from "./vocal-rhythm";
+import { vocalSlots } from "./vocal-rhythm";
 import { matchVocoder } from "./match-vocoder";
 
 const SR = 44100;
@@ -258,38 +258,41 @@ function piece(
   node.start(t, from, len);
 }
 
-/** The sample restarting on each hit and cut by the next, exactly `steps` long. */
+/** Round up to whole melody cycles so a verse always finishes before the next repeat. */
+export function completePhraseSteps(duration: number, bpm: number, steps: number) {
+  const cycle = Math.max(1, steps);
+  return Math.max(cycle, Math.ceil((duration + 0.03) / (cycle * stepSec(bpm))) * cycle);
+}
+
+/** One full verse per cycle, never a restart at every chop hit. */
 export async function renderChop(
   sample: SpokenSample,
-  hits: ChopHit[],
+  _hits: ChopHit[],
   bpm: number,
   steps: number,
   controls: VoiceControls = SAMPLE_DEFAULTS,
   rate = 1,
 ): Promise<AudioBuffer> {
-  const sec = stepSec(bpm);
-  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(steps * sec * SR)), SR);
+  const duration = sample.data.length / sample.sampleRate / rate;
+  const length = completePhraseSteps(duration, bpm, steps) * stepSec(bpm);
+  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(length * SR)), SR);
   const bus = voiceBus(ctx, controls);
   const src = bufferOf(ctx, sample);
-  for (const h of hits)
-    piece(
-      ctx,
-      bus,
-      src,
-      h.step * sec,
-      0,
-      Math.min(src.duration, h.length * sec * rate),
-      rate,
-      controls.release,
-    );
+  // RELEASE only smooths the very end; it must not fade away a whole verse.
+  piece(ctx, bus, src, 0, 0, src.duration, rate, Math.min(controls.release ?? 0.008, 0.03));
   return ctx.startRendering();
 }
 
 export type WordsMode = "say" | "sing";
 
-/** Typed words are split at estimated quiet boundaries and fitted to melody attacks.
- * Say preserves speech pitch; Sing uses robotization (or a vocoder) on each note.
- * All source pieces are used in order, including the end of a long phrase. */
+/** Typed words must not inherit the synthetic singer's noise or wobble. */
+export const cleanWordControls = (controls: VoiceControls): VoiceControls => ({
+  ...controls,
+  breath: 0,
+  vibrato: 0,
+});
+
+/** Say preserves the entire spoken phrase. Sing follows notes without cutting or overlapping words. */
 export async function renderWords(
   sample: SpokenSample,
   line: MatchNote[],
@@ -300,47 +303,44 @@ export async function renderWords(
   words?: string,
 ): Promise<AudioBuffer> {
   const sec = stepSec(bpm);
-  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(steps * sec * SR)), SR);
-  const bus = voiceBus(ctx, controls);
-  for (const slot of vocalSlots(sample.data, sample.sampleRate, line, steps, words)) {
-    const slice = sample.data.slice(
-      Math.round(slot.from * sample.sampleRate),
-      Math.round(slot.to * sample.sampleRate),
-    );
-    const source = { data: slice, sampleRate: sample.sampleRate };
-    const midi = Math.min(96, Math.max(24, slot.pitch - 12));
+  // Typed speech never inherits the wordless singer's added air or pitch wobble.
+  const clean = cleanWordControls(controls);
+  const slots =
+    mode === "say"
+      ? [
+          {
+            step: line[0]?.step ?? 0,
+            from: 0,
+            to: sample.data.length / sample.sampleRate,
+            pitch: line[0]?.pitch ?? 60,
+          },
+        ]
+      : vocalSlots(sample.data, sample.sampleRate, line, steps, words);
+  let cursor = 0;
+  const pieces = slots.map((slot) => {
+    const source = {
+      data: sample.data.slice(
+        Math.round(slot.from * sample.sampleRate),
+        Math.round(slot.to * sample.sampleRate),
+      ),
+      sampleRate: sample.sampleRate,
+    };
     const shaped = shapedSample(
       source,
-      controls,
-      mode === "sing" || controls.vocoder ? midi : null,
+      clean,
+      mode === "sing" || clean.vocoder ? Math.min(96, Math.max(24, slot.pitch - 12)) : null,
     );
-    // Sample pitch is applied first; the word then starts on its beat and keeps its spoken length
-    // whenever it fits, so the phrase flows instead of being squeezed and cut note by note.
-    const pitched =
-      shaped.rate === 1
-        ? shaped.sample.data
-        : Float32Array.from(
-            { length: Math.max(1, Math.round(shaped.sample.data.length / shaped.rate)) },
-            (_, i) => {
-              const pos = i * shaped.rate,
-                at = Math.floor(pos),
-                fraction = pos - at;
-              return (
-                (shaped.sample.data[at] ?? 0) * (1 - fraction) +
-                (shaped.sample.data[at + 1] ?? 0) * fraction
-              );
-            },
-          );
-    const { fit, heard } = wordFit(
-      pitched.length,
-      slot.room * sec * sample.sampleRate,
-      sample.sampleRate,
-    );
-    const fitted = fit === pitched.length ? pitched : fitVocalSlice(pitched, fit);
-    const buf = bufferOf(ctx, { data: fitted, sampleRate: sample.sampleRate });
-    // Every word ends on a short fade, never a hard edge.
-    const fade = Math.max(controls.release ?? 0, 0.03);
-    piece(ctx, bus, buf, slot.step * sec, 0, heard / sample.sampleRate, 1, fade);
+    const at = Math.max(slot.step * sec, cursor);
+    const duration = shaped.sample.data.length / sample.sampleRate / shaped.rate;
+    cursor = at + duration;
+    return { at, shaped };
+  });
+  const length = completePhraseSteps(cursor, bpm, steps) * sec;
+  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(length * SR)), SR);
+  const bus = voiceBus(ctx, clean);
+  for (const { at, shaped } of pieces) {
+    const buf = bufferOf(ctx, shaped.sample);
+    piece(ctx, bus, buf, at, 0, buf.duration, shaped.rate, 0.008);
   }
   return levelled(await ctx.startRendering());
 }
