@@ -1,3 +1,7 @@
+# Current — Studio readability
+- [x] Larger, stronger text on all five AI tools, Melody Match, left tools menu, timeline bars and track names; orange active Mute and yellow active Solo with dark bold lettering.
+- [x] Desktop and landscape phone timeline, Mute/Solo clicks, Hum to Beat and Melody Match checked; all four paid AI panels inspected signed in on desktop without generating or saving. Build OK. Physical devices and paid AI generation not exercised.
+
 # Current — Easier all-in-one beat workflow
 - [x] Computer-only opt-in All-in-one beat screen: timeline above the existing editor and mixer, Instrument/Notes/Effects shortcuts, previous/next channel, timeline resizing, independent scrolling and Standard screen return. Phone unchanged, logo and musical settings untouched; device-local layout, manual Save retained. Help updated.
 - [x] Four workspace tests, build and targeted lint passed. Browser checks at 1280×1800 and 1366×900 passed for instrument/channel switches, Notes/Effects, real fader changes while playing, timeline resizing, reload persistence and Standard screen return; zero additional skipped steps. Phone 360×670 ignores the computer preference. Physical monitors, large-song stress and account save/reopen not checked.

@@ -1257,7 +1257,7 @@ export function MelodyMatch() {
   };
 
   return (
-    <section className="melody-match-gear space-y-4 rounded-md border border-border bg-surface-1 p-4">
+    <section className="studio-ai-readable melody-match-gear space-y-4 rounded-md border border-border bg-surface-1 p-4">
       <header className="flex items-start gap-2">
         <Wand2 className="mt-0.5 size-5 text-primary" />
         <div className="min-w-0">

@@ -20,11 +20,17 @@
   width: 3px;
   height: 3px;
 }
-:where(html:not(.phone-console-active), html:not(.phone-console-active) *)::-webkit-scrollbar-thumb {
+:where(
+  html:not(.phone-console-active),
+  html:not(.phone-console-active) *
+)::-webkit-scrollbar-thumb {
   border-radius: 0;
   background: var(--muted-foreground);
 }
-:where(html:not(.phone-console-active), html:not(.phone-console-active) *)::-webkit-scrollbar-track {
+:where(
+  html:not(.phone-console-active),
+  html:not(.phone-console-active) *
+)::-webkit-scrollbar-track {
   background: transparent;
 }
 
@@ -27082,7 +27088,9 @@ html[data-app-theme="tron"] :is(button, [role="menuitem"], input, select):focus-
   min-height: 150px;
   overflow: hidden;
 }
-.beat-workspace-bar > * { flex-shrink: 0; }
+.beat-workspace-bar > * {
+  flex-shrink: 0;
+}
 .beat-workspace-bottom {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -27159,7 +27167,9 @@ html:not(.phone-console-active) .timeline-hscroll > .timeline-hscroll-thumb::aft
 html:not(.phone-console-active) [data-radix-scroll-area-viewport] + [data-orientation="vertical"] {
   width: 8px;
 }
-html:not(.phone-console-active) [data-radix-scroll-area-viewport] ~ [data-orientation="horizontal"] {
+html:not(.phone-console-active)
+  [data-radix-scroll-area-viewport]
+  ~ [data-orientation="horizontal"] {
   height: 8px;
 }
 /* Radix retains a wide drag target, but paints only its centered line. */
@@ -27167,7 +27177,10 @@ html:not(.phone-console-active) [data-radix-scroll-area-viewport] ~ [data-orient
   background: transparent;
   border-radius: 0;
 }
-html:not(.phone-console-active) [data-radix-scroll-area-viewport] ~ [data-orientation] > div::after {
+html:not(.phone-console-active)
+  [data-radix-scroll-area-viewport]
+  ~ [data-orientation]
+  > div::after {
   content: "";
   position: absolute;
   background: var(--muted-foreground);
@@ -27207,4 +27220,109 @@ html:not(.phone-console-active)
   .phone-sideways-default .help-content-scroll * {
     touch-action: none;
   }
+}
+
+/* Readable studio tools and arrangement controls, without scaling the music grid. */
+:root {
+  --studio-mute-active: oklch(0.76 0.17 55);
+  --studio-solo-active: oklch(0.9 0.17 95);
+  --studio-switch-ink: oklch(0.16 0.02 55);
+}
+.arrangement-tools .tool-rail-name {
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+}
+.arrangement-tools nav button {
+  color: var(--foreground);
+  min-height: 32px;
+}
+.arrangement-tools .tool-rail-section,
+.arrangement-tools .label-xs {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--foreground);
+}
+:is(.workflow-bar, .timeline-edit-toolbar)
+  :is(button, [role="combobox"], .tool-label, .wf-name, .label-xs) {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+:is(.workflow-bar, .timeline-edit-toolbar) .text-muted-foreground {
+  color: var(--foreground);
+}
+.track-touch-header .phone-track-name.phone-track-name {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.track-touch-header :is(button, [role="combobox"]) {
+  font-size: 12px;
+  font-weight: 700;
+}
+/* Shared timeline/mixer state cues retain the existing mute and solo actions. */
+button:is([aria-label^="Mute "], [aria-label^="Solo "]) {
+  font-weight: 800 !important;
+  font-size: 13px;
+}
+button[aria-label^="Mute "][aria-pressed="true"] {
+  background: var(--studio-mute-active) !important;
+  color: var(--studio-switch-ink) !important;
+  border-color: var(--studio-mute-active) !important;
+}
+button[aria-label^="Solo "][aria-pressed="true"] {
+  background: var(--studio-solo-active) !important;
+  color: var(--studio-switch-ink) !important;
+  border-color: var(--studio-solo-active) !important;
+}
+.studio-ai-readable :is(h2, h3, summary) {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.035em;
+}
+.studio-ai-readable
+  :is(
+    p,
+    label,
+    button,
+    input,
+    textarea,
+    select,
+    [role="combobox"],
+    .label-xs,
+    [class*="text-["],
+    .text-xs
+  ) {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.studio-ai-readable :is(label, button, [role="combobox"], .label-xs) {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.studio-ai-readable [class*="text-muted-foreground"] {
+  color: var(--foreground);
+}
+.studio-ai-readable :is(input, textarea)::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+:is(
+    [aria-label="humbeat hardware window"],
+    [aria-label="stems hardware window"],
+    [aria-label="genstem hardware window"],
+    [aria-label="voice hardware window"],
+    [aria-label="coproducer hardware window"],
+    [aria-label="melodymatch hardware window"]
+  )
+  > :first-child
+  h2 {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }

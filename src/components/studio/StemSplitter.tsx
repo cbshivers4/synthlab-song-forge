@@ -292,7 +292,7 @@ export function StemSplitter() {
   return (
     <section
       data-metal-tool="stems"
-      className={`studio-metal space-y-4 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
+      className={`studio-ai-readable studio-metal space-y-4 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
       data-skin-panel="stemsplit"
       style={skinBackground(skin)}
       {...skinDrop}

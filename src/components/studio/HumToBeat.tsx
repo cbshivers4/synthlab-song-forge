@@ -212,7 +212,7 @@ export function HumToBeat() {
   return (
     <section
       data-metal-tool="humbeat"
-      className={`studio-metal rounded-md border border-border bg-surface-1 p-4 space-y-4${skinned ? " studio-wallpaper" : ""}`}
+      className={`studio-ai-readable studio-metal rounded-md border border-border bg-surface-1 p-4 space-y-4${skinned ? " studio-wallpaper" : ""}`}
       data-skin-panel="hum"
       style={skinBackground(skin)}
       {...skinDrop}

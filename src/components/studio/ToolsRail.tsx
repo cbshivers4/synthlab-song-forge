@@ -502,7 +502,7 @@ export function ToolsRail() {
           {t.icon}
         </span>
         {!collapsedRail && (
-          <span className="min-w-0 flex-1 truncate font-medium tracking-wide">{t.label}</span>
+          <span className="tool-rail-name min-w-0 flex-1 font-semibold">{t.label}</span>
         )}
         {!collapsedRail && t.drag && (
           <span className="hidden shrink-0 text-[8px] font-mono uppercase tracking-widest text-muted-foreground/50 group-hover:block">
@@ -566,7 +566,7 @@ export function ToolsRail() {
                       closed ? "-rotate-90" : ""
                     }`}
                   />
-                  <span className="flex-1 font-mono text-[9px] font-bold uppercase tracking-[0.18em]">
+                  <span className="tool-rail-section flex-1 font-mono text-[12px] font-bold uppercase tracking-wide">
                     {s.label}
                   </span>
                   <span className="font-mono text-[9px] text-muted-foreground/50">
