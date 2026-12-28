@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { clipStartVolume, samplePeak } from "@/lib/synclab/tool-levels";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -146,12 +147,13 @@ function Chip({
 
 /** Hundreds of robot sayings and dozens of robot voices, made by a built-in talking machine. */
 export function RobotVoice() {
-  const { tracks, transport, addTrack, addClip, setPanel } = useStudioFields([
+  const { tracks, transport, addTrack, addClip, setPanel, updateTrack } = useStudioFields([
     "tracks",
     "transport",
     "addTrack",
     "addClip",
     "setPanel",
+    "updateTrack",
   ]);
   const [text, setText] = useState("We are the machines");
   const [voice, setVoice] = useState<Voice>(() => ROBOT_VOICES[0]?.voice ?? DEFAULT_ROBOT_VOICE);
@@ -201,7 +203,11 @@ export function RobotVoice() {
       buffer.getChannelData(0).set(speech.data);
       const node = ctx.createBufferSource();
       node.buffer = buffer;
-      node.connect(engine.master ?? ctx.destination);
+      // Heard at the level it will have in the song, so trying voices never lights the clip warning.
+      const level = ctx.createGain();
+      level.gain.value = clipStartVolume(samplePeak(speech.data));
+      node.connect(level);
+      level.connect(engine.master ?? ctx.destination);
       node.onended = () => {
         if (source.current === node) {
           source.current = null;
@@ -317,6 +323,8 @@ export function RobotVoice() {
     await getEngine().ensureBuffer(url);
     const existing = tracks.find((t) => t.id === robotTrack.current && t.kind === "audio");
     const id = existing?.id ?? addTrack("audio", "ROBOT VOICE", undefined, { keepPanel: true });
+    // A new channel starts with headroom; one that already exists keeps the level you set.
+    if (!existing) updateTrack(id, { volume: clipStartVolume(samplePeak(made.data)) });
     robotTrack.current = id;
     const start = Math.max(0, Math.round(getPlayStep()));
     const duration = made.data.length / made.sampleRate;

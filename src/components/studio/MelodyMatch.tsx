@@ -1,3 +1,10 @@
+import {
+  DRUM_KIT_VOLUME,
+  DRUM_SOUND_VOLUME,
+  clipStartVolume,
+  matchSynthVolume,
+  samplePeak,
+} from "@/lib/synclab/tool-levels";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { braceForStall } from "@/lib/synclab/smooth-control";
 import {
@@ -355,7 +362,7 @@ function Card({
 type Made =
   | { kind: "notes"; notes: MatchNote[]; steps: number; set: SynthSet }
   | { kind: "drums"; hits: MatchHit[]; steps: number; kits: Record<string, DrumKitId> }
-  | { kind: "audio"; src: ClipSource; steps: number; clipName: string };
+  | { kind: "audio"; src: ClipSource; steps: number; clipName: string; peak: number };
 
 interface Settings {
   seed: Record<PartKey, number>;
@@ -795,20 +802,23 @@ export function MelodyMatch() {
       });
   };
   /** Makes the part as a new channel and returns its id. */
-  const create = (m: Made, trackName: string) => {
+  // Every new part starts with headroom (tool-levels.ts), so stacked parts stay under the clip light.
+  const create = (m: Made, trackName: string, part?: PartKey) => {
     allowFullPhrase(m);
     const name = trackName.slice(0, 40);
     if (m.kind === "notes") {
       const id = addTrack("instrument", name, m.set.sound, { keepPanel: true });
-      updateTrack(id, notesPatch(m));
+      updateTrack(id, { ...notesPatch(m), volume: matchSynthVolume(part) });
       return id;
     }
     if (m.kind === "drums") {
       const id = addTrack("drum", name, undefined, { keepPanel: true });
+      updateTrack(id, { volume: part === "drums" ? DRUM_KIT_VOLUME : DRUM_SOUND_VOLUME });
       pendingDrums.current.set(id, { hits: m.hits, steps: m.steps, kits: m.kits });
       return id;
     }
     const id = addTrack("audio", name, undefined, { keepPanel: true });
+    updateTrack(id, { volume: clipStartVolume(m.peak) });
     for (const clip of tiled(m)) addClip(id, clip);
     hearNow(id, m);
     return id;
@@ -856,7 +866,10 @@ export function MelodyMatch() {
   const ready = async (buf: AudioBuffer) => {
     const src = clipSource(buf);
     await getEngine().ensureBuffer(src.url);
-    return src;
+    const peak = samplePeak(
+      ...Array.from({ length: buf.numberOfChannels }, (_, ch) => buf.getChannelData(ch)),
+    );
+    return { src, peak };
   };
   const drumHits = (c = cfgRef.current) => {
     const m = now.current.mel;
@@ -886,7 +899,7 @@ export function MelodyMatch() {
           : await renderVoice(vocalLine(m), bpm, m.steps, c.voice, c.voiceCtl);
       return {
         kind: "audio",
-        src: await ready(buf),
+        ...(await ready(buf)),
         steps: Math.round(buf.duration / stepSeconds(bpm)),
         clipName: words ? words.text : nameOf("voice"),
       };
@@ -898,7 +911,7 @@ export function MelodyMatch() {
       const buf = await renderChop(shaped.sample, [], bpm, m.steps, c.chopCtl, shaped.rate);
       return {
         kind: "audio",
-        src: await ready(buf),
+        ...(await ready(buf)),
         steps: Math.round(buf.duration / stepSeconds(bpm)),
         clipName: sp.text,
       };
@@ -963,7 +976,7 @@ export function MelodyMatch() {
         if (id && !gone) applyTo(id, made);
         else {
           holdSongOpen(!transport.recording);
-          previews.current[part] = create(made, `${PREVIEW_NAME}${nameOf(part)}`);
+          previews.current[part] = create(made, `${PREVIEW_NAME}${nameOf(part)}`, part);
           setOn((x) => ({ ...x, [part]: true }));
         }
         if (!now.current.playing && Date.now() - startedSong.current > 800) {
@@ -1034,7 +1047,7 @@ export function MelodyMatch() {
       try {
         const made = await prepare(part);
         if (!made) return;
-        create(made, name);
+        create(made, name, part);
       } catch {
         toast.error("That part couldn't be made", { description: "Try again." });
         return;
@@ -1331,6 +1344,7 @@ export function MelodyMatch() {
               const id = create(
                 { kind: "notes", ...phrase, set: cfgRef.current.synths.lead },
                 "MELODY MATCH START",
+                "lead",
               );
               setSourceId(id);
               if (!now.current.playing) togglePlay();

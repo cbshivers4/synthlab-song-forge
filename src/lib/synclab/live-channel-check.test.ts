@@ -45,7 +45,7 @@ describe("Live player channel check", () => {
   });
   it("Turn it up restores the fader, unmutes and un-bypasses", () => {
     expect(audiblePatch(["fader", "muted", "bypassed"], DRUMMER_CHANNEL_VOLUME)).toEqual({
-      volume: 0.4,
+      volume: DRUMMER_CHANNEL_VOLUME,
       muted: false,
       deviceBypassed: false,
     });

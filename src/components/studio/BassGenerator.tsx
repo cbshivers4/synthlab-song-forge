@@ -28,6 +28,7 @@ import {
 import { ARP_RHYTHMS } from "@/lib/synclab/arp-pattern";
 import { bassPlaybackSound } from "@/lib/synclab/bass-playback-sound";
 import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
+import { MELODY_GENERATOR_VOLUME } from "@/lib/synclab/tool-levels";
 import { PreviewButtons } from "./PreviewButtons";
 import { PatternWaveform } from "./PatternWaveform";
 import { toast } from "sonner";
@@ -346,7 +347,8 @@ export function BassGenerator() {
   const fit = (n: typeof notes) => fitBassline(n, total, fillBars, transport.bars, barSteps);
   const build = (trackName: string) => {
     const id = addTrack("instrument", trackName, sound.instrument, { keepPanel: true });
-    updateTrack(id, { ...fit(notes), patch: drawPatch });
+    // starts with headroom so the line sits in the song instead of lighting the clip warning
+    updateTrack(id, { ...fit(notes), patch: drawPatch, volume: MELODY_GENERATOR_VOLUME });
     return id;
   };
   const { previewing, update: updatePreview } = pv;

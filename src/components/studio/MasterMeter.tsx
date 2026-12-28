@@ -14,6 +14,8 @@ import { waveformDisplayGain } from "@/lib/synclab/signal-display";
 import { ExpandScopeButton } from "./ExpandScopeButton";
 import { MASTER_SOURCE } from "@/lib/synclab/scope-window";
 import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
+import { useStudioLatest } from "@/lib/synclab/store";
+import { masterTurnDown } from "@/lib/synclab/tool-levels";
 
 type ScopeMode = "osc" | "spectrum";
 type ScopeChan = "stereo" | "left" | "right";
@@ -55,6 +57,9 @@ export function MasterMeter() {
   const clipRef = useRef<[boolean, boolean]>([false, false]);
   const clearSinceRef = useRef<[number, number]>([0, 0]);
   const holdDbRef = useRef<[number, number]>([-100, -100]);
+  /** loudest peak since the clip warning lit, for the one-press turn-down */
+  const clipPeakRef = useRef(0);
+  const latest = useStudioLatest();
 
   useEffect(() => {
     const hold = [
@@ -107,6 +112,8 @@ export function MasterMeter() {
             hd.v = peak;
             hd.t = now;
           }
+          if (peak > clipPeakRef.current && (peak >= CLIP || clipRef.current[ch]))
+            clipPeakRef.current = peak;
           if (peak >= CLIP && !clipRef.current[ch]) {
             clipRef.current[ch] = true;
             clearSinceRef.current[ch] = 0;
@@ -216,7 +223,16 @@ export function MasterMeter() {
   const resetClip = () => {
     clipRef.current = [false, false];
     clearSinceRef.current = [0, 0];
+    clipPeakRef.current = 0;
     setClip([false, false]);
+  };
+  /** Lowers the master fader by exactly the overshoot, then clears the warning. */
+  const turnDown = () => {
+    const api = latest();
+    const volume = api.buses.master.volume;
+    const next = masterTurnDown(volume, clipPeakRef.current);
+    if (next < volume) api.setBus("master", { volume: next });
+    resetClip();
   };
   const anyClip = clip[0] || clip[1];
 
@@ -255,11 +271,11 @@ export function MasterMeter() {
         {anyClip && (
           <button
             type="button"
-            onClick={resetClip}
+            onClick={turnDown}
             className="animate-pulse rounded-[2px] bg-destructive px-1 py-0.5 text-center font-mono text-[9px] font-bold tracking-wider text-destructive-foreground"
-            title="Master is clipping — this clears on its own once the level drops below the clip zone, or click to reset it now"
+            title="Master is clipping — click to turn the master fader down just enough to stop it. The CLIP light above only resets the warning."
           >
-            CLIPPING — LOWER MASTER / CLICK TO RESET
+            CLIPPING — CLICK TO TURN DOWN
           </button>
         )}
         <div

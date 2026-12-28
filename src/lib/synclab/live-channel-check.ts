@@ -6,8 +6,8 @@ import type { PluginInstance, Track } from "./types";
  * with a one-press fix, because the cause usually sits on another screen (the mixer or effects rack).
  */
 
-/** Fader level a new Live Drummer channel starts at (≈ −8 dB): leaves headroom so its kits don't clip the master. */
-export const DRUMMER_CHANNEL_VOLUME = 0.4;
+/** Fader level a new Live Drummer channel starts at (≈ −14 dB): the loudest kits measured −1.5 dBFS at 0.4, so this leaves room for the rest of the song. */
+export const DRUMMER_CHANNEL_VOLUME = 0.2;
 /** Fader level a new Live Keys channel starts at (the normal channel default). */
 export const KEYS_CHANNEL_VOLUME = 0.8;
 
