@@ -1,8 +1,10 @@
 import { SyncLabEngine } from "./audio-engine";
 import { applyPreset, defaultPads } from "./presets";
-import type { MidiNote, SynthPatch } from "./types";
+import { matchedKitPads } from "./drum-kit-load";
+import type { DrumKitId, MidiNote, SynthPatch } from "./types";
 
 export interface GeneratedPattern {
+  kits?: Record<string, DrumKitId> | undefined;
   notes?: Pick<MidiNote, "step" | "length" | "pitch" | "velocity">[] | undefined;
   hits?: { step: number; kind: string; velocity: number }[] | undefined;
   instrument?: string | undefined;
@@ -53,7 +55,9 @@ export async function renderGeneratedPattern(
       note.step * stepSec + 0.002,
     );
   }
-  const pads = defaultPads(pattern.steps);
+  const pads = pattern.kits
+    ? matchedKitPads(defaultPads(pattern.steps), pattern.kits)
+    : defaultPads(pattern.steps);
   for (const hit of pattern.hits ?? []) {
     const pad = pads.find((p) => p.kind === hit.kind);
     if (pad && hit.step >= 0 && hit.step < pattern.steps)

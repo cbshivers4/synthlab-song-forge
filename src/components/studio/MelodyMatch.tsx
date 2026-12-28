@@ -32,6 +32,8 @@ import { Knob } from "./Knob";
 import { MatchPresetMenu } from "./MatchPresetMenu";
 import {
   DRUM_MATCH_PRESETS,
+  MATCH_STARTERS,
+  matchStarter,
   SYNTH_MATCH_PRESETS,
   VOICE_MATCH_PRESETS,
   allSounds,
@@ -56,6 +58,9 @@ import { playLoopNow } from "@/lib/synclab/melody-match-live";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { songContentBars } from "@/lib/synclab/bass-fit";
 import { stepSeconds, stepsPerBar } from "@/lib/synclab/timebase";
+import { DRUM_KITS } from "@/lib/synclab/presets";
+import { DRUM_PAD_ORDER, matchedKitPads } from "@/lib/synclab/drum-kit-load";
+import type { DrumKitId } from "@/lib/synclab/types";
 import { TEST_MODE } from "@/lib/synclab/test-mode";
 import { holdSongOpen } from "@/lib/synclab/recording-region";
 import { savedWhere, useMyPresets, withMyPreset, writeMyPresets } from "@/lib/synclab/my-presets";
@@ -349,7 +354,7 @@ function Card({
 /** A part worked out for the current settings, ready to become a channel or update one. */
 type Made =
   | { kind: "notes"; notes: MatchNote[]; steps: number; set: SynthSet }
-  | { kind: "drums"; hits: MatchHit[]; steps: number }
+  | { kind: "drums"; hits: MatchHit[]; steps: number; kits: Record<string, DrumKitId> }
   | { kind: "audio"; src: ClipSource; steps: number; clipName: string };
 
 interface Settings {
@@ -358,6 +363,7 @@ interface Settings {
   /** typed words on the voice part, or null for the wordless singer/robot */
   words: WordsMode | null;
   drumStyle: DrumStyleId;
+  drumKits: Record<string, DrumKitId>;
   bassStyle: BassStyleId;
   /** the key picked for a beat, or null to take it from the song's own synth parts */
   beatKey: SongKey | null;
@@ -602,6 +608,7 @@ export function MelodyMatch() {
     voice: "ah",
     words: null,
     drumStyle: "ghettotech",
+    drumKits: {},
     bassStyle: "electrofunk",
     beatKey: null,
     drumOff: [],
@@ -619,6 +626,7 @@ export function MelodyMatch() {
     },
   }));
 
+  const [starterId, setStarterId] = useState(MATCH_STARTERS[0]?.id ?? "");
   const [sourceId, setSourceId] = useState<string | null>(null);
   const candidates = useMemo(() => melodyCandidates(tracks), [tracks]);
   const beats = useMemo(() => beatCandidates(tracks), [tracks]);
@@ -715,17 +723,24 @@ export function MelodyMatch() {
   useEffect(() => () => holdSongOpen(false), []);
 
   // A new drum channel gets its pads from the store; the hits are written once they exist.
-  const pendingDrums = useRef(new Map<string, { hits: MatchHit[]; steps: number }>());
-  const writeDrums = (id: string, hits: MatchHit[], steps: number) => {
+  const pendingDrums = useRef(
+    new Map<string, { hits: MatchHit[]; steps: number; kits: Record<string, DrumKitId> }>(),
+  );
+  const writeDrums = (
+    id: string,
+    hits: MatchHit[],
+    steps: number,
+    kits: Record<string, DrumKitId>,
+  ) => {
     const t = now.current.tracks.find((x) => x.id === id);
     if (!t?.pads) {
-      pendingDrums.current.set(id, { hits, steps });
+      pendingDrums.current.set(id, { hits, steps, kits });
       return;
     }
     pendingDrums.current.delete(id);
     updateTrack(id, {
       steps,
-      pads: t.pads.map((pad) => {
+      pads: matchedKitPads(t.pads, kits).map((pad) => {
         const row = new Array<number>(steps).fill(0);
         for (const h of hits) if (h.kind === pad.kind) row[h.step] = h.velocity;
         return { ...pad, steps: row };
@@ -734,7 +749,7 @@ export function MelodyMatch() {
   };
   useEffect(() => {
     for (const [id, p] of [...pendingDrums.current])
-      if (tracks.find((x) => x.id === id)?.pads) writeDrums(id, p.hits, p.steps);
+      if (tracks.find((x) => x.id === id)?.pads) writeDrums(id, p.hits, p.steps, p.kits);
   }, [tracks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const notesPatch = (m: Extract<Made, { kind: "notes" }>) => {
@@ -790,7 +805,7 @@ export function MelodyMatch() {
     }
     if (m.kind === "drums") {
       const id = addTrack("drum", name, undefined, { keepPanel: true });
-      pendingDrums.current.set(id, { hits: m.hits, steps: m.steps });
+      pendingDrums.current.set(id, { hits: m.hits, steps: m.steps, kits: m.kits });
       return id;
     }
     const id = addTrack("audio", name, undefined, { keepPanel: true });
@@ -802,7 +817,7 @@ export function MelodyMatch() {
   const applyTo = (id: string, m: Made) => {
     allowFullPhrase(m);
     if (m.kind === "notes") updateTrack(id, notesPatch(m));
-    else if (m.kind === "drums") writeDrums(id, m.hits, m.steps);
+    else if (m.kind === "drums") writeDrums(id, m.hits, m.steps, m.kits);
     else {
       updateTrack(id, { clips: tiled(m) });
       hearNow(id, m);
@@ -889,7 +904,12 @@ export function MelodyMatch() {
       };
     }
     if (part === "drums")
-      return { kind: "drums", hits: withoutSounds(drumHits(c), c.drumOff), steps: m.steps };
+      return {
+        kind: "drums",
+        hits: withoutSounds(drumHits(c), c.drumOff),
+        steps: m.steps,
+        kits: c.drumKits,
+      };
     if (part === "lead" && !now.current.beat) return null;
     const notes =
       part === "lead"
@@ -1030,7 +1050,12 @@ export function MelodyMatch() {
     if (!m) return;
     const name = `${label.toUpperCase()} · ${drumName()}`;
     create(
-      { kind: "drums", hits: drumHits().filter((h) => h.kind === kind), steps: m.steps },
+      {
+        kind: "drums",
+        hits: drumHits().filter((h) => h.kind === kind),
+        steps: m.steps,
+        kits: cfgRef.current.drumKits,
+      },
       name,
     );
     toast.success(`${label} added to the timeline on its own channel`);
@@ -1280,10 +1305,45 @@ export function MelodyMatch() {
         </div>
       </header>
 
+      <Card
+        icon={<Music2 className="size-4" />}
+        title="START WITH A MELODY"
+        about="Choose an original melody, add it as editable notes, then build drums, bass, chords and voices around it. Existing tracks stay untouched."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={starterId} onValueChange={setStarterId}>
+            <SelectTrigger aria-label="Starting melody" className="min-h-11 w-64">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MATCH_STARTERS.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            className="min-h-11"
+            onClick={() => {
+              getEngine().init();
+              const phrase = matchStarter(starterId, barSteps);
+              const id = create(
+                { kind: "notes", ...phrase, set: cfgRef.current.synths.lead },
+                "MELODY MATCH START",
+              );
+              setSourceId(id);
+              if (!now.current.playing) togglePlay();
+              toast.success("Melody added — build your parts below");
+            }}
+          >
+            Start with this melody
+          </Button>
+        </div>
+      </Card>
       {!source || !mel || !key ? (
         <p className="rounded-md border border-border bg-surface-2 p-3 text-sm">
-          There is nothing to match yet. Make a beat on a drum channel, or play or draw a few notes
-          on a synth channel (or add one from the Melody Generator), then come back here.
+          Start with a melody above, or pick an existing melody or beat from your song.
         </p>
       ) : (
         <>
@@ -1700,14 +1760,50 @@ export function MelodyMatch() {
                 scope="melody-match:drums"
                 label="Drum"
                 factory={DRUM_MATCH_PRESETS}
-                value={{ style: drumStyle, seed: seed.drums }}
+                value={{ style: drumStyle, seed: seed.drums, kits: cfg.drumKits }}
                 onLoad={(d) =>
                   change(
-                    { drumStyle: d.style, seed: { ...cfgRef.current.seed, drums: d.seed } },
+                    {
+                      drumKits: d.kits ?? cfgRef.current.drumKits,
+                      drumStyle: d.style,
+                      seed: { ...cfgRef.current.seed, drums: d.seed },
+                    },
                     "drums",
                   )
                 }
               />
+              <Select
+                value={
+                  new Set(DRUM_PAD_ORDER.map((kind) => cfg.drumKits[kind] ?? "909")).size === 1
+                    ? (cfg.drumKits["kick"] ?? "909")
+                    : "mixed"
+                }
+                onValueChange={(v) => {
+                  const kit = v as DrumKitId;
+                  change(
+                    { drumKits: Object.fromEntries(DRUM_PAD_ORDER.map((kind) => [kind, kit])) },
+                    "drums",
+                  );
+                }}
+              >
+                <SelectTrigger aria-label="Whole drum kit" className="min-h-11">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="mixed" disabled>
+                    Mixed kits
+                  </SelectItem>
+                  {DRUM_KITS.map((k) => (
+                    <SelectItem key={k.id} value={k.id}>
+                      {k.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-sm font-semibold">
+                Choose a whole kit, or mix different kits for each drum below. Sounds are modelled,
+                not original hardware recordings.
+              </p>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Drum style">
                 {DRUM_STYLES.map((s) => (
                   <Button
@@ -1725,7 +1821,7 @@ export function MelodyMatch() {
               <PatternWaveform
                 bpm={transport.bpm}
                 label="Drum beat waveform"
-                pattern={{ hits: heardBeat, steps: mel.steps }}
+                pattern={{ hits: heardBeat, steps: mel.steps, kits: cfg.drumKits }}
               />
               <div className="space-y-1">
                 <p className="text-[11px] font-semibold text-muted-foreground">
@@ -1738,7 +1834,7 @@ export function MelodyMatch() {
                     return (
                       <li
                         key={sound.kind}
-                        className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-2"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
                       >
                         <label className="flex min-h-9 min-w-0 items-center gap-2 text-xs">
                           <input
@@ -1759,6 +1855,34 @@ export function MelodyMatch() {
                           />
                           <span className="truncate">{sound.label}</span>
                         </label>
+                        <Select
+                          value={cfg.drumKits[sound.kind] ?? "909"}
+                          onValueChange={(v) =>
+                            change(
+                              {
+                                drumKits: {
+                                  ...cfgRef.current.drumKits,
+                                  [sound.kind]: v as DrumKitId,
+                                },
+                              },
+                              "drums",
+                            )
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label={`${sound.label} drum kit`}
+                            className="min-h-11 w-40"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {DRUM_KITS.map((k) => (
+                              <SelectItem key={k.id} value={k.id}>
+                                {k.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <svg
                           viewBox={`0 0 ${mel.steps} 4`}
                           preserveAspectRatio="none"

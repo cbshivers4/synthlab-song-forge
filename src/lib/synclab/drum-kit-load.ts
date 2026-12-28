@@ -48,3 +48,19 @@ export function loadedKitPads(
   );
   return [...kept, ...extras];
 }
+
+/** Independent factory voices for Melody Match; patterns and pad identity stay intact. */
+export function matchedKitPads(pads: DrumPad[], kits: Record<string, DrumKitId>): DrumPad[] {
+  return pads.map((pad) => {
+    const kit = kits[pad.kind] ?? "909";
+    const decay = DRUM_KITS.find((k) => k.id === kit)?.decay ?? 0.5;
+    const { voice: _voice, ...base } = pad;
+    return {
+      ...factoryKitPad(base, kit, decay),
+      id: pad.id,
+      steps: pad.steps,
+      muted: pad.muted,
+      solo: pad.solo,
+    };
+  });
+}

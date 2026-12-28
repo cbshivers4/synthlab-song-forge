@@ -1,3 +1,7 @@
+# Current — Melody-first matching and drum kits
+- [x] Original two-bar melody starters create editable notes without needing an existing beat; existing channels stay untouched.
+- [x] Whole-kit and per-drum choices drive live previews, waveform rendering and added whole/separate drums; named drum presets retain kit choices. Desktop 1280×1800 and phone 740×360 checks pass with playback continuing; focused rules tests and build checked. Physical devices and listening by ear not tested.
+
 # Current — Complete Melody Match verses
 - [x] Keep full typed phrases and whole repeated verses; remove added air from typed speech and allow enough bars for long phrases.
 - [x] Desktop and landscape phone: six-second audio retains its ending through Say, Sing and repeat renders; imported verse becomes an eight-second complete cycle with matching loop end. Timing and clean-speech tests pass; build OK. Paid generated speech and physical devices not tested.

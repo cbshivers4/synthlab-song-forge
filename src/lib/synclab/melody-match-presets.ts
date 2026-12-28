@@ -2,10 +2,12 @@
  * Ready-made settings for Melody Match's preset menus (pure, tested). A preset only sets the
  * controls already on the panel, so loading one and turning the knobs are the same thing.
  */
+import { MELODY_PRESETS } from "./melody-generator";
+import { blgNotes } from "./bassline-player";
 import type { DrumStyleId } from "./melody-match";
 import type { VoiceControls, VoiceStyleId } from "./melody-match-render";
 import { SYNTH_PRESETS, applyPreset } from "./presets";
-import type { SynthPatch } from "./types";
+import type { DrumKitId, SynthPatch } from "./types";
 
 export interface MatchPreset<T> {
   id: string;
@@ -39,6 +41,7 @@ export interface SynthSet {
 export type SynthControl = Exclude<keyof SynthSet, "sound">;
 export type VoiceSet = VoiceControls & { voice: VoiceStyleId };
 export interface DrumSet {
+  kits?: Record<string, DrumKitId>;
   style: DrumStyleId;
   /** which version of the style's beat ("Another one" count) */
   seed: number;
@@ -344,7 +347,7 @@ export const VOICE_MATCH_PRESETS = voices([
 ]);
 
 const drums = (rows: [name: string, style: DrumStyleId, seed: number][]): MatchPreset<DrumSet>[] =>
-  rows.map(([name, style, seed]) => ({ id: slug(name), name, data: { style, seed } }));
+  rows.map(([name, style, seed]) => ({ id: slug(name), name, data: { style, seed, kits: {} } }));
 export const DRUM_MATCH_PRESETS = drums([
   ["Detroit Booty", "ghettotech", 0],
   ["Booty Roll", "ghettotech", 1],
@@ -384,6 +387,22 @@ export function sameSettings(a: object, b: object): boolean {
     const q = y[k];
     if (typeof p === "number" && typeof q === "number")
       return Math.abs(p - q) <= 1e-6 * Math.max(1, Math.abs(p), Math.abs(q));
+    if (p && q && typeof p === "object" && typeof q === "object") return sameSettings(p, q);
     return p === q;
   });
+}
+
+export { MELODY_PRESETS as MATCH_STARTERS };
+/** Existing original, played-feel recipes become ordinary editable notes, in the current meter. */
+export function matchStarter(id: string, barSteps: number) {
+  const recipe = MELODY_PRESETS.find((p) => p.id === id) ?? MELODY_PRESETS[0];
+  if (!recipe) throw new Error("No melody recipes available");
+  const steps = Math.max(1, barSteps) * 2;
+  return {
+    steps,
+    notes: blgNotes(
+      { ...recipe.pattern, edits: recipe.line ?? null },
+      { bars: 2, barSteps: Math.max(1, barSteps), octave: recipe.octave },
+    ),
+  };
 }

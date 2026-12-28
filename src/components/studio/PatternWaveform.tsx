@@ -17,14 +17,14 @@ export function PatternWaveform({
   closeUp?: boolean;
   color?: string;
 }) {
-  const { notes, hits, instrument, steps, patch } = pattern;
+  const { notes, hits, instrument, steps, patch, kits } = pattern;
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
     let current = true;
     setBuffer(null);
     setError(false);
-    void renderGeneratedPattern({ notes, hits, instrument, steps, patch }, bpm)
+    void renderGeneratedPattern({ notes, hits, instrument, steps, patch, kits }, bpm)
       .then((value) => {
         if (current) setBuffer(value);
       })
@@ -34,7 +34,7 @@ export function PatternWaveform({
     return () => {
       current = false;
     };
-  }, [notes, hits, instrument, steps, patch, bpm]);
+  }, [notes, hits, instrument, steps, patch, kits, bpm]);
   if (buffer)
     return (
       <GeneratedWaveform
