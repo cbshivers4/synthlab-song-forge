@@ -33,22 +33,29 @@ function RackMeter({ plugin }: { plugin: PluginInstance }) {
   useEffect(() => {
     heldClip.current = false;
     let smooth = 0;
+    let lastScale = "";
+    let lastShade = "";
+    let lastText = "";
     return subscribeMeterClock(() => {
       const data = plugin.bypass ? null : getEngine().getScopeWave(plugin.id);
       const peak = peakOf(data);
       smooth = Math.max(peak, smooth * 0.82);
       const db = 20 * Math.log10(Math.max(smooth, 0.000001));
       if (peak >= 1) heldClip.current = true;
-      if (fill.current) {
-        fill.current.style.width = `${Math.max(0, Math.min(100, ((db + 60) / 60) * 100))}%`;
-        fill.current.style.backgroundColor = levelColor(smooth);
+      // Scale instead of resizing and skip unchanged frames, so a rack of effects never makes
+      // the browser lay the screen out again 20 times a second while the song plays.
+      const scale = `scaleX(${Math.max(0, Math.min(1, (db + 60) / 60)).toFixed(3)})`;
+      const shade = levelColor(smooth);
+      if (fill.current && scale !== lastScale) fill.current.style.transform = lastScale = scale;
+      if (fill.current && shade !== lastShade) {
+        fill.current.style.backgroundColor = lastShade = shade;
       }
-      if (readout.current)
-        readout.current.textContent = plugin.bypass
-          ? "BYPASS"
-          : data && db > -60
-            ? `${db.toFixed(1)} dBFS`
-            : "−∞ dBFS";
+      const text = plugin.bypass
+        ? "BYPASS"
+        : data && db > -60
+          ? `${db.toFixed(1)} dBFS`
+          : "−∞ dBFS";
+      if (readout.current && text !== lastText) readout.current.textContent = lastText = text;
       if (clip.current) clip.current.classList.toggle("text-destructive", heldClip.current);
     });
   }, [plugin.id, plugin.bypass]);
@@ -56,7 +63,11 @@ function RackMeter({ plugin }: { plugin: PluginInstance }) {
     <div className="flex min-w-0 items-center gap-2" aria-label={`${plugin.name} output meter`}>
       <span className="shrink-0 font-mono text-[10px] text-muted-foreground">OUT</span>
       <div className="relative h-3 min-w-8 flex-1 overflow-hidden rounded-sm border border-border bg-background">
-        <div ref={fill} className="h-full w-0" />
+        <div
+          ref={fill}
+          className="h-full w-full origin-left will-change-transform"
+          style={{ transform: "scaleX(0)" }}
+        />
         <span className="absolute inset-y-0 left-[90%] border-l border-foreground/30" />
       </div>
       <span
