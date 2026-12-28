@@ -1,3 +1,8 @@
+# Current — Playback control-tip trial
+- [x] Applied the owner-uploaded hover suppression during advancing song playback; live knob/slider values remain visible.
+- [x] Five focused tests and desktop 1280×1800 preview checks pass: stopped hover, playing hover suppression, live slider adjustment, playback continuation and stopped hover recovery; zero additional skipped steps in the short demo check.
+- [ ] Original repeated freezes remain unconfirmed: waits on the owner trying this change with the affected song/computer; this is a control-tip trial, not a verified cure for that recording.
+
 # Current — Support email alerts
 - [x] Authenticated support/contact/problem submissions store under caller RLS before owner notification; private attachments stay in the Messages inbox, duplicate clicks and honeypot email are blocked. No email domain, queues or new tables required.
 - [x] Signed-in desktop support test reached My messages and Lovable recorded a sent owner notification; only its exact test row was removed. Sixteen focused support tests and build checked. Physical devices and delivery into the owner’s mailbox not independently inspected; hourly email allowance can skip a notification without losing its stored message.

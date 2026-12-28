@@ -7,6 +7,7 @@
  * readouts can never re-render the studio or interrupt playback.
  */
 import { rotateSidewaysRect, sidewaysCanvas } from "@/lib/synclab/canvas-point";
+import { subscribePlayStep } from "@/lib/synclab/playhead";
 import { clip, stateWords, valueWords } from "@/lib/synclab/control-tip-text";
 
 const TARGETS =
@@ -235,7 +236,21 @@ export function installControlTips(doc: Document = document): () => void {
     lastShown = win!.performance.now();
   }
 
+  // Keep hover labels out of playback, but retain values while adjusting controls.
+  let stepAt = -Infinity;
+  let playingAt = -Infinity;
+  const playing = () => win.performance.now() - playingAt < 500;
+  const offStep = subscribePlayStep(() => {
+    const now = win.performance.now();
+    if (now - stepAt < 500) {
+      playingAt = now;
+      if (current && !dragging && !tip.classList.contains("is-moving")) hide();
+    }
+    stepAt = now;
+  });
+
   function show(el: El, moved = false) {
+    if (!moved && playing()) return;
     win!.clearTimeout(hideTimer);
     if (current !== el) {
       restoreTitle();
@@ -361,6 +376,7 @@ export function installControlTips(doc: Document = document): () => void {
   win.addEventListener("blur", onLeave);
 
   return () => {
+    offStep();
     hide();
     tip.remove();
     installed.delete(doc);
