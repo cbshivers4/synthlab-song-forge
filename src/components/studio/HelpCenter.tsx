@@ -53,6 +53,9 @@ import { MySupportMessages } from "./SupportConversation";
 import { useQueryClient } from "@tanstack/react-query";
 import { myMessagesKey } from "@/lib/synclab/support-messages";
 import { PhoneAvailabilityNotice } from "./PhoneAvailabilityNotice";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { submitSupportTicket } from "@/lib/support-ticket.functions";
 
 export const HELP_EVENT = "synclab:help";
 export type HelpTab = "help" | "support" | "problem" | "messages" | "about" | "admin";
@@ -163,6 +166,10 @@ export function HelpCenter() {
   const [steps, setSteps] = useState("");
   const [includeDiag, setIncludeDiag] = useState(true);
   const [busy, setBusy] = useState(false);
+  const sendingRef = useRef(false);
+  const submitSupport = useServerFn(submitSupportTicket);
+  const ticketMutation = useMutation({ mutationFn: submitSupport });
+  const [trap, setTrap] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const pickFiles = (picked: File[]) => {
@@ -220,6 +227,7 @@ export function HelpCenter() {
 
   const send = useCallback(
     async (kind: "support" | "problem") => {
+      if (sendingRef.current) return;
       if (!userId) {
         toast("Sign in first", { description: "Support tickets are attached to your account." });
         return;
@@ -228,6 +236,7 @@ export function HelpCenter() {
         toast("Subject and description are required");
         return;
       }
+      sendingRef.current = true;
       setBusy(true);
       const err = await submitTicket(
         userId,
@@ -244,7 +253,10 @@ export function HelpCenter() {
           diagnostics: includeDiag ? diagnostics : {},
         },
         files,
+        ticketMutation.mutateAsync,
+        trap,
       );
+      sendingRef.current = false;
       setBusy(false);
       if (err) {
         toast("SYNCLAB couldn't send this ticket", { description: err });
@@ -276,6 +288,8 @@ export function HelpCenter() {
       diagnostics,
       files,
       qc,
+      ticketMutation.mutateAsync,
+      trap,
     ],
   );
 
@@ -298,7 +312,19 @@ export function HelpCenter() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent data-phone-help={phone || undefined} className="help-center-dialog max-h-[88vh] overflow-hidden sm:max-w-3xl">
+      <DialogContent
+        data-phone-help={phone || undefined}
+        className="help-center-dialog max-h-[88vh] overflow-hidden sm:max-w-3xl"
+      >
+        <input
+          aria-hidden="true"
+          tabIndex={-1}
+          autoComplete="off"
+          className="hidden"
+          name="company_website"
+          value={trap}
+          onChange={(e) => setTrap(e.target.value)}
+        />
         <DialogHeader>
           <DialogTitle className="tracking-wide">SYNCLAB HELP CENTER</DialogTitle>
           <DialogDescription>
@@ -412,6 +438,7 @@ export function HelpCenter() {
                 <div>
                   <Label className="text-xs">Name</Label>
                   <Input
+                    aria-label="Support name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Optional"
@@ -420,6 +447,7 @@ export function HelpCenter() {
                 <div>
                   <Label className="text-xs">Account email</Label>
                   <Input
+                    aria-label="Support account email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
@@ -430,13 +458,18 @@ export function HelpCenter() {
                 <Label className="text-xs">
                   {tab === "support" ? "Subject" : "What happened?"}
                 </Label>
-                <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+                <Input
+                  aria-label="Support subject"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                />
               </div>
               <div>
                 <Label className="text-xs">
                   {tab === "support" ? "Description" : "Describe the problem"}
                 </Label>
                 <Textarea
+                  aria-label="Support description"
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}

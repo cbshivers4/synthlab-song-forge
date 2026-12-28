@@ -1687,6 +1687,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "support contact email problem bug report",
     body: [
       "Use Contact Support or Report a Problem in this window. You can attach pictures, screenshots or other files (up to 5, 25 MB each). Your message goes straight to the SYNCLAB inbox. Read our replies in Help Center → My messages.",
+      "New submissions also trigger a plain-text notification to the project owner's Lovable sign-in inbox. Messages remain in the private SYNCLAB inbox even if an email cannot be sent; email notifications have an hourly allowance. Attached files stay private and are opened in the Messages inbox, not emailed as public links.",
     ],
     can: ["Attach device details to a report (you can read them before sending)."],
     cant: ["Tickets need you to be signed in."],

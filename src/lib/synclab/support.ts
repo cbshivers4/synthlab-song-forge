@@ -1,6 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { KNOWLEDGE_BASE, type Article } from "./help-articles";
 import { ATTACHMENT_BUCKET, attachmentPath, type TicketAttachment } from "./support-attachments";
+import type { SupportTicketData } from "../support-ticket";
+import { TEST_MODE, TEST_MODE_MESSAGE } from "./test-mode";
 
 export const SYNCLAB_VERSION = "1.0.0";
 export const SYNCLAB_NAME = "SYNCLAB";
@@ -78,7 +80,11 @@ export async function submitTicket(
   userId: string,
   t: TicketInput,
   files: readonly File[] = [],
+  submit?: (input: { data: SupportTicketData }) => Promise<{ error: string | null }>,
+  trap = "",
 ): Promise<string | null> {
+  if (TEST_MODE) return TEST_MODE_MESSAGE;
+  if (!submit) return "Support sending is unavailable. Please reopen Help and try again.";
   // The id is chosen here so attached files can sit in the message's own folder.
   const id = crypto.randomUUID();
   const bucket = supabase.storage.from(ATTACHMENT_BUCKET);
@@ -97,23 +103,25 @@ export async function submitTicket(
     }
     attachments.push({ path, name: file.name, size: file.size, type: file.type });
   }
-  const { error } = await supabase.from("support_tickets").insert({
-    id,
-    user_id: userId,
-    kind: t.kind,
-    name: t.name,
-    email: t.email,
-    category: t.category,
-    subject: t.subject,
-    description: t.description,
-    expected: t.expected ?? "",
-    steps: t.steps ?? "",
-    project_name: t.project_name ?? "",
-    diagnostics: (t.diagnostics ?? {}) as never,
-    attachments: attachments as never,
-  });
-  if (error) await cleanup();
-  return error ? error.message : null;
+  try {
+    const { error } = await submit({
+      data: {
+        ...t,
+        id,
+        expected: t.expected ?? "",
+        steps: t.steps ?? "",
+        project_name: t.project_name ?? "",
+        diagnostics: t.diagnostics ?? {},
+        attachments,
+        trap,
+      },
+    });
+    if (error) await cleanup();
+    return error;
+  } catch {
+    // An interrupted reply may follow a successful insert: keep files with that message.
+    return "Couldn't confirm your message. Check My messages before trying again.";
+  }
 }
 
 export function collectDiagnostics(extra: Record<string, unknown> = {}): Record<string, unknown> {

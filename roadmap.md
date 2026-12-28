@@ -1,3 +1,7 @@
+# Current — Support email alerts
+- [x] Authenticated support/contact/problem submissions store under caller RLS before owner notification; private attachments stay in the Messages inbox, duplicate clicks and honeypot email are blocked. No email domain, queues or new tables required.
+- [x] Signed-in desktop support test reached My messages and Lovable recorded a sent owner notification; only its exact test row was removed. Sixteen focused support tests and build checked. Physical devices and delivery into the owner’s mailbox not independently inspected; hourly email allowance can skip a notification without losing its stored message.
+
 # Current — Set date and time
 - [x] Settings Date & time: custom displayed clock with seconds, device-local adjustment, ticking and reset to device time; help documents display-only limits.
 - [x] Desktop 1280×1800 and phone 740×360: setting, ticking, reload persistence, invalid-date handling, reset and unchanged playback/tempo pass; two clock rule tests and build pass. Physical devices not tested.
