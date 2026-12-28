@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  atSongEnd,
   boundedRegions,
+  holdSongOpen,
+  nextPlayStep,
   capturedNote,
   isLoopWrap,
   loopKeepsRecording,
@@ -129,5 +132,20 @@ describe("stopping at the loop end", () => {
     expect(isLoopWrap(null, 0, tp)).toBe(false);
     expect(isLoopWrap(10, 11, tp)).toBe(false);
     expect(isLoopWrap(63, 0, { ...tp, loop: false })).toBe(false);
+  });
+});
+
+describe("trying parts with Loop off", () => {
+  afterEach(() => holdSongOpen(false));
+  it("the song goes round instead of ending while parts are being tried", () => {
+    const tp = { bars: 4, loop: false };
+    const total = 4 * stepsPerBar();
+    expect(atSongEnd(total, tp)).toBe(true);
+    expect(nextPlayStep(total - 1, tp)).toBe(total);
+    holdSongOpen(true);
+    expect(atSongEnd(total, tp)).toBe(false);
+    expect(nextPlayStep(total - 1, tp)).toBe(0);
+    holdSongOpen(false);
+    expect(atSongEnd(total, tp)).toBe(true);
   });
 });

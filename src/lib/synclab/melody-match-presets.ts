@@ -4,7 +4,8 @@
  */
 import type { DrumStyleId } from "./melody-match";
 import type { VoiceControls, VoiceStyleId } from "./melody-match-render";
-import { applyPreset } from "./presets";
+import { SYNTH_PRESETS, applyPreset } from "./presets";
+import type { SynthPatch } from "./types";
 
 export interface MatchPreset<T> {
   id: string;
@@ -20,7 +21,22 @@ export interface SynthSet {
   cutoff: number;
   attack: number;
   release: number;
+  resonance: number;
+  decay: number;
+  sustain: number;
+  /** how far the filter envelope opens the filter, Hz */
+  envAmount: number;
+  drive: number;
+  /** unison detune in cents */
+  detune: number;
+  glide: number;
+  chorus: number;
+  delay: number;
+  reverb: number;
+  /** the sound's own volume, 0..1.5 */
+  level: number;
 }
+export type SynthControl = Exclude<keyof SynthSet, "sound">;
 export type VoiceSet = VoiceControls & { voice: VoiceStyleId };
 export interface DrumSet {
   style: DrumStyleId;
@@ -29,16 +45,137 @@ export interface DrumSet {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-/** A sound exactly as it was made: the knobs start from the sound's own values. */
-export function synthSet(sound: string): SynthSet {
+/** Brightness knob position 0..1 for 60 Hz..18 kHz. */
+export const cutoffPos = (hz: number) => Math.log(hz / 60) / Math.log(300);
+export const cutoffHz = (pos: number) => 60 * Math.pow(300, pos);
+
+/** Which sound engine a sound plays through; each one answers to different controls. */
+type Engine = "synth" | "granular" | "guitar" | "modular";
+const ALL_CONTROLS: readonly SynthControl[] = [
+  "octave",
+  "level",
+  "cutoff",
+  "resonance",
+  "envAmount",
+  "drive",
+  "attack",
+  "decay",
+  "sustain",
+  "release",
+  "detune",
+  "glide",
+  "chorus",
+  "delay",
+  "reverb",
+];
+const ENGINE_CONTROLS: Record<Engine, readonly SynthControl[]> = {
+  synth: ALL_CONTROLS,
+  granular: ["octave", "level", "cutoff", "resonance", "attack", "release"],
+  guitar: ["octave", "cutoff", "drive", "sustain", "release"],
+  modular: ["octave"],
+};
+const made = new Map<string, { engine: Engine; set: SynthSet }>();
+function soundInfo(sound: string) {
+  const hit = made.get(sound);
+  if (hit) return hit;
   const p = applyPreset(sound);
-  return {
+  const engine: Engine = p.granular
+    ? "granular"
+    : p.guitar
+      ? "guitar"
+      : p.modular
+        ? "modular"
+        : "synth";
+  const set: SynthSet = {
     sound,
     octave: 0,
-    cutoff: clamp(p.cutoff, 60, 18000),
-    attack: clamp(p.amp.attack, 0, 2),
-    release: clamp(p.amp.release, 0.02, 4),
+    cutoff: clamp(p.granular?.cutoff ?? (p.guitar ? cutoffHz(p.guitar.tone) : p.cutoff), 60, 18000),
+    attack: clamp(p.granular?.attack ?? p.amp.attack, 0, 2),
+    release: clamp(p.granular?.release ?? p.guitar?.release ?? p.amp.release, 0.02, 4),
+    resonance: clamp(p.granular?.resonance ?? p.resonance, 0, 28),
+    decay: clamp(p.amp.decay, 0.01, 3),
+    sustain: clamp(p.guitar?.sustain ?? p.amp.sustain, 0, 1),
+    envAmount: clamp(p.filterEnv.amount, -6000, 6000),
+    drive: clamp(p.guitar?.drive ?? p.drive, 0, 1),
+    detune: clamp(p.unison.detune, 0, 60),
+    glide: clamp(p.glide, 0, 0.5),
+    chorus: clamp(p.fx.chorus, 0, 1),
+    delay: clamp(p.fx.delay, 0, 1),
+    reverb: clamp(p.fx.reverb, 0, 1),
+    level: clamp(p.granular?.level ?? p.master?.level ?? 1, 0, 1.5),
   };
+  const info = { engine, set };
+  made.set(sound, info);
+  return info;
+}
+/** A sound exactly as it was made: the knobs start from the sound's own values. */
+export const synthSet = (sound: string): SynthSet => ({ ...soundInfo(sound).set });
+/** The knobs this sound answers to (its engine decides), so no knob is shown that does nothing. */
+export const synthControls = (sound: string): readonly SynthControl[] =>
+  ENGINE_CONTROLS[soundInfo(sound).engine];
+/** Settings saved before a control existed take that control from the sound itself. */
+export const fillSynthSet = (data: Partial<SynthSet> & { sound: string }): SynthSet => ({
+  ...synthSet(data.sound),
+  ...data,
+});
+/** The playable sound for a part: the chosen sound with the panel's knobs applied. */
+export function matchPatch(set: SynthSet): SynthPatch {
+  const p = applyPreset(set.sound);
+  if (p.modular) return p;
+  if (p.granular)
+    return {
+      ...p,
+      granular: {
+        ...p.granular,
+        cutoff: clamp(set.cutoff, 80, 18000),
+        resonance: clamp(set.resonance, 0.1, 18),
+        attack: Math.max(0.002, set.attack),
+        release: set.release,
+        level: set.level,
+      },
+    };
+  if (p.guitar)
+    return {
+      ...p,
+      guitar: {
+        ...p.guitar,
+        tone: clamp(cutoffPos(set.cutoff), 0, 1),
+        sustain: set.sustain,
+        drive: set.drive,
+        release: clamp(set.release, 0.03, 2),
+      },
+    };
+  // Detune is only heard with more than one voice: turning it up switches the second one on.
+  const voices =
+    Math.abs(set.detune - p.unison.detune) > 1e-6 ? Math.max(2, p.unison.voices) : p.unison.voices;
+  return {
+    ...p,
+    cutoff: set.cutoff,
+    resonance: set.resonance,
+    drive: set.drive,
+    glide: set.glide,
+    amp: { attack: set.attack, decay: set.decay, sustain: set.sustain, release: set.release },
+    filterEnv: { ...p.filterEnv, amount: set.envAmount },
+    unison: { ...p.unison, voices, detune: set.detune },
+    fx: { ...p.fx, chorus: set.chorus, delay: set.delay, reverb: set.reverb },
+    master: { level: set.level, tune: p.master?.tune ?? 0 },
+  };
+}
+
+/** Every synth sound in the app, grouped by its category, with a part's own kinds of sound first. */
+const SKIP_CATEGORY = /Template/;
+export function allSounds(first: readonly string[] = []): { category: string; names: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const cat of first) groups.set(cat, []);
+  for (const p of SYNTH_PRESETS) {
+    if (SKIP_CATEGORY.test(p.category)) continue;
+    const list = groups.get(p.category) ?? [];
+    if (!list.includes(p.name)) list.push(p.name);
+    groups.set(p.category, list);
+  }
+  return [...groups]
+    .filter(([, names]) => names.length)
+    .map(([category, names]) => ({ category, names }));
 }
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");

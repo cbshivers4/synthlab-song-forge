@@ -363,6 +363,16 @@ const LICKS = [
   "..X..x.g..X..xx.",
   "x..x..X...x.gx.X",
   "..xx.X....x.x.X.",
+  ".x..xX..g.x...X.",
+  "x.x...X..xx..gX.",
+  "...X.x.x...xX.g.",
+  ".xx..X.g.x..x.X.",
+  "..x..xX.x...xgX.",
+  "x...x.X.g.xx..X.",
+  ".x.x.x.X....x.Xg",
+  "..X.g.x..xX...x.",
+  "...xx.X..x.g.xX.",
+  "x.g..xX...x.x..X",
 ];
 
 /**

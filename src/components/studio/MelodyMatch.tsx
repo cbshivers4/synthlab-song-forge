@@ -34,8 +34,17 @@ import {
   DRUM_MATCH_PRESETS,
   SYNTH_MATCH_PRESETS,
   VOICE_MATCH_PRESETS,
+  allSounds,
+  cutoffHz,
+  cutoffPos,
+  fillSynthSet,
+  matchPatch,
+  sameSettings,
+  synthControls,
   synthSet,
   type DrumSet,
+  type MatchPreset,
+  type SynthControl,
   type SynthPart,
   type SynthSet,
   type VoiceSet,
@@ -48,7 +57,7 @@ import { getEngine } from "@/lib/synclab/audio-engine";
 import { songContentBars } from "@/lib/synclab/bass-fit";
 import { stepSeconds, stepsPerBar } from "@/lib/synclab/timebase";
 import { TEST_MODE } from "@/lib/synclab/test-mode";
-import { SYNTH_PRESETS, applyPreset } from "@/lib/synclab/presets";
+import { holdSongOpen } from "@/lib/synclab/recording-region";
 import { savedWhere, useMyPresets, withMyPreset, writeMyPresets } from "@/lib/synclab/my-presets";
 import {
   DEFAULT_PHRASE_VOICE,
@@ -129,14 +138,180 @@ const SOUND_GROUPS: Record<SynthPart, string[]> = {
 const KEY_NOTES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
 /** The key a beat starts in when the song has no synth notes to take it from. */
 const DEFAULT_BEAT_KEY: SongKey = { root: 5, minor: true };
-const soundsFor = (part: SynthPart) =>
-  SOUND_GROUPS[part].map((category) => ({
-    category,
-    names: SYNTH_PRESETS.filter((p) => p.category === category).map((p) => p.name),
-  }));
-// Brightness knob position 0..1 for 60 Hz..18 kHz.
-const cutoffPos = (hz: number) => Math.log(hz / 60) / Math.log(300);
-const cutoffHz = (pos: number) => 60 * Math.pow(300, pos);
+/** Every synth sound in the app for one part's preset menu, the part's own kinds of sound first. */
+const SOUND_ID = "sound:";
+const soundMenus = new Map<
+  SynthPart,
+  NonNullable<Parameters<typeof MatchPresetMenu<SynthSet>>[0]["more"]>
+>();
+const soundMenu = (part: SynthPart) => {
+  let menu = soundMenus.get(part);
+  if (!menu) {
+    menu = {
+      groups: allSounds(SOUND_GROUPS[part]).map((g) => ({
+        label: `All synths · ${g.category}`,
+        items: g.names.map((name): MatchPreset<null> => ({
+          id: SOUND_ID + name,
+          name,
+          data: null,
+        })),
+      })),
+      load: (id) => (id.startsWith(SOUND_ID) ? synthSet(id.slice(SOUND_ID.length)) : undefined),
+      current: (value) =>
+        sameSettings(synthSet(value.sound), value) ? SOUND_ID + value.sound : undefined,
+    };
+    soundMenus.set(part, menu);
+  }
+  return menu;
+};
+/** The sound-design knobs of a synth part, in panel order; a sound shows the ones it answers to. */
+const SYNTH_KNOBS: {
+  id: SynthControl;
+  label: string;
+  name: string;
+  min: number;
+  max: number;
+  step: number;
+  format: (v: number) => string;
+}[] = [
+  {
+    id: "octave",
+    label: "OCTAVE",
+    name: "octave",
+    min: -2,
+    max: 2,
+    step: 1,
+    format: (v) => octText(v),
+  },
+  {
+    id: "level",
+    label: "VOLUME",
+    name: "volume",
+    min: 0,
+    max: 1.5,
+    step: 0.01,
+    format: (v) => pctText(v),
+  },
+  {
+    id: "cutoff",
+    label: "BRIGHT",
+    name: "brightness",
+    min: 0,
+    max: 1,
+    step: 0.01,
+    format: (v) => hzText(cutoffHz(v)),
+  },
+  {
+    id: "resonance",
+    label: "RESONANCE",
+    name: "resonance",
+    min: 0,
+    max: 28,
+    step: 0.1,
+    format: (v) => v.toFixed(1),
+  },
+  {
+    id: "envAmount",
+    label: "FILTER ENV",
+    name: "filter envelope",
+    min: -6000,
+    max: 6000,
+    step: 50,
+    format: (v) => `${v > 0 ? "+" : ""}${Math.round(v)}`,
+  },
+  {
+    id: "drive",
+    label: "DRIVE",
+    name: "drive",
+    min: 0,
+    max: 1,
+    step: 0.01,
+    format: (v) => pctText(v),
+  },
+  {
+    id: "attack",
+    label: "ATTACK",
+    name: "attack",
+    min: 0,
+    max: 2,
+    step: 0.005,
+    format: (v) => secText(v),
+  },
+  {
+    id: "decay",
+    label: "DECAY",
+    name: "decay",
+    min: 0.01,
+    max: 3,
+    step: 0.01,
+    format: (v) => secText(v),
+  },
+  {
+    id: "sustain",
+    label: "SUSTAIN",
+    name: "sustain",
+    min: 0,
+    max: 1,
+    step: 0.01,
+    format: (v) => pctText(v),
+  },
+  {
+    id: "release",
+    label: "RELEASE",
+    name: "release",
+    min: 0.02,
+    max: 4,
+    step: 0.01,
+    format: (v) => secText(v),
+  },
+  {
+    id: "detune",
+    label: "DETUNE",
+    name: "detune",
+    min: 0,
+    max: 60,
+    step: 1,
+    format: (v) => `${Math.round(v)}c`,
+  },
+  {
+    id: "glide",
+    label: "GLIDE",
+    name: "glide",
+    min: 0,
+    max: 0.5,
+    step: 0.005,
+    format: (v) => secText(v),
+  },
+  {
+    id: "chorus",
+    label: "CHORUS",
+    name: "chorus",
+    min: 0,
+    max: 1,
+    step: 0.01,
+    format: (v) => pctText(v),
+  },
+  {
+    id: "delay",
+    label: "ECHO",
+    name: "echo",
+    min: 0,
+    max: 1,
+    step: 0.01,
+    format: (v) => pctText(v),
+  },
+  {
+    id: "reverb",
+    label: "REVERB",
+    name: "reverb",
+    min: 0,
+    max: 1,
+    step: 0.01,
+    format: (v) => pctText(v),
+  },
+];
+/** Dial size for every Melody Match knob. */
+const KNOB_SIZE = 60;
 const hzText = (hz: number) => (hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`);
 const secText = (v: number) => (v < 1 ? `${Math.round(v * 1000)}ms` : `${v.toFixed(1)}s`);
 const octText = (v: number) => (v > 0 ? `+${v}` : `${v}`);
@@ -161,10 +336,10 @@ function Card({
       className={`match-gear-card flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3 ${className}`}
     >
       <div className="match-gear-label flex items-start gap-2">
-        <span className="mt-0.5 text-primary">{icon}</span>
+        <span className="mt-1 text-primary">{icon}</span>
         <div className="min-w-0">
-          <h3 className="font-mono text-xs font-bold tracking-[0.16em]">{title}</h3>
-          <p className="text-xs text-muted-foreground">{about}</p>
+          <h3 className="match-card-title">{title}</h3>
+          <p className="match-card-about">{about}</p>
         </div>
       </div>
       {children}
@@ -272,6 +447,7 @@ function VoiceKnobs({
   return (
     <div className="flex flex-wrap items-start gap-4" role="group" aria-label={`${name} controls`}>
       <Knob
+        size={KNOB_SIZE}
         label="OCTAVE"
         value={value.octave}
         min={-1}
@@ -283,6 +459,7 @@ function VoiceKnobs({
         onChange={(v) => onChange({ octave: v })}
       />
       <Knob
+        size={KNOB_SIZE}
         label="BRIGHT"
         value={value.bright}
         min={0}
@@ -296,6 +473,7 @@ function VoiceKnobs({
       {full && (
         <>
           <Knob
+            size={KNOB_SIZE}
             label="VIBRATO"
             value={value.vibrato}
             min={0}
@@ -307,6 +485,7 @@ function VoiceKnobs({
             onChange={(v) => onChange({ vibrato: v })}
           />
           <Knob
+            size={KNOB_SIZE}
             label="BREATH"
             value={value.breath}
             min={0}
@@ -320,6 +499,7 @@ function VoiceKnobs({
         </>
       )}
       <Knob
+        size={KNOB_SIZE}
         label="PITCH"
         value={value.pitch ?? 0}
         min={-12}
@@ -345,6 +525,7 @@ function VoiceKnobs({
           Vocoder
         </Button>
         <Knob
+          size={KNOB_SIZE}
           label="CHARACTER"
           value={value.formant ?? 0}
           min={-12}
@@ -356,6 +537,7 @@ function VoiceKnobs({
           onChange={(v) => onChange({ formant: v, vocoder: true })}
         />
         <Knob
+          size={KNOB_SIZE}
           label="VOCODER MIX"
           value={value.vocoderMix ?? 1}
           min={0}
@@ -369,6 +551,7 @@ function VoiceKnobs({
       </div>
       {release && (
         <Knob
+          size={KNOB_SIZE}
           label="RELEASE"
           value={value.release ?? 0.008}
           min={0.001}
@@ -524,6 +707,13 @@ export function MelodyMatch() {
     [],
   );
 
+  // Parts being tried keep going round with the song, even with Loop off (never while recording).
+  const trying = Object.values(on).some(Boolean);
+  useEffect(() => {
+    holdSongOpen(trying && !transport.recording);
+  }, [trying, transport.recording]);
+  useEffect(() => () => holdSongOpen(false), []);
+
   // A new drum channel gets its pads from the store; the hits are written once they exist.
   const pendingDrums = useRef(new Map<string, { hits: MatchHit[]; steps: number }>());
   const writeDrums = (id: string, hits: MatchHit[], steps: number) => {
@@ -548,14 +738,9 @@ export function MelodyMatch() {
   }, [tracks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const notesPatch = (m: Extract<Made, { kind: "notes" }>) => {
-    const patch = applyPreset(m.set.sound);
     return {
       steps: m.steps,
-      patch: {
-        ...patch,
-        cutoff: m.set.cutoff,
-        amp: { ...patch.amp, attack: m.set.attack, release: m.set.release },
-      },
+      patch: matchPatch(m.set),
       notes: m.notes.map((n, k) => ({
         ...n,
         pitch: Math.min(120, Math.max(12, n.pitch + 12 * m.set.octave)),
@@ -748,6 +933,7 @@ export function MelodyMatch() {
         const gone = !id || (seen.current.has(id) && !now.current.tracks.some((t) => t.id === id));
         if (id && !gone) applyTo(id, made);
         else {
+          holdSongOpen(!transport.recording);
           previews.current[part] = create(made, `${PREVIEW_NAME}${nameOf(part)}`);
           setOn((x) => ({ ...x, [part]: true }));
         }
@@ -1017,6 +1203,8 @@ export function MelodyMatch() {
   /** One synth part: preset menu, sound, knobs and its preview/add buttons. */
   const synthModule = (part: SynthPart, label: string, hint: string, extra?: ReactNode) => {
     const set = synths[part];
+    const shown = synthControls(set.sound);
+    const own = synthSet(set.sound);
     return (
       <div
         key={part}
@@ -1024,9 +1212,9 @@ export function MelodyMatch() {
         role="group"
         aria-label={label}
       >
-        <p className="text-xs">
-          <span className="font-semibold">{label}</span>{" "}
-          <span className="text-muted-foreground" data-testid={`${part}-hint`}>
+        <p className="match-part-title">
+          <span className="match-part-name">{label}</span>{" "}
+          <span className="match-part-hint" data-testid={`${part}-hint`}>
             · {hint}
           </span>
         </p>
@@ -1036,70 +1224,32 @@ export function MelodyMatch() {
           factory={SYNTH_MATCH_PRESETS[part]}
           value={set}
           onLoad={(d) => setSynth(part, d)}
+          more={soundMenu(part)}
+          fill={fillSynthSet}
         />
-        <Select
-          value={set.sound}
-          onValueChange={(sound) => setSynth(part, { ...synthSet(sound), octave: set.octave })}
-        >
-          <SelectTrigger aria-label={`${label} sound`} className="min-h-11 w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {soundsFor(part).map((g) => (
-              <SelectGroup key={g.category}>
-                <SelectLabel>{g.category}</SelectLabel>
-                {g.names.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="flex flex-wrap items-start gap-4">
-          <Knob
-            label="OCTAVE"
-            value={set.octave}
-            min={-2}
-            max={2}
-            step={1}
-            defaultValue={0}
-            format={octText}
-            ariaLabel={`${label} octave`}
-            onChange={(v) => setSynth(part, { octave: v })}
-          />
-          <Knob
-            label="BRIGHT"
-            value={cutoffPos(set.cutoff)}
-            min={0}
-            max={1}
-            step={0.01}
-            format={(v) => hzText(cutoffHz(v))}
-            ariaLabel={`${label} brightness`}
-            onChange={(v) => setSynth(part, { cutoff: cutoffHz(v) })}
-          />
-          <Knob
-            label="ATTACK"
-            value={set.attack}
-            min={0}
-            max={2}
-            step={0.005}
-            format={secText}
-            ariaLabel={`${label} attack`}
-            onChange={(v) => setSynth(part, { attack: v })}
-          />
-          <Knob
-            label="RELEASE"
-            value={set.release}
-            min={0.02}
-            max={4}
-            step={0.01}
-            format={secText}
-            ariaLabel={`${label} release`}
-            onChange={(v) => setSynth(part, { release: v })}
-          />
+        <div className="match-knobs" role="group" aria-label={`${label} sound design`}>
+          {SYNTH_KNOBS.filter((k) => shown.includes(k.id)).map((k) => (
+            <Knob
+              key={k.id}
+              size={KNOB_SIZE}
+              label={k.label}
+              value={k.id === "cutoff" ? cutoffPos(set.cutoff) : set[k.id]}
+              min={k.min}
+              max={k.max}
+              step={k.step}
+              defaultValue={k.id === "cutoff" ? cutoffPos(own.cutoff) : own[k.id]}
+              format={k.format}
+              ariaLabel={`${label} ${k.name}`}
+              onChange={(v) => setSynth(part, { [k.id]: k.id === "cutoff" ? cutoffHz(v) : v })}
+            />
+          ))}
         </div>
+        {shown.length < 3 && (
+          <p className="text-xs text-muted-foreground">
+            This is a Modular Tech sound: its tone is set by its own modules, so only OCTAVE works
+            here. Add it to the song and open the channel to shape it.
+          </p>
+        )}
         {extra}
         {buttons(part)}
       </div>

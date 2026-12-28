@@ -115,6 +115,14 @@ const CALLS = [
   "..X..x.x..X.gx..",
   "x.gx.X....xx.X..",
   "...x.xX..x..x.X.",
+  ".x..x.X.g..x.xX.",
+  "x.x..xX....xx.X.",
+  "..xX..x.g.x..xX.",
+  ".x.x..X.x..g..X.",
+  "x..xx.X...x..gX.",
+  "...x.X.x..xx..X.",
+  ".xx...X.g.x.x.X.",
+  "x.g.x.X..x...xX.",
 ];
 const ANSWERS = [
   "..x.xX....x.X...",
@@ -123,6 +131,14 @@ const ANSWERS = [
   "..xx.X..g..xX...",
   ".x.x..X...xgX...",
   "..X.x.x..x..X...",
+  ".x.xx.X...g.X...",
+  "x...xX..x.x.X...",
+  "..x.gxX..x..X...",
+  ".xx..X..x.g.X...",
+  "x.x.x.X....xX...",
+  "...xX.x.g.x.X...",
+  ".x..xX...xx.X...",
+  "x.g..xX.x...X...",
 ];
 /** Notes in one bar at most, so the line breathes instead of running. */
 const MAX_LEAD_NOTES = 9;

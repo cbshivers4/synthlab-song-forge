@@ -420,6 +420,9 @@ const dictionary: Readonly<Record<string, string>> = {
   "Desktop, Tablet & Phone": "Computador, tablet e celular",
   "A full studio on your computer and tablet and a touch studio on your phone — the same projects everywhere, in seven languages.":
     "Um estúdio completo no computador e no tablet e um estúdio de toque no celular: os mesmos projetos em todo lugar, em sete idiomas.",
+  "Also available on desktop and tablet at": "Também disponível em computador e tablet em",
+  "On iPhone and iPad, MIDI controllers aren’t supported in Safari. Microphone recording is supported when you allow microphone access.":
+    "No iPhone e no iPad, o Safari não suporta controladores MIDI. A gravação com microfone funciona quando você permite o acesso ao microfone.",
 };
 
 export default dictionary;

@@ -18,6 +18,14 @@ export function loopRegion(
   const start = Math.max(0, Math.min(total - 1, tp.loopStart ?? 0));
   return [start, Math.min(total, Math.max(start + 1, tp.loopEnd ?? total))];
 }
+/**
+ * While parts are being tried out with the song (Melody Match previews), a song with Loop off
+ * goes round from its start instead of ending, so the parts keep playing until they are stopped.
+ */
+let auditionHold = false;
+export function holdSongOpen(on: boolean) {
+  auditionHold = on;
+}
 /** Loop on wraps at its markers; Loop off reaches the song-end sentinel and never wraps. */
 export function nextPlayStep(
   step: number,
@@ -29,11 +37,12 @@ export function nextPlayStep(
     const [lo, hi] = loopRegion(tp);
     return next >= hi ? lo : next;
   }
+  if (auditionHold) return next >= total ? 0 : next;
   return Math.min(next, total);
 }
 /** Never hand the first beat of another pass to the audio clock when Loop is off. */
 export function atSongEnd(step: number, tp: Pick<Transport, "bars" | "loop">): boolean {
-  return !tp.loop && step >= songSteps(tp.bars);
+  return !tp.loop && !auditionHold && step >= songSteps(tp.bars);
 }
 /** After a natural song-end stop, Play starts a new pass; an ordinary pause still resumes in place. */
 export function playStartStep(tp: Pick<Transport, "bars" | "loop" | "step" | "paused">): number {
