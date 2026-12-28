@@ -136,7 +136,10 @@ describe("stopping at the loop end", () => {
 });
 
 describe("trying parts with Loop off", () => {
-  afterEach(() => holdSongOpen(false));
+  afterEach(() => {
+    holdSongOpen(false);
+    holdSongOpen(false, "preview");
+  });
   it("the song goes round instead of ending while parts are being tried", () => {
     const tp = { bars: 4, loop: false };
     const total = 4 * stepsPerBar();
@@ -146,6 +149,16 @@ describe("trying parts with Loop off", () => {
     expect(atSongEnd(total, tp)).toBe(false);
     expect(nextPlayStep(total - 1, tp)).toBe(0);
     holdSongOpen(false);
+    expect(atSongEnd(total, tp)).toBe(true);
+  });
+  it("one tool letting go does not end another tool's audition", () => {
+    const tp = { bars: 4, loop: false };
+    const total = 4 * stepsPerBar();
+    holdSongOpen(true);
+    holdSongOpen(true, "preview");
+    holdSongOpen(false);
+    expect(atSongEnd(total, tp)).toBe(false);
+    holdSongOpen(false, "preview");
     expect(atSongEnd(total, tp)).toBe(true);
   });
 });

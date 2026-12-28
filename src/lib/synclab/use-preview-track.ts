@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStudio } from "@/lib/synclab/store";
+import { holdSongOpen } from "@/lib/synclab/recording-region";
 
 const PREFIX = "PREVIEW · ";
 
@@ -26,6 +27,12 @@ export function usePreviewTrack(options: { loopUntilStop?: boolean } = {}) {
     previousLoop.current = null;
   }, []);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  // A part being tried keeps going round with the song until Stop preview, even with Loop off
+  // (never during a take, which must end where the song ends).
+  useEffect(() => {
+    holdSongOpen(previewId !== null && !transport.recording, "preview");
+  }, [previewId, transport.recording]);
+  useEffect(() => () => holdSongOpen(false, "preview"), []);
   const idRef = useRef<string | null>(null);
   const startedPlay = useRef(false);
   const removeRef = useRef(removeTrack);
@@ -45,6 +52,7 @@ export function usePreviewTrack(options: { loopUntilStop?: boolean } = {}) {
       const id = build((n) => `${PREFIX}${n}`.slice(0, 40));
       idRef.current = id;
       setPreviewId(id);
+      if (!transport.recording) holdSongOpen(true, "preview");
       if (options.loopUntilStop) {
         previousLoop.current ??= transport.loop;
         setTransportRef.current({ loop: true });
@@ -54,7 +62,14 @@ export function usePreviewTrack(options: { loopUntilStop?: boolean } = {}) {
         startedPlay.current = true;
       }
     },
-    [clear, transport.playing, transport.loop, togglePlay, options.loopUntilStop],
+    [
+      clear,
+      transport.playing,
+      transport.loop,
+      transport.recording,
+      togglePlay,
+      options.loopUntilStop,
+    ],
   );
 
   const stop = useCallback(() => {

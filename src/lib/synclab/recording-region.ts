@@ -19,12 +19,16 @@ export function loopRegion(
   return [start, Math.min(total, Math.max(start + 1, tp.loopEnd ?? total))];
 }
 /**
- * While parts are being tried out with the song (Melody Match previews), a song with Loop off
+ * While parts are being tried out with the song (Melody Match and every Preview with song), a song with Loop off
  * goes round from its start instead of ending, so the parts keep playing until they are stopped.
  */
 let auditionHold = false;
-export function holdSongOpen(on: boolean) {
-  auditionHold = on;
+const holders = new Set<string>();
+/** `who` names the tool trying parts, so one tool letting go never ends another's audition. */
+export function holdSongOpen(on: boolean, who = "melody-match") {
+  if (on) holders.add(who);
+  else holders.delete(who);
+  auditionHold = holders.size > 0;
 }
 /** Loop on wraps at its markers; Loop off reaches the song-end sentinel and never wraps. */
 export function nextPlayStep(
