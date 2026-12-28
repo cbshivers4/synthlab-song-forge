@@ -1,3 +1,9 @@
+# Current — Repeated playback freezes
+- Measured a 12-channel Melody Match song on a deliberately slowed (4×) computer: the screen was saturated by track level meters re-laying-out the timeline 20×/s, the whole ruler redrawing every step, every track row and clip redrawing on Play/Stop, and silent synth parts being built for every note.
+- [x] Meters scale instead of resize; ruler/overview playheads isolated; rows and clips ignore Play/Stop; short song notes skip silent oscillators/LFOs/noise (same sound, already used on phones).
+- [x] Slowed run, 15 s: frame gaps over 60 ms 103 → 19, skipped steps 18 → 7, long screen stalls 94 (9.1 s) → 8 (1.8 s). Normal speed: steady playback has no gaps; Play-press stall ~640 → ~235 ms. 1,857 tests and build pass; timeline, playheads and meters checked at 1280×1800.
+- [ ] Not confirmed on the owner's computer or song (recording could not be reproduced exactly; audio thread load not measurable here). Remaining Play-press stall is mostly preview-only overhead plus the follow scroll.
+
 # Current — Playback start and MIDI response
 - Rule: Play starts promptly; MIDI sliders, knobs and buttons change the sound and visible control without waiting for a whole-studio redraw.
 - Code audit: desktop/phone timeline and mixer, learned synth/drum/sampler/track and bus effect knobs, factory CC/Mackie buttons, master, custom buses, aux returns and VCA groups. Fixed delayed feedback paths plus custom-bus audio/VCA hardware commits. DJ controls act directly; external MIDI, learned pad triggers, Pad Sampler and Live View registered actions dispatch without paced track commits. Song MIDI clock uses the shared transport; Live Drummer/Keys intentionally follow song/bar timing. Export and Cloud functions do not handle hardware messages. These additional paths were code-read, not all exercised with hardware.

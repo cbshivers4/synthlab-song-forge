@@ -42,6 +42,8 @@ export function LevelBar({
 
   useEffect(() => {
     let smooth = 0;
+    let lastScale = "";
+    let lastShade = "";
     const loop = () => {
       const engine = getEngine();
       const raw =
@@ -53,8 +55,19 @@ export function LevelBar({
       smooth = raw > smooth ? raw : smooth * 0.86;
       reportLevel(id, raw);
       const node = fill.current;
-      if (node) node.style.background = levelColor(smooth);
-      if (node) node.style.width = `${dbToFrac(toDb(Math.max(smooth, 0.0005))) * 100}%`;
+      if (!node) return;
+      // Scale instead of resizing, and skip unchanged frames: a width change makes the browser
+      // lay out and repaint the timeline 20 times a second for every track while the song plays.
+      const scale = `scaleX(${dbToFrac(toDb(Math.max(smooth, 0.0005))).toFixed(3)})`;
+      if (scale !== lastScale) {
+        lastScale = scale;
+        node.style.transform = scale;
+      }
+      const shade = levelColor(smooth);
+      if (shade !== lastShade) {
+        lastShade = shade;
+        node.style.background = shade;
+      }
     };
     return subscribeMeterClock(loop);
   }, [id, source]);
@@ -65,9 +78,9 @@ export function LevelBar({
       <div className="relative h-2 flex-1 overflow-hidden rounded-[2px] border border-black/60 bg-black/60">
         <div
           ref={fill}
-          className="h-full origin-left transition-none"
+          className="h-full w-full origin-left transition-none will-change-transform"
           style={{
-            width: "0%",
+            transform: "scaleX(0)",
             background: LEVEL_GREEN,
           }}
         />

@@ -139,8 +139,85 @@ function rulerEdgeScroll(grid: HTMLElement | null, apply: (x: number, y: number)
   };
 }
 
+/**
+ * The pieces of the ruler that move with the song. They are their own small components so a
+ * playback step redraws only them, not the whole ruler with its bar numbers, flags and menus.
+ */
+function RulerPosition({ seconds, bpm }: { seconds: boolean; bpm: number }) {
+  const step = usePlayStep();
+  if (!seconds) return <>{positionLabel(step)}</>;
+  const t = step * stepSeconds(bpm);
+  return <>{`${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, "0")}`}</>;
+}
+
+function RulerPlayhead({
+  total,
+  setTransport,
+  stepFromX,
+}: {
+  total: number;
+  setTransport: (patch: { step: number }) => void;
+  stepFromX: (clientX: number, clientY: number) => number;
+}) {
+  const step = usePlayStep();
+  return (
+    <div
+      className="pointer-events-none absolute top-0 z-30 h-full"
+      style={{ left: `${(step / total) * 100}%` }}
+    >
+      {/* grab the line anywhere along the ruler to move the playhead */}
+      <div
+        role="slider"
+        aria-label="Playhead — drag to move"
+        aria-valuemin={0}
+        aria-valuemax={total - 1}
+        aria-valuenow={step}
+        tabIndex={0}
+        className="playhead-grip pointer-events-auto absolute left-1/2 top-0 h-full w-6 -translate-x-1/2"
+        title="Drag to move the playhead"
+        onKeyDown={(e) => {
+          const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          setTransport({ step: Math.max(0, Math.min(total - 1, step + d)) });
+        }}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const move = (ev: PointerEvent) =>
+            setTransport({ step: Math.min(total - 1, stepFromX(ev.clientX, ev.clientY)) });
+          const up = () => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+          };
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", up);
+        }}
+      />
+      <div
+        className="playhead-head pointer-events-none absolute left-1/2 top-0 h-0 w-0 -translate-x-1/2 border-x-[7px] border-x-transparent"
+        style={{ borderTopWidth: 10 }}
+      />
+      <div className="playhead-line pointer-events-none absolute bottom-0 left-1/2 top-2 w-[2px] -translate-x-1/2" />
+      {/* Phone only (hidden elsewhere): the bar the playhead is in, on a small flag. */}
+      <span className="playhead-flag" aria-hidden="true">
+        {Math.floor(step / stepsPerBar()) + 1}
+      </span>
+    </div>
+  );
+}
+
+function OverviewPlayhead({ total }: { total: number }) {
+  const step = usePlayStep();
+  return (
+    <span
+      className="playhead-line absolute inset-y-0 w-[2px]"
+      style={{ left: `${((step % total) / total) * 100}%` }}
+    />
+  );
+}
+
 export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canvasBars?: number }) {
-  const liveStep = usePlayStep();
   const { transport, setTransport } = useStudioFields(["transport", "setTransport"]);
   const isMobile = useIsMobile();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -285,12 +362,10 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
         <div className="tl-ruler-title flex items-center gap-2">
           <span className="font-display text-[11px] font-semibold tracking-[0.2em]">TIMELINE</span>
           <span className="label-xs ml-auto">
-            {(transport.timebase ?? "bars") === "seconds"
-              ? (() => {
-                  const t = liveStep * stepSeconds(transport.bpm);
-                  return `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, "0")}`;
-                })()
-              : positionLabel(liveStep)}
+            <RulerPosition
+              seconds={(transport.timebase ?? "bars") === "seconds"}
+              bpm={transport.bpm}
+            />
           </span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -423,49 +498,7 @@ export function Ruler({ compact = false, canvasBars }: { compact?: boolean; canv
           </>
         )}
 
-        <div
-          className="pointer-events-none absolute top-0 z-30 h-full"
-          style={{ left: `${(liveStep / total) * 100}%` }}
-        >
-          {/* grab the line anywhere along the ruler to move the playhead */}
-          <div
-            role="slider"
-            aria-label="Playhead — drag to move"
-            aria-valuemin={0}
-            aria-valuemax={total - 1}
-            aria-valuenow={liveStep}
-            tabIndex={0}
-            className="playhead-grip pointer-events-auto absolute left-1/2 top-0 h-full w-6 -translate-x-1/2"
-            title="Drag to move the playhead"
-            onKeyDown={(e) => {
-              const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
-              if (!d) return;
-              e.preventDefault();
-              setTransport({ step: Math.max(0, Math.min(total - 1, liveStep + d)) });
-            }}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              const move = (ev: PointerEvent) =>
-                setTransport({ step: Math.min(total - 1, stepFromX(ev.clientX, ev.clientY)) });
-              const up = () => {
-                window.removeEventListener("pointermove", move);
-                window.removeEventListener("pointerup", up);
-              };
-              window.addEventListener("pointermove", move);
-              window.addEventListener("pointerup", up);
-            }}
-          />
-          <div
-            className="playhead-head pointer-events-none absolute left-1/2 top-0 h-0 w-0 -translate-x-1/2 border-x-[7px] border-x-transparent"
-            style={{ borderTopWidth: 10 }}
-          />
-          <div className="playhead-line pointer-events-none absolute bottom-0 left-1/2 top-2 w-[2px] -translate-x-1/2" />
-          {/* Phone only (hidden elsewhere): the bar the playhead is in, on a small flag. */}
-          <span className="playhead-flag" aria-hidden="true">
-            {Math.floor(liveStep / stepsPerBar()) + 1}
-          </span>
-        </div>
+        <RulerPlayhead total={total} setTransport={setTransport} stepFromX={stepFromX} />
       </div>
     </div>
   );
@@ -485,7 +518,6 @@ export function TimelineOverview({
   zoom: number;
   setZoom: (z: number) => void;
 }) {
-  const liveStep = usePlayStep();
   const { transport } = useStudioFields(["transport"]);
   const total = songSteps(transport.bars);
   const [view, setView] = useState({ left: 0, width: 1 });
@@ -567,10 +599,7 @@ export function TimelineOverview({
           />
         )}
         {/* playhead */}
-        <span
-          className="playhead-line absolute inset-y-0 w-[2px]"
-          style={{ left: `${((liveStep % total) / total) * 100}%` }}
-        />
+        <OverviewPlayhead total={total} />
         {/* viewport */}
         <span
           className="absolute inset-y-0 rounded-[2px] border border-primary/70 bg-primary/10"

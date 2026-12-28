@@ -23,6 +23,7 @@ import {
 import { Copy, Disc3, Piano } from "lucide-react";
 import { toast } from "sonner";
 import { useStudioFields } from "@/lib/synclab/store";
+import { useSongSettings } from "@/lib/synclab/use-song-settings";
 import { uid } from "@/lib/synclab/presets";
 import type { AudioClip, Track } from "@/lib/synclab/types";
 import { WaveformView } from "@/components/studio/WaveformView";
@@ -124,7 +125,6 @@ export function Waveform({ track }: { track: Track }) {
     moveClipToTrack,
     stretchClip,
     setTransport,
-    transport,
     currentTracks,
     editTool,
   } = useStudioFields([
@@ -134,10 +134,10 @@ export function Waveform({ track }: { track: Track }) {
     "moveClipToTrack",
     "stretchClip",
     "setTransport",
-    "transport",
     "currentTracks",
     "editTool",
   ]);
+  const transport = useSongSettings();
   const cutting = editTool === "split" || editTool === "razor";
   const deselect = useClickToDeselect();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -448,12 +448,9 @@ export function Waveform({ track }: { track: Track }) {
 }
 
 function MidiClip({ track }: { track: Track }) {
-  const { setPanel, select, transport, updateTrack } = useStudioFields([
-    "setPanel",
-    "select",
-    "transport",
-    "updateTrack",
-  ]);
+  const { setPanel, select, updateTrack } = useStudioFields(["setPanel", "select", "updateTrack"]);
+  // Song settings only: pressing Play or Stop must not redraw every block on the timeline.
+  const transport = useSongSettings();
   const deselect = useClickToDeselect();
   const partMoves = usePartMoves(track);
   const notes = track.notes ?? [];
@@ -777,12 +774,9 @@ export function VcaLevel({ track }: { track: Track }) {
 }
 
 function DrumClip({ track }: { track: Track }) {
-  const { setPanel, select, transport, updateTrack } = useStudioFields([
-    "setPanel",
-    "select",
-    "transport",
-    "updateTrack",
-  ]);
+  const { setPanel, select, updateTrack } = useStudioFields(["setPanel", "select", "updateTrack"]);
+  // Song settings only: pressing Play or Stop must not redraw every block on the timeline.
+  const transport = useSongSettings();
   const deselect = useClickToDeselect();
   const partMoves = usePartMoves(track);
   /** Drag the pattern along the grid: every pad's hits rotate by the same

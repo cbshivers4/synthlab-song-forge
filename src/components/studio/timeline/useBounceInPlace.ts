@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { useStudioFields } from "@/lib/synclab/store";
+import { useStudioFields, useStudioLatest } from "@/lib/synclab/store";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { pcmWavBytes } from "@/lib/synclab/pcm-capture";
 import { fitPeak } from "@/lib/synclab/export-finish";
@@ -11,8 +11,10 @@ import { bounceChannel, bounceName, bounceSource, bounceTail } from "@/lib/syncl
 
 /** One click: print a channel with its effects onto a new audio channel and silence the original. */
 export function useBounceInPlace() {
-  const { transport, currentTracks, addTrack, addClip, updateTrack } = useStudioFields([
-    "transport",
+  // Song settings are read when Bounce is pressed: listening to them here would redraw every
+  // track row each time Play or Stop changes the transport.
+  const latest = useStudioLatest();
+  const { currentTracks, addTrack, addClip, updateTrack } = useStudioFields([
     "currentTracks",
     "addTrack",
     "addClip",
@@ -24,6 +26,7 @@ export function useBounceInPlace() {
     if (running.current) return;
     const source = currentTracks().find((t) => t.id === trackId);
     if (!source) return;
+    const transport = latest().transport;
     running.current = true;
     setBusy(true);
     const note = toast.loading(`Bouncing ${source.name}…`);

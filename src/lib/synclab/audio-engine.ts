@@ -9,6 +9,7 @@ import {
 import { builtInDecay, builtInTail } from "./pad-wake";
 import { meterWindowSize } from "./meter-window";
 import { lightReverb } from "./light-reverb";
+import { leanSequencedNote } from "./lean-note";
 import { nativeInsertMode } from "./native-insert";
 import { lfoHz } from "./synth-timing";
 import { centerOneSided } from "./one-sided-audio";
@@ -4351,7 +4352,11 @@ export class SyncLabEngine {
       (patch.glideMode !== "legato" || mode !== "poly");
 
     const lean = this.lightFor(ctx);
-    const light = patch.lightVoices === true || lean;
+    // Short notes played by the song skip their silent parts (switched-off oscillators and LFOs,
+    // zero noise) on every device: building them for each note is the largest per-note cost and
+    // locks the screen up on busy songs. Held and long notes keep them for live on/level edits.
+    const light =
+      patch.lightVoices === true || lean || (ctx === this.ctx && leanSequencedNote(duration, held));
     // Phones: oscillators that sit in the middle share one centre level instead of a panner each,
     // so the filter and shapers after them work on one channel, not two.
     const centre = lean ? ctx.createGain() : null;

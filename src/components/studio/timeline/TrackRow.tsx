@@ -89,6 +89,7 @@ import { EffectMenuItems } from "../EffectPicker";
 import { availableEffects } from "@/lib/synclab/effect-catalog";
 import { BUILT_IN_PLUGINS } from "@/lib/synclab/plugins";
 import { useStudioFields, useTrackFolders, useTrackOutline } from "@/lib/synclab/store";
+import { useSongSettings } from "@/lib/synclab/use-song-settings";
 import { useApp } from "@/lib/synclab/app-state";
 import { INSTRUMENTS, KIND_LABEL, uid } from "@/lib/synclab/presets";
 import type { PanelId } from "@/lib/synclab/store";
@@ -219,8 +220,9 @@ export const TrackRow = memo(function TrackRow({
     "swapTake",
     "stretchClip",
   ]);
-  const { transport, setNotes, loadSample, fxChains, customBuses } = useStudioFields([
-    "transport",
+  // Song settings only: pressing Play or Stop must not redraw every track row.
+  const transport = useSongSettings();
+  const { setNotes, loadSample, fxChains, customBuses } = useStudioFields([
     "setNotes",
     "loadSample",
     "fxChains",
@@ -239,7 +241,6 @@ export const TrackRow = memo(function TrackRow({
     "select",
     "setActiveClip",
     "toggleRecord",
-    "transport",
     "currentTracks",
   ]);
   const advanced = useApp().mode === "advanced";
@@ -644,7 +645,7 @@ export const TrackRow = memo(function TrackRow({
 
   /** Arm this track, count in, then record from the playhead; pressing again stops. */
   const recordHere = () => {
-    if (fileStudio.transport.recording || fileStudio.transport.countInLeft != null) {
+    if (transport.recording || transport.countInLeft != null) {
       fileStudio.toggleRecord();
       return;
     }
@@ -1178,9 +1179,9 @@ export const TrackRow = memo(function TrackRow({
                   disabled={
                     !selectedPartBounds(
                       track,
-                      fileStudio.transport.bpm,
-                      fileStudio.transport.bars,
-                      fileStudio.transport.loop ? loopRegion(fileStudio.transport) : undefined,
+                      transport.bpm,
+                      transport.bars,
+                      transport.loop ? loopRegion(transport) : undefined,
                     )
                   }
                   onClick={() => {
@@ -1188,9 +1189,9 @@ export const TrackRow = memo(function TrackRow({
                     else {
                       const patch = deleteSelectedPart(
                         track,
-                        fileStudio.transport.bpm,
-                        fileStudio.transport.bars,
-                        fileStudio.transport.loop ? loopRegion(fileStudio.transport) : undefined,
+                        transport.bpm,
+                        transport.bars,
+                        transport.loop ? loopRegion(transport) : undefined,
                       );
                       if (patch) updateTrack(track.id, patch);
                     }
@@ -1234,9 +1235,9 @@ export const TrackRow = memo(function TrackRow({
                   (() => {
                     const part = selectedPartBounds(
                       track,
-                      fileStudio.transport.bpm,
-                      fileStudio.transport.bars,
-                      fileStudio.transport.loop ? loopRegion(fileStudio.transport) : undefined,
+                      transport.bpm,
+                      transport.bars,
+                      transport.loop ? loopRegion(transport) : undefined,
                     );
                     if (!part) return null;
                     return ([-1, 1] as const).map((dir) => {
@@ -1897,13 +1898,11 @@ export const TrackRow = memo(function TrackRow({
               <Button
                 size="sm"
                 variant={
-                  track.recording || (track.armed && fileStudio.transport.recording)
-                    ? "destructive"
-                    : "ghost"
+                  track.recording || (track.armed && transport.recording) ? "destructive" : "ghost"
                 }
                 className={`h-6 px-2 text-[10px] ${isMobile ? "-order-2" : ""}`}
                 aria-label={
-                  fileStudio.transport.recording || fileStudio.transport.countInLeft != null
+                  transport.recording || transport.countInLeft != null
                     ? `Stop recording ${track.name}`
                     : `Record on ${track.name}`
                 }
