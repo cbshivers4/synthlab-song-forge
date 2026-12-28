@@ -1,5 +1,5 @@
 import { faderPosition, faderTickPosition } from "@/lib/synclab/fader-taper";
-import { useLiveMix } from "@/lib/synclab/live-mix";
+import { shownFaderValue, useLiveMix } from "@/lib/synclab/live-mix";
 import { useMotorFader } from "@/lib/synclab/motor-faders";
 import { SteadyText } from "../SteadyText";
 import { Slider } from "@/components/ui/slider";
@@ -245,7 +245,7 @@ export function LiveFader({
 }: { liveId: string; volume: number } & Omit<ComponentProps<typeof Slider>, "value">) {
   const manual = useLiveMix(liveId, "volume", volume);
   const motor = useMotorFader(liveId);
-  const shown = motor ?? manual;
+  const shown = shownFaderValue(liveId, manual, motor);
   return (
     <Slider
       {...props}
@@ -261,10 +261,14 @@ export function LiveFaderDb({
   liveId,
   volume,
   silenced = false,
-}: { liveId: string; volume: number; silenced?: boolean }) {
+}: {
+  liveId: string;
+  volume: number;
+  silenced?: boolean;
+}) {
   const manual = useLiveMix(liveId, "volume", volume);
   const motor = useMotorFader(liveId);
-  const shown = silenced ? 0 : (motor ?? manual);
+  const shown = silenced ? 0 : shownFaderValue(liveId, manual, motor);
   return <SteadyText text={shown === 0 ? "−∞" : toDb(shown).toFixed(1)} minCh={5} />;
 }
 

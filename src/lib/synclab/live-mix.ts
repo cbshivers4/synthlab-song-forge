@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
+import type { Track } from "./types";
 
 /**
  * Where a hardware fader or knob is right now, shown before the studio redraws.
@@ -7,7 +8,7 @@ import { useSyncExternalStore } from "react";
  * on-screen fader or knob follow the hand in the meantime. Keys: a track id, `bus:<id>` or
  * `master`. Cleared as soon as the saved state holds the same values.
  */
-export type LiveMixParam = "volume" | "pan" | "gain";
+export type LiveMixParam = string;
 const values = new Map<string, number>();
 const listeners = new Map<string, Set<() => void>>();
 const keyOf = (id: string, param: LiveMixParam) => `${id}|${param}`;
@@ -27,6 +28,60 @@ export function liveMixValue(id: string, param: LiveMixParam): number | undefine
   return values.get(keyOf(id, param));
 }
 
+/** Clear only values already painted, never before the React commit lands. */
+export function acknowledgeLiveMix(id: string, param: string, saved: number) {
+  const key = keyOf(id, param);
+  if (values.get(key) !== saved) return;
+  values.delete(key);
+  tell(key);
+}
+
+/** Acknowledges hidden controls too; a later edit must never reveal an old MIDI position. */
+export function acknowledgeLiveTracks(tracks: readonly Track[]) {
+  for (const key of [...values.keys()]) {
+    const [id, param] = key.split("|");
+    const track = tracks.find((t) => t.id === id);
+    if (!track || !param) continue;
+    const path = param.split(":");
+    let source: unknown = track;
+    if (path[0] === "synth") {
+      source = track.patch;
+      path.shift();
+    } else if (path[0] === "sampler") {
+      source = track.sampler;
+      path.shift();
+    } else if (path[0] === "drum") {
+      source = track.pads?.find((p) => p.id === path[1]);
+      path.splice(0, 2);
+    } else if (path[0] === "plugin") {
+      source = track.plugins
+        ?.find((p) => p.id === path[1])
+        ?.params.find((p) => p.id === path[2])?.value;
+      path.splice(0);
+    }
+    for (const field of path) {
+      const name =
+        field === "osc"
+          ? "oscillators"
+          : field === "lfo"
+            ? "lfos"
+            : field === "macro"
+              ? "macros"
+              : field;
+      source =
+        source && typeof source === "object"
+          ? (source as Record<string, unknown>)[name]
+          : undefined;
+    }
+    if (typeof source === "number") acknowledgeLiveMix(track.id, param, source);
+  }
+}
+
+/** A moving controller takes display priority over read automation until its edit commits. */
+export function shownFaderValue(id: string, manual: number, motor: number | undefined) {
+  return liveMixValue(id, "volume") ?? motor ?? manual;
+}
+
 export function clearLiveMix() {
   if (!values.size) return;
   const keys = [...values.keys()];
@@ -35,6 +90,28 @@ export function clearLiveMix() {
 }
 
 type MixRow = { id: string; volume: number; pan: number; gain?: number | undefined };
+
+/** Publish numeric sound controls only on branches changed by a controller message. */
+export function showLiveSoundChanges(id: string, before: unknown, next: unknown, prefix: string) {
+  if (before === next) return;
+  if (typeof next === "number") {
+    showLiveMix(id, prefix, next);
+    return;
+  }
+  if (!next || typeof next !== "object") return;
+  const old = (before ?? {}) as Record<string, unknown>;
+  for (const [field, value] of Object.entries(next)) {
+    const name =
+      field === "oscillators"
+        ? "osc"
+        : field === "lfos"
+          ? "lfo"
+          : field === "macros"
+            ? "macro"
+            : field;
+    showLiveSoundChanges(id, old[field], value, `${prefix}:${name}`);
+  }
+}
 /** Publish every level, pan or input gain that differs between two versions of the channels. */
 export function showLiveMixChanges(before: readonly MixRow[], next: readonly MixRow[]) {
   const old = new Map(before.map((t) => [t.id, t]));
@@ -63,5 +140,8 @@ export function useLiveMix(id: string, param: LiveMixParam, saved: number): numb
     () => values.get(key),
     () => undefined,
   );
+  useLayoutEffect(() => {
+    acknowledgeLiveMix(id, param, saved);
+  }, [id, param, saved]);
   return live ?? saved;
 }

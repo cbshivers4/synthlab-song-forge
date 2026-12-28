@@ -1,3 +1,8 @@
+# Current — Playback start and MIDI response
+- [x] Immediate timeline and learned knob feedback; keep live positions until their screen commit, and apply controller switches to audio immediately.
+- [x] Start scheduling before passive screen work and reduce the ready-song lead-in.
+- [x] Desktop simulated hardware faders followed each painted frame; learned synth cutoff, pan, mute/solo press-release and MIDI Play/Stop checked. First master signal ~26–28 ms on the local demo; no skipped steps in the short playing-control check. Fifty-six regression tests and build pass. Physical controller, the owner’s saved song and speaker latency remain unverified.
+
 # Current — Playback control-tip trial
 - [x] Applied the owner-uploaded hover suppression during advancing song playback; live knob/slider values remain visible.
 - [x] Five focused tests and desktop 1280×1800 preview checks pass: stopped hover, playing hover suppression, live slider adjustment, playback continuation and stopped hover recovery; zero additional skipped steps in the short demo check.

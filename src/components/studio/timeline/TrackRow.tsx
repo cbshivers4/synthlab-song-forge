@@ -1,5 +1,5 @@
 import { ArrangerShade } from "./ArrangerShade";
-import { faderGain, faderPosition } from "@/lib/synclab/fader-taper";
+import { faderGain } from "@/lib/synclab/fader-taper";
 import { getPlayStep } from "@/lib/synclab/playhead";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/synclab/workflow";
@@ -49,7 +49,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Slider } from "@/components/ui/slider";
+import { LiveFader } from "../mixer/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -2036,9 +2036,11 @@ export const TrackRow = memo(function TrackRow({
                 </SelectContent>
               </Select>
             )}
-            <Slider
+            <LiveFader
+              aria-label={`${track.name} volume`}
               className="w-16"
-              value={[faderPosition(track.volume)]}
+              liveId={track.id}
+              volume={track.volume}
               min={0}
               max={1}
               step={0.001}
@@ -2359,10 +2361,11 @@ export const TrackRow = memo(function TrackRow({
                 )}
               </div>
               <h4 className="pz-track-sheet-title">Volume</h4>
-              <Slider
+              <LiveFader
                 className="h-11"
                 aria-label={`${track.name} volume`}
-                value={[faderPosition(track.volume)]}
+                liveId={track.id}
+                volume={track.volume}
                 min={0}
                 max={1}
                 step={0.001}

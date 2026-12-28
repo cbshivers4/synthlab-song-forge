@@ -3,6 +3,7 @@ import { canvasPoint } from "@/lib/synclab/canvas-point";
 import { controlWheelAllowed, usePacedValue, watchWheel } from "@/lib/synclab/smooth-control";
 import { MidiLearnButton } from "./MidiLearn";
 import { SteadyText } from "./SteadyText";
+import { useLiveMix } from "@/lib/synclab/live-mix";
 import { cn } from "@/lib/utils";
 
 interface KnobProps {
@@ -77,6 +78,7 @@ export function Knob({
   onCommit,
   shape = "dial",
 }: KnobProps) {
+  const hardwareValue = useLiveMix(midiTarget?.id ?? "", midiTarget?.param ?? "", studioValue);
   const fader = shape === "fader";
   const faderHeight = Math.round(size * 2);
   const gid = useId().replace(/:/g, "");
@@ -94,7 +96,7 @@ export function Knob({
     change,
     settle,
   } = usePacedValue(
-    studioValue,
+    hardwareValue,
     useCallback((v: number) => handler.current(v), []),
   );
   const latest = useRef({ value, min, max, step });

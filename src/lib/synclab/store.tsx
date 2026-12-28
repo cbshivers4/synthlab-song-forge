@@ -1,4 +1,9 @@
-import { clearLiveMix, showLiveMix, showLiveMixChanges } from "./live-mix";
+import {
+  acknowledgeLiveTracks,
+  showLiveMix,
+  showLiveMixChanges,
+  showLiveSoundChanges,
+} from "./live-mix";
 import { applyBalance } from "./mix-assistant";
 import { clearMotorFaders, showMotorFaders } from "./motor-faders";
 import { playbackReady } from "./playback-ready";
@@ -835,7 +840,29 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const next = trackEdits.view(tracksStateRef.current);
       tracksRef.current = next;
       // The on-screen fader or knob follows the hand now; the rest of the studio redraws later.
-      if (hardware && next !== before) showLiveMixChanges(before, next);
+      if (hardware && next !== before) {
+        showLiveMixChanges(before, next);
+        for (const t of next) {
+          const old = before.find((row) => row.id === t.id);
+          if (!old || old === t) continue;
+          showLiveSoundChanges(t.id, old.patch, t.patch, "synth");
+          showLiveSoundChanges(t.id, old.sampler, t.sampler, "sampler");
+          for (const pad of t.pads ?? [])
+            showLiveSoundChanges(
+              t.id,
+              old.pads?.find((p) => p.id === pad.id),
+              pad,
+              `drum:${pad.id}`,
+            );
+          for (const plugin of t.plugins ?? []) {
+            const prior = old.plugins?.find((p) => p.id === plugin.id);
+            if (prior === plugin) continue;
+            for (const param of plugin.params)
+              if (prior?.params.find((p) => p.id === param.id)?.value !== param.value)
+                showLiveMix(t.id, `plugin:${plugin.id}:${param.id}`, param.value);
+          }
+        }
+      }
       if (next !== before && typeof window !== "undefined") {
         const engine = getEngine();
         engine.syncMix(next);
@@ -849,11 +876,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         // Moves arriving before the redraw lands build on what is already heard.
         tracksStateRef.current = tracksRef.current;
         setTracks(trackEdits.take());
-        clearLiveMix();
       }, hardware);
     },
     [commits, trackEdits],
   );
+  useLayoutEffect(() => {
+    acknowledgeLiveTracks(tracks);
+  }, [tracks]);
   // The scheduler now reads the edited tracks: queue ahead here, before the studio redraws below.
   editApplied();
   const transportRef = useRef(transport);
@@ -944,7 +973,6 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       commits.add(
         () => {
           setBuses((b) => ({ ...b, [id]: { ...b[id], ...patch } }));
-          clearLiveMix();
         },
         patch.volume !== undefined ? "rest" : true,
       );
@@ -1499,7 +1527,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           return;
         }
         // Faders and knobs are heard at once; buttons toggle through the normal path.
-        (param === "volume" || param === "pan" ? hwMix : setTracks)((ts) =>
+        (param === "volume" || param === "pan" ? hwMix : liveTracks)((ts) =>
           ts.map((t) => {
             if (t.id !== track.id) return t;
             if (param === "volume") return { ...t, volume: faderGain(v) };
@@ -2072,6 +2100,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               fxChainsRef.current = edit(fxChainsRef.current);
               if (getEngine().ctx)
                 getEngine().setFxInserts(target.id, fxChainsRef.current[target.id] ?? []);
+              const param = fxChainsRef.current[target.id]
+                ?.find((p) => p.id === instanceId)
+                ?.params.find((p) => p.id === paramId);
+              if (param) showLiveMix(target.id, `fx:${instanceId}:${paramId}`, param.value);
               commits.add(() => setFxChains(edit), true);
             }
             return;
@@ -2096,7 +2128,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             }
             return;
           }
-          (["volume", "pan", "gain"].includes(target.param) ? hwMix : setTracks)((ts) =>
+          (["volume", "pan", "gain"].includes(target.param) ? hwMix : liveTracks)((ts) =>
             ts.map((t) =>
               t.id === target.id && ["volume", "pan", "mute", "solo", "gain"].includes(target.param)
                 ? target.param === "volume"
@@ -2157,7 +2189,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               setBuses((b) => ({ ...b, master: { ...b.master, muted: !b.master.muted } }));
               return;
             }
-            setTracks((ts) =>
+            liveTracks((ts) =>
               ts.map((t) => {
                 if (t.id !== noteTarget.id) return t;
                 if (noteTarget.param === "mute")
@@ -2479,10 +2511,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     for (const [target, list] of Object.entries(fxChains)) getEngine().setFxInserts(target, list);
   }, [fxChains]);
 
+  // Start the audio queue before passive display effects can delay the first beat.
   // step clock — a look-ahead scheduler. Steps are queued against the audio
   // clock a little before they sound, so playback stays tight even when the
   // browser stalls the timer or a render blocks the main thread.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!transport.playing) {
       automationGestureRef.current.clear();
       clearMotorFaders();
@@ -2511,7 +2544,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     // After a count-in the song starts exactly on its downbeat; otherwise as soon as possible.
     const wanted = startAtRef.current;
     startAtRef.current = null;
-    let nextTime = ctx.currentTime + 0.06;
+    let nextTime = ctx.currentTime + 0.02;
     if (wanted != null && wanted > nextTime && wanted - nextTime < 1) nextTime = wanted;
     songStartRef.current = { step, time: nextTime };
     // a stale clock from the last run must not place notes played before the downbeat
@@ -2786,7 +2819,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         waitingForMedia = false;
         // Loading time is not song time: keep the requested step and rebase its clock.
-        nextTime = ctx.currentTime + 0.06;
+        nextTime = ctx.currentTime + 0.02;
         if (wanted != null && wanted > nextTime && wanted - nextTime < 1) nextTime = wanted;
         songStartRef.current = { step, time: nextTime };
         lastPump = performance.now();
