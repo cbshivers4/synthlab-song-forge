@@ -66,6 +66,7 @@ import {
 import { notifyPreferencesChanged } from "@/lib/synclab/preferences";
 import { Bluetooth, Mic } from "lucide-react";
 import { SettingsDiagnostics } from "./SettingsDiagnostics";
+import { ClockSettings } from "./ClockSettings";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import {
   Dialog,
@@ -502,6 +503,7 @@ export function Settings() {
           ? [
               "mobile",
               "general",
+              "clock",
               "shortcuts",
               "browsing",
               "audio",
@@ -522,6 +524,7 @@ export function Settings() {
             ]
           : [
               "general",
+              "clock",
               "shortcuts",
               "browsing",
               "audio",
@@ -547,19 +550,24 @@ export function Settings() {
             value={t}
             className="min-h-9 justify-start rounded-none px-3 text-xs sm:w-full"
           >
-            {t === "shortcuts"
-              ? "Keyboard shortcuts"
-              : t === "mobile" && isMobile
-                ? "Phone features"
-                : t === "general"
-                  ? "User interface"
-                  : t === "controls"
-                    ? "Other controls"
-                    : t}
+            {t === "clock"
+              ? "Date & time"
+              : t === "shortcuts"
+                ? "Keyboard shortcuts"
+                : t === "mobile" && isMobile
+                  ? "Phone features"
+                  : t === "general"
+                    ? "User interface"
+                    : t === "controls"
+                      ? "Other controls"
+                      : t}
           </TabsTrigger>
         ))}
       </TabsList>
 
+      <TabsContent value="clock" className="mt-4">
+        <ClockSettings />
+      </TabsContent>
       <TabsContent value="diagnostics" className="mt-4">
         <SettingsDiagnostics />
       </TabsContent>

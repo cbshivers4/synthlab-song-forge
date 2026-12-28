@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
+import { clockDate, clockOffset, onClockChange } from "@/lib/synclab/device-clock";
 
-/** Digital clock showing the device's own local date and time (renders after mount to avoid hydration mismatch). */
+/** Display-only clock, initialized after mount to avoid hydration mismatch. */
 export function DeviceClock({ mobile, inline }: { mobile?: boolean; inline?: boolean }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
-    setNow(new Date());
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
+    const refresh = () => setNow(clockDate(Date.now(), clockOffset()));
+    refresh();
+    const unsubscribe = onClockChange(refresh);
+    const id = window.setInterval(refresh, 1000);
+    return () => {
+      window.clearInterval(id);
+      unsubscribe();
+    };
   }, []);
   if (!now)
     return inline ? null : <div className={mobile ? "w-[126px]" : "w-[184px]"} aria-hidden />;

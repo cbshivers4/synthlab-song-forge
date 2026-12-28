@@ -1235,6 +1235,20 @@ export const KNOWLEDGE_BASE: Article[] = [
     cant: ["Wallpaper only covers the area around controls, so knobs and keys stay readable."],
   },
 
+  {
+    id: "date-time",
+    category: "Mixing & effects",
+    title: "Set the displayed date and time",
+    tags: "clock date time settings device custom reset",
+    body: [
+      "Open Settings → Date & time, choose a date and time, then press Set date and time. The displayed clock keeps ticking and the adjustment is remembered on this device. Use device date and time restores the normal clock.",
+    ],
+    can: ["Change the clock shown throughout SYNCLAB without interrupting music."],
+    cant: [
+      "This cannot change your device's system clock, recording timestamps, song tempo, subscription dates or another device's clock.",
+    ],
+  },
+
   // ───────────── Performance & DJ ─────────────
   {
     id: "dj-decks",

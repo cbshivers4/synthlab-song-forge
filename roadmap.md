@@ -1,3 +1,7 @@
+# Current — Set date and time
+- [x] Settings Date & time: custom displayed clock with seconds, device-local adjustment, ticking and reset to device time; help documents display-only limits.
+- [x] Desktop 1280×1800 and phone 740×360: setting, ticking, reload persistence, invalid-date handling, reset and unchanged playback/tempo pass; two clock rule tests and build pass. Physical devices not tested.
+
 # Current — Melody-first matching and drum kits
 - [x] Original two-bar melody starters create editable notes without needing an existing beat; existing channels stay untouched.
 - [x] Whole-kit and per-drum choices drive live previews, waveform rendering and added whole/separate drums; named drum presets retain kit choices. Desktop 1280×1800 and phone 740×360 checks pass with playback continuing; focused rules tests and build checked. Physical devices and listening by ear not tested.
