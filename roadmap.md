@@ -1,7 +1,9 @@
 # Current — Playback start and MIDI response
+- Rule: Play starts promptly; MIDI sliders, knobs and buttons change the sound and visible control without waiting for a whole-studio redraw.
+- Code audit: desktop/phone timeline and mixer, learned synth/drum/sampler/track and bus effect knobs, factory CC/Mackie buttons, master, custom buses, aux returns and VCA groups. Fixed delayed feedback paths plus custom-bus audio/VCA hardware commits. DJ controls act directly; external MIDI, learned pad triggers, Pad Sampler and Live View registered actions dispatch without paced track commits. Song MIDI clock uses the shared transport; Live Drummer/Keys intentionally follow song/bar timing. Export and Cloud functions do not handle hardware messages. These additional paths were code-read, not all exercised with hardware.
 - [x] Immediate timeline and learned knob feedback; keep live positions until their screen commit, and apply controller switches to audio immediately.
 - [x] Start scheduling before passive screen work and reduce the ready-song lead-in.
-- [x] Desktop simulated hardware faders followed each painted frame; learned synth cutoff, pan, mute/solo press-release and MIDI Play/Stop checked. First master signal ~26–28 ms on the local demo; no skipped steps in the short playing-control check. Fifty-six regression tests and build pass. Physical controller, the owner’s saved song and speaker latency remain unverified.
+- [x] Desktop simulated hardware faders followed each painted frame; learned synth cutoff, pan, mute/solo press-release and MIDI Play/Stop checked. First master signal ~26–32 ms on the local demo; no skipped steps in the short playing-control check. Fifty-six regression tests and build pass. Physical controller, the owner’s saved song and speaker latency remain unverified.
 
 # Current — Playback control-tip trial
 - [x] Applied the owner-uploaded hover suppression during advancing song playback; live knob/slider values remain visible.

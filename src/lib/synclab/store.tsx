@@ -1,5 +1,6 @@
 import {
   acknowledgeLiveTracks,
+  acknowledgeLiveMix,
   showLiveMix,
   showLiveMixChanges,
   showLiveSoundChanges,
@@ -979,6 +980,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     },
     [commits],
   );
+  useLayoutEffect(() => {
+    for (const [id, bus] of Object.entries(buses))
+      acknowledgeLiveMix(id === "master" ? id : `bus:${id}`, "volume", bus.volume);
+    for (const bus of customBuses) acknowledgeLiveMix(`bus:${bus.id}`, "volume", bus.volume);
+    for (const [id, aux] of Object.entries(auxReturns))
+      acknowledgeLiveMix(`aux:${id}`, "volume", aux.volume);
+    for (const [id, vca] of Object.entries(vcas))
+      acknowledgeLiveMix(`vca:${id}`, "volume", vca.volume);
+  }, [buses, customBuses, auxReturns, vcas]);
   const [midiInputs, setMidiInputs] = useState<MidiPortInfo[]>([]);
   const [midiOutputs, setMidiOutputs] = useState<MidiPortInfo[]>([]);
   const midiInputsRef = useRef(midiInputs);
@@ -1809,18 +1819,27 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               target.param === "volume" ? { volume: faderGain(v) } : { muted: v >= 0.5 };
             if (kind === "bus" && ["drums", "synths", "vocals", "fx", "master"].includes(id))
               liveBus(id as BusId, patch);
-            if (kind === "bus" && isCustomBusId(id))
+            if (kind === "bus" && isCustomBusId(id)) {
+              const old = customBusesRef.current.find((b) => b.id === id);
+              if (old) {
+                const bus = { ...old, ...patch };
+                customBusesRef.current = customBusesRef.current.map((b) => (b.id === id ? bus : b));
+                getEngine().setBus(id, bus.volume, bus.muted, bus.gain ?? 1);
+                if (patch.volume !== undefined) showLiveMix(`bus:${id}`, "volume", patch.volume);
+              }
               commits.add(
                 () =>
                   setCustomBuses((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c))),
                 true,
               );
+            }
             if (kind === "vca" && ["A", "B", "C", "D"].includes(id))
-              setVcaLinkedRef.current(id as VcaId, patch);
+              setVcaLinkedRef.current(id as VcaId, patch, true);
             if (kind === "aux" && ["reverb", "delay", "chorus"].includes(id)) {
               const aux = { ...auxReturnsRef.current[id as AuxId], ...patch };
               auxReturnsRef.current = { ...auxReturnsRef.current, [id]: aux };
               getEngine().setAuxReturn(id, aux.volume, aux.muted);
+              if (patch.volume !== undefined) showLiveMix(`aux:${id}`, "volume", patch.volume);
               commits.add(
                 () => setAuxReturns((b) => ({ ...b, [id]: { ...b[id as AuxId], ...patch } })),
                 true,
@@ -1832,7 +1851,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             if (target.param === "volume") liveBus("master", { volume: faderGain(v) });
             else if (target.param === "gain") liveBus("master", { gain: trimFromCc(v) });
             else if (target.param === "mute" && v >= 0.5)
-              setBuses((b) => ({ ...b, master: { ...b.master, muted: !b.master.muted } }));
+              liveBus("master", { muted: !busesRef.current.master.muted });
             return;
           }
           if (target.param.startsWith("synth:")) {
@@ -2186,7 +2205,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               return;
             }
             if (noteTarget.id === "master" && noteTarget.param === "mute") {
-              setBuses((b) => ({ ...b, master: { ...b.master, muted: !b.master.muted } }));
+              liveBus("master", { muted: !busesRef.current.master.muted });
               return;
             }
             liveTracks((ts) =>
@@ -2895,11 +2914,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const installedPluginsRef = useRef(installedPlugins);
   installedPluginsRef.current = installedPlugins;
   const setVcaLinked = useCallback(
-    (id: VcaId, patch: Partial<BusState>) => {
+    (id: VcaId, patch: Partial<BusState>, hardware = false) => {
       const prev = vcasRef.current[id];
       const next = { ...prev, ...patch };
       vcasRef.current = { ...vcasRef.current, [id]: next };
-      setVcas((v) => ({ ...v, [id]: { ...v[id], ...patch } }));
+      const draw = () => setVcas((v) => ({ ...v, [id]: { ...v[id], ...patch } }));
+      if (hardware) {
+        if (patch.volume !== undefined) showLiveMix(`vca:${id}`, "volume", patch.volume);
+        commits.add(draw, true);
+      } else draw();
       const eqDef =
         installedPluginsRef.current.find((d) => d.kind === "eq") ??
         BUILT_IN_PLUGINS.find((d) => d.kind === "eq");
@@ -2911,9 +2934,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           if (before && t !== before) touchAutomation(t.id, { volume: t.volume, pan: t.pan });
         });
       }
-      setTracks((ts) => applyVcaLink(ts, id, prev, next, vcaLinkMemoryRef.current, makeEq));
+      const edit = (ts: Track[]) =>
+        applyVcaLink(ts, id, prev, next, vcaLinkMemoryRef.current, makeEq);
+      if (hardware) liveTracks(edit, "rest");
+      else setTracks(edit);
     },
-    [touchAutomation],
+    [touchAutomation, liveTracks, commits],
   );
   const setVcaLinkedRef = useRef(setVcaLinked);
   setVcaLinkedRef.current = setVcaLinked;
