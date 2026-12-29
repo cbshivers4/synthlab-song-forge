@@ -65,6 +65,12 @@ describe("melody match sounds", () => {
     );
   });
 
+  it("keeps a sound's arpeggiator from changing the generated part rhythm", () => {
+    // These sounds have their own arpeggiator; Melody Match already supplies the notes.
+    for (const sound of ["Cascade Arp", "Hex Grid Sequence", "Night Arp"])
+      expect(matchPatch(synthSet(sound)).arp.on, sound).toBe(false);
+  });
+
   it("only shows knobs a granular, guitar or modular sound answers to", () => {
     const of = (cat: string) => SYNTH_PRESETS.find((p) => p.category === cat)!.name;
     const grain = of("Granular");

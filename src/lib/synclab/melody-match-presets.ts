@@ -124,6 +124,9 @@ export const fillSynthSet = (data: Partial<SynthSet> & { sound: string }): Synth
 /** The playable sound for a part: the chosen sound with the panel's knobs applied. */
 export function matchPatch(set: SynthSet): SynthPatch {
   const p = applyPreset(set.sound);
+  // Melody Match writes the part's rhythm as notes. A sound preset's own arpeggiator must not
+  // re-sequence those notes, or choosing a sound can change the heard speed of the part.
+  p.arp = { ...p.arp, on: false };
   if (p.modular) return p;
   if (p.granular)
     return {

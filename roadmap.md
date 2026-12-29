@@ -1,3 +1,8 @@
+# Current — Melody Match preset rhythm
+- [x] Confirmed the BPM stays unchanged; the extended synth sounds' own arpeggiators were re-sequencing generated notes.
+- [x] Keep Melody Match's written rhythm for every synth part: sound presets no longer re-sequence generated notes with their own arpeggiator.
+- [x] Regression tests pass; desktop test-mode checks at 1280×1800 covered Chords, Answer melody, Arpeggio, Stabs, FX and Bassline with Cascade Arp. BPM stayed 120, playback continued and no steps were missed. Physical devices and listening by ear were not tested.
+
 # Current — Phone keyboard direction
 - [x] Confirmed owner wants the typing keyboard aligned with the sideways phone app, not the native upright keypad.
 - [x] Native editing is suppressed before tapping into a field, including Android number inputs that ignore inputmode; Phone keys and leaving the field restore native editing.
