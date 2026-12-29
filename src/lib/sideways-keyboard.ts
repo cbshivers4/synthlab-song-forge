@@ -53,10 +53,12 @@ type Field = HTMLInputElement | HTMLTextAreaElement;
 /** Pure-ish: is this a box the user types words or numbers into? */
 export function isTypingField(el: unknown): el is Field {
   if (typeof HTMLElement === "undefined" || !(el instanceof HTMLElement)) return false;
-  if (el instanceof HTMLTextAreaElement) return !el.readOnly && !el.disabled;
+  const appKeys = el.dataset["swReadonly"] === "1";
+  if (el instanceof HTMLTextAreaElement) return (!el.readOnly || appKeys) && !el.disabled;
   if (!(el instanceof HTMLInputElement)) return false;
   return (
-    TEXT_TYPES.has((el.getAttribute("type") ?? "").toLowerCase()) && !el.readOnly && !el.disabled
+    TEXT_TYPES.has((el.getAttribute("type") ?? "").toLowerCase()) &&
+    (!el.readOnly || appKeys) && !el.disabled
   );
 }
 
@@ -104,8 +106,18 @@ export function installSidewaysKeyboard() {
       el.dataset["swInputmode"] = el.getAttribute("inputmode") ?? "";
     }
     if (el.getAttribute("inputmode") !== "none") el.setAttribute("inputmode", "none");
+    // Android number keyboards can ignore inputmode="none". Keep native editing
+    // closed before focus; our keys still write through the native value setter.
+    if (!el.readOnly) {
+      el.dataset["swReadonly"] = "1";
+      el.readOnly = true;
+    }
   };
   const restore = (el: Field) => {
+    if (el.dataset["swReadonly"] === "1") {
+      delete el.dataset["swReadonly"];
+      el.readOnly = false;
+    }
     const was = el.dataset["swInputmode"];
     if (was === undefined) return;
     delete el.dataset["swInputmode"];
@@ -390,6 +402,9 @@ export function installSidewaysKeyboard() {
     "focusout",
     (e) => {
       if (e.target === target) hide();
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        restore(e.target);
+      }
     },
     true,
   );

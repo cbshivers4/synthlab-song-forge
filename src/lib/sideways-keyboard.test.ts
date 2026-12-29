@@ -1,7 +1,35 @@
-import { describe, expect, it } from "vitest";
-import { applyEditKey, dockFor, numberBoxValue } from "./sideways-keyboard";
+import { describe, expect, it, vi } from "vitest";
+import { applyEditKey, dockFor, isTypingField, numberBoxValue } from "./sideways-keyboard";
 
 describe("sideways phone keyboard editing", () => {
+  it("keeps app-keyboard fields editable without admitting genuinely read-only or disabled boxes", () => {
+    class Element {
+      dataset: Record<string, string> = {};
+    }
+    class Input extends Element {
+      readOnly = false;
+      disabled = false;
+      getAttribute() { return "number"; }
+    }
+    class Textarea extends Input {}
+    vi.stubGlobal("HTMLElement", Element);
+    vi.stubGlobal("HTMLInputElement", Input);
+    vi.stubGlobal("HTMLTextAreaElement", Textarea);
+    try {
+      for (const field of [new Input(), new Textarea()]) {
+        expect(isTypingField(field)).toBe(true);
+        field.readOnly = true;
+        expect(isTypingField(field)).toBe(false);
+        field.dataset["swReadonly"] = "1";
+        expect(isTypingField(field)).toBe(true);
+        field.disabled = true;
+        expect(isTypingField(field)).toBe(false);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("types a letter at the caret", () => {
     expect(applyEditKey({ value: "bat", start: 1, end: 1 }, { text: "e" })).toEqual({
       value: "beat",

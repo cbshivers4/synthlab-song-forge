@@ -1,3 +1,8 @@
+# Current — Phone keyboard direction
+- [x] Confirmed owner wants the typing keyboard aligned with the sideways phone app, not the native upright keypad.
+- [x] Native editing is suppressed before tapping into a field, including Android number inputs that ignore inputmode; Phone keys and leaving the field restore native editing.
+- [x] Eight keyboard tests pass; previews at 360×669 and 412×915 entered 85 BPM through aligned keys with the field uncovered. Phone keys and rotation restore native editing; 740×360 phone and 1280×1800 desktop retain normal typing. Build OK; physical phone keyboard not tested.
+
 # Current — Audible tempo when arming
 - [x] Arming a track while stopped sounds a steady metronome at the current tempo, with the first beat accented. Shared phone/computer and MIDI arm state; no song start or recording until requested.
 - [x] Disarm or Stop silences the guide; rearm starts it again. Play/Record hand off without doubled clicks; existing recording count-in and its slim phone strip retained. Metronome sound/volume preferences retained.
