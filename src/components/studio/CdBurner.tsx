@@ -376,11 +376,8 @@ export function CdBurner() {
               danger
               icon={<Circle className="fill-current" />}
               active={recording}
-              disabled={!ready || locked || recording}
-              onClick={() => {
-                m.readyLiveTake();
-                void recorder.record();
-              }}
+              disabled={locked || recording}
+              onClick={() => void m.recordNow()}
               title="Record a new live track onto the CD"
             />
           </div>

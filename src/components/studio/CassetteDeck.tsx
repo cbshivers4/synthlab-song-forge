@@ -317,7 +317,7 @@ export function CassetteDeck() {
                   </div>
                 ) : (
                   doorOpen && (
-                    <p className="deck-empty">Pick a cassette from the shelf below to put it in.</p>
+                    <p className="deck-empty">Press REC for a blank cassette, or pick one from the shelf below.</p>
                   )
                 )}
               </div>
@@ -412,8 +412,8 @@ export function CassetteDeck() {
             danger
             icon={<Circle className="fill-current" />}
             active={recording}
-            disabled={!loaded || locked || recording}
-            onClick={() => void recorder.record({ punchIn: true })}
+            disabled={locked || recording || moving}
+            onClick={() => void m.recordNow()}
             title="Record onto this side from the counter position"
           />
         </div>

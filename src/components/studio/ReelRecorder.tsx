@@ -438,9 +438,9 @@ export function ReelRecorder() {
             <div className="flex w-full max-w-md items-center gap-4">
               <button
                 type="button"
-                disabled={locked || (!reel && !recording)}
+                disabled={locked}
                 aria-label={recording ? "Stop recording" : "Start recording"}
-                onClick={() => void (recording ? recorder.stop() : recorder.record())}
+                onClick={() => void (recording ? recorder.stop() : getTapeMedia().recordNow())}
                 className="grid size-16 shrink-0 place-items-center rounded-full border-4 border-muted-foreground/40 bg-background transition-transform active:scale-95 disabled:opacity-50"
               >
                 {recording ? (
@@ -475,7 +475,7 @@ export function ReelRecorder() {
             </label>
             {!reel && (
               <p className="text-sm text-muted-foreground">
-                No reel on the machine. Load one from the reel shelf below to record.
+                No reel on the machine. Press record and a blank reel is threaded for you.
               </p>
             )}
             {!state.ready && (
@@ -617,8 +617,8 @@ export function ReelRecorder() {
                 <Button
                   variant={recording ? "destructive" : "outline"}
                   className={`h-14 flex-col gap-1 border-destructive/50 text-[10px] ${recording ? "text-destructive-foreground" : "text-destructive"}`}
-                  disabled={locked || recording || !reel}
-                  onClick={() => void recorder.record()}
+                  disabled={locked || recording}
+                  onClick={() => void getTapeMedia().recordNow()}
                   aria-label="Record tape"
                 >
                   <Circle className="fill-current" />

@@ -110,6 +110,14 @@ const makeId = () => `m${Date.now().toString(36)}${(counter++).toString(36)}`;
 
 const startReels = seedReels(makeId);
 
+/** What to tell someone whose REC press did not start: the reason, plus the way round a missing mic. */
+export function recordFailure(error: string | null, source: "input" | "song"): string {
+  const why = error ?? "The recorder is busy. Try again in a moment.";
+  return source === "input" && error
+    ? `${why} To tape your song instead, set the record source to Song master.`
+    : why;
+}
+
 class TapeMedia {
   private state: MediaState = {
     medium: "reel",
@@ -489,6 +497,45 @@ class TapeMedia {
     if (wasPlaying) await this.rec.play();
   };
   setBurn = (burn: MediaState["burn"]) => this.update({ burn });
+
+  /**
+   * REC on any machine in one press: with nothing in the machine it puts a blank reel, cassette or
+   * CD in (and shuts the door or tray), then records. A failure is said out loud, never silent.
+   */
+  recordNow = async () => {
+    const snap = this.rec.getSnapshot();
+    if (snap.mode === "recording" || this.state.burn) return;
+    // Ask for the input inside the press itself; phones refuse it after the loading animation.
+    const opening = this.rec.enable();
+    const { medium } = this.state;
+    if (medium === "reel") {
+      if (!this.state.reelDeck.reelId) {
+        const blank = this.state.reels.find((r) => !r.store && !r.capture);
+        await this.loadReel(blank?.id ?? this.addReel(this.state.reels[0]?.typeId ?? "", ""));
+      }
+    } else if (medium === "cassette") {
+      if (!this.state.deck.cassetteId) {
+        const blank = this.state.cassettes.find((c) => !c.store && !c.sides.A && !c.sides.B);
+        await this.insertCassette(
+          blank?.id ?? this.addCassette(this.state.cassettes[0]?.typeId ?? "", ""),
+        );
+      } else if (this.state.deck.doorOpen) this.closeDoor();
+    } else {
+      if (!this.state.tray.discId) {
+        const blank = this.state.discs.find((d) => !d.store && !d.tracks.length);
+        await this.loadDiscOnTray(blank?.id ?? this.addDisc(this.state.discs[0]?.typeId ?? "", ""));
+      } else if (this.state.tray.open) await this.closeTray();
+      this.readyLiveTake();
+    }
+    await opening;
+    if (this.state.medium !== medium) return;
+    if (this.rec.getSnapshot().ready) await this.rec.record({ punchIn: medium === "cassette" });
+    const after = this.rec.getSnapshot();
+    if (after.mode !== "recording")
+      toast.error("Not recording", {
+        description: recordFailure(after.error, after.source),
+      });
+  };
 
   // ---------- dubbing from other parts of the studio (DJ Decks mix…) ----------
   /** Put a recording on the reel-to-reel (replacing the reel's tape) and show the reel. */
