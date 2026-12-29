@@ -3,6 +3,7 @@ import { useSkin } from "@/lib/synclab/skins";
 import { useEffect, useRef, useState } from "react";
 import { Disc3, Mic, Music2, Square } from "lucide-react";
 import { toast } from "sonner";
+import { Knob } from "./Knob";
 import { Button } from "@/components/ui/button";
 import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
 import { PreviewButtons } from "./PreviewButtons";
@@ -212,7 +213,7 @@ export function HumToBeat() {
   return (
     <section
       data-metal-tool="humbeat"
-      className={`studio-ai-readable studio-metal rounded-md border border-border bg-surface-1 p-4 space-y-4${skinned ? " studio-wallpaper" : ""}`}
+      className={`tool-controls-readable studio-ai-readable studio-metal rounded-md border border-border bg-surface-1 p-4 space-y-4${skinned ? " studio-wallpaper" : ""}`}
       data-skin-panel="hum"
       style={skinBackground(skin)}
       {...skinDrop}
@@ -272,7 +273,17 @@ export function HumToBeat() {
             Shape the melody before adding it — preview again to hear changes
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="w-20 text-xs text-muted-foreground">Transpose</span>
+            <Knob
+              label="Transpose"
+              value={transpose}
+              min={-24}
+              max={24}
+              step={1}
+              unit="st"
+              size={64}
+              defaultValue={0}
+              onChange={setTranspose}
+            />
             {[-12, -1, 1, 12].map((d) => (
               <Button
                 key={d}

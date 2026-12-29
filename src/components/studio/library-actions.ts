@@ -25,7 +25,7 @@ export const LIBRARY_PANELS: { id: Exclude<PanelId, null>; label: string }[] = [
   { id: "live", label: "Live View" },
   { id: "looper", label: "Live Looper" },
   { id: "humbeat", label: "Hum to Beat" },
-  { id: "stems", label: "Separate Stems" },
+  { id: "genstem", label: "Generate Stem" },
   { id: "voice", label: "Convert Voice" },
   { id: "bassgen", label: "Melody Generator" },
   { id: "melodymatch", label: "Melody Match" },

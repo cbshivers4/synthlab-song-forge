@@ -162,7 +162,7 @@ const TOOLS: Tool[] = [
     icon: <AudioLines className="size-4" />,
     panel: "humbeat",
   },
-  { id: "stems", label: "Separate Stems", icon: <Scissors className="size-4" />, panel: "stems" },
+  { id: "genstem", label: "Generate Stem", icon: <Waves className="size-4" />, panel: "genstem" },
   { id: "voice", label: "Convert Voice", icon: <Waves className="size-4" />, panel: "voice" },
   {
     id: "melodymatch",
@@ -222,6 +222,7 @@ const SECTIONS: Section[] = [
     label: "Instruments",
     tools: [
       "bassgen",
+      "genstem",
       "melodymatch",
       "robotvoice",
       "drummer",
@@ -230,7 +231,7 @@ const SECTIONS: Section[] = [
       "beat",
     ].map(tool),
   },
-  { id: "mix", label: "Mix & Master", tools: ["mixer", "master", "stems", "voice"].map(tool) },
+  { id: "mix", label: "Mix & Master", tools: ["mixer", "master", "voice"].map(tool) },
   { id: "amps", label: "Amps & Pedals", tools: ["amprig"].map(tool) },
   { id: "plugins", label: "FX Rack", tools: ["plugins"].map(tool) },
   // Everything that reaches outside the song itself lives under Other Apps.

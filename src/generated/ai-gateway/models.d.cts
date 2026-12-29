@@ -84,6 +84,186 @@ export type $defs = Record<string, never>;
 export type operations = Record<string, never>;
 
 }
+declare namespace ModelContract_3c51f8f48d09c1e0 {
+export type paths = Record<string, never>;
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        AudioResponse: Blob;
+        Input_AnnotationParam: components["schemas"]["Input_SpeechAnnotationParam"] | components["schemas"]["Input_URLCitationParam"] | components["schemas"]["Input_PlaceCitationParam"] | components["schemas"]["Input_WordInfoParam"] | components["schemas"]["Input_FileCitationParam"];
+        Input_AudioContentParam: {
+            channels?: number;
+            data: string;
+            mime_type?: ("audio/wav" | "audio/mp3" | "audio/aiff" | "audio/aac" | "audio/ogg" | "audio/flac" | "audio/mpeg" | "audio/m4a" | "audio/l16" | "audio/opus" | "audio/alaw" | "audio/mulaw" | "audio/webm") | string;
+            sample_rate?: number;
+            type: "audio";
+        };
+        Input_AudioResponseFormatParam: {
+            bit_rate?: number;
+            delivery?: ("inline" | "uri") | string;
+            mime_type?: ("audio/mp3" | "audio/ogg_opus" | "audio/l16" | "audio/wav" | "audio/alaw" | "audio/mulaw") | string;
+            sample_rate?: number;
+            type: "audio";
+        };
+        Input_ContentParam: components["schemas"]["Input_TextContentParam"] | components["schemas"]["Input_DocumentContentParam"] | components["schemas"]["Input_ImageContentParam"] | components["schemas"]["Input_AudioContentParam"] | components["schemas"]["Input_VideoContentParam"];
+        Input_CreateModelInteractionResponseFormatParam: components["schemas"]["Input_ResponseFormatParam"] | components["schemas"]["Input_ResponseFormatParam"][];
+        Input_DocumentContentParam: {
+            data: string;
+            mime_type?: ("application/pdf" | "text/csv") | string;
+            type: "document";
+        };
+        Input_FileCitationParam: {
+            custom_metadata?: {
+                [key: string]: unknown;
+            };
+            document_uri?: string;
+            end_index?: number;
+            file_name?: string;
+            media_id?: string;
+            page_number?: number;
+            source?: string;
+            start_index?: number;
+            type: "file_citation";
+        };
+        Input_ImageContentParam: {
+            data: string;
+            mime_type?: ("image/png" | "image/jpeg" | "image/webp" | "image/heic" | "image/heif" | "image/gif" | "image/bmp" | "image/tiff") | string;
+            resolution?: ("low" | "medium" | "high" | "ultra_high") | string;
+            type: "image";
+        };
+        Input_ImageResponseFormatParam: {
+            aspect_ratio?: ("1:1" | "2:3" | "3:2" | "3:4" | "4:3" | "4:5" | "5:4" | "9:16" | "16:9" | "21:9" | "1:8" | "8:1" | "1:4" | "4:1") | string;
+            delivery?: ("inline" | "uri") | string;
+            image_size?: ("1K" | "2K" | "4K" | "512") | string;
+            mime_type?: "image/jpeg";
+            type: "image";
+        };
+        Input_PlaceCitationParam: {
+            end_index?: number;
+            name?: string;
+            place_id?: string;
+            review_snippets?: components["schemas"]["Input_ReviewSnippetParam"][];
+            start_index?: number;
+            type: "place_citation";
+            url?: string;
+        };
+        Input_ProcessingParam: components["schemas"]["Input_StaticMediaProcessingParam"] | ("static" | "agentic") | string;
+        Input_ResponseFormatParam: components["schemas"]["Input_TextResponseFormatParam"] | components["schemas"]["Input_AudioResponseFormatParam"] | components["schemas"]["Input_ImageResponseFormatParam"] | components["schemas"]["Input_VideoResponseFormatParam"] | {
+            [key: string]: unknown;
+        };
+        Input_ReviewSnippetParam: {
+            review_id?: string;
+            title?: string;
+            url?: string;
+        };
+        Input_SafetySettingParam: {
+            method?: ("severity" | "probability") | string;
+            threshold: ("block_low_and_above" | "block_medium_and_above" | "block_only_high" | "block_none" | "off") | string;
+            type: ("hate_speech" | "dangerous_content" | "harassment" | "sexually_explicit" | "civic_integrity" | "image_hate" | "image_dangerous_content" | "image_harassment" | "image_sexually_explicit" | "jailbreak") | string;
+        };
+        Input_SpeechAnnotationParam: {
+            end_index?: number;
+            speaker?: string;
+            start_index?: number;
+            style?: string;
+            type: "speech_metadata";
+        };
+        Input_StaticMediaProcessingParam: {
+            end_offset?: string;
+            fps?: number;
+            start_offset?: string;
+            type: "static";
+        };
+        Input_TextContentParam: {
+            annotations?: components["schemas"]["Input_AnnotationParam"][];
+            text: string;
+            type: "text";
+        };
+        Input_TextResponseFormatParam: {
+            mime_type?: ("application/json" | "text/plain") | string;
+            schema_?: {
+                [key: string]: unknown;
+            };
+            type: "text";
+        };
+        Input_URLCitationParam: {
+            end_index?: number;
+            start_index?: number;
+            title?: string;
+            type: "url_citation";
+            url?: string;
+        };
+        Input_UserInputStepParam: {
+            content?: components["schemas"]["Input_ContentParam"][];
+            type: "user_input";
+        };
+        Input_VideoContentParam: {
+            data: string;
+            mime_type?: ("video/mp4" | "video/mpeg" | "video/mpg" | "video/mov" | "video/avi" | "video/x-flv" | "video/webm" | "video/wmv" | "video/3gpp") | string;
+            name?: string;
+            processing?: components["schemas"]["Input_ProcessingParam"];
+            resolution?: ("low" | "medium" | "high" | "ultra_high") | string;
+            type: "video";
+        };
+        Input_VideoResponseFormatParam: {
+            aspect_ratio?: ("16:9" | "9:16") | string;
+            delivery?: ("inline" | "uri") | string;
+            duration?: string;
+            gcs_uri?: string;
+            resolution?: ("360p" | "720p" | "1080p" | "4k") | string;
+            type: "video";
+        };
+        Input_WordInfoParam: {
+            end_index?: number;
+            end_offset?: string;
+            speaker?: string;
+            start_index?: number;
+            start_offset?: string;
+            text?: string;
+            type: "word_info";
+        };
+        InteractionRequest: {
+            input: string | components["schemas"]["Input_ContentParam"] | components["schemas"]["Input_ContentParam"][] | components["schemas"]["Input_UserInputStepParam"][];
+            model: "google/lyria-3-clip-preview";
+            response_format?: components["schemas"]["Input_CreateModelInteractionResponseFormatParam"];
+            safety_settings?: components["schemas"]["Input_SafetySettingParam"][];
+            stream_format?: "audio" | "interaction" | null;
+        };
+        MusicResponse: components["schemas"]["AudioResponse"] | components["schemas"]["Output_Interaction"];
+        Output_AudioContent: {
+            data: string;
+            mime_type: string;
+            type: "audio";
+        };
+        Output_Interaction: {
+            model: string;
+            object: "interaction";
+            status: "completed";
+            steps: (components["schemas"]["Output_ModelOutputStep"] | components["schemas"]["Output_ThoughtStep"])[];
+        };
+        Output_ModelOutputStep: {
+            content?: (components["schemas"]["Output_TextContent"] | components["schemas"]["Output_AudioContent"])[];
+            type: "model_output";
+        };
+        Output_TextContent: {
+            text: string;
+            type: "text";
+        };
+        Output_ThoughtStep: {
+            signature?: string;
+            type: "thought";
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export type operations = Record<string, never>;
+
+}
 /* The MIT License
 
 Copyright (c) OpenAI (https://openai.com)
@@ -229,7 +409,7 @@ declare module "@lovable.dev/ai-gateway" {
     "embeddings": "google/gemini-embedding-001" | "google/gemini-embedding-2" | "openai/text-embedding-3-large" | "openai/text-embedding-3-small";
     "speech": "elevenlabs/eleven_v3" | "google/gemini-2.5-flash-lite-preview-tts" | "google/gemini-2.5-flash-tts" | "google/gemini-2.5-pro-tts" | "google/gemini-3.1-flash-tts-preview" | "openai/gpt-4o-mini-tts";
     "transcription": "google/gemini-3.5-transcribe" | "openai/gpt-4o-mini-transcribe" | "openai/gpt-4o-transcribe" | "openai/gpt-transcribe";
-    "music": "elevenlabs/music_v2";
+    "music": "elevenlabs/music_v2" | "google/lyria-3-clip-preview";
     "videos": "google/gemini-omni-1.1-flash" | "google/veo-3.1" | "google/veo-3.1-fast" | "google/veo-3.1-lite";
     "systemone": never;
     "live": never;
@@ -270,6 +450,12 @@ declare module "@lovable.dev/ai-gateway" {
   }
   interface SpeechResponseByModel {
     "elevenlabs/eleven_v3": ModelContract_4cfdd16047d6c08e.components["schemas"]["AudioResponse"];
+  }
+  interface MusicFieldsByModel {
+    "google/lyria-3-clip-preview": ModelContract_3c51f8f48d09c1e0.components["schemas"]["InteractionRequest"];
+  }
+  interface MusicResponseByModel {
+    "google/lyria-3-clip-preview": ModelContract_3c51f8f48d09c1e0.components["schemas"]["MusicResponse"];
   }
   interface TranscriptionFieldsByModel {
     "openai/gpt-transcribe": ModelContract_2cd0b36f7d297877.components["schemas"]["TranscriptionRequest"];

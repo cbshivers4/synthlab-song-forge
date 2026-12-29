@@ -1,3 +1,10 @@
+# Current — Restyle four tools; remove only stem separation
+- [x] Keep Hum to Beat, Convert Voice and Mastering; restore Generate Stem with its previous AI-access rules and music model, without stem separation.
+- [x] Clearer lettering, larger mastering/pitch knobs and teal/blue white-letter buttons on those four tools only, phone and computer. Other instruments/effects unchanged.
+- [x] Remove Separate Stems from navigation, search and appearance; no saved music touched.
+- [x] All four sections opened at 1280×1800 and sideways phone 360×670; colored keys, 64px knobs and voice/mastering keyboard adjustments checked without page errors. Focused tests pass; build OK.
+- Not exercised: real paid music generation, physical phone recording or the owner's saved projects.
+
 # Current — SYNCLAB free, no card
 - Rule (owner, Dec 28 2026): the whole app is free with no card; AI tools stay off for free accounts (founder and existing Premium only); stop charging the one $9.95 subscriber.
 - [x] Plan rules, account card and badge; database lets every signed-in account save; mastering free; AI tools unchanged (founder + older Premium).

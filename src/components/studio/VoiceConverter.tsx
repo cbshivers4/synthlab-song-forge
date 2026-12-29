@@ -3,6 +3,7 @@ import { useSkin } from "@/lib/synclab/skins";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Mic, Play, Square, Upload, Wand2 } from "lucide-react";
 import { toast } from "sonner";
+import { Knob } from "./Knob";
 import { Button } from "@/components/ui/button";
 import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
 import { PreviewButtons } from "./PreviewButtons";
@@ -165,7 +166,7 @@ export function VoiceConverter() {
   return (
     <section
       data-metal-tool="voice"
-      className={`studio-ai-readable studio-metal space-y-4 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
+      className={`tool-controls-readable studio-ai-readable studio-metal space-y-4 rounded-md border border-border bg-surface-1 p-4${skinned ? " studio-wallpaper" : ""}`}
       data-skin-panel="voice"
       style={skinBackground(skin)}
       {...skinDrop}
@@ -277,25 +278,20 @@ export function VoiceConverter() {
       </div>
 
       {preset === "custom" && (
-        <label className="flex items-center gap-3 text-sm">
-          Pitch{" "}
-          <input
-            type="range"
-            min={-12}
-            max={12}
-            step={1}
-            value={semis}
-            onChange={(e) => {
-              setSemis(Number(e.target.value));
-              setPreview(null);
-            }}
-            className="flex-1"
-          />
-          <span className="w-16 font-mono text-xs">
-            {semis > 0 ? "+" : ""}
-            {semis} st
-          </span>
-        </label>
+        <Knob
+          label="Pitch"
+          value={semis}
+          min={-12}
+          max={12}
+          step={1}
+          unit="st"
+          size={64}
+          defaultValue={0}
+          onChange={(value) => {
+            setSemis(value);
+            setPreview(null);
+          }}
+        />
       )}
 
       {preview && <GeneratedWaveform data={preview.data} label="Converted voice waveform" />}

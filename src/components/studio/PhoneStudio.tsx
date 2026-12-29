@@ -65,7 +65,7 @@ const tools: readonly RoomItem[] = [
   { label: "FX Rack", icon: Cpu, panel: "plugins" },
   { label: "Mastering", icon: Gauge, panel: "mastering" },
   { label: "Reference", icon: FileSearch, panel: "reference" },
-  { label: "Separate Stems", icon: Scissors, panel: "stems" },
+  { label: "Generate Stem", icon: Wand2, panel: "genstem" },
   { label: "Hum to Beat", icon: Mic, panel: "humbeat" },
   { label: "Melody Generator", icon: Music2, panel: "bassgen" },
   { label: "Melody Match", icon: Sparkles, panel: "melodymatch" },

@@ -11,3 +11,5 @@ Google Ads purchases are reported server-side from the Paddle webhook (ad-conver
 Languages: UI text goes through `useT()` from src/lib/i18n/language.ts with the English sentence as the key (`t("Save")`, `{name}` placeholders, `rich()` for inline tags); one dictionary file per language in src/lib/i18n/strings, lazy-loaded; a missing key shows English, and i18n.test.ts fails when a `t("…")` literal lacks a translation. Language is a device pref, off in test mode; brand/product names and legal pages stay English.
 
 Control names and live values come from one DOM-written label per document (src/lib/control-tip.ts, wording in synclab/control-tip-text.ts), installed in __root and each pop-out window; it reads aria-label/aria-valuetext, so new controls need those rather than their own tooltip, and it never uses React state (no re-render during playback).
+
+Generate Stem uses generate-stem.functions.ts → generate-stem.server.ts with the Gateway SDK and reserveAiUse/refundAiUse, preserving Lyria and account eligibility; it never separates stems, so generation does not restore the removed separator.

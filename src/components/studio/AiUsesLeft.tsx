@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 export const announceAiUse = () => window.dispatchEvent(new Event("synclab:ai-used"));
 
 /** Shows how many of today's AI uses are left (counted on the server, shared by every AI tool). */
-export function AiUsesLeft() {
+export function AiUsesLeft({ feature = "Spoken vocals" }: { feature?: string }) {
   const { canUseAi, openUpgrade } = usePlan();
   const fetchLeft = useServerFn(aiUsesLeftFn);
   const [left, setLeft] = useState<{ left: number; limit: number } | null>(null);
@@ -32,7 +32,7 @@ export function AiUsesLeft() {
   if (!canUseAi && APP_IS_FREE)
     return (
       <p className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 font-mono text-[10px] uppercase tracking-widest text-foreground">
-        Spoken vocals aren't included in free accounts
+        {feature} isn’t included in free accounts
       </p>
     );
   if (!canUseAi)
@@ -52,7 +52,7 @@ export function AiUsesLeft() {
       className={`font-mono text-[10px] uppercase tracking-widest ${left.left === 0 ? "text-destructive" : "text-muted-foreground"}`}
       aria-live="polite"
     >
-      {left.left} of {left.limit} spoken-vocal uses left today
+      {left.left} of {left.limit} AI uses left today
     </p>
   );
 }

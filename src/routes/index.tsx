@@ -113,6 +113,11 @@ const Mastering = lazyStudioTool<
 >("Mastering", () =>
   import("@/components/studio/Mastering").then((module) => ({ default: module.Mastering })),
 );
+const StemGenerator = lazyStudioTool<
+  ComponentProps<typeof import("@/components/studio/StemGenerator").StemGenerator> & object
+>("Generate Stem", () =>
+  import("@/components/studio/StemGenerator").then((module) => ({ default: module.StemGenerator })),
+);
 const Settings = lazyStudioTool<
   ComponentProps<typeof import("@/components/studio/Settings").Settings> & object
 >("Settings", () =>
@@ -190,11 +195,6 @@ const MelodyMatch = lazyStudioTool<
   ComponentProps<typeof import("@/components/studio/MelodyMatch").MelodyMatch> & object
 >("MelodyMatch", () =>
   import("@/components/studio/MelodyMatch").then((module) => ({ default: module.MelodyMatch })),
-);
-const StemSplitter = lazyStudioTool<
-  ComponentProps<typeof import("@/components/studio/StemSplitter").StemSplitter> & object
->("StemSplitter", () =>
-  import("@/components/studio/StemSplitter").then((module) => ({ default: module.StemSplitter })),
 );
 const VideoSampler = lazyStudioTool<
   ComponentProps<typeof import("@/components/studio/VideoSampler").VideoSampler> & object
@@ -532,8 +532,8 @@ function Panels({
     live: { title: "LIVE VIEW", icon: <Radio className="size-4" /> },
     looper: { title: "LIVE LOOPER", icon: <Disc3 className="size-4" /> },
     apps: { title: "OTHER APPS", icon: <Cpu className="size-4" /> },
+    genstem: { title: "GENERATE STEM", icon: <Sparkles className="size-4" /> },
     humbeat: { title: "HUM TO BEAT", icon: <Radio className="size-4" /> },
-    stems: { title: "SEPARATE STEMS", icon: <Split className="size-4" /> },
     voice: { title: "CONVERT VOICE", icon: <AudioWaveform className="size-4" /> },
     "audio-converter": { title: "AUDIO CONVERTER", icon: <AudioLines className="size-4" /> },
     melodymatch: { title: "MELODY MATCH", icon: <Sparkles className="size-4" /> },
@@ -731,14 +731,10 @@ function Panels({
                 {panel === "live" && <LiveView />}
                 {panel === "looper" && <LiveLooperView />}
                 {panel === "apps" && <ExternalApps />}
+                {panel === "genstem" && <StemGenerator />}
                 {panel === "humbeat" && (
                   <ToolErrorBoundary name="Hum to Beat">
                     <HumToBeat />
-                  </ToolErrorBoundary>
-                )}
-                {panel === "stems" && (
-                  <ToolErrorBoundary name="Separate Stems">
-                    <StemSplitter />
                   </ToolErrorBoundary>
                 )}
                 {panel === "voice" && (
@@ -897,14 +893,10 @@ function Panels({
               {panel === "live" && <LiveView />}
               {panel === "looper" && <LiveLooperView />}
               {panel === "apps" && <ExternalApps />}
+              {panel === "genstem" && <StemGenerator />}
               {panel === "humbeat" && (
                 <ToolErrorBoundary name="Hum to Beat">
                   <HumToBeat />
-                </ToolErrorBoundary>
-              )}
-              {panel === "stems" && (
-                <ToolErrorBoundary name="Separate Stems">
-                  <StemSplitter />
                 </ToolErrorBoundary>
               )}
               {panel === "voice" && (

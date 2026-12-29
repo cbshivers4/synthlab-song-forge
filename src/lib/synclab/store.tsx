@@ -505,7 +505,7 @@ export type PanelId =
   | "looper"
   | "apps"
   | "humbeat"
-  | "stems"
+  | "genstem"
   | "voice"
   | "audio-converter"
   | "melodymatch"

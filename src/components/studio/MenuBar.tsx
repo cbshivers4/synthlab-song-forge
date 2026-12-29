@@ -375,7 +375,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "track:drum": () => addTrack("drum", "DRUM MACHINE"),
     "track:sampler": () => addTrack("sampler", "PAD SAMPLER"),
     "track:ai-vocal": () => addTrack("ai-vocal", "AI VOCAL"),
-    "panel:stems": () => setPanel("stems"),
+    "panel:genstem": () => setPanel("genstem"),
     "panel:voice": () => setPanel("voice"),
     "help:center": () => openHelp("help"),
     "help:shortcuts": () => {

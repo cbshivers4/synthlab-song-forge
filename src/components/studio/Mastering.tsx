@@ -347,7 +347,7 @@ export function Mastering() {
 
   return (
     <div
-      className={`mastering-gold space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
+      className={`tool-controls-readable mastering-gold space-y-4${skinned ? " studio-wallpaper rounded-md p-3" : ""}`}
       data-skin-panel="mastering"
       style={skinBackground(skin)}
       {...skinDrop}
@@ -446,6 +446,7 @@ export function Mastering() {
                 setSettings(p.settings);
                 if (capture) void runMaster(capture, p.settings);
               }}
+              aria-pressed={presetId === p.id}
               className={cn(
                 "master-gold-preset rounded-sm border px-2 py-2 text-left",
                 presetId === p.id ? "border-primary bg-primary/15" : "border-border bg-surface-2",

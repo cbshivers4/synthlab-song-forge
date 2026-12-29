@@ -1358,30 +1358,21 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
-    id: "stems",
+    id: "generate-stem",
     category: "AI & smart tools",
-    title: "Separate Stems",
-    tags: "stem separation split vocals drums bass instrumental music bleed on-device",
-    body: [
-      "Load a song or pick a clip from the timeline, tick the parts you want (Vocals, Drums, Bass, Music or the Instrumental), press Separate, then play each part and add the ones you want to the timeline.",
-      "Separation runs on your device: hits go to Drums, centre sounds in the voice range go to Vocals and low notes go to Bass. Nothing is uploaded and it is free.",
-    ],
-    can: [
-      "Split a song of up to 6 minutes into vocals, drums, bass, music and an instrumental.",
-      "Keep the loaded song and the separated parts while you use other tools.",
-    ],
-    cant: [
-      "Expect bleed between parts: no separator can promise zero bleed from a finished mix.",
-      "Vocals are found by their centre position, so mono files keep vocals mixed in, and it can't split guitar, piano or single drum pieces.",
-    ],
+    title: "Generate Stem",
+    tags: "generate music instrument part audio clip",
+    body: ["Pick an instrument, key and style, then press Generate to create a 30-second part. Play the result or add it as a separate audio track."],
+    can: ["Create a new part for your song. Each generation uses one of the existing 25 daily AI uses."],
+    cant: ["Generation is not included in free accounts; existing founder and eligible legacy-account access still applies. The model can include other sounds: no stem separation is performed."],
   },
   {
     id: "ai-limits",
     category: "AI & smart tools",
-    title: "Spoken vocals daily limit",
+    title: "AI generation daily limit",
     tags: "ai limit daily uses quota reset spoken vocals voice",
     body: [
-      "Melody Match's spoken vocals are the only part of SYNCLAB made by an AI voice. Accounts that have them get 25 uses per day, reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).",
+      "Generate Stem and Melody Match's spoken vocals share 25 AI uses per day for eligible accounts, reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).",
     ],
     can: ["If a request fails on the provider's side, the use is given back."],
     cant: ["The limit can't be raised from inside the app."],
@@ -1599,7 +1590,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "account billing free price cost card payment plan subscription trial premium pro cancel paddle ai tools",
     body: [
       "SYNCLAB is free. There is no card, no trial and no time limit: sign in and you can save projects to your account, export WAV and MP3 files and use mastering and Sound Check.",
-      "Melody Match's spoken vocals are the one thing not part of free accounts. Its screen says so, and nothing asks you to pay.",
+      "Generate Stem and Melody Match's spoken vocals aren't part of free accounts. Its screen says so, and nothing asks you to pay.",
       "Settings → Account shows your account as Free.",
       "If you started a paid plan before SYNCLAB became free, Settings → Account still shows it, with Manage payment method and Cancel. Cancelling stops further payments and you keep saving, export and mastering.",
     ],

@@ -27339,3 +27339,76 @@ button[aria-label^="Solo "][aria-pressed="true"] {
   font-weight: 800;
   letter-spacing: 0.02em;
 }
+
+/* Only Hum to Beat, Convert Voice, Mastering and Generate Stem receive this treatment. */
+.tool-controls-readable {
+  --tool-key-idle: #245b70;
+  --tool-key-active: #244fa1;
+  --tool-key-danger: #a62d3c;
+  --tool-key-ink: #ffffff;
+}
+.tool-controls-readable :is(p, label, button, input, textarea, select, .label-xs) {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.tool-controls-readable :is(label, button, .label-xs, .hardware-knob-label, .hardware-knob-value) {
+  font-weight: 750;
+}
+.tool-controls-readable :is(h2, h3) {
+  font-size: 18px;
+  font-weight: 800;
+}
+.tool-controls-readable .hardware-knob:not(.hardware-knob-inline) {
+  min-width: 76px;
+}
+.tool-controls-readable .hardware-knob-dial {
+  min-width: 64px !important;
+  min-height: 64px !important;
+}
+.tool-controls-readable :is(.hardware-knob-label, .hardware-knob-value) {
+  font-size: 13px !important;
+  line-height: 1.3;
+}
+.tool-controls-readable button {
+  background-color: var(--tool-key-idle) !important;
+  color: var(--tool-key-ink) !important;
+  border-color: color-mix(in srgb, var(--tool-key-idle), white 24%) !important;
+  font-weight: 750;
+  min-height: 32px;
+}
+.tool-controls-readable button:is([aria-pressed="true"], [data-state="active"], [data-state="on"]) {
+  background-color: var(--tool-key-active) !important;
+}
+.tool-controls-readable button:is([class*="bg-destructive"], [aria-label^="Remove"], [aria-label^="Delete"]) {
+  background-color: var(--tool-key-danger) !important;
+}
+.tool-controls-readable button > :is(span, svg) {
+  color: inherit;
+}
+
+.tool-controls-readable :is(span, div)[class*="text-"] {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.tool-controls-readable button :is(span, div) {
+  color: var(--tool-key-ink) !important;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tool-controls-readable input[type="range"] {
+  min-height: 32px;
+}
+
+/* Keep phone appearance controls in short rows, leaving room for the music controls. */
+.phone-console .tool-controls-readable .skin-toolbar > .grid {
+  display: flex;
+  flex-wrap: wrap;
+  width: auto;
+}
+.phone-console .tool-controls-readable .skin-toolbar [role="combobox"] {
+  width: 140px;
+  min-width: 0;
+}
+.phone-console .tool-controls-readable .skin-toolbar :is(button, label) {
+  font-size: 12px;
+}

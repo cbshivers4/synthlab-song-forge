@@ -32,7 +32,7 @@ export type SkinKey =
   | "pads-keyboard"
   | "video-keyboard"
   | "keyboard"
-  | "stemsplit"
+  | "stemgen"
   | "converter"
   | "voice"
   | "reel"
@@ -50,7 +50,7 @@ export const WALLPANEL_PANELS: { key: SkinKey; label: string }[] = [
   { key: "synth", label: "Synth instrument" },
   { key: "live", label: "Live View" },
   { key: "looper", label: "Live Looper" },
-  { key: "stemsplit", label: "Separate Stems" },
+  { key: "stemgen", label: "Generate Stem" },
   { key: "converter", label: "Audio Converter" },
   { key: "voice", label: "Convert Voice" },
   { key: "reel", label: "Reel-to-Reel Recorder" },
@@ -69,7 +69,7 @@ export const WALLPANEL_PANELS: { key: SkinKey; label: string }[] = [
 /** Panels added after the shared picture existed: they only show it once ticked in Appearance,
  *  so an existing "all panels" shared wallpaper never changes how they look by itself. */
 export const OPT_IN_PANELS: SkinKey[] = [
-  "stemsplit",
+  "stemgen",
   "converter",
   "voice",
   "reel",

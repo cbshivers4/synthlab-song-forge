@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server";
 import { OPT_IN_PANELS, WALLPANEL_PANELS, resolveSkin, useSkin, type SkinKey } from "./skins";
 
 const NEW_PANELS: SkinKey[] = [
-  "stemsplit",
+  "stemgen",
   "converter",
   "voice",
   "reel",
