@@ -14,13 +14,13 @@ export type Reservation =
 export const limitMessage = () =>
   `You've used all ${AI_DAILY_LIMIT} AI uses for today. They reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).`;
 
-export const PREMIUM_AI_MESSAGE =
-  "AI tools are part of SYNCLAB Premium ($19.95 a month). Start the 14-day Premium trial or switch to Premium to use them.";
+export const PREMIUM_AI_MESSAGE = 
+  "The AI tools aren't included in free SYNCLAB accounts. Everything else is free.";
 
 /**
- * Reserves one use before calling a paid AI service. AI tools are Premium-only
- * (founder, Premium trial or paid Premium plan — not Pro) — checked in the database as the caller, so
- * the browser can't skip it.
+ * Reserves one use before calling a paid AI service. Who may use the AI tools is decided
+ * in the database as the caller (can_use_ai_tools: founders and Premium plans; not the free
+ * accounts), so the browser can't skip it.
  */
 export async function reserveAiUse(supabase: unknown, tool: string): Promise<Reservation> {
   const premium = await (supabase as Rpc).rpc("can_use_ai_tools", {});

@@ -157,7 +157,7 @@ export function ExportDialog() {
     }
   };
   // Mastering is part of Premium: without it the export is the plain mix.
-  const { canMaster, requirePremium } = usePlan();
+  const { canMaster, requireMastering } = usePlan();
   const studioPreset = canMaster ? MASTER_PRESETS.find((p) => p.id === studio) : undefined;
   const [range, setRange] = useState<Range>("song");
   const [what, setWhat] = useState<What>("mix");
@@ -888,7 +888,7 @@ export function ExportDialog() {
                   aria-label="Studio master"
                   checked={canMaster && studio !== "off"}
                   onCheckedChange={(on) => {
-                    if (on && !requirePremium("Studio master")) return;
+                    if (on && !requireMastering("Studio master")) return;
                     setStudio(on ? "streaming" : "off");
                   }}
                   disabled={busy}

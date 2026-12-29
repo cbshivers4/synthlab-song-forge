@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  APP_IS_FREE,
   FREE_ACCESS_DAYS,
   PLAN_PRICES,
   TRIAL_DAYS,
@@ -33,7 +34,55 @@ const freeAccess = (endsInDays: number): FreeAccessRow => ({
   ends_at: new Date(now + endsInDays * DAY).toISOString(),
 });
 
-describe("SYNCLAB plan", () => {
+describe("SYNCLAB is free", () => {
+  it("the whole app is free", () => {
+    expect(APP_IS_FREE).toBe(true);
+  });
+
+  it("an account with no card, trial or plan can save, export and master", () => {
+    const r = planTier("someone@example.com", null, false, now);
+    expect(r.tier).toBe("open");
+    expect(canSave(r.tier)).toBe(true);
+    expect(canMaster(r)).toBe(true);
+  });
+
+  it("the AI tools stay off for free accounts", () => {
+    expect(canUseAi(planTier("someone@example.com", null, false, now))).toBe(false);
+  });
+
+  it("the AI tools stay with the founder and people already on Premium, not Pro", () => {
+    expect(canUseAi(planTier("CBShivers@gmail.com", null, false, now))).toBe(true);
+    expect(canUseAi(planTier("a@b.com", sub("active", 10), false, now))).toBe(true);
+    expect(canUseAi(planTier("a@b.com", sub("active", 10, "synclab_monthly"), false, now))).toBe(
+      false,
+    );
+  });
+
+  it("nobody is asked to choose a trial or plan", () => {
+    const r = planTier("someone@example.com", null, false, now);
+    expect(needsStartChoice(r.tier, null, null)).toBe(false);
+  });
+
+  it("ended Free Access, ended or paused plans can still save, export and master", () => {
+    for (const r of [
+      planTier("a@b.com", null, false, now, freeAccess(-1)),
+      planTier("a@b.com", sub("canceled", -1), false, now),
+      planTier("a@b.com", sub("paused", 20), false, now),
+    ]) {
+      expect(canSave(r.tier)).toBe(true);
+      expect(canMaster(r)).toBe(true);
+    }
+  });
+
+  it("a person still paying for Pro keeps their plan card and can master", () => {
+    const r = planTier("a@b.com", sub("active", 10, "synclab_monthly"), false, now);
+    expect(r.tier).toBe("pro");
+    expect(canMaster(r)).toBe(true);
+  });
+});
+
+// The paid rules below only apply when the app is not free; they are kept for the day it is switched back.
+describe.skipIf(APP_IS_FREE)("SYNCLAB plan", () => {
   it("Pro is $9.95 a month or $119.40 a year; Premium is $19.95 a month or $239.40 a year", () => {
     expect(PLAN_PRICES[planIdFor("pro", "monthly")].cents).toBe(995);
     expect(PLAN_PRICES[planIdFor("pro", "yearly")].cents).toBe(11940);

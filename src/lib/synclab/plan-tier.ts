@@ -1,5 +1,10 @@
 /**
  * Plan rules (no React, so they can be tested):
+ * - While APP_IS_FREE is on (owner's decision, Dec 28 2026) every account can save, export
+ *   and master, with no card and no time limit. The AI tools are the one exception: they
+ *   stay with founders and people who already have a Premium plan. The rules
+ *   below describe the paid setup that returns if the switch is turned off, and they still
+ *   decide what a person with an existing subscription sees in Settings → Account.
  * - Founder accounts: everything, free forever.
  * - Free Access: 14 days, no card. Save, export and master — no AI tools. Once per account,
  *   started on the server (free_access_trials), so the device clock can't extend it.
@@ -20,6 +25,13 @@ export const FOUNDER_EMAILS = ["christophershivers@synclabsapp.com", "cbshivers@
 /** True for a founder login, ignoring letter case. */
 export const isFounderEmail = (email: string | null | undefined) =>
   !!email && FOUNDER_EMAILS.includes(email.toLowerCase());
+
+/**
+ * The whole app is free: no plans are offered. Only the AI tools stay with founders and existing
+ * Premium plans (can_use_ai_tools in the database). The database mirrors free saving in
+ * can_save_projects, so turning this off needs a migration too.
+ */
+export const APP_IS_FREE: boolean = true;
 
 export const TRIAL_DAYS = 14;
 export const FREE_ACCESS_DAYS = 14;
@@ -59,7 +71,8 @@ export const levelOfPlan = (plan: PlanId): PlanLevel => PLAN_PRICES[plan].level;
 export const billingOfPlan = (plan: PlanId): Billing =>
   PLAN_PRICES[plan].per === "year" ? "yearly" : "monthly";
 
-export type Tier = "founder" | "pro" | "trial" | "free_access" | "free";
+/** "open" is an account with no subscription while the app is free: everything except the AI tools. */
+export type Tier = "founder" | "pro" | "trial" | "free_access" | "free" | "open";
 
 export interface SubscriptionRow {
   paddle_subscription_id: string;
@@ -137,6 +150,7 @@ export function planTier(
     }
     return { tier: "pro", trialDaysLeft: 0, trialEndsAt: null, premium };
   }
+  if (APP_IS_FREE) return { tier: "open", trialDaysLeft: 0, trialEndsAt: null, premium: false };
   if (justCheckedOut)
     return {
       tier: "trial",
@@ -156,7 +170,7 @@ export function planTier(
   return { tier: "free", trialDaysLeft: 0, trialEndsAt: null, premium: false };
 }
 
-/** Saving projects (and export / mastered files): everyone except the free version. */
+/** Saving projects (and export / mastered files): everyone except the locked free version. */
 export function canSave(tier: Tier): boolean {
   return tier !== "free";
 }
@@ -166,9 +180,9 @@ export function canUseAi(plan: Pick<PlanResult, "premium">): boolean {
   return plan.premium;
 }
 
-/** Mastering (the Mastering tool and the Studio master on export): same as the AI tools. */
+/** Mastering (the Mastering tool and the Studio master on export): everyone while the app is free, otherwise Premium. */
 export function canMaster(plan: Pick<PlanResult, "premium">): boolean {
-  return plan.premium;
+  return APP_IS_FREE || plan.premium;
 }
 
 /** Brand-new accounts that have never started either option get the choice screen. */

@@ -162,6 +162,13 @@
       "when": 1797452764376,
       "tag": "0022_ad_click_attributions",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798513139794,
+      "tag": "0023_free_saving_for_every_account",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,7 @@ import {
   StartChoice,
 } from "@/components/plan/StartChoice";
 import {
+  APP_IS_FREE,
   FREE_ACCESS_DAYS,
   PLAN_NAMES,
   PLAN_PRICES,
@@ -113,8 +114,10 @@ interface PlanState {
    * screen and returns false. Saving/export: Free Access, Premium trial or a plan.
    */
   requirePro: (featureLabel: string) => boolean;
-  /** Same, for Premium-only features (AI tools and mastering). */
+  /** Same, for the AI tools. */
   requirePremium: (featureLabel: string) => boolean;
+  /** Same, for mastering (the Mastering tool and the Studio master on export). */
+  requireMastering: (featureLabel: string) => boolean;
   openUpgrade: (featureLabel?: string) => void;
   openStartChoice: () => void;
   startFreeAccess: () => Promise<void>;
@@ -335,14 +338,17 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const isPro = canSave(tier);
   const aiOk = canUseAi(planNow);
   const masterOk = canMaster(planNow);
+  // The plan a subscriber is paying for (while the app is free, AI and mastering no longer depend on it).
   const level: PlanLevel | null =
-    tier === "pro" || tier === "trial" ? (planNow.premium ? "premium" : "pro") : null;
+    tier === "pro" || tier === "trial"
+      ? (planLevelOf(subscription) ?? (planNow.premium ? "premium" : "pro"))
+      : null;
 
   const openUpgrade = useCallback((featureLabel?: string) => {
     setBlocked(featureLabel ? { label: featureLabel, premium: false } : null);
     setDialog("upgrade");
   }, []);
-  const openStartChoice = useCallback(() => setDialog("choice"), []);
+  const openStartChoice = useCallback(() => setDialog(APP_IS_FREE ? "upgrade" : "choice"), []);
 
   // Once per visit after signing in: new accounts pick how to start; lapsed accounts see the plans.
   useEffect(() => {
@@ -372,11 +378,28 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const requirePremium = useCallback(
     (featureLabel: string) => {
       if (aiOk) return true;
+      if (APP_IS_FREE) {
+        // No plans are offered, so say so instead of opening a plan screen.
+        toast(`${featureLabel} isn't included in free accounts`, {
+          description: "Everything else in SYNCLAB is free, with no card needed.",
+        });
+        return false;
+      }
       setBlocked({ label: featureLabel, premium: true });
       setDialog("upgrade");
       return false;
     },
     [aiOk],
+  );
+
+  const requireMastering = useCallback(
+    (featureLabel: string) => {
+      if (masterOk) return true;
+      setBlocked({ label: featureLabel, premium: true });
+      setDialog("upgrade");
+      return false;
+    },
+    [masterOk],
   );
 
   const startFreeAccess = useCallback(async () => {
@@ -576,6 +599,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     busy,
     requirePro,
     requirePremium,
+    requireMastering,
     openUpgrade,
     openStartChoice,
     startFreeAccess,
@@ -592,7 +616,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     <PlanContext.Provider value={value}>
       <PaymentTestModeBanner />
       {children}
-      <Dialog open={dialog === "choice"} onOpenChange={(o) => !o && setDialog("none")}>
+      <Dialog open={!APP_IS_FREE && dialog === "choice"} onOpenChange={(o) => !o && setDialog("none")}>
         <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display uppercase tracking-widest">
@@ -620,20 +644,29 @@ export function PlanProvider({ children }: { children: ReactNode }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-display uppercase tracking-widest">
               <Crown className="size-4 text-primary" />{" "}
-              {subActive ? "Your SYNCLAB plan" : "SYNCLAB plans"}
+              {subActive ? "Your SYNCLAB plan" : APP_IS_FREE ? "SYNCLAB is free" : "SYNCLAB plans"}
             </DialogTitle>
             <DialogDescription>
-              {blocked?.premium && !aiOk
+              {APP_IS_FREE && !subActive
+                ? "Saving, export and mastering are included. No card is needed and nothing is charged. "
+                : ""}
+              {APP_IS_FREE && !subActive
+                ? ""
+                : blocked?.premium && !aiOk
                 ? `${blocked.label} is part of SYNCLAB Premium (${PLAN_PRICES.premium_monthly.label} a month). `
                 : blocked && !isPro
                   ? `${blocked.label} needs Free Access or a plan. `
                   : ""}
               {subActive
-                ? "Switch plans, update your card or cancel below."
-                : `Try Pro or Premium free for ${TRIAL_DAYS} days. A card is required; nothing is charged until the trial ends, and you can cancel before then to pay nothing.`}
+                ? APP_IS_FREE
+                  ? "Update your card or cancel below."
+                  : "Switch plans, update your card or cancel below."
+                : APP_IS_FREE
+                  ? ""
+                  : `Try Pro or Premium free for ${TRIAL_DAYS} days. A card is required; nothing is charged until the trial ends, and you can cancel before then to pay nothing.`}
             </DialogDescription>
           </DialogHeader>
-          {subActive ? (
+          {subActive || APP_IS_FREE ? (
             <PlanStatusPanel />
           ) : (
             <UpgradeOffer
@@ -769,7 +802,9 @@ export function PlanStatusPanel() {
           ? `${planName} — ${billing === "yearly" ? "Yearly" : "Monthly"}`
           : tier === "free_access"
             ? "Free Access"
-            : "Free version";
+            : tier === "open"
+              ? "Free"
+              : "Free version";
 
   const nextPrice = planId ? PLAN_PRICES[planId] : PLAN_PRICES.monthly;
 
@@ -789,6 +824,12 @@ export function PlanStatusPanel() {
 
       <div className="space-y-1 text-sm text-muted-foreground">
         {tier === "founder" && <p>Everything is unlocked. Nothing to pay.</p>}
+        {tier === "open" && (
+          <p>
+            SYNCLAB is free. Saving, export and mastering are included. No card is needed and
+            nothing is charged. The AI tools aren't part of free accounts.
+          </p>
+        )}
         {tier === "free_access" && trialEndsAt !== null && (
           <>
             <p>
@@ -814,9 +855,13 @@ export function PlanStatusPanel() {
         )}
         {(tier === "trial" || tier === "pro") && subscription && (
           <p>
-            {level === "premium"
-              ? "Everything is included, with the AI tools and mastering."
-              : "Everything except the AI tools and mastering, which are part of Premium."}
+            {APP_IS_FREE
+              ? level === "premium"
+                ? "SYNCLAB is now free for everyone except the AI tools, which stay with your Premium plan. If you cancel you keep saving, export and mastering."
+                : "SYNCLAB is now free for everyone. You can cancel below and keep saving, export and mastering."
+              : level === "premium"
+                ? "Everything is included, with the AI tools and mastering."
+                : "Everything except the AI tools and mastering, which are part of Premium."}
           </p>
         )}
         {tier === "free" && (
@@ -868,7 +913,8 @@ export function PlanStatusPanel() {
             Start Free Access (no card)
           </Button>
         )}
-        {subRunning &&
+        {!APP_IS_FREE &&
+          subRunning &&
           planId &&
           !cancelling &&
           (() => {
@@ -971,6 +1017,15 @@ export function PlanBadge() {
         <Crown className="size-3" /> Founder
       </span>
     );
+  if (tier === "open")
+    return (
+      <span
+        className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-muted-foreground"
+        title="SYNCLAB is free — saving, export and mastering included, no card needed"
+      >
+        Free
+      </span>
+    );
   if (tier === "pro")
     return (
       <span
@@ -980,7 +1035,9 @@ export function PlanBadge() {
             ? `${planName} until the current paid period ends`
             : level === "premium"
               ? "Premium — everything included"
-              : "Pro — AI tools and mastering are part of Premium"
+              : APP_IS_FREE
+                ? "Pro — saving, export and mastering"
+                : "Pro — AI tools and mastering are part of Premium"
         }
       >
         {subscription?.cancel_at_period_end ? `${planName} · ends soon` : planName}
@@ -1025,14 +1082,14 @@ const testNoop = async () => {
 export function TestPlanProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PlanState>(
     () => ({
-      tier: "trial",
+      tier: "open",
       email: null,
-      trialDaysLeft: TRIAL_DAYS,
+      trialDaysLeft: 0,
       trialEndsAt: null,
       isPro: true,
       canUseAi: true,
       canMaster: true,
-      level: "premium",
+      level: null,
       subscription: null,
       freeAccess: null,
       busy: false,
@@ -1044,6 +1101,7 @@ export function TestPlanProvider({ children }: { children: ReactNode }) {
         return true;
       },
       requirePremium: () => true,
+      requireMastering: () => true,
       openUpgrade: () => toast(TEST_MSG),
       openStartChoice: () => toast(TEST_MSG),
       startFreeAccess: testNoop,

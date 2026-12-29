@@ -1,3 +1,10 @@
+# Current — SYNCLAB free, no card
+- Rule (owner, Dec 28 2026): the whole app is free with no card; AI tools stay off for free accounts (founder and existing Premium only); stop charging the one $9.95 subscriber.
+- [ ] Plan rules, account card and badge; saving allowed for every signed-in account in the database; mastering free.
+- [ ] Remove prices and trial offers from sign-in, pricing, promo pages, help, legal pages and campaign email copy (with translations).
+- [ ] Cancel the existing $9.95 subscription's future charges.
+- [ ] Check in the preview on phone and computer.
+
 # Current — Repeated playback freezes
 - Measured a 12-channel Melody Match song on a deliberately slowed (4×) computer: the screen was saturated by track level meters re-laying-out the timeline 20×/s, the whole ruler redrawing every step, every track row and clip redrawing on Play/Stop, and silent synth parts being built for every note.
 - [x] Meters scale instead of resize; ruler/overview playheads isolated; rows and clips ignore Play/Stop; short song notes skip silent oscillators/LFOs/noise (same sound, already used on phones).

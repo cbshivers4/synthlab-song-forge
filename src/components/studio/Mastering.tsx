@@ -287,7 +287,7 @@ export function Mastering() {
   };
 
   const bounce = () => {
-    if (!requirePremium("Mastering")) return;
+    if (!requireMastering("Mastering")) return;
     work.current += 1;
     setImported(null);
     setResult(null);
@@ -305,11 +305,11 @@ export function Mastering() {
     }, 100);
   };
 
-  const { requirePremium } = usePlan();
+  const { requireMastering } = usePlan();
 
   const save = async (format: "wav" | "mp3") => {
     if (!result) return;
-    if (!requirePremium("Mastering")) return;
+    if (!requireMastering("Mastering")) return;
     try {
       // MP3 encodes in the background so a long master never freezes the page.
       const blob =
@@ -332,7 +332,7 @@ export function Mastering() {
 
   const share = async () => {
     if (!result) return;
-    if (!requirePremium("Mastering")) return;
+    if (!requireMastering("Mastering")) return;
     const file = new File([encodeMp3(result.audio, 320)], `${safeName}-master.mp3`, {
       type: "audio/mpeg",
     });
@@ -387,7 +387,7 @@ export function Mastering() {
             disabled={busy}
             title="Master a finished song from your computer or phone"
             onClick={() => {
-              if (requirePremium("Mastering")) fileInput.current?.click();
+              if (requireMastering("Mastering")) fileInput.current?.click();
             }}
           >
             <Upload className="size-3.5" />
