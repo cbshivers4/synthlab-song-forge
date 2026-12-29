@@ -22286,10 +22286,18 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
 }
 
 .phone-zones .pz-rec-strip {
-  height: 44px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 36px;
+  pointer-events: none;
 }
 .phone-zones .pz-rec-strip button {
-  height: 40px;
+  height: 32px;
+  min-height: 32px;
+  pointer-events: auto;
 }
 .phone-zones .phone-count-in {
   pointer-events: none;
@@ -23730,22 +23738,27 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
    covers the bottom row of tiles, pads or faders the way the full-width bottom card did. */
 .pz-toasts[data-sonner-toaster],
 html:is(.phone-theme-active, .phone-console-active) [data-sonner-toaster] {
-  --normal-bg: var(--popover);
-  --normal-text: var(--popover-foreground);
-  --normal-border: var(--border);
   background: transparent;
 }
-/* Sonner's light defaults also paint cards behind the front message. Keep every phone card opaque graphite,
-   including private alerts whose custom options don't include the shared toast classes. */
-.pz-toasts [data-sonner-toast][data-styled="true"],
-html:is(.phone-theme-active, .phone-console-active) [data-sonner-toast][data-styled="true"] {
-  background: var(--popover);
-  color: var(--popover-foreground);
-  border-color: var(--border);
+/* Cards are white, not their surroundings. Include custom founder alerts and every message kind. */
+[data-sonner-toaster] {
+  --normal-bg: #fff;
+  --normal-text: #000;
+  --normal-border: #d1d5db;
+  background: transparent;
 }
-.pz-toasts [data-sonner-toast][data-styled="true"] [data-description],
-html:is(.phone-theme-active, .phone-console-active) [data-sonner-toast][data-styled="true"] [data-description] {
-  color: var(--muted-foreground);
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  background: #fff !important;
+  color: #000 !important;
+  border-color: #d1d5db !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] :is([data-title], [data-description]) {
+  color: #000 !important;
+}
+/* A collapsed phone stack must not leave a second white panel behind the current message. */
+.pz-toasts [data-sonner-toast][data-front="false"][data-expanded="false"],
+html:is(.phone-theme-active, .phone-console-active) [data-sonner-toast][data-front="false"][data-expanded="false"] {
+  visibility: hidden;
 }
 .pz-toasts[data-sonner-toaster] {
   left: auto !important;

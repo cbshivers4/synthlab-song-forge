@@ -1,3 +1,8 @@
+# Current — Message colors and stationary phone keyboard
+- [x] White message cards with black text; transparent surroundings and no collapsed cards peeking behind phone messages.
+- [x] Keep the recording-position strip out of the instrument layout so count-in completion never shifts the keyboard.
+- [x] Preview checks at 360×670 and 740×360: white/black messages, transparent surroundings, collapsed stack hidden, identical keyboard bounds before/during/after count-in, a synth-key tap captured as a note, and Stop. Thirteen recording timing tests pass. Desktop 1280×1800 message styles checked. Physical phones not tested.
+
 # Current — Melody Match preset rhythm
 - [x] Confirmed the BPM stays unchanged; the extended synth sounds' own arpeggiators were re-sequencing generated notes.
 - [x] Keep Melody Match's written rhythm for every synth part: sound presets no longer re-sequence generated notes with their own arpeggiator.
