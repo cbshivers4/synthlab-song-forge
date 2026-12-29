@@ -12,10 +12,10 @@ export type Reservation =
   { ok: true; id: string; remaining: number } | { ok: false; error: string };
 
 export const limitMessage = () =>
-  `You've used all ${AI_DAILY_LIMIT} AI uses for today. They reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).`;
+  `You've used all ${AI_DAILY_LIMIT} spoken-vocal uses for today. They reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).`;
 
 export const PREMIUM_AI_MESSAGE =
-  "The AI tools aren't included in free SYNCLAB accounts. Everything else is free.";
+  "Spoken vocals aren't included in free SYNCLAB accounts. Everything else is free.";
 
 /**
  * Reserves one use before calling a paid AI service. Who may use the AI tools is decided

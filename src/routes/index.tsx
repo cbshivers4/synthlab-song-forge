@@ -181,11 +181,6 @@ const AudioConverter = lazyStudioTool<
     default: module.AudioConverter,
   })),
 );
-const CoProducer = lazyStudioTool<
-  ComponentProps<typeof import("@/components/studio/CoProducer").CoProducer> & object
->("CoProducer", () =>
-  import("@/components/studio/CoProducer").then((module) => ({ default: module.CoProducer })),
-);
 const RobotVoice = lazyStudioTool<
   ComponentProps<typeof import("@/components/studio/RobotVoice").RobotVoice> & object
 >("RobotVoice", () =>
@@ -195,11 +190,6 @@ const MelodyMatch = lazyStudioTool<
   ComponentProps<typeof import("@/components/studio/MelodyMatch").MelodyMatch> & object
 >("MelodyMatch", () =>
   import("@/components/studio/MelodyMatch").then((module) => ({ default: module.MelodyMatch })),
-);
-const StemGenerator = lazyStudioTool<
-  ComponentProps<typeof import("@/components/studio/StemGenerator").StemGenerator> & object
->("StemGenerator", () =>
-  import("@/components/studio/StemGenerator").then((module) => ({ default: module.StemGenerator })),
 );
 const StemSplitter = lazyStudioTool<
   ComponentProps<typeof import("@/components/studio/StemSplitter").StemSplitter> & object
@@ -544,10 +534,8 @@ function Panels({
     apps: { title: "OTHER APPS", icon: <Cpu className="size-4" /> },
     humbeat: { title: "HUM TO BEAT", icon: <Radio className="size-4" /> },
     stems: { title: "SEPARATE STEMS", icon: <Split className="size-4" /> },
-    coproducer: { title: "AI CO-PRODUCER", icon: <Sparkles className="size-4" /> },
     voice: { title: "CONVERT VOICE", icon: <AudioWaveform className="size-4" /> },
     "audio-converter": { title: "AUDIO CONVERTER", icon: <AudioLines className="size-4" /> },
-    genstem: { title: "GENERATE STEM", icon: <Sparkles className="size-4" /> },
     melodymatch: { title: "MELODY MATCH", icon: <Sparkles className="size-4" /> },
     robotvoice: { title: "ROBOT VOICE GENERATOR", icon: <Bot className="size-4" /> },
     bassgen: { title: "MELODY GENERATOR", icon: <AudioLines className="size-4" /> },
@@ -750,12 +738,7 @@ function Panels({
                 )}
                 {panel === "stems" && (
                   <ToolErrorBoundary name="Separate Stems">
-                    {TEST_MODE ? <TestModeOff name="Separate Stems" /> : <StemSplitter />}
-                  </ToolErrorBoundary>
-                )}
-                {panel === "coproducer" && (
-                  <ToolErrorBoundary name="AI Co-Producer">
-                    {TEST_MODE ? <TestModeOff name="AI Co-Producer" /> : <CoProducer />}
+                    <StemSplitter />
                   </ToolErrorBoundary>
                 )}
                 {panel === "voice" && (
@@ -771,11 +754,6 @@ function Panels({
                 {panel === "robotvoice" && (
                   <ToolErrorBoundary name="Robot Voice Generator">
                     <RobotVoice />
-                  </ToolErrorBoundary>
-                )}
-                {panel === "genstem" && (
-                  <ToolErrorBoundary name="Generate Stem">
-                    {TEST_MODE ? <TestModeOff name="Generate Stem" /> : <StemGenerator />}
                   </ToolErrorBoundary>
                 )}
                 {panel === "bassgen" && (
@@ -926,12 +904,7 @@ function Panels({
               )}
               {panel === "stems" && (
                 <ToolErrorBoundary name="Separate Stems">
-                  {TEST_MODE ? <TestModeOff name="Separate Stems" /> : <StemSplitter />}
-                </ToolErrorBoundary>
-              )}
-              {panel === "coproducer" && (
-                <ToolErrorBoundary name="AI Co-Producer">
-                  {TEST_MODE ? <TestModeOff name="AI Co-Producer" /> : <CoProducer />}
+                  <StemSplitter />
                 </ToolErrorBoundary>
               )}
               {panel === "voice" && (
@@ -947,11 +920,6 @@ function Panels({
               {panel === "robotvoice" && (
                 <ToolErrorBoundary name="Robot Voice Generator">
                   <RobotVoice />
-                </ToolErrorBoundary>
-              )}
-              {panel === "genstem" && (
-                <ToolErrorBoundary name="Generate Stem">
-                  {TEST_MODE ? <TestModeOff name="Generate Stem" /> : <StemGenerator />}
                 </ToolErrorBoundary>
               )}
               {panel === "bassgen" && (

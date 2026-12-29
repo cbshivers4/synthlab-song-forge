@@ -106,24 +106,6 @@ const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   },
 ];
 
-const AI_TOOLS: { icon: React.ReactNode; title: string; body: string }[] = [
-  {
-    icon: <Sparkles className="size-4" />,
-    title: "AI Co-Producer",
-    body: "Ask for chords, basslines, drum patterns, mixing tips or lyrics, then add them to your song.",
-  },
-  {
-    icon: <Wand2 className="size-4" />,
-    title: "Generate Stem",
-    body: "Describe a part and get an audio clip in your song's key and tempo.",
-  },
-  {
-    icon: <AudioLines className="size-4" />,
-    title: "Separate Stems",
-    body: "Split a song into vocals, drums, bass, guitar, piano and single drum pieces.",
-  },
-];
-
 // Hidden until real demo tracks, Detroit photo and quotes are chosen.
 const SHOW_PLACEHOLDER_SECTIONS = false;
 
@@ -323,23 +305,6 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
               ))}
             </ul>
 
-            <section aria-labelledby="ai-tools" className="login-soon">
-              <h2 id="ai-tools" className="login-soon-title">
-                {t("AI tools")}
-                <span className="login-soon-note">{t("Not included in free accounts.")}</span>
-              </h2>
-              <ul className="login-soon-grid">
-                {AI_TOOLS.map((f) => (
-                  <li key={f.title} className="login-auth login-soon-card">
-                    <span className="login-soon-head">
-                      <span className="login-soon-icon text-primary">{f.icon}</span>
-                      <span className="login-soon-name font-semibold">{t(f.title)}</span>
-                    </span>
-                    <p className="login-soon-body">{t(f.body)}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
 
             {SHOW_PLACEHOLDER_SECTIONS && (
               <section id="demo" aria-labelledby="demo-title" className="login-soon">
@@ -546,7 +511,6 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
               <strong>{t("SYNCLAB is free. Save, export and master your songs.")}</strong>
             </p>
             <p className="login-fine">{t("No card, no trial, no time limit.")}</p>
-            <p className="login-fine">{t("AI tools are not included in free accounts.")}</p>
           </div>
         </div>
 

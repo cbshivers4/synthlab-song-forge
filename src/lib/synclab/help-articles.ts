@@ -81,21 +81,21 @@ export const KNOWLEDGE_BASE: Article[] = [
     id: "audio-clip-tools",
     category: "Timeline & editing",
     title: "Audio clip editor: warp, silence, fades, gain, chords and lyrics",
-    tags: "audio clip editor audio tools warp strip silence fades clip gain chords extraction lyrics transcription note pitch melodyne ara waveform",
+    tags: "audio clip editor audio tools warp strip silence fades clip gain chords extraction lyrics words note pitch melodyne ara waveform",
     body: [
       "On a computer, double-click an audio waveform block in the timeline to open AUDIO CLIP EDITOR. On a phone, select the waveform block, open its track menu and choose Edit. This editor is not a separate Studio Tools tile.",
-      "Use CLIP GAIN and the fade controls in the editor. Under AUDIO TOOLS, VOCAL COMP combines selected sections of takes; WARP adjusts timing with markers; STRIP SILENCE separates the audible sections; CHORDS reads chord estimates; LYRICS writes down words; NOTE PITCH detects notes for pitch and timing edits; MELODYNE saves and brings back tuned audio.",
+      "Use CLIP GAIN and the fade controls in the editor. Under AUDIO TOOLS, VOCAL COMP combines selected sections of takes; WARP adjusts timing with markers; STRIP SILENCE separates the audible sections; CHORDS reads chord estimates; LYRICS keeps the words you type for the clip; NOTE PITCH detects notes for pitch and timing edits; MELODYNE saves and brings back tuned audio.",
       "Audio replacements keep earlier audio under Takes, up to eight alternatives for Warp, Note Pitch and Melodyne. Vocal comping keeps all existing originals plus the loaded takes. Choose Save to keep your edits in the account. Synth-note blocks open the piano roll instead; Bounce in place creates an audio block when you want to work on their sound as audio.",
     ],
     can: [
       "Adjust a clip's gain and fades, warp timing without intentionally changing pitch, and split out silence.",
-      "Read estimated chords and edit detected notes on the device, without an AI use.",
-      "Transcribe up to ten minutes of a clip with sign-in and internet on an account that has the AI tools (they aren't part of free accounts); each transcription uses one AI use.",
+      "Read estimated chords and edit detected notes on the device.",
+      "Type a clip's lyrics line by line and copy them out.",
     ],
     cant: [
       "Guarantee accurate chords or individual notes in a dense full mix. Note pitch works best with a single melodic voice; it is not Melodyne's polyphonic editor.",
       "Restore detail lost in a clipped recording. Large timing or pitch changes can produce audible artifacts.",
-      "Transcribe lyrics offline or open the audio editor on a note-only block without first making audio.",
+      "Write lyrics down for you by listening, or open the audio editor on a note-only block without first making audio.",
     ],
   },
   {
@@ -1326,20 +1326,6 @@ export const KNOWLEDGE_BASE: Article[] = [
 
   // ───────────── AI & smart tools ─────────────
   {
-    id: "coproducer",
-    category: "AI & smart tools",
-    title: "AI Co-Producer",
-    tags: "ai co-producer ideas chords basslines drums",
-    body: [
-      "Ask for ideas, chords, basslines or drum patterns. Ideas play as a preview before you add them.",
-    ],
-    can: ["Read your tempo, notes, track list, effects and mixer settings to suggest parts."],
-    cant: [
-      "It can't hear your audio — only your notes and settings.",
-      "It needs sign-in and an internet connection, and counts toward your 25 AI uses a day.",
-    ],
-  },
-  {
     id: "melody-match",
     category: "AI & smart tools",
     title: "Melody Match",
@@ -1367,58 +1353,37 @@ export const KNOWLEDGE_BASE: Article[] = [
     cant: [
       "The singer and robot are voices made by the app, not recorded people, and they sing vowels. Sung words are the spoken AI voice put onto your melody's notes by the app: they sound robotic, not like a human singer.",
       "The spoken voices are AI voices described by how they sound; none is identified by race or background. An accent is the same AI voice speaking with that accent, not a person from that country.",
-      "Spoken words (the repeated sample and Your words) need sign-in, an internet connection and an account that has the AI tools (they aren't part of free accounts), and each new set of words counts as 1 of your 25 AI uses a day. Knobs, Say/Sing and Another one do not use more.",
+      "Spoken words (the repeated sample and Your words) need sign-in, an internet connection and an account that has spoken vocals (they aren't part of free accounts), and each new set of words counts as 1 of your 25 AI uses a day. Knobs, Say/Sing and Another one do not use more.",
       "Voices land as audio at the current tempo and key: if you change the tempo, add them again. They do not follow a bridge octave change.",
-    ],
-  },
-  {
-    id: "generate-stem",
-    category: "AI & smart tools",
-    title: "Generate Stem",
-    tags: "generate stem ai music prompt style mood",
-    body: [
-      "Type a style or mood (for example “warm 90s R&B”), press Generate, then preview and add it to a new track.",
-    ],
-    can: ["Create a new music part from a description in about a minute."],
-    cant: [
-      "Needs sign-in and internet; counts toward your 25 AI uses a day.",
-      "Cleaning a part down to one instrument happens on your device and some bleed can remain.",
     ],
   },
   {
     id: "stems",
     category: "AI & smart tools",
     title: "Separate Stems",
-    tags: "stem separation split vocals drums bass guitar piano kick snare hi-hat hihat toms crash ride cymbals percussion bleed on-device ai demucs",
+    tags: "stem separation split vocals drums bass instrumental music bleed on-device",
     body: [
-      "Load a song, choose AI or On-device (free), tick the parts you want, then play each part and add the ones you want to the timeline.",
-      "AI separation can give you Vocals, Drums, Bass, Guitar, Piano & keys, Other instruments and the Instrumental. Picking Guitar or Piano uses the 6-instrument model; otherwise the fine-tuned 4-part model is used because it leaves the least bleed.",
-      "Split the drums into pieces: pick Kick, Snare, Hi-hat, Toms, Crash, Ride and/or Percussion. The drums are taken out of the song first, then each piece is pulled out separately. Tick “My file is only drums” if your file already has nothing else in it.",
-      "Bleed cleanup runs on your device after the AI is done. It compares every part and turns down sound that clearly belongs to another one. Light keeps the sound natural; Strong removes the most bleed but can thin out quiet tails and reverb. Off gives you exactly what the AI returned.",
-      "A 3-minute song usually takes 3–4 minutes. The Separate button shows how long the AI has been working. You can use other tools while you wait. If the page reloads, open Separate Stems again within the hour and it picks the job up without using another AI use. The finished parts are listed under the Separate button; press Add to timeline (or Add all) to put them in your song as new tracks.",
+      "Load a song or pick a clip from the timeline, tick the parts you want (Vocals, Drums, Bass, Music or the Instrumental), press Separate, then play each part and add the ones you want to the timeline.",
+      "Separation runs on your device: hits go to Drums, centre sounds in the voice range go to Vocals and low notes go to Bass. Nothing is uploaded and it is free.",
     ],
     can: [
-      "Split a song into vocals, drums, bass, guitar, piano/keys and other instruments.",
-      "Split the drums into kick, snare, hi-hat, toms, crash, ride and percussion.",
-      "Reduce bleed between parts with Light or Strong cleanup.",
+      "Split a song of up to 6 minutes into vocals, drums, bass, music and an instrumental.",
+      "Keep the loaded song and the separated parts while you use other tools.",
     ],
     cant: [
-      "No separator can promise zero bleed from a finished mix. Loud parts can leave a faint trace in others, and sounds playing the same notes at the same moment (for example a crash over a snare, or piano doubling the guitar) are the hardest to pull apart.",
-      "Piano & keys is the weakest part of the 6-instrument model, and a heavily processed or distorted mix separates less cleanly.",
-      "Every drum piece is its own AI pass, so picking many pieces takes longer. The song split and the drum split each count as one AI use.",
-      "On-device separation finds vocals by their centre position, so mono files keep vocals mixed in, and it can't split guitar, piano or drum pieces.",
-      "AI separation depends on an outside service, needs files under 40 MB and up to 6 minutes, and may be unavailable at times — On-device always works.",
+      "Expect bleed between parts: no separator can promise zero bleed from a finished mix.",
+      "Vocals are found by their centre position, so mono files keep vocals mixed in, and it can't split guitar, piano or single drum pieces.",
     ],
   },
   {
     id: "ai-limits",
     category: "AI & smart tools",
-    title: "Daily AI limit",
-    tags: "ai limit daily uses quota reset",
+    title: "Spoken vocals daily limit",
+    tags: "ai limit daily uses quota reset spoken vocals voice",
     body: [
-      "Each account gets 25 AI uses per day. They reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).",
+      "Melody Match's spoken vocals are the only part of SYNCLAB made by an AI voice. Accounts that have them get 25 uses per day, reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).",
     ],
-    can: ["If an AI request fails on the provider's side, the use is given back."],
+    can: ["If a request fails on the provider's side, the use is given back."],
     cant: ["The limit can't be raised from inside the app."],
   },
 
@@ -1634,7 +1599,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     tags: "account billing free price cost card payment plan subscription trial premium pro cancel paddle ai tools",
     body: [
       "SYNCLAB is free. There is no card, no trial and no time limit: sign in and you can save projects to your account, export WAV and MP3 files and use mastering and Sound Check.",
-      "The AI tools (Co-Producer, Generate Stem, Separate Stems, spoken vocal samples and lyric transcription) are not part of free accounts. Their screens say so, and nothing asks you to pay.",
+      "Melody Match's spoken vocals are the one thing not part of free accounts. Its screen says so, and nothing asks you to pay.",
       "Settings → Account shows your account as Free.",
       "If you started a paid plan before SYNCLAB became free, Settings → Account still shows it, with Manage payment method and Cancel. Cancelling stops further payments and you keep saving, export and mastering.",
     ],
@@ -1643,7 +1608,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Cancel an older paid plan any time in Settings → Account.",
     ],
     cant: [
-      "The AI tools aren't part of free accounts.",
+      "Melody Match's spoken vocals aren't part of free accounts.",
       "There is no paid plan to buy at the moment.",
     ],
   },

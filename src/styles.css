@@ -27315,9 +27315,7 @@ button[aria-label^="Solo "][aria-pressed="true"] {
 :is(
     [aria-label="humbeat hardware window"],
     [aria-label="stems hardware window"],
-    [aria-label="genstem hardware window"],
     [aria-label="voice hardware window"],
-    [aria-label="coproducer hardware window"],
     [aria-label="melodymatch hardware window"]
   )
   > :first-child

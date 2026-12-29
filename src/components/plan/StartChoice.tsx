@@ -26,7 +26,7 @@ export const FREE_ACCESS_FEATURES = [
   "Upgrade any time",
 ];
 export const FREE_ACCESS_MISSING = [
-  "AI tools (Co-Producer, Generate Stem, Separate Stems)",
+  "Spoken vocals in Melody Match",
   "Mastering",
 ];
 
@@ -35,11 +35,11 @@ export const PRO_FEATURES = [
   "Recording, mixing and the full sound library",
   "Save, export and sync your projects across devices",
 ];
-export const PRO_MISSING = ["AI tools (Co-Producer, Generate Stem, Separate Stems)", "Mastering"];
+export const PRO_MISSING = ["Spoken vocals in Melody Match", "Mastering"];
 
 export const PREMIUM_FEATURES = [
   "Everything in SYNCLAB — nothing left out",
-  "AI music tools: Co-Producer, Generate Stem, Separate Stems",
+  "Spoken vocals in Melody Match",
   "Mastering: the Mastering tool, Sound Check and Studio master on export",
   "All instruments, effects and production tools",
   "Save, export and sync your projects across devices",

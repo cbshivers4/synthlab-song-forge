@@ -106,7 +106,7 @@ function TermsRoute() {
       <h2>9. Payment and subscription terms</h2>
       <p>
         <strong>SYNCLAB is currently free.</strong> No payment card is needed and no new plans are
-        sold; the AI tools are not part of free accounts. The rest of this section applies only to
+        sold; Melody Match's spoken vocals are not part of free accounts. The rest of this section applies only to
         subscriptions started before SYNCLAB became free.
       </p>
       <p>

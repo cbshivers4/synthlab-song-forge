@@ -163,14 +163,7 @@ const TOOLS: Tool[] = [
     panel: "humbeat",
   },
   { id: "stems", label: "Separate Stems", icon: <Scissors className="size-4" />, panel: "stems" },
-  {
-    id: "coproducer",
-    label: "AI Co-Producer",
-    icon: <Waves className="size-4" />,
-    panel: "coproducer",
-  },
   { id: "voice", label: "Convert Voice", icon: <Waves className="size-4" />, panel: "voice" },
-  { id: "genstem", label: "Generate Stem", icon: <Music2 className="size-4" />, panel: "genstem" },
   {
     id: "melodymatch",
     label: "Melody Match",
@@ -228,8 +221,6 @@ const SECTIONS: Section[] = [
     id: "instruments",
     label: "Instruments",
     tools: [
-      "coproducer",
-      "genstem",
       "bassgen",
       "melodymatch",
       "robotvoice",

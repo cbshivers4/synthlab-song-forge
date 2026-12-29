@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import { announceAiUse } from "@/components/studio/AiUsesLeft";
 import { useStudio } from "@/lib/synclab/store";
-import { usePlan } from "@/lib/synclab/plan";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { decodeAudioFile } from "@/lib/synclab/aiff-decode";
 import { downloadBlob } from "@/lib/synclab/bounce";
@@ -18,7 +15,6 @@ import { uid } from "@/lib/synclab/presets";
 import { capturePeaks } from "@/lib/synclab/reverse-recording";
 import { safeFileName } from "@/lib/synclab/sample-export";
 import { sampleOnsets } from "@/lib/synclab/sample-finder";
-import { TEST_MODE } from "@/lib/synclab/test-mode";
 import { positionLabel, stepSeconds, stepsPerBar } from "@/lib/synclab/timebase";
 import { clipRate } from "@/lib/synclab/types";
 import type { AudioClip, Track } from "@/lib/synclab/types";
@@ -34,7 +30,6 @@ import {
   renderPitch,
   renderWarp,
   soundRegions,
-  speechWav,
   stripSilenceClips,
   tidyMarkers,
   warpSegments,
@@ -42,7 +37,6 @@ import {
   type SungNote,
   type WarpMarker,
 } from "@/lib/synclab/clip-tools";
-import { transcribeLyricsFn } from "@/utils/lyrics.functions";
 import { ClipComping } from "./ClipComping";
 import { compClipSignature } from "@/lib/synclab/vocal-comp";
 
@@ -63,7 +57,6 @@ interface Loaded {
   peaks: number[];
 }
 const pause = () => new Promise<void>((r) => setTimeout(r, 0));
-const LYRIC_LIMIT_SECONDS = 600;
 
 /**
  * Warp, strip silence, chords, lyrics, note pitch and the Melodyne round trip for one
@@ -79,8 +72,6 @@ export function ClipTools({
   onClose: () => void;
 }) {
   const { updateClip, updateTrack, addTrack, transport } = useStudio();
-  const { requirePremium } = usePlan();
-  const transcribe = useServerFn(transcribeLyricsFn);
   const [tab, setTab] = useState<Tab | null>(null);
   const [audio, setAudio] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -302,45 +293,6 @@ export function ClipTools({
                   busy={busy}
                   place={(t) => positionLabel(Math.floor(songStep(t)))}
                   onChange={(lyrics) => updateClip(track.id, clip.id, { lyrics })}
-                  onWrite={() => {
-                    if (TEST_MODE) {
-                      toast("Lyric transcription is switched off in test mode.");
-                      return;
-                    }
-                    if (length > LYRIC_LIMIT_SECONDS) {
-                      toast("This clip is too long", {
-                        description: "Trim it to ten minutes or less, then try again.",
-                      });
-                      return;
-                    }
-                    if (!requirePremium("Lyric transcription")) return;
-                    void run("Writing down the lyrics…", async () => {
-                      const form = new FormData();
-                      form.append(
-                        "file",
-                        new Blob([speechWav(audio.mono, audio.sr) as BlobPart], {
-                          type: "audio/wav",
-                        }),
-                        "clip.wav",
-                      );
-                      let res: Awaited<ReturnType<typeof transcribe>>;
-                      try {
-                        res = await transcribe({ data: form });
-                      } catch (e) {
-                        const msg = e instanceof Error ? e.message : "";
-                        throw new Error(
-                          /unauthor|401|sign in|jwt|session/i.test(msg)
-                            ? "Sign in to write down lyrics, then try again."
-                            : msg || "The lyrics couldn't be written down. Try again in a moment.",
-                        );
-                      }
-                      announceAiUse();
-                      if (!res.ok) throw new Error(res.error);
-                      updateClip(track.id, clip.id, { lyrics: res.lines });
-                      if (res.lines.length) toast.success("Lyrics written down");
-                      else toast("No words were heard in this clip.");
-                    });
-                  }}
                 />
               )}
               {tab === "pitch" && audio && (
@@ -872,7 +824,7 @@ function ChordTool({
         </ul>
       )}
       <Note>
-        Reads the chords one beat at a time, on your computer — no AI use. It listens for major,
+        Reads the chords one beat at a time, on your computer. It listens for major,
         minor, 7th, sus and diminished chords and is a best reading, most reliable on keys, pads and
         guitar; check it by ear. Read again after trimming or moving the clip.
       </Note>
@@ -886,13 +838,11 @@ function LyricTool({
   clip,
   busy,
   place,
-  onWrite,
   onChange,
 }: {
   clip: AudioClip;
   busy: string;
   place: (t: number) => string;
-  onWrite: () => void;
   onChange: (lyrics: AudioClip["lyrics"]) => void;
 }) {
   const lines = clip.lyrics ?? [];
@@ -904,9 +854,9 @@ function LyricTool({
           variant="secondary"
           className={toolButton}
           disabled={Boolean(busy)}
-          onClick={onWrite}
+          onClick={() => onChange([...lines, { t: null, text: "" }])}
         >
-          {lines.length ? "WRITE DOWN AGAIN" : "WRITE DOWN LYRICS"}
+          ADD A LINE
         </Button>
         <Button
           size="sm"
@@ -952,8 +902,7 @@ function LyricTool({
         </ul>
       )}
       <Note>
-        Sends this clip's audio to the AI lyric writer and brings back each line with its bar and
-        time. Uses 1 AI use. Works best on a vocal on its own; you can correct any line by typing.
+        Type the words of this clip line by line. They are saved with the song and can be copied.
       </Note>
     </>
   );

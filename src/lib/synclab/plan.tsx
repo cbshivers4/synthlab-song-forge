@@ -830,7 +830,7 @@ export function PlanStatusPanel() {
         {tier === "open" && (
           <p>
             SYNCLAB is free. Saving, export and mastering are included. No card is needed and
-            nothing is charged. The AI tools aren't part of free accounts.
+            nothing is charged. Melody Match's spoken vocals aren't part of free accounts.
           </p>
         )}
         {tier === "free_access" && trialEndsAt !== null && (

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "SYNCLAB is a free music studio in your browser. Save, export and master your songs with no card, no trial and no time limit. AI tools are not included.",
+          "SYNCLAB is a free music studio in your browser. Save, export and master your songs with no card, no trial and no time limit. Melody Match's spoken vocals are not included.",
       },
       { property: "og:title", content: "SYNCLAB is free — no card needed" },
       {
@@ -35,7 +35,7 @@ const INCLUDED = [
 ];
 
 const NOT_INCLUDED = [
-  "AI tools: Co-Producer, Generate Stem, Separate Stems, spoken vocal samples and lyric transcription",
+  "Spoken vocals in Melody Match",
 ];
 
 function Check({ children }: { children: string }) {
