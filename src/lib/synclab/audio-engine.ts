@@ -4960,6 +4960,14 @@ export class SyncLabEngine {
     g.connect(this.master);
     osc.start(t);
     osc.stop(t + duration + 0.02);
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
+    return () => {
+      try { osc.stop(); } catch { /* Already ended. */ }
+      g.disconnect();
+    };
   }
 
   private vintageDrumBuffers = new Map<string, AudioBuffer>();

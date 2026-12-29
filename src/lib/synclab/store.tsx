@@ -81,6 +81,7 @@ import { previewTrack } from "./note-preview";
 import { bendCents, playbackPreferences } from "./preferences";
 import { toast } from "sonner";
 import { getEngine } from "./audio-engine";
+import { startArmedMetronome } from "./armed-metronome";
 import { phoneOutputDevice, playbackScheduleAhead } from "./phone-output";
 import {
   stepsPerBar,
@@ -832,6 +833,28 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   tracksStateRef.current = tracks;
   const tracksRef = useRef(tracks);
   tracksRef.current = trackEdits.view(tracks);
+  const armedKey = tracks.filter((t) => t.armed).map((t) => t.id).sort().join("|");
+  const [stoppedArmKey, setStoppedArmKey] = useState<string | null>(null);
+  const armedClickStopRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (stoppedArmKey !== null && stoppedArmKey !== armedKey) setStoppedArmKey(null);
+    if (!armedKey || stoppedArmKey === armedKey || transport.playing ||
+        transport.recording || transport.countInLeft != null) return;
+    const engine = getEngine();
+    const ctx = engine.init();
+    const stop = startArmedMetronome(
+      () => ctx.currentTime,
+      (accent, when) => engine.playClick(accent, when),
+      transport.bpm,
+      transport.beatsPerBar ?? 4,
+    );
+    armedClickStopRef.current = stop;
+    return () => {
+      stop();
+      if (armedClickStopRef.current === stop) armedClickStopRef.current = null;
+    };
+  }, [armedKey, stoppedArmKey, transport.playing, transport.recording,
+      transport.countInLeft, transport.bpm, transport.beatsPerBar]);
   const liveTracks = useCallback(
     (edit: (ts: Track[]) => Track[], hardware: boolean | "rest" = false) => {
       const before = tracksRef.current;
@@ -2888,6 +2911,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const updateTrack = useCallback(
     (id: string, rawPatch: Partial<Track>) => {
+      // Phone browsers require the audio unlock inside the actual ARM tap.
+      if (rawPatch.armed === true) getEngine().init();
       // A hand press of mute/solo outside a take replaces that button's recorded presses.
       const patch = manualSwitchPatch(rawPatch, isTakingSwitches());
       touchAutomation(id, patch);
@@ -5218,6 +5243,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setNotes: (trackId, notes) => updateTrack(trackId, { notes, printedAudio: false }),
       setTransport: (t) => setTransportState((s) => ({ ...s, ...t })),
       togglePlay: () => {
+        armedClickStopRef.current?.();
+        setStoppedArmKey(armedKey);
         getEngine().init();
         const start = playStartStep(transportRef.current);
         // The moving playhead store still holds the old final step during this render;
@@ -5233,6 +5260,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       pause: () => setTransportState((s) => ({ ...s, playing: false, paused: true })),
       toggleRecord: () => {
         if (finalizingRef.current) return;
+        armedClickStopRef.current?.();
+        setStoppedArmKey(armedKey);
         const engine = getEngine();
         engine.init();
         // Sampler pads play internal audio, so they record like instruments
@@ -5474,6 +5503,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
       },
       stop: () => {
+        armedClickStopRef.current?.();
+        setStoppedArmKey(armedKey);
         stopLiveArps();
         releaseLatched();
         return endRecording(true);

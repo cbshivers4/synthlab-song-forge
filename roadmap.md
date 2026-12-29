@@ -1,3 +1,8 @@
+# Current — Audible tempo when arming
+- [x] Arming a track while stopped sounds a steady metronome at the current tempo, with the first beat accented. Shared phone/computer and MIDI arm state; no song start or recording until requested.
+- [x] Disarm or Stop silences the guide; rearm starts it again. Play/Record hand off without doubled clicks; existing recording count-in and its slim phone strip retained. Metronome sound/volume preferences retained.
+- [x] Five focused timing/audio-unlock tests pass. Real master-audio capture in local test mode at 1280×1800 and 360×670 measured 0.5-second beats at the demo's 120 BPM; disarm, Stop, rearm and recording count-in passed. Physical phone/controller not checked.
+
 # Current — Restyle four tools; remove only stem separation
 - [x] Keep Hum to Beat, Convert Voice and Mastering; restore Generate Stem with its previous AI-access rules and music model, without stem separation.
 - [x] Clearer lettering, larger mastering/pitch knobs and teal/blue white-letter buttons on those four tools only, phone and computer. Other instruments/effects unchanged.
