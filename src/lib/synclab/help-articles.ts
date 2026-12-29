@@ -90,7 +90,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     can: [
       "Adjust a clip's gain and fades, warp timing without intentionally changing pitch, and split out silence.",
       "Read estimated chords and edit detected notes on the device, without an AI use.",
-      "Transcribe up to ten minutes of a clip with sign-in, internet and Premium access; each transcription uses one AI use.",
+      "Transcribe up to ten minutes of a clip with sign-in and internet on an account that has the AI tools (they aren't part of free accounts); each transcription uses one AI use.",
     ],
     cant: [
       "Guarantee accurate chords or individual notes in a dense full mix. Note pitch works best with a single melodic voice; it is not Melodyne's polyphonic editor.",
@@ -319,7 +319,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Play together in time over the internet — each person presses Play on their own device.",
       "Merge two edits to the same channel made at the same moment: the last change wins.",
       "Undo someone else's change — Undo only steps back through your own edits.",
-      "Save without a plan: invited people need the free trial or a plan to press Save, like any song. Only the owner can delete the song.",
+      "Only the owner can delete the song.",
       "Send invitation emails automatically.",
     ],
   },
@@ -1207,7 +1207,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Check how the master holds up on other systems before you release it.",
     ],
     cant: [
-      "Mastering is part of the Premium plan ($19.95/month or $239.40/year) and its 14-day trial. Pro and Free Access don't include it.",
+      "Mastering is free for every account.",
       "Sound Check places are modelled from typical speakers and rooms, not measured from a real car or club, and they are never saved into your file.",
     ],
   },
@@ -1367,7 +1367,7 @@ export const KNOWLEDGE_BASE: Article[] = [
     cant: [
       "The singer and robot are voices made by the app, not recorded people, and they sing vowels. Sung words are the spoken AI voice put onto your melody's notes by the app: they sound robotic, not like a human singer.",
       "The spoken voices are AI voices described by how they sound; none is identified by race or background. An accent is the same AI voice speaking with that accent, not a person from that country.",
-      "Spoken words (the repeated sample and Your words) need sign-in, Premium and an internet connection, and each new set of words counts as 1 of your 25 AI uses a day. Knobs, Say/Sing and Another one do not use more.",
+      "Spoken words (the repeated sample and Your words) need sign-in, an internet connection and an account that has the AI tools (they aren't part of free accounts), and each new set of words counts as 1 of your 25 AI uses a day. Knobs, Say/Sing and Another one do not use more.",
       "Voices land as audio at the current tempo and key: if you change the tempo, add them again. They do not follow a bridge octave change.",
     ],
   },
@@ -1530,7 +1530,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Keep exported MP3/MP4 files in your account library.",
     ],
     cant: [
-      "Exporting needs Free Access or a plan. The Studio master finish on export is part of Premium.",
+      "Exporting and the Studio master finish are free for every account.",
       "M4A and OGG depend on what your browser supports.",
       "Studio master polishes a mix; it can't repair one. Stems are never mastered, so they line up when combined.",
     ],
@@ -1630,25 +1630,21 @@ export const KNOWLEDGE_BASE: Article[] = [
   {
     id: "plans",
     category: "Account & billing",
-    title: "Free Access, Pro and Premium plans",
-    tags: "account billing trial free access premium plan price subscription paddle cancel monthly yearly countdown card payment failed",
+    title: "SYNCLAB is free",
+    tags: "account billing free price cost card payment plan subscription trial premium pro cancel paddle ai tools",
     body: [
-      "There are three ways to try SYNCLAB for 14 days. Free Access needs no card: you can save projects and export WAV/MP3, without the AI tools or mastering. It can be used once per account and is never charged.",
-      "There are two paid plans, each with a 14-day trial that needs a card. Pro is $9.95/month or $119.40/year and has everything except the AI tools and mastering. Premium is $19.95/month or $239.40/year and has everything, including the AI tools (Co-Producer, Generate Stem, Separate Stems) and mastering. Nothing is charged during the 14 days. If you don't cancel, the plan you chose continues on the date shown before checkout.",
-      'Settings → Account → Plan & trial shows your plan, the days remaining (for example "3 days remaining" or "Trial expires tomorrow") and the exact end date.',
-      "From the same card you can move between Pro and Premium, switch between monthly and yearly, update your card (Manage payment method) and cancel. Cancelling during the trial means you are never charged; on a paid plan it stays on until the paid period ends. Changed your mind? Press Keep my plan.",
-      "If a payment fails, a red notice asks you to update your card. Our payment partner, Paddle, tries again automatically; your plan stays on while it retries.",
-      "When Free Access or a plan ends, the account goes back to the free version: you can still make music and open your songs, but saving, export, mastering and AI tools need a plan. Nothing in your account is deleted.",
-      "In the phone apps, the App Store or Google Play handles billing instead.",
+      "SYNCLAB is free. There is no card, no trial and no time limit: sign in and you can save projects to your account, export WAV and MP3 files and use mastering and Sound Check.",
+      "The AI tools (Co-Producer, Generate Stem, Separate Stems, spoken vocal samples and lyric transcription) are not part of free accounts. Their screens say so, and nothing asks you to pay.",
+      "Settings → Account shows your account as Free.",
+      "If you started a paid plan before SYNCLAB became free, Settings → Account still shows it, with Manage payment method and Cancel. Cancelling stops further payments and you keep saving, export and mastering.",
     ],
     can: [
-      "Save and export with Free Access, Pro or Premium.",
-      "Use the AI tools and mastering with Premium or its trial.",
-      "Cancel any time in Settings → Account (website) or your store subscriptions (apps).",
+      "Save, export and master your songs for free.",
+      "Cancel an older paid plan any time in Settings → Account.",
     ],
     cant: [
-      "The AI tools aren't part of Free Access or the free version.",
-      "Store prices and trials in the phone apps are set by Apple and Google and may differ.",
+      "The AI tools aren't part of free accounts.",
+      "There is no paid plan to buy at the moment.",
     ],
   },
   {

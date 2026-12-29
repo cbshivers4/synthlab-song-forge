@@ -144,7 +144,7 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
               )}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              {t("Opens in your browser. Free Access for 14 days, no card needed.")}
+              {t("Opens in your browser. Free, no card needed.")}
             </p>
           </div>
           <figure className="overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
@@ -208,7 +208,7 @@ export function PromoPage({ audience, headline, subheadline, slug, source }: Pro
               {t("Make your next track today")}
             </h2>
             <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-              {t("Start with Free Access for 14 days. No card, nothing to install.")}
+              {t("Free to use. No card, nothing to install.")}
             </p>
             {cta("mt-7")}
           </div>

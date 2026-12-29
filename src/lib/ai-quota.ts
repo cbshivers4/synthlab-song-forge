@@ -14,7 +14,7 @@ export type Reservation =
 export const limitMessage = () =>
   `You've used all ${AI_DAILY_LIMIT} AI uses for today. They reset at midnight UTC (7 PM Detroit time in winter, 8 PM in summer).`;
 
-export const PREMIUM_AI_MESSAGE = 
+export const PREMIUM_AI_MESSAGE =
   "The AI tools aren't included in free SYNCLAB accounts. Everything else is free.";
 
 /**

@@ -1,9 +1,10 @@
 # Current — SYNCLAB free, no card
 - Rule (owner, Dec 28 2026): the whole app is free with no card; AI tools stay off for free accounts (founder and existing Premium only); stop charging the one $9.95 subscriber.
-- [ ] Plan rules, account card and badge; saving allowed for every signed-in account in the database; mastering free.
-- [ ] Remove prices and trial offers from sign-in, pricing, promo pages, help, legal pages and campaign email copy (with translations).
-- [ ] Cancel the existing $9.95 subscription's future charges.
-- [ ] Check in the preview on phone and computer.
+- [x] Plan rules, account card and badge; database lets every signed-in account save; mastering free; AI tools unchanged (founder + older Premium).
+- [x] Prices and trial offers removed from sign-in, pricing, promo pages, help, legal pages and campaign email copy (six languages).
+- [x] The only subscription was a test-mode one (no real money; no live subscriptions exist); set to cancel at its period end.
+- [x] Sign-in and pricing pages checked at 1280×1800 and 360×670; 1,853 tests and build pass. Not exercised: a real non-founder account saving a song and seeing its account card (no such test login here).
+- [ ] Owner: the 30-day emails are sent from Loops, so the copy there still mentions trials and prices until it is replaced with the new wording shown on the founder dashboard.
 
 # Current — Repeated playback freezes
 - Measured a 12-channel Melody Match song on a deliberately slowed (4×) computer: the screen was saturated by track level meters re-laying-out the timeline 20×/s, the whole ruler redrawing every step, every track row and clip redrawing on Play/Stop, and silent synth parts being built for every note.

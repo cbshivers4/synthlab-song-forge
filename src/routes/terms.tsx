@@ -25,7 +25,7 @@ export const Route = createFileRoute("/terms")({
 
 function TermsRoute() {
   return (
-    <LegalPage title="Terms & Conditions" updated="21 September 2026">
+    <LegalPage title="Terms & Conditions" updated="28 December 2026">
       <p>
         SYNCLAB ("SYNCLAB", "we", "us") is a sole proprietorship based in Detroit, Michigan, United
         States. These terms form an agreement between you and SYNCLAB. Questions:{" "}
@@ -105,8 +105,13 @@ function TermsRoute() {
 
       <h2>9. Payment and subscription terms</h2>
       <p>
-        Plans and prices are shown on our <strong>Pricing</strong> page. Payment, billing, currency,
-        tax, cancellation and refund mechanics are handled by Paddle under the{" "}
+        <strong>SYNCLAB is currently free.</strong> No payment card is needed and no new plans are
+        sold; the AI tools are not part of free accounts. The rest of this section applies only to
+        subscriptions started before SYNCLAB became free.
+      </p>
+      <p>
+        For those subscriptions, payment, billing, currency, tax, cancellation and refund mechanics
+        are handled by Paddle under the{" "}
         <a
           className="underline"
           href="https://www.paddle.com/legal/checkout-buyer-terms"
@@ -120,11 +125,9 @@ function TermsRoute() {
         between monthly and yearly is prorated automatically.
       </p>
       <p>
-        <strong>Free Access</strong> lasts 14 days, needs no payment card, can be used once per
-        account and is never charged. The <strong>Pro and Premium trials</strong> last 14 days and
-        need a payment card; nothing is charged during the trial. If you do not cancel before the
-        trial ends, the plan you chose renews automatically at the price shown before checkout. You
-        can cancel at any time in Settings → Account.
+        Trials started before SYNCLAB became free lasted 14 days and nothing was charged during a
+        trial. A plan that was not cancelled renews automatically at the price shown before checkout
+        until you cancel in Settings → Account.
       </p>
 
       <h2>10. Merchant of Record</h2>

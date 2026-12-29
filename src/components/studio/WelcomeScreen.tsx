@@ -326,9 +326,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
             <section aria-labelledby="ai-tools" className="login-soon">
               <h2 id="ai-tools" className="login-soon-title">
                 {t("AI tools")}
-                <span className="login-soon-note">
-                  {t("Ready in the studio — 25 AI uses per person per day.")}
-                </span>
+                <span className="login-soon-note">{t("Not included in free accounts.")}</span>
               </h2>
               <ul className="login-soon-grid">
                 {AI_TOOLS.map((f) => (
@@ -393,11 +391,9 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
               className="login-btn-primary login-trial w-full"
               onClick={() => setMode("signup")}
             >
-              {t("START FREE TRIAL")}
+              {t("START FREE")}
             </Button>
-            <p className="login-fine login-trial-note">
-              {t("14 days free · no card needed for Free Access")}
-            </p>
+            <p className="login-fine login-trial-note">{t("Free · no card needed")}</p>
             <p className="login-fine login-browser-note">
               {t("Works in Chrome, Edge, Safari and Firefox. Best on desktop.")}
             </p>
@@ -546,20 +542,11 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
               </Button>
             )}
 
-            <ul className="login-plans" aria-label={t("Plans")}>
-              <li>
-                <strong>PRO</strong> {t("$9.95/month or $119.40/year")}
-                <span>{t("Everything except AI tools and mastering")}</span>
-              </li>
-              <li className="login-plan-top">
-                <strong>PREMIUM</strong> {t("$19.95/month or $239.40/year")}
-                <span>{t("Everything, with AI tools and mastering")}</span>
-              </li>
-            </ul>
-            <p className="login-fine">{t("Both plans are free for the first 14 days.")}</p>
             <p className="login-fine">
-              {t("Free version: make music, but projects can’t be saved.")}
+              <strong>{t("SYNCLAB is free. Save, export and master your songs.")}</strong>
             </p>
+            <p className="login-fine">{t("No card, no trial, no time limit.")}</p>
+            <p className="login-fine">{t("AI tools are not included in free accounts.")}</p>
           </div>
         </div>
 

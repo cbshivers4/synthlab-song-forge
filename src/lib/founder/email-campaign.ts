@@ -1,17 +1,16 @@
 /**
- * The 30-day "why SYNCLAB" campaign for accounts that haven't picked a plan yet.
+ * The 30-day "why SYNCLAB" campaign for new accounts. SYNCLAB is free, so no email sells a plan
+ * or mentions the AI tools (they aren't part of free accounts).
  * The emails are written here and shown on the founder dashboard; Loops sends them
  * (a Loop triggered by the CAMPAIGN_EVENT, each email filtered to isPaid = false so
  * it stops the moment someone pays). Every claim matches what the app really does.
  */
-import { PLAN_PRICES, TRIAL_DAYS } from "@/lib/synclab/plan-tier";
 
 /** Loops event that starts the campaign for one contact. */
 export const CAMPAIGN_EVENT = "campaign_start";
 /** Loops event sent when an account starts a trial or pays. */
 export const PAID_EVENT = "plan_paid";
 export const CAMPAIGN_DAYS = 30;
-export const PRICING_URL = "https://synclabsapp.com/pricing";
 export const STUDIO_URL = "https://synclabsapp.com";
 
 export interface CampaignEmail {
@@ -25,8 +24,6 @@ export interface CampaignEmail {
   cta: { label: string; url: string };
 }
 
-const monthly = PLAN_PRICES.monthly.label;
-const yearly = PLAN_PRICES.yearly.label;
 const SIGN_OFF = "— The SYNCLAB team, Detroit";
 
 export const CAMPAIGN_EMAILS: CampaignEmail[] = [
@@ -92,16 +89,16 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
   },
   {
     day: 7,
-    subject: "One week in — don't lose your work",
-    preview: `The free version can't save projects. Pro can, from ${monthly}/month.`,
+    subject: "One week in — keep every song you make",
+    preview: "Saving your projects is free.",
     heading: "Keep every song you make",
     paragraphs: [
       "Hi there,",
-      "You've had SYNCLAB for a week. One thing to know: the free version can't save projects, so a closed tab means a lost song.",
-      `Pro saves your projects to your account so you can reopen them on any device. Start with a ${TRIAL_DAYS}-day free trial — nothing is charged until day ${TRIAL_DAYS}, and you can cancel before then.`,
+      "You've had SYNCLAB for a week. Press Save and your project is kept in your account, so you can reopen it on any device.",
+      "SYNCLAB is free: no card, no trial and no time limit.",
       SIGN_OFF,
     ],
-    cta: { label: `Start your ${TRIAL_DAYS}-day free trial`, url: PRICING_URL },
+    cta: { label: "Open the studio", url: STUDIO_URL },
   },
   {
     day: 10,
@@ -122,28 +119,27 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
   },
   {
     day: 13,
-    subject: "Pull any song apart into stems",
-    preview: "Separate vocals, drums, bass and more.",
-    heading: "Stem separation",
+    subject: "Sample anything: the Pad Sampler",
+    preview: "Chop, pitch and play your own sounds on pads.",
+    heading: "Your own sounds on pads",
     paragraphs: [
       "Hi there,",
-      "Load a song into Separate Stems and pull out the vocals, drums, bass and other parts — even individual drum pieces like kick, snare and hi-hat. Then add them to your timeline to remix or practise along.",
-      "AI tools have a daily limit per account. Separation is very good but can't promise zero bleed on every song.",
+      "Load a sound into the Pad Sampler, chop it into slices and play them on the pads or your keyboard. Record straight from a microphone or a turntable too.",
       SIGN_OFF,
     ],
-    cta: { label: "Separate a song", url: STUDIO_URL },
+    cta: { label: "Open the Pad Sampler", url: STUDIO_URL },
   },
   {
     day: 16,
-    subject: "Your AI Co-Producer",
-    preview: "Ideas for chords, drums and arrangement when you're stuck.",
+    subject: "Stuck? Let the studio play along",
+    preview: "Melody Generator, Live Drummer and Live Keys.",
     heading: "Never stare at an empty timeline",
     paragraphs: [
       "Hi there,",
-      "Stuck? Ask the AI Co-Producer for chord ideas, drum patterns or what to add next. Or hum a melody and turn it into a beat with Hum to Beat.",
+      "The Melody Generator writes basslines and melodies you can edit note by note. Live Drummer and Live Keys play along with your song in the style you pick.",
       SIGN_OFF,
     ],
-    cta: { label: "Ask the Co-Producer", url: STUDIO_URL },
+    cta: { label: "Open the studio", url: STUDIO_URL },
   },
   {
     day: 20,
@@ -153,10 +149,10 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
     paragraphs: [
       "Hi there,",
       "The mastering suite makes your mix louder and more polished. Then use Sound Check to hear how it plays in a car, a club, on a Walkman, at home and more.",
-      "Mastering and Sound Check are part of Premium. Exporting finished WAV and MP3 files is part of Pro and Premium.",
+      "Mastering, Sound Check and exporting finished WAV and MP3 files are all free.",
       SIGN_OFF,
     ],
-    cta: { label: "See the plans", url: PRICING_URL },
+    cta: { label: "Open Mastering", url: STUDIO_URL },
   },
   {
     day: 24,
@@ -177,29 +173,27 @@ export const CAMPAIGN_EMAILS: CampaignEmail[] = [
     heading: "One account, all your devices",
     paragraphs: [
       "Hi there,",
-      "With Pro your projects are saved to your account, so you can start a song on your computer and keep working on your phone or tablet.",
-      `Pro is ${monthly} a month, or ${yearly} a year. Premium adds the AI tools and mastering for ${PLAN_PRICES.premium_monthly.label} a month. Try either free for ${TRIAL_DAYS} days first.`,
+      "Your saved projects live in your account, so you can start a song on your computer and keep working on your phone or tablet.",
       SIGN_OFF,
     ],
-    cta: { label: "Choose a plan", url: PRICING_URL },
+    cta: { label: "Open the studio", url: STUDIO_URL },
   },
   {
     day: 30,
     subject: "Ready to finish your first song?",
-    preview: `Save and export with Pro, master with Premium — ${TRIAL_DAYS} days free.`,
+    preview: "Save, export and master — all free.",
     heading: "Everything you need to finish",
     paragraphs: [
       "Hi there,",
-      "Over the last month you've seen what SYNCLAB can do. Pro unlocks the parts that turn ideas into finished songs:",
-      `Start your ${TRIAL_DAYS}-day free trial today. Nothing is charged until day ${TRIAL_DAYS}, and you can cancel any time before.`,
+      "Over the last month you've seen what SYNCLAB can do. Everything you need to turn an idea into a finished song is free:",
       SIGN_OFF,
     ],
     bullets: [
       "Save projects to your account and reopen them anywhere",
       "Export finished WAV and MP3 files",
-      "Master your songs and use the AI tools with Premium",
+      "Master your songs and check them with Sound Check",
     ],
-    cta: { label: `Start your free trial`, url: PRICING_URL },
+    cta: { label: "Open the studio", url: STUDIO_URL },
   },
 ];
 

@@ -224,7 +224,7 @@ export function ShareSongDialog({
                 </div>
                 <p className="text-xs text-muted-foreground">
                   They sign in to SYNCLAB with that email and find the song under Recent files.
-                  Saving changes needs a plan or the free trial.
+                  Saving is free for them too.
                 </p>
               </div>
             )}

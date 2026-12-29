@@ -1,5 +1,22 @@
 /** Simplified Chinese. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "Free · no card needed": "免费 · 无需银行卡",
+  "SYNCLAB is free. Save, export and master your songs.":
+    "SYNCLAB 免费。保存、导出并母带处理你的歌曲。",
+  "No card, no trial, no time limit.": "无需银行卡，无试用期，无时间限制。",
+  "AI tools are not included in free accounts.": "免费账户不包含 AI 工具。",
+  "Not included in free accounts.": "免费账户不包含。",
+  "SYNCLAB is free": "SYNCLAB 免费",
+  "No card, no trial and no time limit. Create an account to save your songs, export WAV and MP3 files and master them.":
+    "无需银行卡，无试用期，无时间限制。创建账户即可保存歌曲、导出 WAV 和 MP3 文件并进行母带处理。",
+  Included: "包含",
+  "Saving projects to your account": "将项目保存到你的账户",
+  "WAV and MP3 export": "WAV 和 MP3 导出",
+  "AI tools: Co-Producer, Generate Stem, Separate Stems, spoken vocal samples and lyric transcription":
+    "AI 工具：Co-Producer、Generate Stem、Separate Stems、语音人声采样和歌词转写",
+  "No payment is taken anywhere in SYNCLAB.": "SYNCLAB 中不会收取任何费用。",
+  "Opens in your browser. Free, no card needed.": "在浏览器中打开。免费，无需银行卡。",
+  "Free to use. No card, nothing to install.": "免费使用。无需银行卡，无需安装。",
   Language: "语言",
   Pricing: "价格",
   Terms: "服务条款",

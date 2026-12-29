@@ -22,11 +22,11 @@ export const Route = createFileRoute("/refunds")({
 
 function RefundsRoute() {
   return (
-    <LegalPage title="Refund Policy" updated="21 September 2026">
+    <LegalPage title="Refund Policy" updated="28 December 2026">
       <p>
-        You can try SYNCLAB free for 14 days in two ways. Free Access needs no card and is never
-        charged. The Pro and Premium trials need a card, but nothing is charged during the 14 days —
-        cancel before the trial ends (Settings → Account) and you won't be charged at all.
+        SYNCLAB is currently free: no card is needed and nothing is charged, so there is nothing to
+        refund for a free account. This policy applies to subscriptions that were started before
+        SYNCLAB became free.
       </p>
 
       <h2>30-day money-back guarantee</h2>
@@ -48,15 +48,14 @@ function RefundsRoute() {
       <h2>After a refund</h2>
       <p>
         Refunds are returned to the original payment method, usually within 5-10 business days
-        depending on your bank. The subscription ends and Pro features (export, mastering saves and
-        cloud saving) return to the free level; your projects stay in your account.
+        depending on your bank. The subscription ends; your projects stay in your account, and
+        saving, export and mastering remain free.
       </p>
 
       <h2>Cancelling instead</h2>
       <p>
-        You can cancel at any time from the upgrade panel in the app or via paddle.net. Cancelling
-        stops future renewals and you keep Pro access until the end of the period you already paid
-        for.
+        You can cancel at any time in Settings → Account in the app or via paddle.net. Cancelling
+        stops future renewals. Saving, export and mastering remain free.
       </p>
 
       <p>

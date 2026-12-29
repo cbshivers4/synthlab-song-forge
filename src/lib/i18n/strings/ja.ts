@@ -1,5 +1,22 @@
 /** Japanese. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "Free · no card needed": "無料・カード不要",
+  "SYNCLAB is free. Save, export and master your songs.":
+    "SYNCLABは無料です。曲の保存、書き出し、マスタリングができます。",
+  "No card, no trial, no time limit.": "カード不要、トライアルなし、期限なし。",
+  "AI tools are not included in free accounts.": "AIツールは無料アカウントには含まれません。",
+  "Not included in free accounts.": "無料アカウントには含まれません。",
+  "SYNCLAB is free": "SYNCLABは無料です",
+  "No card, no trial and no time limit. Create an account to save your songs, export WAV and MP3 files and master them.":
+    "カード不要、トライアルなし、期限なし。アカウントを作成すると、曲の保存、WAV・MP3の書き出し、マスタリングができます。",
+  Included: "含まれるもの",
+  "Saving projects to your account": "プロジェクトをアカウントに保存",
+  "WAV and MP3 export": "WAV・MP3書き出し",
+  "AI tools: Co-Producer, Generate Stem, Separate Stems, spoken vocal samples and lyric transcription":
+    "AIツール：Co-Producer、Generate Stem、Separate Stems、話し声のボーカルサンプル、歌詞の文字起こし",
+  "No payment is taken anywhere in SYNCLAB.": "SYNCLABでは支払いは一切発生しません。",
+  "Opens in your browser. Free, no card needed.": "ブラウザで開きます。無料、カード不要。",
+  "Free to use. No card, nothing to install.": "無料で使えます。カード不要、インストール不要。",
   Language: "言語",
   Pricing: "料金",
   Terms: "利用規約",

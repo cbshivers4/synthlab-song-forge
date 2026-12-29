@@ -616,7 +616,10 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     <PlanContext.Provider value={value}>
       <PaymentTestModeBanner />
       {children}
-      <Dialog open={!APP_IS_FREE && dialog === "choice"} onOpenChange={(o) => !o && setDialog("none")}>
+      <Dialog
+        open={!APP_IS_FREE && dialog === "choice"}
+        onOpenChange={(o) => !o && setDialog("none")}
+      >
         <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display uppercase tracking-widest">
@@ -653,10 +656,10 @@ export function PlanProvider({ children }: { children: ReactNode }) {
               {APP_IS_FREE && !subActive
                 ? ""
                 : blocked?.premium && !aiOk
-                ? `${blocked.label} is part of SYNCLAB Premium (${PLAN_PRICES.premium_monthly.label} a month). `
-                : blocked && !isPro
-                  ? `${blocked.label} needs Free Access or a plan. `
-                  : ""}
+                  ? `${blocked.label} is part of SYNCLAB Premium (${PLAN_PRICES.premium_monthly.label} a month). `
+                  : blocked && !isPro
+                    ? `${blocked.label} needs Free Access or a plan. `
+                    : ""}
               {subActive
                 ? APP_IS_FREE
                   ? "Update your card or cancel below."

@@ -1,5 +1,23 @@
 /** Spanish. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "Free · no card needed": "Gratis · sin tarjeta",
+  "SYNCLAB is free. Save, export and master your songs.":
+    "SYNCLAB es gratis. Guarda, exporta y masteriza tus canciones.",
+  "No card, no trial, no time limit.": "Sin tarjeta, sin prueba, sin límite de tiempo.",
+  "AI tools are not included in free accounts.":
+    "Las herramientas de IA no están incluidas en las cuentas gratuitas.",
+  "Not included in free accounts.": "No incluidas en las cuentas gratuitas.",
+  "SYNCLAB is free": "SYNCLAB es gratis",
+  "No card, no trial and no time limit. Create an account to save your songs, export WAV and MP3 files and master them.":
+    "Sin tarjeta, sin prueba y sin límite de tiempo. Crea una cuenta para guardar tus canciones, exportar archivos WAV y MP3 y masterizarlas.",
+  Included: "Incluido",
+  "Saving projects to your account": "Guardar proyectos en tu cuenta",
+  "WAV and MP3 export": "Exportación a WAV y MP3",
+  "AI tools: Co-Producer, Generate Stem, Separate Stems, spoken vocal samples and lyric transcription":
+    "Herramientas de IA: Co-Producer, Generate Stem, Separate Stems, muestras de voz hablada y transcripción de letras",
+  "No payment is taken anywhere in SYNCLAB.": "En SYNCLAB no se cobra nada en ningún momento.",
+  "Opens in your browser. Free, no card needed.": "Se abre en tu navegador. Gratis, sin tarjeta.",
+  "Free to use. No card, nothing to install.": "Gratis. Sin tarjeta, sin nada que instalar.",
   Language: "Idioma",
   Pricing: "Precios",
   Terms: "Términos",
