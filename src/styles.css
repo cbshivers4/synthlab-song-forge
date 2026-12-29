@@ -21461,20 +21461,35 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
 .phone-history-controls {
   margin-left: auto;
 }
+/* Phone: the count-in is a slim strip pinned to the top of the instrument,
+   never a full-screen cover, so the keys stay visible and playable. */
 .phone-count-in {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 60;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  align-items: baseline;
   justify-content: center;
-  gap: 12px;
-  background: var(--background);
+  gap: 10px;
+  padding: 4px 10px;
+  background: color-mix(in oklab, var(--background) 82%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--primary) 45%, transparent);
   pointer-events: none;
 }
+.phone-count-in span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted-foreground);
+}
 .phone-count-in strong {
-  font-size: 72px;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  line-height: 1;
   color: var(--primary);
 }
 .phone-console
