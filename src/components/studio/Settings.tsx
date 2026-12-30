@@ -466,7 +466,7 @@ export function Settings() {
     <Tabs
       value={activeTab}
       onValueChange={setActiveTab}
-      className="grid min-w-0 w-full grid-cols-1 gap-x-4 overflow-x-hidden sm:grid-cols-[148px_minmax(0,1fr)] [&>[role=tabpanel]]:min-w-0 sm:[&>[role=tabpanel]]:col-start-2 sm:[&>[role=tabpanel]]:row-start-2"
+      className="prefs-readable grid min-w-0 w-full grid-cols-1 gap-x-4 overflow-x-hidden sm:grid-cols-[190px_minmax(0,1fr)] [&>[role=tabpanel]]:min-w-0 sm:[&>[role=tabpanel]]:col-start-2 sm:[&>[role=tabpanel]]:row-start-2"
     >
       <div className="col-span-full mb-2 flex flex-wrap gap-2">
         {

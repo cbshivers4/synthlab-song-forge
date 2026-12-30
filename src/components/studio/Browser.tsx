@@ -567,7 +567,7 @@ export function Browser() {
   const samplesCount = SAMPLE_PACKS.reduce((n, p) => n + p.samples.length, 0);
 
   return (
-    <div className="space-y-2">
+    <div className="browser-readable space-y-2">
       {/* search across every folder */}
       <div className="relative">
         <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />

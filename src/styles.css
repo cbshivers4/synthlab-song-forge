@@ -27569,3 +27569,50 @@ button[aria-label^="Solo "][aria-pressed="true"] {
 .apps-readable .text-muted-foreground {
   color: oklch(0.95 0.008 250);
 }
+
+/* Preferences: every setting name, hint, value and tab large enough to read at a glance. */
+.prefs-readable :is(.text-xs, .label-xs, .text-\[10px\], .text-\[11px\]) {
+  font-size: 14px !important;
+  line-height: 1.45;
+}
+.prefs-readable .text-sm {
+  font-size: 16px !important;
+  line-height: 1.45;
+}
+.prefs-readable .settings-row > div:first-child > .text-sm {
+  font-weight: 700;
+}
+.prefs-readable :is(.text-base, h3, h4) {
+  font-size: 19px !important;
+  font-weight: 800;
+}
+.prefs-readable .text-muted-foreground {
+  color: oklch(0.88 0.01 250);
+}
+.prefs-readable [role="tab"] {
+  min-height: 44px;
+  font-size: 15px !important;
+  font-weight: 700;
+}
+.prefs-readable :is(button, [role="combobox"], select, input:not([type="range"], [type="checkbox"], [type="color"])) {
+  font-size: 15px;
+}
+
+/* Browser: folder names, sounds, tags and hints were 8–11px; lift them to readable sizes. */
+.browser-readable :is(.text-\[8px\], .text-\[9px\], .text-\[10px\]) {
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+.browser-readable :is(.text-\[11px\], .text-xs, .label-xs) {
+  font-size: 15px !important;
+  line-height: 1.4;
+}
+.browser-readable .text-sm {
+  font-size: 16px !important;
+}
+.browser-readable :is(input, button, [role="combobox"]) {
+  font-size: 15px;
+}
+.browser-readable .text-muted-foreground {
+  color: oklch(0.88 0.01 250);
+}
