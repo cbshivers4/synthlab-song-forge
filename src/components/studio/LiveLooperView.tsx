@@ -189,7 +189,7 @@ function LoopDonut({ slot, send }: { slot: LoopSlot; send: (i: number) => void }
       <Button
         type="button"
         variant="ghost"
-        className="relative aspect-square h-auto w-full max-w-36 rounded-full p-0 text-foreground hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary"
+        className="looper-dial relative aspect-square h-auto w-full max-w-36 rounded-full p-0 text-foreground hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary"
         aria-label={`${name}: ${slot.state === "recording" && slot.recEnd === null ? "close recording" : labels[slot.state]}`}
         onClick={() =>
           void looper.tap(slot.index).catch((error) =>
@@ -282,7 +282,7 @@ function LoopDonut({ slot, send }: { slot: LoopSlot; send: (i: number) => void }
           )}
           <span
             className={cn(
-              "font-mono text-[10px] uppercase",
+              "looper-state font-mono text-[10px] uppercase",
               slot.state === "recording" ? "text-destructive" : "text-muted-foreground",
             )}
           >
@@ -591,7 +591,7 @@ export function LiveLooperView() {
   return (
     <div
       data-metal-tool="looper"
-      className="studio-metal studio-wallpaper space-y-5 rounded-md p-3"
+      className="studio-metal studio-wallpaper studio-text-readable space-y-5 rounded-md p-3"
       data-studio-panel="looper"
       style={skinBackground(skin)}
       {...drop}

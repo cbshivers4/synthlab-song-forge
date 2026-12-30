@@ -27444,3 +27444,52 @@ button[aria-label^="Solo "][aria-pressed="true"] {
 .phone-console .tool-controls-readable .skin-toolbar :is(button, label) {
   font-size: 12px;
 }
+
+/* Live Looper and Reference Analyzer: every label, value and hint must read at a glance. */
+.studio-text-readable {
+  --readable-ink: var(--tool-metal-ink);
+  --readable-soft: color-mix(in srgb, var(--tool-metal-ink) 82%, var(--color-muted-foreground));
+}
+.studio-text-readable :is(.label-xs, .text-\[10px\], .text-xs):not(.looper-state) {
+  font-size: 14px !important;
+  line-height: 1.4;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  color: var(--readable-soft);
+}
+/* The loop's own state word sits inside the dial, so it stays compact but still bold. */
+.studio-metal.studio-text-readable[data-metal-tool] .looper-state:not(.text-destructive) {
+  font-size: 12px !important;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--tool-metal-screen-ink);
+}
+.studio-text-readable :is(.text-sm) {
+  font-size: 15px !important;
+  line-height: 1.45;
+}
+.studio-text-readable :is(h2, h3) {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--readable-ink);
+}
+.studio-text-readable :is(button, select) {
+  font-size: 14px;
+  font-weight: 750;
+}
+.studio-text-readable select {
+  min-height: 40px;
+}
+.studio-text-readable p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--readable-soft);
+}
+/* Light faceplate keys need dark ink; the dial's own center keeps its screen ink. */
+.studio-text-readable button.bg-secondary {
+  color: var(--readable-ink);
+}
+.studio-text-readable .looper-dial {
+  color: var(--tool-metal-screen-ink);
+}
