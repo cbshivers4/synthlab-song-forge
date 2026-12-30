@@ -1,5 +1,23 @@
 /** German. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "Recording & collaboration requests": "Aufnahme- und Kollaborationsanfragen",
+  "Tell SYNCLAB about your recording or collaboration idea.": "Erzählen Sie SYNCLAB von Ihrer Aufnahme- oder Kollaborationsidee.",
+  "Back to SYNCLAB": "Zurück zu SYNCLAB",
+  "Request sent": "Anfrage gesendet",
+  "Thanks — your request was sent to SYNCLAB.": "Danke — Ihre Anfrage wurde an SYNCLAB gesendet.",
+  "The request couldn't be sent. Please try again.": "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+  "Use this form for recording sessions, features, remixes and other musical collaborations.": "Verwenden Sie dieses Formular für Aufnahmesessions, Features, Remixe und andere musikalische Zusammenarbeiten.",
+  "Your name": "Ihr Name",
+  "Email": "E-Mail",
+  "Your email is only used to reply to this request.": "Ihre E-Mail wird nur verwendet, um auf diese Anfrage zu antworten.",
+  "Request type": "Anfrageart",
+  "Recording": "Aufnahme",
+  "Collaboration": "Zusammenarbeit",
+  "Project or song name (optional)": "Projekt- oder Songname (optional)",
+  "What would you like to make?": "Was möchten Sie erstellen?",
+  "Name, email, request type and message are required.": "Name, E-Mail, Anfrageart und Nachricht sind erforderlich.",
+  "Sending…": "Wird gesendet…",
+  "Send request": "Anfrage senden",
   "Free · no card needed": "Kostenlos · keine Karte nötig",
   "SYNCLAB is free. Save, export and master your songs.":
     "SYNCLAB ist kostenlos. Speichere, exportiere und mastere deine Songs.",

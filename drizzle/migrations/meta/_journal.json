@@ -169,6 +169,20 @@
       "when": 1798513139794,
       "tag": "0023_free_saving_for_every_account",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798634812722,
+      "tag": "0024_create_musician_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798634938900,
+      "tag": "0025_optimize_musician_request_policy",
+      "breakpoints": true
     }
   ]
 }

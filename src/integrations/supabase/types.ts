@@ -641,6 +641,37 @@ export type Database = {
         }
         Relationships: []
       }
+      musician_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          project_name: string
+          request_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          project_name?: string
+          request_type: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          project_name?: string
+          request_type?: string
+        }
+        Relationships: []
+      }
       my_presets: {
         Row: {
           created_at: string

@@ -1,5 +1,23 @@
 /** Japanese. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "Recording & collaboration requests": "レコーディング・コラボレーションのリクエスト",
+  "Tell SYNCLAB about your recording or collaboration idea.": "レコーディングやコラボレーションのアイデアをSYNCLABにお送りください。",
+  "Back to SYNCLAB": "SYNCLABに戻る",
+  "Request sent": "リクエストを送信しました",
+  "Thanks — your request was sent to SYNCLAB.": "ありがとうございます。リクエストをSYNCLABに送信しました。",
+  "The request couldn't be sent. Please try again.": "リクエストを送信できませんでした。もう一度お試しください。",
+  "Use this form for recording sessions, features, remixes and other musical collaborations.": "レコーディング、フィーチャリング、リミックス、その他の音楽コラボレーションにこのフォームをご利用ください。",
+  "Your name": "お名前",
+  "Email": "メールアドレス",
+  "Your email is only used to reply to this request.": "メールアドレスはこのリクエストへの返信にのみ使用します。",
+  "Request type": "リクエストの種類",
+  "Recording": "レコーディング",
+  "Collaboration": "コラボレーション",
+  "Project or song name (optional)": "プロジェクトまたは曲名（任意）",
+  "What would you like to make?": "何を作りたいですか？",
+  "Name, email, request type and message are required.": "名前、メールアドレス、リクエストの種類、メッセージは必須です。",
+  "Sending…": "送信中…",
+  "Send request": "リクエストを送信",
   "Free · no card needed": "無料・カード不要",
   "SYNCLAB is free. Save, export and master your songs.":
     "SYNCLABは無料です。曲の保存、書き出し、マスタリングができます。",

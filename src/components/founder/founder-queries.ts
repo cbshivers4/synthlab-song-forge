@@ -3,7 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { getFounderOverview } from "@/utils/founder.functions";
 import { NO_BADGES, seenSince, type FounderBadges } from "@/lib/founder/badges";
 
-export const FOUNDER_TABS = ["overview", "logins", "accounts", "messages", "campaign"] as const;
+export const FOUNDER_TABS = [
+  "overview",
+  "logins",
+  "accounts",
+  "messages",
+  "requests",
+  "campaign",
+] as const;
 export type FounderTab = (typeof FOUNDER_TABS)[number];
 
 export const founderOverviewQuery = queryOptions({
@@ -32,6 +39,21 @@ export const supportMessagesQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("support_tickets")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    return data;
+  },
+  refetchInterval: 30_000,
+});
+
+/** Recording and collaboration requests are readable only by the founder's admin role. */
+export const musicianRequestsQuery = queryOptions({
+  queryKey: ["founder", "musician-requests"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("musician_requests")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(500);

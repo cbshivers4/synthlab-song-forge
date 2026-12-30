@@ -9,6 +9,7 @@ import {
   LogIn,
   Mail,
   MapPin,
+  Mic,
   RefreshCw,
   Users,
 } from "lucide-react";
@@ -42,6 +43,7 @@ import {
   loginHistoryQuery,
   markFounderSeen,
   supportMessagesQuery,
+  musicianRequestsQuery,
   type FounderTab,
 } from "./founder-queries";
 import { NO_BADGES, badgeLabel } from "@/lib/founder/badges";
@@ -53,6 +55,7 @@ const TAB_LIST: { id: FounderTab; label: string; icon: React.ReactNode }[] = [
   { id: "logins", label: "Sign-ins", icon: <LogIn className="size-4" /> },
   { id: "accounts", label: "Accounts", icon: <Users className="size-4" /> },
   { id: "messages", label: "Messages", icon: <Inbox className="size-4" /> },
+  { id: "requests", label: "Musician requests", icon: <Mic className="size-4" /> },
   { id: "campaign", label: "Email campaign", icon: <Mail className="size-4" /> },
 ];
 
@@ -147,6 +150,7 @@ export function FounderDashboard({
   const { data: overview } = useSuspenseQuery(founderOverviewQuery);
   const logins = useQuery(loginHistoryQuery);
   const messages = useQuery(supportMessagesQuery);
+  const requests = useQuery(musicianRequestsQuery);
   const openMessages = (messages.data ?? []).filter((m) => m.status === "open").length;
   const qc = useQueryClient();
   const { data: badges = NO_BADGES } = useQuery(founderBadgesQuery);
@@ -218,6 +222,9 @@ export function FounderDashboard({
         {tab === "logins" && <SignIns logins={logins.data ?? []} loading={logins.isLoading} />}
         {tab === "accounts" && <Accounts accounts={overview.accounts} />}
         {tab === "messages" && <Messages rows={messages.data ?? []} loading={messages.isLoading} />}
+        {tab === "requests" && (
+          <MusicianRequests rows={requests.data ?? []} loading={requests.isLoading} />
+        )}
         {tab === "campaign" && (
           <Campaign accounts={overview.accounts} loopsConnected={overview.loopsConnected} />
         )}
@@ -739,6 +746,67 @@ function MessageAttachments({ raw, userId }: { raw: unknown; userId: string | nu
                 <span className="text-xs text-muted-foreground">
                   {isError ? "Unavailable" : "Loading…"}
                 </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+type MusicianRequestRow = Database["public"]["Tables"]["musician_requests"]["Row"];
+
+/** The dedicated musician inbox: no support tickets or public request data are mixed in. */
+function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loading: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Recording and collaboration requests from the public musician form.
+      </p>
+      {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {!loading && rows.length === 0 && (
+        <p className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          No musician requests yet.
+        </p>
+      )}
+      <ul className="space-y-2">
+        {rows.map((request) => {
+          const expanded = open === request.id;
+          return (
+            <li key={request.id} className="rounded-lg border border-border bg-card">
+              <Button
+                type="button"
+                variant="ghost"
+                className="flex h-auto w-full items-start gap-3 whitespace-normal p-3 text-left"
+                aria-expanded={expanded}
+                onClick={() => setOpen(expanded ? null : request.id)}
+              >
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-semibold">
+                      {request.request_type === "recording" ? "Recording" : "Collaboration"} ·{" "}
+                      {request.name}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {when(request.created_at)}
+                    </span>
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {request.email}
+                    {request.project_name ? ` · ${request.project_name}` : ""}
+                  </span>
+                </span>
+              </Button>
+              {expanded && (
+                <div className="space-y-3 border-t border-border p-3 text-sm">
+                  <p className="whitespace-pre-wrap">{request.message}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Reply to {request.name}: {request.email}
+                  </p>
+                </div>
               )}
             </li>
           );

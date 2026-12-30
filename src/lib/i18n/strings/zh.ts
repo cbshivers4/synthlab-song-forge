@@ -1,5 +1,23 @@
 /** Simplified Chinese. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "Recording & collaboration requests": "录音与合作请求",
+  "Tell SYNCLAB about your recording or collaboration idea.": "告诉 SYNCLAB 您的录音或合作想法。",
+  "Back to SYNCLAB": "返回 SYNCLAB",
+  "Request sent": "请求已发送",
+  "Thanks — your request was sent to SYNCLAB.": "谢谢——您的请求已发送给 SYNCLAB。",
+  "The request couldn't be sent. Please try again.": "无法发送请求，请重试。",
+  "Use this form for recording sessions, features, remixes and other musical collaborations.": "使用此表单提交录音、客串、混音和其他音乐合作请求。",
+  "Your name": "您的姓名",
+  "Email": "电子邮件",
+  "Your email is only used to reply to this request.": "您的电子邮件仅用于回复此请求。",
+  "Request type": "请求类型",
+  "Recording": "录音",
+  "Collaboration": "合作",
+  "Project or song name (optional)": "项目或歌曲名称（可选）",
+  "What would you like to make?": "您想创作什么？",
+  "Name, email, request type and message are required.": "姓名、电子邮件、请求类型和留言均为必填项。",
+  "Sending…": "正在发送…",
+  "Send request": "发送请求",
   "Free · no card needed": "免费 · 无需银行卡",
   "SYNCLAB is free. Save, export and master your songs.":
     "SYNCLAB 免费。保存、导出并母带处理你的歌曲。",

@@ -1,0 +1,2 @@
+drop policy "founder can read musician requests" on public.musician_requests;
+create policy "founder can read musician requests" on public.musician_requests for select to authenticated using ((select public.has_role((select auth.uid()), 'admin')));

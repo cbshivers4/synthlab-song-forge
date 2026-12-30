@@ -1,3 +1,9 @@
+# Completed — Musician recording and collaboration requests
+- [x] Added a dedicated public musician request form for recording and collaboration requests, with validated fields and bot protection.
+- [x] Store each request privately and show the newest requests in a founder-only dashboard section.
+- [x] Send one owner notification per new request to the project owner’s Lovable sign-in address.
+- [x] Verified a real public submission, a sent owner-email event and the founder list; removed only the test row. All 281 test files passed; phone-size form check passed.
+
 # Current — Message colors and stationary phone keyboard
 - [x] White message cards with black text; transparent surroundings and no collapsed cards peeking behind phone messages.
 - [x] Keep the recording-position strip out of the instrument layout so count-in completion never shifts the keyboard.

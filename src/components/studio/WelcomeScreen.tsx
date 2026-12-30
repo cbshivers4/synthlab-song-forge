@@ -12,6 +12,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -305,7 +306,6 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
               ))}
             </ul>
 
-
             {SHOW_PLACEHOLDER_SECTIONS && (
               <section id="demo" aria-labelledby="demo-title" className="login-soon">
                 <h2 id="demo-title" className="login-soon-title">
@@ -525,6 +525,9 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
           >
             {t("SYNCLAB Help Center")}
           </Button>
+          <Link to="/musician-requests" className="login-link text-xs">
+            {t("Recording & collaboration requests")}
+          </Link>
           <LanguagePicker />
         </footer>
       </div>
