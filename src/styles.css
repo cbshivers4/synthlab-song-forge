@@ -27504,3 +27504,68 @@ button[aria-label^="Solo "][aria-pressed="true"] {
   color: var(--tool-metal-screen-ink);
   background-color: var(--tool-metal-screen);
 }
+/* Reference Analyzer: black keys and the black results screen carry bright, bold lettering. */
+.studio-metal.studio-text-readable[data-metal-tool="reference"]
+  :is(button.border-input, button.bg-background, button.bg-primary, [role="combobox"]) {
+  color: oklch(0.98 0.005 170);
+  font-weight: 800;
+}
+.studio-metal.studio-text-readable[data-metal-tool="reference"] .panel {
+  color: oklch(0.98 0.005 170);
+}
+.studio-metal.studio-text-readable[data-metal-tool="reference"] .panel .label-xs {
+  font-size: 15px !important;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: oklch(0.98 0.005 170);
+}
+.studio-metal.studio-text-readable[data-metal-tool="reference"] .panel .font-medium {
+  font-size: 18px;
+  font-weight: 700;
+}
+.studio-metal.studio-text-readable[data-metal-tool="reference"] .panel .font-mono.text-sm {
+  font-size: 20px !important;
+  font-weight: 800;
+  color: oklch(0.9 0.16 170);
+}
+.studio-metal.studio-text-readable[data-metal-tool="reference"] .panel p {
+  font-size: 15px;
+  font-weight: 650;
+  color: oklch(0.95 0.008 170);
+}
+.studio-metal.studio-text-readable[data-metal-tool="reference"] .panel button {
+  color: oklch(0.98 0.005 170);
+}
+.studio-metal.studio-text-readable[data-metal-tool="reference"] .panel button.bg-secondary {
+  color: var(--tool-metal-ink);
+}
+
+/* Other Apps: steps, hints and buttons large and bright enough to read at a glance. */
+.apps-readable :is(p, li, .text-xs) {
+  font-size: 16px !important;
+  line-height: 1.55;
+  color: oklch(0.95 0.008 250);
+}
+.apps-readable h3 {
+  font-size: 20px !important;
+  font-weight: 800;
+  color: oklch(0.99 0 0);
+}
+.apps-readable h3 svg {
+  width: 22px;
+  height: 22px;
+}
+.apps-readable :is(.text-\[10px\], .text-\[11px\]) {
+  font-size: 14px !important;
+  font-weight: 700;
+}
+.apps-readable button:not([aria-label="Close window view"]) {
+  height: auto;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 15px !important;
+  font-weight: 700;
+}
+.apps-readable .text-muted-foreground {
+  color: oklch(0.95 0.008 250);
+}

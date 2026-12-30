@@ -133,7 +133,7 @@ export function ExternalApps() {
   const db = level > 0 ? 20 * Math.log10(level) : -Infinity;
 
   return (
-    <div className="space-y-5 p-1">
+    <div className="apps-readable space-y-5 p-1">
       <p className="text-xs text-muted-foreground">
         Other apps can't run inside SYNCLAB, but you can hear and record them, play them from your
         tracks, and watch their windows here. You still use their knobs in the app itself.
