@@ -49,6 +49,8 @@ import {
   type SupportSettings,
 } from "@/lib/synclab/support";
 import { MAX_ATTACHMENTS, addAttachments, formatBytes } from "@/lib/synclab/support-attachments";
+import { isAudioFile } from "@/lib/synclab/voice-message";
+import { VoiceRecorder } from "./VoiceRecorder";
 import { MySupportMessages } from "./SupportConversation";
 import { useQueryClient } from "@tanstack/react-query";
 import { myMessagesKey } from "@/lib/synclab/support-messages";
@@ -232,8 +234,9 @@ export function HelpCenter() {
         toast("Sign in first", { description: "Support tickets are attached to your account." });
         return;
       }
-      if (!subject.trim() || !description.trim()) {
-        toast("Subject and description are required");
+      const hasVoice = files.some(isAudioFile);
+      if (!subject.trim() || (!description.trim() && !hasVoice)) {
+        toast("Add a subject, then write your message or record a voice message");
         return;
       }
       sendingRef.current = true;
@@ -246,7 +249,7 @@ export function HelpCenter() {
           email,
           category: kind === "support" ? category : pCategory,
           subject,
-          description,
+          description: description.trim() ? description : "Voice message attached.",
           expected,
           steps,
           project_name: projectName,
@@ -497,10 +500,14 @@ export function HelpCenter() {
                   <div>
                     <p className="text-xs font-semibold">Attachments</p>
                     <p className="text-[11px] text-muted-foreground">
-                      Pictures, screenshots, audio or any file. Up to {MAX_ATTACHMENTS} files, 25 MB
-                      each.
+                      Record a voice message, or add pictures, screenshots, audio or any file. Up to{" "}
+                      {MAX_ATTACHMENTS} files, 25 MB each.
                     </p>
                   </div>
+                  <VoiceRecorder
+                    disabled={busy || files.length >= MAX_ATTACHMENTS}
+                    onRecorded={(file) => pickFiles([file])}
+                  />
                   <Button
                     type="button"
                     size="sm"
@@ -534,6 +541,7 @@ export function HelpCenter() {
                           {f.name}{" "}
                           <span className="text-muted-foreground">({formatBytes(f.size)})</span>
                         </span>
+                        {isAudioFile(f) && <FilePreviewAudio file={f} />}
                         <button
                           type="button"
                           className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
@@ -778,5 +786,20 @@ function AdminSettings({
         {KNOWLEDGE_BASE.length} built-in help articles ship with the app and stay available offline.
       </p>
     </div>
+  );
+}
+
+/** Lets the sender hear a recorded or attached audio file before sending it. */
+function FilePreviewAudio({ file }: { file: File }) {
+  const url = useMemo(() => URL.createObjectURL(file), [file]);
+  useEffect(() => {
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [url]);
+  return (
+    <audio controls src={url} className="col-span-2 w-full">
+      <track kind="captions" />
+    </audio>
   );
 }

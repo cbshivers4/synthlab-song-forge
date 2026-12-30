@@ -891,6 +891,7 @@ export type Database = {
       }
       support_ticket_replies: {
         Row: {
+          audio_path: string | null
           author_id: string
           body: string
           created_at: string
@@ -899,6 +900,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audio_path?: string | null
           author_id: string
           body: string
           created_at?: string
@@ -906,6 +908,7 @@ export type Database = {
           ticket_id: string
         }
         Update: {
+          audio_path?: string | null
           author_id?: string
           body?: string
           created_at?: string

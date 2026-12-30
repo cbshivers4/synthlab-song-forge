@@ -338,6 +338,7 @@ const dictionary: Readonly<Record<string, string>> = {
   "Ableton Live handoff…": "交接至Ableton Live…",
   "Song Arranger…": "Song Arranger…",
   "Export / Share (WAV, MP3)": "导出 / 分享（WAV、MP3）",
+  "Sheet music…": "乐谱…",
   "Close Project": "关闭项目",
   Undo: "撤销",
   Redo: "重做",

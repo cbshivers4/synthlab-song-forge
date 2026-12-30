@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Send, Trash2 } from "lucide-react";
+import { RefreshCw, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,10 +18,31 @@ import {
   loadMyMessages,
   loadReplies,
   myMessagesKey,
+  replyAudioUrl,
   replyQueryKey,
   sendSupportReply,
   type SupportMessage,
 } from "@/lib/synclab/support-messages";
+import { isReplyAudioPath } from "@/lib/synclab/voice-message";
+import { VoiceRecorder } from "./VoiceRecorder";
+
+/** Player for a voice reply; the listening link is fetched only when the reply is shown. */
+function ReplyAudio({ path, ticketId }: { path: string; ticketId: string }) {
+  const url = useQuery({
+    queryKey: ["support", "reply-audio", path],
+    queryFn: () => replyAudioUrl(path),
+    enabled: isReplyAudioPath(path, ticketId),
+    staleTime: 30 * 60_000,
+  });
+  if (url.isError)
+    return <p className="text-xs text-destructive">Couldn't load this voice message.</p>;
+  if (!url.data) return <p className="text-xs text-muted-foreground">Loading voice message…</p>;
+  return (
+    <audio controls preload="none" src={url.data} className="mt-1 w-full max-w-sm">
+      <track kind="captions" />
+    </audio>
+  );
+}
 
 export function SupportConversation({
   message,
@@ -35,6 +56,14 @@ export function SupportConversation({
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [voice, setVoice] = useState<File | null>(null);
+  const voiceUrl = useMemo(() => (voice ? URL.createObjectURL(voice) : null), [voice]);
+  useEffect(() => {
+    if (!voiceUrl) return;
+    return () => {
+      URL.revokeObjectURL(voiceUrl);
+    };
+  }, [voiceUrl]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const replies = useQuery({
     queryKey: replyQueryKey(message.id),
@@ -44,8 +73,9 @@ export function SupportConversation({
   const send = async () => {
     setBusy(true);
     try {
-      await sendSupportReply(message.id, text);
+      await sendSupportReply(message.id, text, voice);
       setText("");
+      setVoice(null);
       await qc.invalidateQueries({ queryKey: replyQueryKey(message.id) });
       toast.success("Reply sent", {
         description: "They can read it in Help Center → My messages.",
@@ -104,6 +134,7 @@ export function SupportConversation({
             </span>
           </p>
           <p className="whitespace-pre-wrap break-words text-sm">{reply.body}</p>
+          {reply.audio_path && <ReplyAudio path={reply.audio_path} ticketId={message.id} />}
         </div>
       ))}
       {founder && (
@@ -118,10 +149,32 @@ export function SupportConversation({
             rows={3}
             maxLength={10000}
             disabled={busy}
-            placeholder="Write your reply…"
+            placeholder="Write your reply, or record a voice message below…"
           />
+          {voice && voiceUrl && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2">
+              <audio controls src={voiceUrl} className="w-full max-w-sm">
+                <track kind="captions" />
+              </audio>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                aria-label="Remove voice message"
+                onClick={() => setVoice(null)}
+              >
+                <X className="size-4" />
+                Remove
+              </Button>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={busy || !text.trim()} onClick={() => void send()}>
+            <VoiceRecorder disabled={busy} onRecorded={setVoice} />
+            <Button
+              size="sm"
+              disabled={busy || (!text.trim() && !voice)}
+              onClick={() => void send()}
+            >
               <Send className="size-4" />
               {busy ? "Please wait…" : "Send reply"}
             </Button>

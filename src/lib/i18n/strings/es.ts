@@ -364,6 +364,7 @@ const dictionary: Readonly<Record<string, string>> = {
   "Ableton Live handoff…": "Enviar a Ableton Live…",
   "Song Arranger…": "Song Arranger…",
   "Export / Share (WAV, MP3)": "Exportar / Compartir (WAV, MP3)",
+  "Sheet music…": "Partitura…",
   "Close Project": "Cerrar proyecto",
   Undo: "Deshacer",
   Redo: "Rehacer",

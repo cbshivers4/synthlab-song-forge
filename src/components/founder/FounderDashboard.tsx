@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { SupportConversation } from "@/components/studio/SupportConversation";
 import { cn } from "@/lib/utils";
 import { ATTACHMENT_BUCKET, formatBytes, readAttachments } from "@/lib/synclab/support-attachments";
+import { isAudioFile } from "@/lib/synclab/voice-message";
 import { syncAllToLoops, type FounderAccount } from "@/utils/founder.functions";
 import {
   formatPlace,
@@ -717,7 +718,13 @@ function MessageAttachments({ raw, userId }: { raw: unknown; userId: string | nu
         {files.map((f) => {
           const url = urls?.[f.path];
           return (
-            <li key={f.path} className="w-40 rounded-md border border-border bg-background p-2">
+            <li
+              key={f.path}
+              className={cn(
+                "rounded-md border border-border bg-background p-2",
+                isAudioFile(f) ? "w-72 max-w-full" : "w-40",
+              )}
+            >
               {url && f.type.startsWith("image/") && (
                 <a href={url} target="_blank" rel="noreferrer">
                   <img
@@ -727,6 +734,11 @@ function MessageAttachments({ raw, userId }: { raw: unknown; userId: string | nu
                     className="mb-2 h-24 w-full rounded object-cover"
                   />
                 </a>
+              )}
+              {url && isAudioFile(f) && (
+                <audio controls preload="none" src={url} className="mb-2 w-full">
+                  <track kind="captions" />
+                </audio>
               )}
               <p className="truncate text-xs" title={f.name}>
                 {f.name}

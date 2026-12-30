@@ -36,6 +36,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { openExport } from "@/components/studio/ExportDialog";
+import { openSheetMusic } from "@/components/studio/SheetMusic";
 import { openSongArranger } from "@/components/studio/SongArranger";
 import { openHelp } from "@/components/studio/HelpCenter";
 import { saveCloudProject } from "@/lib/synclab/cloud";
@@ -504,6 +505,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             </MenubarItem>
             <MenubarItem onClick={openSongArranger}>{t("Song Arranger…")}</MenubarItem>
             <MenubarItem onClick={openExport}>{t("Export / Share (WAV, MP3)")}</MenubarItem>
+            <MenubarItem onClick={openSheetMusic}>{t("Sheet music…")}</MenubarItem>
             <MenubarSeparator />
             <MenubarItem onClick={() => setStage("start")}>
               {t("Close Project")} <MenubarShortcut>⌘W</MenubarShortcut>

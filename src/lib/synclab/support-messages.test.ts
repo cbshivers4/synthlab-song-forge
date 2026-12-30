@@ -10,6 +10,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     auth: { getUser: mocks.getUser },
     from: () => ({
       insert: mocks.insert,
+      select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }),
       delete: () => ({ eq: () => ({ select: () => ({ single: mocks.single }) }) }),
     }),
     storage: { from: () => ({ remove: mocks.remove }) },

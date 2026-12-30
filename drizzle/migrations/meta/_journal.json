@@ -183,6 +183,13 @@
       "when": 1798634938900,
       "tag": "0025_optimize_musician_request_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798635265348,
+      "tag": "0026_support_reply_voice_messages",
+      "breakpoints": true
     }
   ]
 }

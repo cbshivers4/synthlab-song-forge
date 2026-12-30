@@ -10,6 +10,7 @@ import { MOBILE_TOUR_EVENT } from "@/lib/synclab/mobile-accessibility";
 import { NameEditDialog } from "./NameEditDialog";
 import { ShareSongButton } from "./collab/ShareSong";
 import { openExport } from "./ExportDialog";
+import { openSheetMusic } from "./SheetMusic";
 import { openSongArranger } from "./SongArranger";
 import { openHelp } from "./HelpCenter";
 import { requestBluetoothSettings } from "./Settings";
@@ -76,6 +77,11 @@ export function PhoneMenuDrawer({
           },
         },
         { label: "Export", run: openExport, find: "wav mp3 download bounce" },
+        {
+          label: "Sheet music",
+          run: openSheetMusic,
+          find: "score notation notes print pdf musicxml staff",
+        },
         { label: "Save template", run: menu("file:save-template") },
         { label: "Import audio", run: menu("file:import-audio"), find: "file upload" },
         { label: "Import MIDI", run: menu("file:import-midi"), find: "file upload" },
@@ -260,21 +266,23 @@ export function PhoneMenuDrawer({
             </label>
             <div className="pz-drawer-body">
               <div className="pz-command-grid">
-                {shown.flatMap((group) => group.items).map((item, index) => (
-                  <Button
-                    key={`${item.label}-${index}`}
-                    variant="outline"
-                    disabled={item.off}
-                    aria-pressed={item.on}
-                    className="pz-command"
-                    onClick={() => {
-                      onClose();
-                      item.run();
-                    }}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
+                {shown
+                  .flatMap((group) => group.items)
+                  .map((item, index) => (
+                    <Button
+                      key={`${item.label}-${index}`}
+                      variant="outline"
+                      disabled={item.off}
+                      aria-pressed={item.on}
+                      className="pz-command"
+                      onClick={() => {
+                        onClose();
+                        item.run();
+                      }}
+                    >
+                      {item.label}
+                    </Button>
+                  ))}
               </div>
               {shown.length === 0 && <p className="pz-empty">No command matches “{query}”.</p>}
             </div>

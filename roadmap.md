@@ -1,3 +1,7 @@
+# Current — Voice messages and sheet music
+- [x] Voice messages: record in Help → Contact Support / Report a Problem; founder records voice replies in Analytics → Messages; senders hear them in My messages. Recorder checked with a simulated microphone; a real sent voice reply was not tested end to end.
+- [x] Sheet music per instrument (File → Sheet music…, phone MENU → Sheet music): notation view, print/PDF, MusicXML. Checked at 1280×1800 and 740×360; the print window itself was not exercised.
+
 # Completed — Musician recording and collaboration requests
 - [x] Added a dedicated public musician request form for recording and collaboration requests, with validated fields and bot protection.
 - [x] Store each request privately and show the newest requests in a founder-only dashboard section.
