@@ -14617,7 +14617,8 @@ html.phone-console-active [role="option"] {
 }
 .dj-console {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Give A and B the full width on computers; the phone console overrides this below. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   align-items: stretch;
 }
@@ -14805,6 +14806,8 @@ html.phone-console-active [role="option"] {
   font-size: 11px;
 }
 .dj-mixer {
+  grid-column: 1 / -1;
+  order: 3;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -15643,7 +15646,7 @@ html.phone-console-active [role="option"] {
   position: relative;
   container-type: inline-size;
   width: 100%;
-  max-width: 320px;
+  max-width: 420px;
   aspect-ratio: 453 / 353;
   border-radius: 1.6cqw;
   background:
@@ -27492,4 +27495,15 @@ button[aria-label^="Solo "][aria-pressed="true"] {
 }
 .studio-text-readable .looper-dial {
   color: var(--tool-metal-screen-ink);
+}
+/* Black looper keys and screens need light ink; the light metal keys above stay dark. */
+.studio-metal.studio-text-readable[data-metal-tool="looper"]
+  :is(button.bg-primary, button.bg-background, button.bg-surface-2, button.bg-surface-1) {
+  color: var(--tool-metal-screen-ink);
+  font-weight: 800;
+}
+.studio-metal.studio-text-readable[data-metal-tool="looper"]
+  :is(button.bg-background, button.bg-surface-2, button.bg-surface-1):hover {
+  color: var(--tool-metal-screen-ink);
+  background-color: var(--tool-metal-screen);
 }
