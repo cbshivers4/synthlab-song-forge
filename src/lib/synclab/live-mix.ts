@@ -1,5 +1,6 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import type { Track } from "./types";
+import { trimDb, trimGain } from "./trim-gain";
 
 /**
  * Where a hardware fader or knob is right now, shown before the studio redraws.
@@ -124,6 +125,15 @@ export function showLiveMixChanges(before: readonly MixRow[], next: readonly Mix
   }
 }
 
+/** Knob values are displayed in dB, while the channel's `gain` live value stays linear. */
+export function liveKnobSavedValue(param: LiveMixParam, shown: number): number {
+  return param === "gain" ? trimGain(shown) : shown;
+}
+
+export function liveKnobShownValue(param: LiveMixParam, value: number): number {
+  return param === "gain" ? trimDb(value) : value;
+}
+
 /** The control's position: the hardware's while a move is waiting to be drawn, else the saved one. */
 export function useLiveMix(id: string, param: LiveMixParam, saved: number): number {
   const key = keyOf(id, param);
@@ -144,4 +154,10 @@ export function useLiveMix(id: string, param: LiveMixParam, saved: number): numb
     acknowledgeLiveMix(id, param, saved);
   }, [id, param, saved]);
   return live ?? saved;
+}
+
+/** A MIDI-learned knob follows hardware in its own units, including dB input trim. */
+export function useLiveKnob(id: string, param: LiveMixParam, shown: number): number {
+  const value = useLiveMix(id, param, liveKnobSavedValue(param, shown));
+  return liveKnobShownValue(param, value);
 }

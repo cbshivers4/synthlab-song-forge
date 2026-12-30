@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { trimFromCc } from "./trim-gain";
 import {
   acknowledgeLiveMix,
   acknowledgeLiveTracks,
   shownFaderValue,
   clearLiveMix,
+  liveKnobSavedValue,
+  liveKnobShownValue,
   liveMixValue,
   showLiveMix,
   showLiveMixChanges,
@@ -81,4 +84,19 @@ it("a hardware fader follows the hand even when read automation has a position",
   expect(shownFaderValue("s", 0.8, 0.6)).toBe(0.2);
   acknowledgeLiveMix("s", "volume", 0.2);
   expect(shownFaderValue("s", 0.2, 0.6)).toBe(0.6);
+});
+
+describe("MIDI input gain shown by a knob", () => {
+  it("converts the live linear multiplier to dB, including cuts", () => {
+    expect(liveKnobShownValue("gain", trimFromCc(0.75))).toBe(12);
+    expect(liveKnobShownValue("gain", trimFromCc(0.25))).toBe(-12);
+    expect(liveKnobShownValue("pan", -0.5)).toBe(-0.5);
+  });
+
+  it("acknowledges the committed linear gain behind the dB reading", () => {
+    const gain = trimFromCc(0.75);
+    showLiveMix("t1", "gain", gain);
+    acknowledgeLiveMix("t1", "gain", liveKnobSavedValue("gain", 12));
+    expect(liveMixValue("t1", "gain")).toBeUndefined();
+  });
 });
