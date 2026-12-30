@@ -259,28 +259,23 @@ export function PhoneMenuDrawer({
               />
             </label>
             <div className="pz-drawer-body">
-              {shown.map((group) => (
-                <section key={group.title} aria-label={group.title}>
-                  <h3>{group.title}</h3>
-                  <div className="pz-command-grid">
-                    {group.items.map((item) => (
-                      <Button
-                        key={item.label}
-                        variant="outline"
-                        disabled={item.off}
-                        aria-pressed={item.on}
-                        className="pz-command"
-                        onClick={() => {
-                          onClose();
-                          item.run();
-                        }}
-                      >
-                        {item.label}
-                      </Button>
-                    ))}
-                  </div>
-                </section>
-              ))}
+              <div className="pz-command-grid">
+                {shown.flatMap((group) => group.items).map((item, index) => (
+                  <Button
+                    key={`${item.label}-${index}`}
+                    variant="outline"
+                    disabled={item.off}
+                    aria-pressed={item.on}
+                    className="pz-command"
+                    onClick={() => {
+                      onClose();
+                      item.run();
+                    }}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
               {shown.length === 0 && <p className="pz-empty">No command matches “{query}”.</p>}
             </div>
           </aside>
