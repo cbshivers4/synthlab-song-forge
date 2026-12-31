@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  rebuildDrumMachine,
   drumDestination,
   drumMachineFor,
   drumOutputChildren,
@@ -302,6 +303,33 @@ describe("individual drum mixer channels", () => {
     const back = mergeDrumChannels(legacy, "kit");
     expect(back.map((t) => t.id)).toEqual(["kit"]);
     expect(back[0]!.muted).toBe(false);
+  });
+  it("rebuilds one machine from the split tracks after the original machine was deleted", () => {
+    const split = splitDrumTracks([machine()], "kit", uid());
+    const pads = outputPads(machine()).map((p) => p.id);
+    for (const orphans of [
+      split.filter((t) => t.id !== "kit"),
+      // A song split before the link to the machine was saved.
+      split
+        .filter((t) => t.id !== "kit")
+        .map((t) => {
+          const { drumSplit: _link, ...rest } = t;
+          return rest as Track;
+        }),
+    ]) {
+      const handle = orphans[1]!;
+      expect(drumMachineFor(handle, orphans)).toBe(handle.id);
+      const back = rebuildDrumMachine(orphans, handle.id, uid())!;
+      expect(back.tracks).toHaveLength(1);
+      const rebuilt = back.tracks[0]!;
+      expect(rebuilt.id).toBe(back.machineId);
+      expect(rebuilt.name).toBe(machine().name);
+      expect(rebuilt.muted).toBe(false);
+      expect(rebuilt.armed).toBe(false);
+      expect(rebuilt.drumSplit).toBeUndefined();
+      expect(outputPads(rebuilt).map((p) => p.id)).toEqual(pads);
+      expect(drumMachineFor(rebuilt, back.tracks)).toBeUndefined();
+    }
   });
   it("offers no way back on an ordinary drum machine", () => {
     const list = [machine(), { ...machine(), id: "other", name: "KIT 2" }];

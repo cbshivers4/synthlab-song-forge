@@ -14,6 +14,9 @@ import {
   drumSplitChildren,
   splitLink,
   outputPads,
+  drumMachineFor,
+  orphanSplitGroup,
+  splitMachineName,
 } from "@/lib/synclab/drum-outputs";
 import type { Track } from "@/lib/synclab/types";
 
@@ -34,9 +37,17 @@ export function DrumMixerOptions({ track }: { track: Track }) {
   const outputs = useStudioSelect((api) => drumOutputChildren(api.tracks, track.id).length);
   const splitTracks = useStudioSelect((api) => drumSplitChildren(api.tracks, track.id).length);
   // Opened from one of the split tracks: offer the way back right here too.
-  const parentId = useStudioSelect((api) => splitLink(track, api.tracks)?.parentId);
-  const parentName = useStudioSelect(
-    (api) => api.tracks.find((t) => t.id === parentId)?.name ?? "the drum machine",
+  // Also when the machine itself was deleted: the split track rebuilds it.
+  const parentId = useStudioSelect((api) => {
+    const back = drumMachineFor(track, api.tracks);
+    return back && (back !== track.id || orphanSplitGroup(track, api.tracks).length)
+      ? back
+      : undefined;
+  });
+  const parentName = useStudioSelect((api) =>
+    parentId === track.id
+      ? splitMachineName(track)
+      : (api.tracks.find((t) => t.id === parentId)?.name ?? "the drum machine"),
   );
   const recorded = !!track.clips?.length || !!track.printedAudio;
   if (parentId) {

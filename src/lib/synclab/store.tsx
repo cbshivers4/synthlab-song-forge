@@ -85,6 +85,7 @@ import { startArmedMetronome } from "./armed-metronome";
 import { phoneOutputDevice, playbackScheduleAhead } from "./phone-output";
 import {
   mergeDrumChannels,
+  rebuildDrumMachine,
   removeDrumChannel,
   separateDrumOutputs,
   splitDrumTracks,
@@ -4769,12 +4770,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (mode === "merge") {
-          const remaining = mergeDrumChannels(tracksRef.current, id);
+          // Machine deleted after splitting: build it again from the split tracks.
+          const rebuilt = rebuildDrumMachine(tracksRef.current, id, uid);
+          const remaining = rebuilt?.tracks ?? mergeDrumChannels(tracksRef.current, id);
           if (remaining === tracksRef.current) return;
           const kept = new Set(remaining.map((t) => t.id));
+          const machineId = rebuilt?.machineId ?? id;
           for (const t of tracksRef.current) if (!kept.has(t.id)) getEngine().removeChannel(t.id);
           setTracks(remaining);
-          setSelectedId((s) => (s && !kept.has(s) ? id : s));
+          setSelectedId((s) => (s && !kept.has(s) ? machineId : s));
           setSelectedIds((s) => s.filter((x) => kept.has(x)));
           toast.success("Back to one drum machine", {
             description:

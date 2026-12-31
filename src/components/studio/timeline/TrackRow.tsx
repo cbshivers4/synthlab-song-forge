@@ -4,7 +4,7 @@ import { getPlayStep } from "@/lib/synclab/playhead";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/synclab/workflow";
 import { loopRegion } from "@/lib/synclab/recording-region";
-import { drumMachineFor } from "@/lib/synclab/drum-outputs";
+import { drumMachineFor, orphanSplitGroup, splitMachineName } from "@/lib/synclab/drum-outputs";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { stepsPerBar, songSteps, stepSeconds, positionLabel } from "@/lib/synclab/timebase";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -239,7 +239,12 @@ export const TrackRow = memo(function TrackRow({
   // The way back shows only when this machine has its own sound channels or split tracks.
   // Shown on the machine and on each of its split tracks, so it is found from whichever is tapped.
   const drumMachineId = drumMachineFor(track, allTracks);
-  const drumMachineName = allTracks.find((t) => t.id === drumMachineId)?.name ?? track.name;
+  const drumMachineName =
+    drumMachineId && drumMachineId !== track.id
+      ? (allTracks.find((t) => t.id === drumMachineId)?.name ?? track.name)
+      : track.drumSplit || orphanSplitGroup(track, allTracks).length
+        ? splitMachineName(track)
+        : track.name;
   const fileStudio = useStudioFields([
     "addClip",
     "addTrack",
@@ -1878,7 +1883,7 @@ export const TrackRow = memo(function TrackRow({
             className={
               isMobile
                 ? "timeline-track-actions flex max-w-full touch-pan-x items-center gap-1 overflow-x-auto overscroll-x-contain pb-1 [&>button]:h-12 [&>button]:shrink-0"
-                : "flex items-center gap-1"
+                : "track-head-buttons @container flex min-w-0 items-center gap-0.5 [&>button]:shrink-0 [&>button]:gap-0.5 [&>button]:px-1"
             }
           >
             <Button
@@ -1944,7 +1949,9 @@ export const TrackRow = memo(function TrackRow({
                     aria-label={`Automation lanes for ${track.name}`}
                     title="Show or hide automation lanes"
                   >
-                    <Waves className="size-3" /> AUTO
+                    <Waves className="size-3" />
+                    {/* Narrow name area: the icon alone keeps the button whole. */}
+                    <span className="@max-[250px]:hidden">AUTO</span>
                     {(track.automation?.length ?? 0) > 0 && (
                       <span className="min-w-3 rounded-sm bg-primary px-0.5 text-[8px] text-primary-foreground">
                         {track.automation?.length}

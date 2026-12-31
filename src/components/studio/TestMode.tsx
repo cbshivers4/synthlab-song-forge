@@ -186,6 +186,10 @@ export function TestModeHarness() {
       setPanel: (panel: Parameters<typeof ref.current.setPanel>[0]) => ref.current.setPanel(panel),
       getTrack: (trackId: string) => ref.current.tracks.find((t) => t.id === trackId) ?? null,
       select: (trackId: string) => ref.current.select(trackId),
+      // Same calls as the drum machine's channel options and Delete track.
+      configureDrumChannels: (trackId: string, mode: "outputs" | "split" | "merge") =>
+        ref.current.configureDrumChannels(trackId, mode),
+      removeTrack: (trackId: string) => ref.current.removeTrack(trackId),
       getChannelMeter: (trackId: string) => engine.getTrackLevel(trackId),
       arm: (trackId: string, on: boolean) => ref.current.updateTrack(trackId, { armed: !!on }),
       setCountIn: (bars: number) =>

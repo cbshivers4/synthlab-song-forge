@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DrumBackButton } from "./DrumBackButton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Select,
@@ -389,6 +390,12 @@ export function WorkflowBar() {
                 <Piano className="size-3.5" />
                 Edit notes
               </Button>
+            )}
+            {selected.kind === "drum" && (
+              <DrumBackButton
+                track={selected}
+                className="h-8 shrink-0 rounded-md bg-primary px-2 text-[11px] font-bold text-primary-foreground"
+              />
             )}
           </div>
         )}

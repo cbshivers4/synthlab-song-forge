@@ -62,6 +62,7 @@ import { HitMarks } from "./DrumHitMarks";
 import { hasFlam, rollSize } from "@/lib/synclab/drum-fills";
 import { InstrumentChannelLevel } from "./InstrumentChannelLevel";
 import { DrumMixerOptions } from "./DrumMixerOptions";
+import { DrumBackButton } from "./DrumBackButton";
 
 const PRESET_KEY = "synclab.drumPresets.v1";
 type DrumPreset = { name: string; pads: Partial<DrumPad>[] };
@@ -562,6 +563,10 @@ export function DrumMachine({ track }: { track: Track }) {
     >
       <div className="flex items-center justify-between gap-2">
         <span className="label-xs">SYNCLAB · DRUM MACHINE</span>
+        <DrumBackButton
+          track={track}
+          className="ml-auto min-h-9 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground"
+        />
         <HardwareBypass track={track} />
       </div>
       <InstrumentChannelLevel track={track} />

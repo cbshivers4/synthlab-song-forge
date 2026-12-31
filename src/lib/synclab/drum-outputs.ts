@@ -55,6 +55,103 @@ export function splitLink(
   return parent ? { parentId: parent.id, padId: pad.id } : undefined;
 }
 
+function orphanKey(t: Track, tracks: Track[]): string | undefined {
+  if (t.kind !== "drum" || t.drumOutput || t.drumOutputs) return undefined;
+  if (outputPads(t).length !== 1) return undefined;
+  if (t.drumSplit) {
+    const parentId = t.drumSplit.parentId;
+    return tracks.some((row) => row.id === parentId) ? undefined : `id:${parentId}`;
+  }
+  if (splitLink(t, tracks)) return undefined;
+  const cut = t.name.lastIndexOf(" · ");
+  return cut > 0 ? `name:${t.name.slice(0, cut).toLowerCase()}` : undefined;
+}
+
+/**
+ * Split tracks whose machine no longer exists (it was deleted after splitting): the sibling
+ * one-sound tracks that came from the same machine, each carrying a different sound. Empty unless
+ * at least two remain, because one sound alone is already a single machine.
+ */
+export function orphanSplitGroup(t: Track, tracks: Track[]): Track[] {
+  const key = orphanKey(t, tracks);
+  if (!key) return [];
+  const seen = new Set<string>();
+  const group = tracks.filter((row) => {
+    if (orphanKey(row, tracks) !== key) return false;
+    const padId = outputPads(row)[0]?.id;
+    if (!padId || seen.has(padId)) return false;
+    seen.add(padId);
+    return true;
+  });
+  return group.length > 1 && group.some((row) => row.id === t.id) ? group : [];
+}
+
+/** The machine name a split track carries in front of its sound name. */
+export function splitMachineName(t: Track): string {
+  const cut = t.name.lastIndexOf(" · ");
+  return cut > 0 ? t.name.slice(0, cut) : "Drum Machine";
+}
+
+/**
+ * Put split tracks back into one machine when the original machine is gone: the first split
+ * track's channel settings carry the machine, and every sound keeps its hits in each bank.
+ * Split tracks holding a recording stay their own tracks.
+ */
+export function rebuildDrumMachine(
+  tracks: Track[],
+  id: string,
+  uid: () => string,
+): { tracks: Track[]; machineId: string } | undefined {
+  const start = tracks.find((t) => t.id === id);
+  const group = start ? orphanSplitGroup(start, tracks) : [];
+  const fold = group.filter((t) => !t.clips?.length && !t.printedAudio);
+  const first = fold[0];
+  if (!first || fold.length < 2) return undefined;
+  const machineId = uid();
+  const bankCount = Math.max(0, ...fold.map((t) => t.drumPatterns?.length ?? 0));
+  const seqBanks = Math.max(0, ...fold.map((t) => t.drumSequences?.length ?? 0));
+  const machine: Track = {
+    ...structuredClone(first),
+    id: machineId,
+    name: splitMachineName(first),
+    muted: false,
+    solo: false,
+    armed: false,
+    drumSplit: undefined,
+    pads: fold.flatMap((t) => t.pads ?? []),
+    ...(bankCount
+      ? {
+          drumPatterns: Array.from({ length: bankCount }, (_, i) =>
+            fold.flatMap((t) => t.drumPatterns?.[i] ?? []),
+          ),
+        }
+      : {}),
+    ...(seqBanks
+      ? {
+          drumSequences: Array.from({ length: seqBanks }, (_, i) => {
+            const slots = Math.max(0, ...fold.map((t) => t.drumSequences?.[i]?.length ?? 0));
+            return Array.from({ length: slots }, (_, slot) => {
+              const parts = fold.map((t) => t.drumSequences?.[i]?.[slot]).filter((seq) => !!seq);
+              const base = parts[0];
+              return base
+                ? { ...base, hits: Object.assign({}, ...parts.map((seq) => seq.hits)) }
+                : undefined;
+            });
+          }),
+        }
+      : {}),
+  };
+  const folded = new Set(fold.map((t) => t.id));
+  const grouped = new Set(group.map((t) => t.id));
+  const result: Track[] = [];
+  for (const t of tracks) {
+    if (t.id === first.id) result.push(machine);
+    if (folded.has(t.id)) continue;
+    result.push(grouped.has(t.id) ? { ...t, drumSplit: undefined } : t);
+  }
+  return { tracks: result, machineId };
+}
+
 /** Timeline tracks produced by splitting this machine. */
 export function drumSplitChildren(tracks: Track[], id: string): Track[] {
   return tracks.filter((t) => splitLink(t, tracks)?.parentId === id);
@@ -66,8 +163,11 @@ export function drumSplitChildren(tracks: Track[], id: string): Track[] {
  */
 export function drumMachineFor(t: Track, tracks: Track[]): string | undefined {
   const parentId = t.drumOutput?.parentId ?? splitLink(t, tracks)?.parentId;
-  if (parentId) return tracks.some((row) => row.id === parentId) ? parentId : undefined;
+  if (parentId && tracks.some((row) => row.id === parentId)) return parentId;
   if (t.kind !== "drum") return undefined;
+  // The machine was deleted: the split track itself is the handle for rebuilding it.
+  if (orphanSplitGroup(t, tracks).length) return t.id;
+  if (parentId) return undefined;
   return drumOutputChildren(tracks, t.id).length || drumSplitChildren(tracks, t.id).length
     ? t.id
     : undefined;
