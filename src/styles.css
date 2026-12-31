@@ -27838,3 +27838,123 @@ button[aria-label^="Solo "][aria-pressed="true"] {
 .phone-zones .drum-machine[data-phone-view="roll"] .instrument-channel-scope .effect-live-scope {
   height: 40px !important;
 }
+
+/* Seasonal SYNCLAB logo accents: decorative only, never a hit target or a layout shift. */
+.holiday-logo {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.holiday-decorations {
+  --holiday-accent: var(--primary);
+  --holiday-secondary: var(--foreground);
+  position: absolute;
+  inset: -8px;
+  z-index: 4;
+  pointer-events: none;
+  color: var(--holiday-accent);
+}
+.holiday-decorations[data-holiday="new-year"] {
+  --holiday-accent: #f4c95d;
+  --holiday-secondary: #45c8b5;
+}
+.holiday-decorations[data-holiday="valentines"] {
+  --holiday-accent: #f28aa9;
+  --holiday-secondary: #f4c95d;
+}
+.holiday-decorations[data-holiday="halloween"] {
+  --holiday-accent: #f29b4b;
+  --holiday-secondary: #b59ae8;
+}
+.holiday-decorations[data-holiday="christmas"] {
+  --holiday-accent: #e56b6f;
+  --holiday-secondary: #7fc8a9;
+}
+.holiday-decoration {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--holiday-decoration-size, 22px);
+  height: var(--holiday-decoration-size, 22px);
+  border: 1px solid color-mix(in oklab, var(--holiday-accent) 65%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--background) 92%, var(--holiday-accent));
+  box-shadow: 0 0 12px color-mix(in oklab, var(--holiday-accent) 35%, transparent);
+}
+.holiday-decoration svg {
+  width: 70%;
+  height: 70%;
+  stroke-width: 2.4;
+}
+.holiday-decoration-one {
+  top: 0;
+  left: 0;
+  color: var(--holiday-accent);
+}
+.holiday-decoration-two {
+  top: 0;
+  right: 0;
+  color: var(--holiday-secondary);
+}
+.holiday-decoration-three {
+  right: 12%;
+  bottom: 0;
+  color: var(--holiday-accent);
+}
+.login-holiday-logo {
+  --holiday-decoration-size: 26px;
+}
+.transport-holiday-logo {
+  --holiday-decoration-size: 18px;
+}
+.start-holiday-logo {
+  --holiday-decoration-size: 16px;
+}
+.splash-holiday-logo {
+  --holiday-decoration-size: 22px;
+}
+.pz-rail-holiday-logo {
+  --holiday-decoration-size: 15px;
+  align-self: center;
+}
+.pz-rail-holiday-logo .holiday-decorations {
+  inset: -3px;
+}
+.holiday-timeline-logo {
+  --holiday-decoration-size: 24px;
+  position: absolute;
+  top: clamp(24px, 14dvh, 132px);
+  left: 50%;
+  display: block;
+  width: min(360px, 60%);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+.holiday-timeline-logo > .pz-timeline-logo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  transform: none;
+  object-fit: contain;
+}
+.phone-zones .pz-timeline .pz-timeline-logo-layer .holiday-timeline-logo {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 128px;
+  max-width: 60%;
+  max-height: 75%;
+  transform: none;
+}
+.phone-zones .pz-timeline .pz-timeline-logo-layer .holiday-timeline-logo > .pz-timeline-logo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}

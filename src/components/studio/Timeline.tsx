@@ -30,6 +30,7 @@ import { SelectionMenu } from "./timeline/SelectionMenu";
 import { readDrag, synclabLogo } from "./timeline/shared";
 import { zoomAround } from "./timeline/drop-position";
 import { useColorPrefs } from "@/lib/synclab/color-prefs";
+import { HolidayLogo } from "./HolidayLogo";
 import { rulerBars } from "./timeline/ruler-length";
 
 /** A plain (no modifier) mouse drag draws the selection box only from empty space: an empty part of a
@@ -788,34 +789,36 @@ export function Timeline({
             className={`${compactPhone ? "pz-timeline-logo-layer" : "desktop-timeline-logo-layer hidden"} pointer-events-none absolute inset-y-0 right-0 z-0`}
             aria-hidden="true"
           >
-            {logoPrefs.logoMode === "custom" ? (
-              <div
-                data-timeline-logo="custom"
-                className="pz-timeline-logo aspect-square"
-                style={
-                  {
-                    background: logoPrefs.logoColor,
-                    opacity: logoPrefs.logoStrength,
-                    maskImage: `url(${synclabLogo})`,
-                    WebkitMaskImage: `url(${synclabLogo})`,
-                    maskMode: "luminance",
-                    WebkitMaskSourceType: "luminance",
-                    maskSize: "contain",
-                    WebkitMaskSize: "contain",
-                    maskRepeat: "no-repeat",
-                    WebkitMaskRepeat: "no-repeat",
-                  } as CSSProperties
-                }
-              />
-            ) : (
-              <img
-                src={synclabLogo}
-                alt=""
-                data-timeline-logo="original"
-                className="pz-timeline-logo"
-                style={{ opacity: logoPrefs.logoStrength }}
-              />
-            )}
+            <HolidayLogo className="holiday-timeline-logo">
+              {logoPrefs.logoMode === "custom" ? (
+                <div
+                  data-timeline-logo="custom"
+                  className="pz-timeline-logo aspect-square"
+                  style={
+                    {
+                      background: logoPrefs.logoColor,
+                      opacity: logoPrefs.logoStrength,
+                      maskImage: `url(${synclabLogo})`,
+                      WebkitMaskImage: `url(${synclabLogo})`,
+                      maskMode: "luminance",
+                      WebkitMaskSourceType: "luminance",
+                      maskSize: "contain",
+                      WebkitMaskSize: "contain",
+                      maskRepeat: "no-repeat",
+                      WebkitMaskRepeat: "no-repeat",
+                    } as CSSProperties
+                  }
+                />
+              ) : (
+                <img
+                  src={synclabLogo}
+                  alt=""
+                  data-timeline-logo="original"
+                  className="pz-timeline-logo"
+                  style={{ opacity: logoPrefs.logoStrength }}
+                />
+              )}
+            </HolidayLogo>
           </div>
         }
         <div

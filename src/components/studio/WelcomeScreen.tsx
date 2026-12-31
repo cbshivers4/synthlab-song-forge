@@ -28,6 +28,7 @@ import { openHelp } from "@/components/studio/HelpCenter";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useT } from "@/lib/i18n/language";
 import { PhoneAvailabilityNotice } from "./PhoneAvailabilityNotice";
+import { HolidayLogo } from "./HolidayLogo";
 
 const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
@@ -277,11 +278,13 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
       <div className="login-inner mx-auto flex min-h-0 w-full flex-1 flex-col">
         {/* Brand line: the mark, the tagline and where it comes from, all in one row. */}
         <header className="login-head shrink-0">
-          <img
-            src={synclabLogoAsset.url}
-            alt="SYNCLAB"
-            className="login-logo rounded-xl border border-border object-cover"
-          />
+          <HolidayLogo className="login-holiday-logo">
+            <img
+              src={synclabLogoAsset.url}
+              alt="SYNCLAB"
+              className="login-logo rounded-xl border border-border object-cover"
+            />
+          </HolidayLogo>
           <div className="login-head-copy min-w-0">
             <h1 className="sr-only">SYNCLAB — CREATE. RECORD. PRODUCE. FINISH.</h1>
             <p className="login-tagline font-display font-extrabold leading-tight tracking-tight">

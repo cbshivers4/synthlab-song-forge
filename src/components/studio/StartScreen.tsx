@@ -66,6 +66,7 @@ import {
   type WorkDraftNote,
 } from "@/lib/synclab/work-draft";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
+import { HolidayLogo } from "./HolidayLogo";
 import {
   listUserTemplates,
   removeUserTemplate,
@@ -519,11 +520,13 @@ export function StartScreen() {
       <div className="mx-auto w-full max-w-7xl overflow-hidden rounded-md border border-border bg-surface shadow-xl shadow-background">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface-2 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <img
-              src={synclabLogoAsset.url}
-              alt="SYNCLAB logo"
-              className="size-11 shrink-0 rounded-sm object-cover"
-            />
+            <HolidayLogo className="start-holiday-logo">
+              <img
+                src={synclabLogoAsset.url}
+                alt="SYNCLAB logo"
+                className="size-11 shrink-0 rounded-sm object-cover"
+              />
+            </HolidayLogo>
             <div className="min-w-0">
               <h1 className="font-display text-lg font-semibold text-foreground sm:text-xl">
                 SYNCLAB

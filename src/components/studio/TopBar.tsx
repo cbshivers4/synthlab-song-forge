@@ -118,6 +118,7 @@ import { clipFromFile } from "@/lib/synclab/local-files";
 import { SkipBack } from "lucide-react";
 import { SteadyText } from "./SteadyText";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
+import { HolidayLogo } from "./HolidayLogo";
 const synclabLogo = synclabLogoAsset.url;
 
 export function TopBar() {
@@ -223,13 +224,15 @@ export function TopBar() {
       <div className="transport-layout grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 py-2 sm:flex sm:flex-col sm:items-stretch sm:gap-1.5 sm:px-3">
         <div className="transport-row contents sm:flex sm:items-center sm:gap-2">
           <div className="transport-logo hidden items-center pr-1 sm:flex">
-            <img
-              src={synclabLogo}
-              alt="SYNCLAB"
-              width={1024}
-              height={1024}
-              className="h-14 w-auto max-w-56 rounded-[3px] object-cover"
-            />
+            <HolidayLogo className="transport-holiday-logo">
+              <img
+                src={synclabLogo}
+                alt="SYNCLAB"
+                width={1024}
+                height={1024}
+                className="h-14 w-auto max-w-56 rounded-[3px] object-cover"
+              />
+            </HolidayLogo>
           </div>
 
           {isMobile && (

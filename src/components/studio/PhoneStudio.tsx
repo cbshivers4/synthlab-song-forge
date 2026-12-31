@@ -46,6 +46,7 @@ import { recordingPosition } from "@/lib/synclab/recording-display";
 import { usePlayStep } from "@/lib/synclab/playhead";
 import { useApp } from "@/lib/synclab/app-state";
 import synclabLogo from "@/assets/synclab-logo-neon.jpg.asset.json";
+import { HolidayLogo } from "./HolidayLogo";
 
 const sounds: readonly RoomItem[] = [
   { label: "Drum Machine", icon: Disc3, panel: "drums" },
@@ -238,7 +239,9 @@ export function PhoneStudio({ children }: { children: ReactNode }) {
             <X className="size-4" /> Exit
           </Button>
         )}
-        <img src={synclabLogo.url} alt="SYNCLAB" className="pz-rail-logo" />
+        <HolidayLogo className="pz-rail-holiday-logo">
+          <img src={synclabLogo.url} alt="SYNCLAB" className="pz-rail-logo" />
+        </HolidayLogo>
         <FounderAnalyticsShortcut rail />
         {tabs.map(({ id, label, icon: Icon, run }) => (
           <Button
