@@ -61,6 +61,7 @@ import { getPlaylists } from "@/lib/synclab/dj-playlist-store";
 import { PhonesPanel, PhonesSheet, togglePhonesCue } from "./DjPhones";
 import { useFrame } from "./dj-frame";
 import { DjFxPanel, DjFxSheet, DjSamplePads } from "./DjExtras";
+import { DjAutoScratch } from "./DjAutoScratch";
 
 /** Re-render on any deck/mixer change. */
 function useDjVersion() {
@@ -197,6 +198,7 @@ function DjDesk() {
           <DjSamplePads />
         </div>
       )}
+      {!phone && <DjAutoScratch />}
       {!phone && <RecordPanel />}
       {!phone && <DjController />}
       {!phone && <DjPlaylist />}

@@ -12,6 +12,7 @@ import {
   beatsLabel,
   type DjFxTarget,
 } from "@/lib/synclab/dj-fx";
+import { DjAutoScratch } from "./DjAutoScratch";
 import "./dj-extras.css";
 
 function useDj() {
@@ -186,7 +187,7 @@ export function DjFxSheet({ onClose }: { onClose: () => void }) {
     <div className="dj-phones-sheet" role="dialog" aria-label="Effects and samples">
       <div className="dj-phones-sheet-head">
         <b>
-          <Sparkles className="size-4" /> Effects &amp; samples
+          <Sparkles className="size-4" /> Scratch DJ, effects &amp; samples
         </b>
         <Button variant="ghost" className="dj-pl-btn" onClick={onClose}>
           <X className="size-4" />
@@ -194,6 +195,7 @@ export function DjFxSheet({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
       <div className="dj-phones-sheet-body dj-extras-sheet">
+        <DjAutoScratch />
         <DjFxPanel />
         <DjSamplePads />
       </div>

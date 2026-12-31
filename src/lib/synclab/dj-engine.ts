@@ -972,6 +972,36 @@ class DjMixer {
     src.start();
     return true;
   }
+  /**
+   * Plays prepared audio over the mix on the sample-pad path, so it is under MASTER LEVEL and in
+   * the mix recording. Returns a function that fades it out and stops it.
+   */
+  playOverMix(buffer: AudioBuffer, opts: { loop?: boolean; offset?: number } = {}): () => void {
+    void this.ctx.resume?.();
+    const src = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    const t = this.ctx.currentTime;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + 0.008);
+    src.buffer = buffer;
+    src.loop = !!opts.loop;
+    src.connect(gain).connect(this.padBus);
+    src.onended = () => {
+      src.disconnect();
+      gain.disconnect();
+    };
+    src.start(t, Math.max(0, Math.min(buffer.duration - 0.001, opts.offset ?? 0)));
+    return () => {
+      const now = this.ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, 0.006);
+      try {
+        src.stop(now + 0.04);
+      } catch {
+        /* already ended */
+      }
+    };
+  }
   stopPads() {
     for (const v of this.padVoices) {
       try {

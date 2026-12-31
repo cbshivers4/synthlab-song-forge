@@ -971,3 +971,4 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [x] Lossless recording for song takes, channel prints, Pad Sampler pads and the Live Looper; voice-call processing off for pad microphones. Measured with a test microphone in a test browser.
 - [ ] Recording clarity on the owner's phone and microphone needs the owner's ears; no real phone here.
 
+- Done (Dec 31 2026): Auto Scratch DJ on the DJ Decks — any sample, 14 scratch types plus Let it play/Rest, editable boxes, added to the song as separate blocks. Not yet heard on a real phone.
