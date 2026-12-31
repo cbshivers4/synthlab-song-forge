@@ -169,7 +169,7 @@ export function PhoneTouchStrips({
   const palette = usePhoneColors().tracks;
   const shown = visibleStackTracks(tracks, folders)
     .map((track) => ({ track, index: tracks.indexOf(track) }))
-    .filter(({ track }) => filter === "all" || FILTER_KIND[track.kind] === filter);
+    .filter(({ track }) => filter === "all" || (track.drumOutput ? "drum" : FILTER_KIND[track.kind]) === filter);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div

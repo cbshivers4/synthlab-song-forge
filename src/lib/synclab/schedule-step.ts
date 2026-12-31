@@ -1,6 +1,7 @@
 import { multiPitchVoiceKeys, notePitches } from "./multi-pitch";
 import { applyChopSound } from "./mpc-pad";
 import { chainedPads } from "./drum-chain";
+import { drumDestination, trackIsAudible } from "./drum-outputs";
 import { acidGesture } from "./acid-pattern";
 import { arpStepSeconds } from "./synth-timing";
 import { arpHit } from "./arp-pattern";
@@ -132,7 +133,6 @@ export function scheduleStep(
 ) {
   const stepDur = stepSeconds(tp.bpm);
   engine.tempo = tp.bpm;
-  const anySolo = list.some((t) => t.solo);
   const totalSteps = songSteps(tp.bars);
   // swing pushes every off-beat 16th later, up to half a step — the shuffle
   // a drum machine gives you. Arrangement clips keep their exact position.
@@ -157,7 +157,7 @@ export function scheduleStep(
   const hasKeyChange = parts.some((part) => (part.transpose ?? 0) !== 0);
   for (const t of list) {
     if (t.deviceBypassed || t.frozen) continue;
-    if (!live.includeSilenced && (t.muted || (anySolo && !t.solo))) continue;
+    if (!live.includeSilenced && !trackIsAudible(t, list)) continue;
     // Song Arranger: a channel switched off in this song part starts nothing here.
     if (parts.length && isOffAt(parts, t.id, abs)) continue;
     const len = Math.max(1, t.steps);
@@ -244,6 +244,10 @@ export function scheduleStep(
       const padSolo = t.pads.some((p) => p.solo);
       for (const pad of pads) {
         if (pad.muted || (padSolo && !pad.solo)) continue;
+        if (!live.includeSilenced) {
+          const output = list.find((row) => row.id === drumDestination(t, pad.id, list));
+          if (output && !trackIsAudible(output, list)) continue;
+        }
         const v = pad.steps[s] ?? 0;
         if (v <= 0) continue;
         // a hit just played live into this take was already heard — don't double it

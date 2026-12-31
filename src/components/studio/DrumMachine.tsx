@@ -61,6 +61,7 @@ import { flamPad, mutateDrumPad, rollPad } from "./drum-fill-actions";
 import { HitMarks } from "./DrumHitMarks";
 import { hasFlam, rollSize } from "@/lib/synclab/drum-fills";
 import { InstrumentChannelLevel } from "./InstrumentChannelLevel";
+import { DrumMixerOptions } from "./DrumMixerOptions";
 
 const PRESET_KEY = "synclab.drumPresets.v1";
 type DrumPreset = { name: string; pads: Partial<DrumPad>[] };
@@ -1058,6 +1059,7 @@ export function DrumMachine({ track }: { track: Track }) {
         hidden={!isMobile && phoneView !== "kit"}
         className="drum-kit-tools flex flex-wrap items-center gap-2"
       >
+        <DrumMixerOptions track={track} />
         <span className="font-mono text-[10px] text-muted-foreground">
           ORIGINAL SYNTHESIS · MACHINE-INSPIRED
         </span>

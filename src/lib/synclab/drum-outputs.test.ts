@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  drumDestination,
+  outputPads,
+  removeDrumChannel,
+  separateDrumOutputs,
+  splitDrumTracks,
+  trackIsAudible,
+} from "./drum-outputs";
+import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
+import { shareableTrack } from "./collab/sync";
+import { SyncLabEngine } from "./audio-engine";
+import type { DrumPad, Track, Transport } from "./types";
+
+const pad = (id: string, kind: DrumPad["kind"]): DrumPad => ({
+  id,
+  kind,
+  name: kind,
+  volume: 0.4,
+  pan: 0,
+  pitch: 0,
+  decay: 0.2,
+  muted: false,
+  solo: false,
+  steps: [1, 0, 0, 0],
+});
+const machine = (): Track => ({
+  id: "kit",
+  kind: "drum",
+  name: "KIT",
+  color: "grey",
+  volume: 0.8,
+  pan: 0,
+  muted: false,
+  solo: false,
+  armed: true,
+  frozen: false,
+  hidden: false,
+  input: "Internal",
+  bus: "drums",
+  steps: 4,
+  pads: [pad("kick", "kick"), pad("snare", "snare")],
+  drumPatterns: [[pad("kick", "kick"), pad("snare", "snare")]],
+  drumBanksVersion: 1,
+  drumSequences: [
+    [{ steps: 4, hits: { kick: { steps: [0, 1, 0, 0] }, snare: { steps: [0, 0, 1, 0] } } }],
+  ],
+});
+function uid() {
+  let n = 0;
+  return () => `new-${++n}`;
+}
+const tp = {
+  bpm: 120,
+  bars: 4,
+  playing: true,
+  loop: false,
+  swing: 0,
+  metronome: false,
+} as Transport;
+const engine = () => ({
+  playDrum: vi.fn(),
+  playNote: vi.fn(),
+  playClip: vi.fn(),
+  playSample: vi.fn(),
+});
+
+describe("individual drum mixer channels", () => {
+  it("keeps one sequencer and adds unarmed unity-gain sound channels", () => {
+    const src = machine();
+    const next = separateDrumOutputs([src], src.id, uid());
+    expect(next).toHaveLength(3);
+    expect(next[0]!.pads).toBe(src.pads);
+    expect(next[0]!.armed).toBe(true);
+    expect(next.slice(1).map((t) => [t.armed, t.volume, t.gain, t.pads?.length ?? 0])).toEqual([
+      [false, 1, 1, 0],
+      [false, 1, 1, 0],
+    ]);
+    expect(drumDestination(next[0]!, "kick", next)).toBe("new-1");
+  });
+  it("creates missing outputs only, including pads in inactive banks", () => {
+    const src = machine();
+    src.drumPatterns!.push([pad("ride", "ride")]);
+    const next = separateDrumOutputs([src], src.id, uid());
+    expect(outputPads(src)).toHaveLength(3);
+    expect(separateDrumOutputs(next, src.id, uid())).toHaveLength(4);
+  });
+  it("saved JSON and collaborator tracks retain routing and mixer edits", () => {
+    const next = separateDrumOutputs([machine()], "kit", uid());
+    next[1]!.volume = 0.25;
+    const restored = JSON.parse(JSON.stringify(next)) as Track[];
+    expect(drumDestination(restored[0]!, "kick", restored)).toBe(restored[1]!.id);
+    expect(shareableTrack(restored[1]!).drumOutput).toEqual({ parentId: "kit", padId: "kick" });
+    expect(restored[1]!.volume).toBe(0.25);
+  });
+  it("soloing one sound opens its machine, but not another sound", () => {
+    const next = separateDrumOutputs([machine()], "kit", uid());
+    next[1]!.solo = true;
+    expect(next.map((t) => trackIsAudible(t, next))).toEqual([true, true, false]);
+  });
+  it("soloing the machine opens every sound", () => {
+    const next = separateDrumOutputs([machine()], "kit", uid());
+    next[0]!.solo = true;
+    expect(next.map((t) => trackIsAudible(t, next))).toEqual([true, true, true]);
+  });
+  it.each(["muted", "deviceBypassed", "frozen"] as const)(
+    "machine %s silences its sounds",
+    (key) => {
+      const next = separateDrumOutputs([machine()], "kit", uid());
+      next[0]![key] = true;
+      expect(next.map((t) => trackIsAudible(t, next))).toEqual([false, false, false]);
+    },
+  );
+  it("offline scheduling respects sound-channel mute and solo without doubling hits", () => {
+    const next = separateDrumOutputs([machine()], "kit", uid());
+    next[1]!.solo = true;
+    const e = engine();
+    scheduleStep(e as never, next, tp, 0, 0, OFFLINE_LIVE);
+    expect(e.playDrum).toHaveBeenCalledTimes(1);
+    expect(e.playDrum.mock.calls[0]![1].id).toBe("kick");
+    next[1]!.muted = true;
+    e.playDrum.mockClear();
+    scheduleStep(e as never, next, tp, 0, 0, OFFLINE_LIVE);
+    expect(e.playDrum).not.toHaveBeenCalled();
+  });
+  it("live scheduling keeps muted sounds queued for immediate unmute", () => {
+    const next = separateDrumOutputs([machine()], "kit", uid());
+    next[1]!.muted = true;
+    const e = engine();
+    scheduleStep(e as never, next, tp, 0, 0, { ...OFFLINE_LIVE, includeSilenced: true });
+    expect(e.playDrum).toHaveBeenCalledTimes(2);
+  });
+  it("deleting a sound falls back safely; deleting the machine removes empty outputs", () => {
+    const next = separateDrumOutputs([machine()], "kit", uid());
+    const removed = removeDrumChannel(next, "new-1");
+    expect(drumDestination(removed[0]!, "kick", removed)).toBe("kit");
+    expect(removeDrumChannel(next, "kit")).toEqual([]);
+  });
+  it("splits banks and rhythm snapshots, retains a muted backup and plays each hit once", () => {
+    const src = machine();
+    const split = splitDrumTracks([src], src.id, uid());
+    expect(split[0]!.muted).toBe(true);
+    expect(split[0]!.pads).toBe(src.pads);
+    expect(
+      split.slice(1).map((t) => [t.armed, t.pads!.length, t.drumPatterns![0]!.length]),
+    ).toEqual([
+      [false, 1, 1],
+      [false, 1, 1],
+    ]);
+    expect(Object.keys(split[1]!.drumSequences![0]![0]!.hits)).toEqual(["kick"]);
+    const e = engine();
+    scheduleStep(e as never, split, tp, 0, 0, OFFLINE_LIVE);
+    expect(e.playDrum).toHaveBeenCalledTimes(2);
+    expect(src.muted).toBe(false);
+  });
+  it("converts mixer outputs to tracks while keeping their level and mute", () => {
+    const next = separateDrumOutputs([machine()], "kit", uid());
+    next[1]!.volume = 0.25;
+    next[2]!.muted = true;
+    const split = splitDrumTracks(next, "kit", uid());
+    expect(split).toHaveLength(3);
+    expect(split[1]!.volume).toBeCloseTo(0.2);
+    expect(split[1]!.drumOutput).toBeUndefined();
+    expect(split[2]!.muted).toBe(true);
+  });
+  it("never pretends to split printed audio", () => {
+    const src = { ...machine(), printedAudio: true };
+    const list = [src];
+    expect(splitDrumTracks(list, "kit", uid())).toBe(list);
+  });
+  it("routes real output nodes into the machine and permits direct bus routing", () => {
+    const node = () => ({
+      gain: { value: 1, setTargetAtTime: vi.fn() },
+      pan: { setTargetAtTime: vi.fn() },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    });
+    const e = new SyncLabEngine();
+    const ctx = {
+      currentTime: 2,
+      createGain: node,
+      createStereoPanner: node,
+      createAnalyser: node,
+    } as unknown as AudioContext;
+    e.ctx = ctx;
+    vi.spyOn(e, "init").mockReturnValue(ctx);
+    const bus = node() as unknown as GainNode;
+    vi.spyOn(e, "busNode").mockReturnValue(bus);
+    const tracks = separateDrumOutputs([machine()], "kit", uid());
+    e.syncMix(tracks);
+    const output = e.channel("new-1");
+    expect(output.pan.connect).toHaveBeenLastCalledWith(e.channel("kit").input);
+    tracks[1]!.solo = true;
+    e.syncMix(tracks);
+    expect(e.channel("kit").gain.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.8, 2, 0.02);
+    expect(e.channel("new-2").gain.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 2, 0.02);
+    tracks[1]!.drumOutput = { ...tracks[1]!.drumOutput!, direct: true };
+    e.syncMix(tracks);
+    expect(output.pan.connect).toHaveBeenLastCalledWith(bus);
+    expect(output.pan.disconnect).toHaveBeenLastCalledWith(e.channel("kit").input);
+  });
+});

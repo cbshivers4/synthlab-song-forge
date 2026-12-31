@@ -281,7 +281,10 @@ export function Strip({
           "flex flex-col justify-center gap-0.5 border-b border-border/60 px-1",
         )}
       >
-        <Select value={t.bus} onValueChange={(v) => updateTrack(t.id, { bus: v as TrackBusId })}>
+        <Select value={t.drumOutput && !t.drumOutput.direct ? "drum-machine" : t.bus} onValueChange={(v) => updateTrack(t.id, {
+          ...(v !== "drum-machine" ? { bus: v as TrackBusId } : {}),
+          ...(t.drumOutput ? { drumOutput: { ...t.drumOutput, direct: v !== "drum-machine" } } : {}),
+        })}>
           <SelectTrigger
             aria-label={`${t.name} output bus`}
             onClick={(e) => e.stopPropagation()}
@@ -293,6 +296,7 @@ export function Strip({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            {t.drumOutput && <SelectItem value="drum-machine">Drum machine</SelectItem>}
             {BUSES.map((b) => (
               <SelectItem key={b} value={b} className="text-xs uppercase">
                 {b}

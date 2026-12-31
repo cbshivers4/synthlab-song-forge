@@ -454,12 +454,16 @@ function TrackRouting({ t }: { t: Track }) {
     <Panel>
       <Section title="Output — where this channel goes">
         <div className="grid grid-cols-2 gap-1.5">
+          {t.drumOutput && <BigButton
+            on={!t.drumOutput.direct}
+            onClick={() => updateTrack(t.id, { drumOutput: { ...t.drumOutput!, direct: false } })}
+          >Drum machine</BigButton>}
           {BUSES.map((b) => (
             <BigButton
               key={b}
               className="px-2"
-              on={t.bus === b}
-              onClick={() => updateTrack(t.id, { bus: b })}
+              on={t.bus === b && (!t.drumOutput || !!t.drumOutput.direct)}
+              onClick={() => updateTrack(t.id, { bus: b, ...(t.drumOutput ? { drumOutput: { ...t.drumOutput, direct: true } } : {}) })}
               aria-label={`Send ${t.name} to ${b}`}
               style={t.bus === b ? undefined : { borderLeft: `4px solid ${BUS_COLOR[b]}` }}
             >
@@ -470,8 +474,8 @@ function TrackRouting({ t }: { t: Track }) {
             <BigButton
               key={b.id}
               className="px-2 normal-case"
-              on={t.bus === b.id}
-              onClick={() => updateTrack(t.id, { bus: b.id })}
+              on={t.bus === b.id && (!t.drumOutput || !!t.drumOutput.direct)}
+              onClick={() => updateTrack(t.id, { bus: b.id, ...(t.drumOutput ? { drumOutput: { ...t.drumOutput, direct: true } } : {}) })}
               aria-label={`Send ${t.name} to ${b.name}`}
               style={t.bus === b.id ? undefined : { borderLeft: `4px solid ${b.color}` }}
             >

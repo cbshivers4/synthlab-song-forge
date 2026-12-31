@@ -616,6 +616,10 @@ export interface Track {
   /** start step of the selected note region (outlined; Delete removes it) */
   activeRegion?: number | undefined;
   pads?: DrumPad[] | undefined;
+  /** Pad IDs routed to mixer-only channels; all sequencing remains in this drum machine. */
+  drumOutputs?: Record<string, string> | undefined;
+  /** Mixer-only drum output feeding its parent machine's input, before the parent's effects. */
+  drumOutput?: { parentId: string; padId: string; direct?: boolean } | undefined;
   /** eight recallable drum sequencer snapshots */
   drumPatterns?: DrumPad[][] | undefined;
   /** zero-based active drum pattern slot */

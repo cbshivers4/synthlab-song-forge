@@ -1,3 +1,8 @@
+# Current — Individual drum mixer channels
+- [x] Add optional individual drum outputs with normal mixer controls and shared drum-machine editing.
+- [x] Add split-to-tracks with original retained, banks/patterns preserved and no doubled playback.
+- [x] Desktop 1280×1800 and phone 360×670 checks: unity-level outputs, real sound solo/mute, mixer fader, split without doubled audio and uninterrupted transport. Fifteen regression tests cover banks, JSON persistence, collaboration projection, routing and offline scheduling. All 1,899 tests passed (16 skipped). Physical devices and actual account Save/Open were not exercised.
+
 # Current — Voice messages and sheet music
 - [x] Voice messages: record in Help → Contact Support / Report a Problem; founder records voice replies in Analytics → Messages; senders hear them in My messages. Recorder checked with a simulated microphone; a real sent voice reply was not tested end to end.
 - [x] Sheet music per instrument (File → Sheet music…, phone MENU → Sheet music): notation view, print/PDF, MusicXML. Checked at 1280×1800 and 740×360; the print window itself was not exercised.

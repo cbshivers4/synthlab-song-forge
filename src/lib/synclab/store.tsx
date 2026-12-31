@@ -83,6 +83,7 @@ import { toast } from "sonner";
 import { getEngine } from "./audio-engine";
 import { startArmedMetronome } from "./armed-metronome";
 import { phoneOutputDevice, playbackScheduleAhead } from "./phone-output";
+import { removeDrumChannel, separateDrumOutputs, splitDrumTracks, trackIsAudible } from "./drum-outputs";
 import {
   stepsPerBar,
   setBeatsPerBar,
@@ -294,6 +295,7 @@ const BRACED_EDITS = [
   "restore",
   "removeTrack",
   "duplicateTrack",
+  "configureDrumChannels",
   "moveTrack",
   "moveTrackToIndex",
   "movePartToTrack",
@@ -643,6 +645,7 @@ interface StudioApi extends StudioState {
   applyMixBalance: (moves: import("./mix-assistant").BalanceMove[]) => boolean;
   removeTrack: (id: string) => void;
   duplicateTrack: (id: string) => void;
+  configureDrumChannels: (id: string, mode: "outputs" | "split") => void;
   moveTrack: (id: string, dir: -1 | 1) => void;
   moveTrackToIndex: (id: string, index: number) => void;
   /** Move one note block / beat part [a, b) onto another channel at step `to`; null when it can't go there. */
@@ -2714,7 +2717,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
       const motorPositions = new Map<string, number>();
       for (const t of tracksRef.current) {
-        if (t.muted || t.deviceBypassed || t.frozen || (anySolo && !t.solo)) continue;
+        if (!trackIsAudible(t, tracksRef.current)) continue;
         if (!t.automation?.length) continue;
         const ride: Record<string, number> = {};
         for (const lane of t.automation) {
@@ -4746,6 +4749,24 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return id;
       },
       updateTrack,
+      configureDrumChannels: (id, mode) => {
+        const source = tracksRef.current.find((t) => t.id === id);
+        if (!source || source.kind !== "drum") return;
+        if (transportRef.current.recording) {
+          toast.error("Finish recording before changing drum channels");
+          return;
+        }
+        if (mode === "split" && (source.printedAudio || source.clips?.length)) {
+          toast.error("Recorded drum audio cannot be split into individual sounds", {
+            description: "Use separate mixer channels for the editable pads instead. Your recordings stay unchanged.",
+          });
+          return;
+        }
+        setTracks((ts) => mode === "outputs" ? separateDrumOutputs(ts, id, uid) : splitDrumTracks(ts, id, uid));
+        toast.success(mode === "outputs" ? "Individual drum mixer channels ready" : "Drum sounds split into tracks", {
+          description: mode === "outputs" ? "Edit the beat here; mix each sound in the mixer. The machine channel controls the whole kit." : "The original machine is kept muted. Undo restores the previous layout.",
+        });
+      },
       applyMixBalance: (moves) => {
         if (transportRef.current.recording) return false;
         const next = applyBalance(tracksRef.current, moves);
@@ -4884,8 +4905,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         });
       },
       removeTrack: (id) => {
-        getEngine().removeChannel(id);
-        setTracks((ts) => ts.filter((t) => t.id !== id));
+        const remaining = removeDrumChannel(tracksRef.current, id);
+        const kept = new Set(remaining.map((t) => t.id));
+        for (const t of tracksRef.current) if (!kept.has(t.id)) getEngine().removeChannel(t.id);
+        setTracks(remaining);
         setSelectedId((s) => (s === id ? null : s));
         setSelectedIds((s) => s.filter((x) => x !== id));
       },
@@ -4898,6 +4921,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             ...(structuredClone(src) as Track),
             id: uid(),
             name: `${src.name} COPY`,
+            drumOutputs: undefined,
+            drumOutput: undefined,
           };
           if (copy.pads) copy.pads = copy.pads.map((p) => ({ ...p, id: uid() }));
           if (copy.notes) copy.notes = copy.notes.map((n) => ({ ...n, id: uid() }));

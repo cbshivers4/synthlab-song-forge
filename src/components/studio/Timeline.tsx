@@ -487,7 +487,7 @@ export function Timeline({
   const scrollRef = useRef<HTMLDivElement>(null);
   const timelineHeaderRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
-  const shownTracks = stackTrackOrder(tracks);
+  const shownTracks = stackTrackOrder(tracks.filter((t) => !t.drumOutput));
 
   // Press in the channel-name column and drag: every channel you pass over is highlighted,
   // so COPY / CUT / PASTE take that whole group. A native capture listener is used because

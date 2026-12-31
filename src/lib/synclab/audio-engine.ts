@@ -1,4 +1,5 @@
 import { subscribeMeterClock } from "./meter-clock";
+import { drumDestination, trackIsAudible } from "./drum-outputs";
 import { acidAccent } from "./acid-pattern";
 import {
   unisonCopyScale,
@@ -2647,14 +2648,22 @@ export class SyncLabEngine {
     this.syncMix(tracks);
   }
 
+  private drumMixDestinations = new WeakMap<ChannelStrip, AudioNode>();
+  private drumRoutes = new Map<string, Record<string, string>>();
+
   syncMix(tracks: Track[]) {
     this.mixTracks = tracks;
+    this.drumRoutes.clear();
+    for (const t of tracks) if (t.drumOutputs) {
+      this.drumRoutes.set(t.id, Object.fromEntries(Object.keys(t.drumOutputs).map((padId) => [padId, drumDestination(t, padId, tracks)])));
+    }
     if (!this.ctx) return;
     this.syncSoundControls(tracks);
-    const anySolo = tracks.some((t) => t.solo);
     for (const t of tracks) {
       const ch = this.channel(t.id);
-      const audible = !t.muted && !t.deviceBypassed && (!anySolo || t.solo);
+      const audible = trackIsAudible(t, tracks);
+      const parent = t.drumOutput && !t.drumOutput.direct ? tracks.find((row) => row.id === t.drumOutput?.parentId && row.kind === "drum") : undefined;
+      const destination = parent ? this.channel(parent.id).input : this.busNode(t.bus ?? "master");
       const vca = t.vca ? this.vcaStates[t.vca] : undefined;
       const busState = this.busStates[t.bus ?? "master"];
       const inputs = JSON.stringify([
@@ -2665,13 +2674,14 @@ export class SyncLabEngine {
         t.vca,
         vca?.muted,
         t.bus ?? "master",
+        parent?.id,
         busState?.volume,
         busState?.muted,
         t.sends?.reverb ?? 0,
         t.sends?.delay ?? 0,
         t.sends?.chorus ?? 0,
       ]);
-      if (this.mixerInputs.get(ch) === inputs) continue;
+      if (this.mixerInputs.get(ch) === inputs && (!t.drumOutput || this.drumMixDestinations.get(ch) === destination)) continue;
       this.mixerInputs.set(ch, inputs);
       this.trackAudible.set(t.id, audible);
       const previousVca = this.trackVcas.get(t.id);
@@ -2705,14 +2715,15 @@ export class SyncLabEngine {
         );
       }
       ch.pan.pan.setTargetAtTime(clamp(t.pan, -1, 1), this.ctx.currentTime, 0.02);
-      const bus = t.bus ?? "master";
-      if (ch.bus !== bus) {
+      const bus = parent ? `track:${parent.id}` : t.bus ?? "master";
+      if (ch.bus !== bus || this.drumMixDestinations.get(ch) !== destination) {
         try {
-          ch.pan.disconnect(this.busNode(ch.bus));
+          ch.pan.disconnect(this.drumMixDestinations.get(ch) ?? this.busNode(ch.bus));
         } catch {
           /* not connected */
         }
-        ch.pan.connect(this.busNode(bus));
+        ch.pan.connect(destination);
+        this.drumMixDestinations.set(ch, destination);
         ch.bus = bus;
       }
       this.syncTrackSends(ch, t, this.ctx.currentTime);
@@ -5028,7 +5039,7 @@ export class SyncLabEngine {
   playDrum(trackId: string, pad: DrumPad, velocity = 1, when?: number) {
     const ctx = this.init();
     const t = Math.max(when ?? ctx.currentTime, ctx.currentTime + 0.002);
-    const ch = this.playbackChannel(trackId);
+    const ch = this.playbackChannel(this.drumRoutes.get(trackId)?.[pad.id] ?? trackId);
     const out = ctx.createGain();
     out.gain.value = pad.volume;
     const p = ctx.createStereoPanner();

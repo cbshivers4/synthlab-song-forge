@@ -185,6 +185,8 @@ export function TestModeHarness() {
       update: (trackId: string, patch: Partial<Track>) => ref.current.updateTrack(trackId, patch),
       setPanel: (panel: Parameters<typeof ref.current.setPanel>[0]) => ref.current.setPanel(panel),
       getTrack: (trackId: string) => ref.current.tracks.find((t) => t.id === trackId) ?? null,
+      select: (trackId: string) => ref.current.select(trackId),
+      getChannelMeter: (trackId: string) => engine.getTrackLevel(trackId),
       arm: (trackId: string, on: boolean) => ref.current.updateTrack(trackId, { armed: !!on }),
       setCountIn: (bars: number) =>
         ref.current.setTransport({

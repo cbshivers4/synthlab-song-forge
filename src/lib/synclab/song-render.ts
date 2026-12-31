@@ -1,4 +1,5 @@
 import { SyncLabEngine, getEngine } from "./audio-engine";
+import { trackIsAudible } from "./drum-outputs";
 import type { Capture } from "./bounce";
 import { laneReads, valueAt } from "./automation-write";
 import { OFFLINE_LIVE, scheduleStep } from "./schedule-step";
@@ -121,9 +122,8 @@ export async function renderSong(input: SongRenderInput): Promise<Capture | null
       ...OFFLINE_LIVE,
       lastScheduled: i === 0 ? null : n - 1,
     });
-    const anySolo = list.some((t) => t.solo);
     for (const t of list) {
-      if (t.muted || t.deviceBypassed || t.frozen || (anySolo && !t.solo) || !t.automation?.length)
+      if (!trackIsAudible(t, list) || !t.automation?.length)
         continue;
       const ride: Record<string, number> = {};
       for (const lane of t.automation) {
