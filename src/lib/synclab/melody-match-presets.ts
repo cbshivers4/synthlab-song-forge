@@ -4,7 +4,8 @@
  */
 import { MELODY_PRESETS } from "./melody-generator";
 import { blgNotes } from "./bassline-player";
-import type { DrumStyleId } from "./melody-match";
+import { arpeggio, detectKey, type DrumStyleId, type Melody } from "./melody-match";
+import { DETROIT_ARPS } from "./arp-pattern";
 import type { VoiceControls, VoiceStyleId } from "./melody-match-render";
 import { SYNTH_PRESETS, applyPreset } from "./presets";
 import type { DrumKitId, SynthPatch } from "./types";
@@ -395,9 +396,17 @@ export function sameSettings(a: object, b: object): boolean {
   });
 }
 
-export { MELODY_PRESETS as MATCH_STARTERS };
+export const MATCH_STARTERS = [
+  ...MELODY_PRESETS,
+  ...DETROIT_ARPS.map((p) => ({ id: `arp:${p.id}`, label: `Arpeggio · ${p.label}` })),
+];
 /** Existing original, played-feel recipes become ordinary editable notes, in the current meter. */
-export function matchStarter(id: string, barSteps: number) {
+export function matchStarter(id: string, barSteps: number): Melody {
+  const arpIndex = DETROIT_ARPS.findIndex((p) => `arp:${p.id}` === id);
+  if (arpIndex >= 0) {
+    const melody = matchStarter(MELODY_PRESETS[0]?.id ?? "", barSteps);
+    return { ...melody, notes: arpeggio(melody, detectKey(melody.notes), Math.max(1, barSteps), arpIndex) };
+  }
   const recipe = MELODY_PRESETS.find((p) => p.id === id) ?? MELODY_PRESETS[0];
   if (!recipe) throw new Error("No melody recipes available");
   const steps = Math.max(1, barSteps) * 2;

@@ -636,16 +636,24 @@ export function MelodyMatch() {
   }));
 
   const [starterId, setStarterId] = useState(MATCH_STARTERS[0]?.id ?? "");
+  const starterPreview = useRef<string | null>(null);
+  const starterPlaying = useRef(false);
+  const [starterOn, setStarterOn] = useState(false);
   const [sourceId, setSourceId] = useState<string | null>(null);
-  const candidates = useMemo(() => melodyCandidates(tracks), [tracks]);
+  const candidates = useMemo(() => {
+    const melodies = melodyCandidates(tracks);
+    const starter = tracks.find((t) => t.id === starterPreview.current);
+    return starter && !melodies.some((t) => t.id === starter.id) ? [starter, ...melodies] : melodies;
+  }, [tracks]);
   const beats = useMemo(() => beatCandidates(tracks), [tracks]);
   const source = useMemo(
-    () => pickSource(tracks, sourceId, selectedId),
+    () => tracks.find((t) => t.id === sourceId && t.id === starterPreview.current) ??
+      pickSource(tracks, sourceId, selectedId),
     [tracks, sourceId, selectedId],
   );
   // Adding a part selects its new channel; keep matching what was chosen first.
   useEffect(() => {
-    if (source && sourceId !== source.id) setSourceId(source.id);
+    if (source && sourceId !== source.id && sourceId !== starterPreview.current) setSourceId(source.id);
   }, [source, sourceId]);
   /** Matching a drum beat: the melody is written from the beat instead of read from a synth. */
   const sourceBeat = useMemo(
@@ -720,12 +728,13 @@ export function MelodyMatch() {
   useEffect(
     () => () => {
       for (const id of Object.values(previews.current)) removeRef.current(id);
+      if (starterPreview.current) removeRef.current(starterPreview.current);
     },
     [],
   );
 
   // Parts being tried keep going round with the song, even with Loop off (never while recording).
-  const trying = Object.values(on).some(Boolean);
+  const trying = starterOn || Object.values(on).some(Boolean);
   useEffect(() => {
     holdSongOpen(trying && !transport.recording);
   }, [trying, transport.recording]);
@@ -1030,10 +1039,55 @@ export function MelodyMatch() {
     delete previews.current[part];
     setOn((x) => ({ ...x, [part]: false }));
     // The song only stops when this panel started it and nothing is being previewed any more.
+    if (startedSong.current && !starterPlaying.current && Object.keys(previews.current).length === 0) {
+      startedSong.current = 0;
+      if (now.current.playing) stopSong();
+    }
+  };
+  /** Audition the starting phrase in place; Stop leaves its notes available for matching. */
+  const startStarter = (choice = starterId) => {
+    getEngine().init();
+    const phrase = matchStarter(choice, barSteps);
+    const made: Made = {
+      kind: "notes", ...phrase,
+      set: cfgRef.current.synths[choice.startsWith("arp:") ? "arp" : "lead"],
+    };
+    let id = starterPreview.current;
+    if (id && now.current.tracks.some((t) => t.id === id)) {
+      applyTo(id, made);
+      updateTrack(id, { muted: false });
+    } else {
+      id = create(made, `${PREVIEW_NAME}STARTING MELODY`, "lead");
+      starterPreview.current = id;
+    }
+    setSourceId(id);
+    starterPlaying.current = true;
+    setStarterOn(true);
+    holdSongOpen(!transport.recording);
+    if (!now.current.playing) {
+      startedSong.current = Date.now();
+      togglePlay();
+    }
+  };
+  const stopStarter = () => {
+    if (starterPreview.current) updateTrack(starterPreview.current, { muted: true });
+    starterPlaying.current = false;
+    setStarterOn(false);
     if (startedSong.current && Object.keys(previews.current).length === 0) {
       startedSong.current = 0;
       if (now.current.playing) stopSong();
     }
+  };
+  const keepStarter = () => {
+    if (!starterPreview.current) startStarter();
+    const id = starterPreview.current;
+    if (!id) return;
+    updateTrack(id, { name: "MELODY MATCH START", muted: false });
+    starterPreview.current = null;
+    starterPlaying.current = false;
+    setStarterOn(false);
+    startedSong.current = 0;
+    toast.success("Melody added — build your parts below");
   };
   const add = async (part: PartKey) => {
     const name = nameOf(part);
@@ -1343,10 +1397,13 @@ export function MelodyMatch() {
       <Card
         icon={<Music2 className="size-4" />}
         title="START WITH A MELODY"
-        about="Choose an original melody, add it as editable notes, then build drums, bass, chords and voices around it. Existing tracks stay untouched."
+        about="Choose a melody or arpeggio. Start and stop to listen first, then add it as editable notes and build matching parts. Existing tracks stay untouched."
       >
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={starterId} onValueChange={setStarterId}>
+          <Select value={starterId} onValueChange={(id) => {
+            setStarterId(id);
+            if (starterPlaying.current) startStarter(id);
+          }}>
             <SelectTrigger aria-label="Starting melody" className="min-h-11 w-64">
               <SelectValue />
             </SelectTrigger>
@@ -1358,21 +1415,13 @@ export function MelodyMatch() {
               ))}
             </SelectContent>
           </Select>
-          <Button
-            className="min-h-11"
-            onClick={() => {
-              getEngine().init();
-              const phrase = matchStarter(starterId, barSteps);
-              const id = create(
-                { kind: "notes", ...phrase, set: cfgRef.current.synths.lead },
-                "MELODY MATCH START",
-                "lead",
-              );
-              setSourceId(id);
-              if (!now.current.playing) togglePlay();
-              toast.success("Melody added — build your parts below");
-            }}
-          >
+          <Button className="min-h-11" onClick={() => startStarter()} disabled={starterOn && transport.playing}>
+            <Play className="size-4 fill-current" /> Start melody
+          </Button>
+          <Button className="min-h-11" variant="secondary" onClick={stopStarter} disabled={!starterOn}>
+            <Square className="size-4 fill-current" /> Stop melody
+          </Button>
+          <Button className="min-h-11" onClick={keepStarter}>
             Start with this melody
           </Button>
         </div>

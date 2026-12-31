@@ -1,3 +1,7 @@
+# Current — Melody Match starter playback
+- [x] Add independent Start melody / Stop melody and six Detroit arpeggio starters; choices update the same preview and Start with this melody retains editable notes.
+- [x] Computer 1280×1800 and phone 463×960 checks pass for start/stop, unchanged tempo, in-place choice changes, matching-source selection, independent part previews and keeping notes. Ten focused musical tests pass; build OK. Physical devices and listening by ear not checked.
+
 # Current — Detroit electro basslines and arpeggios
 - [x] Add eight original Detroit Electro Funk basslines, six Detroit Electro melody starters, six shared selectable electro arpeggios and three new Melody Match bass styles (four variations each).
 - [x] Six new musical regression tests pass; desktop 1280×1800 and phone 463×960 checks confirm recipe changes, running previews, arp selection/Another one, added notes and unchanged BPM. Full suite: 1,942 passed, 16 skipped. Not checked by ear or on physical devices.

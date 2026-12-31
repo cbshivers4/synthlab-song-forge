@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DETROIT_ARPS } from "./arp-pattern";
 import { matchedKitPads } from "./drum-kit-load";
 import { renderVintageDrum } from "./vintage-drums";
 import { defaultPads } from "./presets";
@@ -30,6 +31,21 @@ describe("Melody Match starting points", () => {
     expect(a.some((v) => Math.abs(v) > 0.01)).toBe(true);
     expect(b.some((v) => Math.abs(v) > 0.01)).toBe(true);
     expect(Array.from(a.slice(0, 2048))).not.toEqual(Array.from(b.slice(0, 2048)));
+  });
+  it("offers six distinct editable starting arpeggios in the current meter", () => {
+    const signatures = new Set<string>();
+    for (const arp of DETROIT_ARPS) {
+      const id = `arp:${arp.id}`;
+      expect(MATCH_STARTERS.some((p) => p.id === id)).toBe(true);
+      for (const meter of [12, 16, 20]) {
+        const phrase = matchStarter(id, meter);
+        expect(phrase.steps).toBe(meter * 2);
+        expect(phrase.notes.length).toBeGreaterThan(0);
+        expect(phrase.notes.every((n) => n.step >= 0 && n.step + n.length <= phrase.steps)).toBe(true);
+      }
+      signatures.add(JSON.stringify(matchStarter(id, 16).notes));
+    }
+    expect(signatures.size).toBe(6);
   });
   it("offers different original editable melodies bounded to two bars in the current meter", () => {
     const signatures = new Set<string>();
