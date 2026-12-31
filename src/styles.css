@@ -27958,3 +27958,74 @@ button[aria-label^="Solo "][aria-pressed="true"] {
   max-height: none;
   object-fit: contain;
 }
+
+/* ===================================================================================
+   Acid Bass legibility: the TD-3 face is weathered silver with black value windows,
+   LCDs and chip buttons. Every word that sits on one of those black surfaces must be
+   bright and large enough to read at a glance; words on the silver face stay dark.
+   Placed last so it outranks the older per-synth legibility rules.
+   =================================================================================== */
+.synth-hardware.synth-hardware[data-synth-style="acid"] .hardware-knob-value:not(#synth-look) {
+  background: oklch(0.11 0 0) !important;
+  color: oklch(0.99 0 0) !important;
+  border: 1px solid oklch(0.42 0.005 90) !important;
+  border-radius: 3px;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  padding: 2px 6px;
+  text-shadow: none;
+}
+.synth-hardware.synth-hardware[data-synth-style="acid"]
+  .hardware-knob-value:not(#synth-look)
+  * {
+  color: inherit !important;
+  font-weight: inherit !important;
+}
+/* Small chip buttons on the section bars (waveforms, piano models, model names). */
+.synth-hardware.synth-hardware[data-synth-style="acid"]
+  .synth-head-key:not(#synth-look) {
+  background: oklch(0.16 0.004 90) !important;
+  color: oklch(0.99 0 0) !important;
+  border: 1px solid oklch(0.08 0 0) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  padding: 3px 7px;
+  text-shadow: none;
+}
+.synth-hardware.synth-hardware[data-synth-style="acid"]
+  .synth-head-key.border-primary:not(#synth-look) {
+  background: var(--primary) !important;
+  color: oklch(0.99 0 0) !important;
+  border-color: oklch(0.32 0.14 30) !important;
+}
+/* Section titles printed on the silver face. */
+.synth-hardware.synth-hardware[data-synth-style="acid"]
+  .synth-card-head
+  > span:not(.rounded-full):not(#synth-look) {
+  color: oklch(0.12 0.005 90) !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em;
+}
+/* Feature rail: keep the names bright on their black keys. */
+.synth-hardware.synth-hardware[data-synth-style="acid"]
+  .synth-console-tabs
+  > [role="tablist"]
+  [role="tab"]:not(#synth-look) {
+  color: oklch(0.99 0 0) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+}
+/* Labels inside the Acid Bass's dark chip controls (filter type, waveform and model
+   keys) must follow the chip's own lettering, never the silver face's dark ink. */
+.synth-hardware.synth-hardware.synth-hardware[data-synth-style="acid"]
+  .synth-card-head
+  :is(button, [role="combobox"], [role="radio"], select)
+  :is(span, div, p, strong, em, i):not(#synth-look) {
+  color: inherit !important;
+  font-weight: inherit !important;
+}
