@@ -81,6 +81,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { deleteMyAccount } from "@/utils/account.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n/language";
+import { subscribeMeterClock } from "@/lib/synclab/meter-clock";
+import { CLIP_AT } from "@/lib/synclab/clip-monitor";
 
 export function requestBluetoothSettings() {
   sessionStorage.setItem("synclab.settings.bluetooth", "open");
@@ -691,7 +693,7 @@ export function Settings() {
             }}
           />
         </Row>
-        <Row label="Input meter" hint="Arm an audio track to open the input">
+        <Row label="Input meter" hint="Arm an audio track, then make a sound. Green = signal; red = too loud.">
           <InputMeter />
         </Row>
         <Row
@@ -743,7 +745,7 @@ export function Settings() {
             {getEngine().ctx ? `${getEngine().sampleRate} Hz` : "Shown once audio starts"}
           </span>
         </Row>
-        <Row label="Input monitoring" hint="Hear yourself while recording">
+        <Row label="Input monitoring" hint="Arm an audio track and turn this on to hear the input. Use headphones to avoid feedback.">
           <Switch
             checked={Boolean(transport.monitor)}
             onCheckedChange={(v) => {
@@ -1425,19 +1427,59 @@ export function Settings() {
 
 function InputMeter() {
   const bar = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const v = getEngine().inputLevel();
-      if (bar.current) {
-        bar.current.style.width = `${Math.min(100, v * 100)}%`;
-        bar.current.dataset["clip"] = v >= 0.99 ? "1" : "0";
-      }
-    }, 50);
-    return () => window.clearInterval(id);
-  }, []);
+  const readout = useRef<HTMLSpanElement | null>(null);
+  const status = useRef<HTMLSpanElement | null>(null);
+  useEffect(
+    () =>
+      subscribeMeterClock(() => {
+        const engine = getEngine();
+        const v = engine.inputLevel();
+        const open = Boolean(engine.monitoredTrack);
+        const db = v > 0 ? Math.max(-60, 20 * Math.log10(v)) : -60;
+        const state = !open ? "idle" : v >= CLIP_AT ? "hot" : v > 0.001 ? "active" : "quiet";
+        if (bar.current) {
+          const scale = open ? Math.max(0, Math.min(1, (db + 60) / 66)) : 0;
+          bar.current.style.transform = `scaleX(${scale.toFixed(3)})`;
+          bar.current.dataset["state"] = state;
+        }
+        if (readout.current) {
+          readout.current.textContent = !open ? "—" : v > 0 ? `${db.toFixed(1)} dB` : "−∞ dB";
+        }
+        if (status.current) {
+          status.current.dataset["state"] = state;
+          status.current.textContent =
+            state === "idle"
+              ? "No input — arm an audio track"
+              : state === "quiet"
+                ? "Listening — make a sound"
+                : state === "hot"
+                  ? "Too loud — lower Input gain"
+                  : "Signal present";
+        }
+      }),
+    [],
+  );
   return (
-    <div className="h-3 w-40 overflow-hidden rounded-sm bg-surface-2">
-      <div ref={bar} className="h-full w-0 bg-primary data-[clip=1]:bg-destructive" />
+    <div className="flex min-w-0 flex-col gap-1" aria-label="Microphone input level">
+      <div className="flex items-center gap-2">
+        <div className="h-3 w-40 overflow-hidden rounded-sm bg-surface-2">
+          <div
+            ref={bar}
+            className="h-full w-full origin-left bg-primary data-[state=hot]:bg-destructive"
+            style={{ transform: "scaleX(0)" }}
+          />
+        </div>
+        <span ref={readout} className="min-w-16 font-mono text-xs text-foreground">
+          —
+        </span>
+      </div>
+      <span
+        ref={status}
+        data-state="idle"
+        className="text-xs text-muted-foreground data-[state=active]:text-primary data-[state=hot]:text-destructive"
+      >
+        No input — arm an audio track
+      </span>
     </div>
   );
 }
