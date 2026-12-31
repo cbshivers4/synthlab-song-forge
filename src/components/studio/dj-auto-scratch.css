@@ -202,3 +202,11 @@
 .dj-scratch .dj-fx-btn:disabled {
   opacity: 0.6;
 }
+/* knob names: stronger than the shared label-xs rule so they don't fade into the panel */
+.dj-scratch.dj-scratch .hardware-knob-label,
+.dj-scratch.dj-scratch .hardware-knob-value {
+  color: oklch(0.97 0 0) !important;
+  opacity: 1;
+  font-size: 12px !important;
+  font-weight: 700;
+}
