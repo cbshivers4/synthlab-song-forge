@@ -96,6 +96,8 @@ interface ChannelStrip {
   insertNodes: AudioNode[];
   insertKey: string;
   insertOut: GainNode;
+  /** Phones: one echo shared by every note on the channel instead of one per note. */
+  voiceEcho?: { delay: DelayNode; feedback: GainNode };
 }
 
 type AutomatableAudioParam = { param: AudioParam; min: number; max: number; logarithmic?: boolean };
@@ -116,6 +118,21 @@ const holdAt = (pr: AudioParam, tm: number) => {
 
 /** The ringing bands are very narrow, so they need this much to be heard beside the dry sound. */
 const RESONATOR_WET = 1.6;
+
+/**
+ * Lets a control move once per audio block (about 3 ms) instead of once per sample. Envelopes,
+ * LFOs and the pitch wheel sound the same, and the oscillator or filter costs less than half.
+ */
+const blockRate = (...params: (AudioParam | undefined | null)[]) => {
+  for (const pr of params) {
+    if (!pr) continue;
+    try {
+      pr.automationRate = "k-rate";
+    } catch {
+      /* this browser keeps the control at audio rate */
+    }
+  }
+};
 
 export class SyncLabEngine {
   ctx: AudioContext | null = null;
@@ -2752,6 +2769,7 @@ export class SyncLabEngine {
         ch.sendChorus,
         ch.synthReverbScale,
         ch.synthChorusScale,
+        ...(ch.voiceEcho ? [ch.voiceEcho.delay, ch.voiceEcho.feedback] : []),
         ...scopes,
       ])
         try {
@@ -4168,6 +4186,8 @@ export class SyncLabEngine {
     filter.type = patch.filterType;
     filter.Q.value = clamp(patch.resonance * (1 + fixedMod("resonance")), 0, 30);
     filter.frequency.value = cutoffBase;
+    const leanVoice = this.lightFor(ctx);
+    if (leanVoice) blockRate(filter.frequency, filter.Q, lpgFilter?.frequency);
     // Wavefolder sits between the oscillator mix and the filter; FOLD is the gain into a fixed curve.
     let filterSrc: AudioNode = filterIn;
     let fold: { drive: GainNode; wet: GainNode; dry: GainNode } | null = null;
@@ -4208,6 +4228,7 @@ export class SyncLabEngine {
       filter2.type = f2.type;
       filter2.Q.value = clamp(f2.resonance, 0, 30);
       filter2.frequency.value = clamp(f2.cutoff * Math.pow(2, fixedMod("cutoff2") * 4), 40, 18000);
+      if (leanVoice) blockRate(filter2.frequency);
       if (f2.routing === "series") {
         filter.connect(filter2);
         filter2.connect(shaperIn);
@@ -4225,7 +4246,8 @@ export class SyncLabEngine {
     const voiceFx = new Map<string, (value: number, time: number) => void>();
     const fxStops: ((t: number) => void)[] = [];
     const crushAmt = clamp(patch.fx.bitcrush ?? 0, 0, 1);
-    {
+    // Phones leave the bit crusher out of a note that does not use it.
+    if (!leanVoice || crushAmt > 0.01) {
       // bit-depth reduction: 12 bits down to 2 bits
       const bits = Math.round(12 - crushAmt * 10);
       const levels = 2 ** bits;
@@ -4295,7 +4317,31 @@ export class SyncLabEngine {
 
     /** Per-voice echo nodes, released once the echo has died away. */
     const echoNodes: AudioNode[] = [];
-    if (patch.fx.delay > 0) {
+    if (patch.fx.delay > 0 && leanVoice) {
+      // Phones: every note on the channel feeds one echo. An echo adds its inputs together, so
+      // this sounds the same as one echo per note without a ringing loop left behind by each note.
+      let echo = ch.voiceEcho;
+      if (!echo) {
+        const delay = ctx.createDelay(1.5);
+        delay.delayTime.value = 0.28;
+        const feedback = ctx.createGain();
+        feedback.gain.value = clamp(patch.fx.delayFeedback, 0, 0.8);
+        delay.connect(feedback);
+        feedback.connect(delay);
+        delay.connect(ch.input);
+        echo = ch.voiceEcho = { delay, feedback };
+      }
+      const shared = echo;
+      shared.feedback.gain.setTargetAtTime(clamp(patch.fx.delayFeedback, 0, 0.8), t0, 0.015);
+      const wet = ctx.createGain();
+      wet.gain.value = patch.fx.delay * 0.6;
+      voiceFx.set("delay", (v, time) => wet.gain.setTargetAtTime(v * 0.6, time, 0.015));
+      voiceFx.set("delayFeedback", (v, time) =>
+        shared.feedback.gain.setTargetAtTime(clamp(v, 0, 0.8), time, 0.015),
+      );
+      voicePan.connect(wet);
+      wet.connect(shared.delay);
+    } else if (patch.fx.delay > 0) {
       const delay = ctx.createDelay(1.5);
       echoNodes.push(delay);
       delay.delayTime.value = 0.28;
@@ -4313,7 +4359,7 @@ export class SyncLabEngine {
       fb.connect(delay);
       delay.connect(ch.input);
     }
-    if (this.chorusSend) {
+    if (this.chorusSend && !(leanVoice && patch.fx.chorus <= 0)) {
       const wet = ctx.createGain();
       wet.gain.value = patch.fx.chorus * 0.7;
       voiceFx.set("chorus", (v, time) => wet.gain.setTargetAtTime(v * 0.7, time, 0.015));
@@ -4321,7 +4367,7 @@ export class SyncLabEngine {
       // Route through the channel's send scale so track mute/volume/VCA apply.
       wet.connect(ch.synthChorusScale);
     }
-    if (this.reverbSend) {
+    if (this.reverbSend && !(leanVoice && patch.fx.reverb <= 0)) {
       const wet = ctx.createGain();
       wet.gain.value = patch.fx.reverb * 0.5;
       voiceFx.set("reverb", (v, time) => wet.gain.setTargetAtTime(v * 0.5, time, 0.015));
@@ -4357,13 +4403,13 @@ export class SyncLabEngine {
     // locks the screen up on busy songs. Held and long notes keep them for live on/level edits.
     const light =
       patch.lightVoices === true || lean || (ctx === this.ctx && leanSequencedNote(duration, held));
-    // Phones: oscillators that sit in the middle share one centre level instead of a panner each,
-    // so the filter and shapers after them work on one channel, not two.
+    // Phones: every oscillator copy goes into one centre level instead of a panner each, so the
+    // filter and shapers after them work on one channel, not two. The note's own pan, the channel
+    // pan, chorus and reverb still spread the sound.
     const centre = lean ? ctx.createGain() : null;
-    if (centre) {
-      centre.gain.value = Math.SQRT1_2;
-      centre.connect(filterIn);
-    }
+    if (centre) centre.connect(filterIn);
+    // An oscillator another one frequency-modulates has to follow it sample by sample.
+    const fmVoice = patch.oscillators.some((x) => (x.fm ?? 0) > 0) || fixedMod("fmAmount") > 0;
     const fmAny = fixedMod("fmAmount") > 0;
     const ringCarrier = patch.oscillators.some((x, j) => j > 0 && x.on && x.ring);
     patch.oscillators.forEach((osc, oi) => {
@@ -4376,7 +4422,7 @@ export class SyncLabEngine {
         const g = ctx.createGain();
         g.gain.value = (osc.on ? osc.level * levelMod * unisonCopyScale(voices) : 0) * velocity;
         const panTo = clamp(osc.pan + spread * patch.unison.width, -1, 1);
-        const p = centre && panTo === 0 ? null : ctx.createStereoPanner();
+        const p = centre ? null : ctx.createStereoPanner();
         if (p) {
           p.pan.value = panTo;
           g.connect(p);
@@ -4393,6 +4439,7 @@ export class SyncLabEngine {
         }
 
         const o = ctx.createOscillator();
+        if (lean) blockRate(o.detune, fmVoice ? null : o.frequency);
         if (osc.wave === "pulse") {
           const pw = clamp((osc.pulseWidth ?? 0.3) + fixedMod("pulseWidth") * 0.4, 0.02, 0.98);
           o.setPeriodicWave(this.pulseWave(ctx, pw));
@@ -4512,8 +4559,11 @@ export class SyncLabEngine {
       const pan = ctx.createStereoPanner();
       pan.pan.value = clamp(((midi - 64) / 64) * 0.35, -0.4, 0.4);
       src.connect(g);
-      g.connect(pan);
-      pan.connect(filterIn);
+      if (centre) g.connect(centre);
+      else {
+        g.connect(pan);
+        pan.connect(filterIn);
+      }
       src.start(t0);
       src.stop(t0 + Math.min(life, buffer.duration / rate + 0.01));
       nodes.push(src);
@@ -4891,9 +4941,12 @@ export class SyncLabEngine {
       if (typeof OfflineAudioContext !== "undefined" && ctx instanceof OfflineAudioContext) return;
       try {
         voiceOut.disconnect();
+        // A phone note has no echo of its own to wait for.
+        if (leanVoice) voicePan.disconnect();
       } catch {
         /* already detached */
       }
+      if (leanVoice) return;
       setTimeout(() => {
         try {
           voicePan.disconnect();
