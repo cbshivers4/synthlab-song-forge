@@ -25,7 +25,7 @@ import {
   generatorStartPattern,
   type GeneratorHarmony,
 } from "@/lib/synclab/melody-generator";
-import { ARP_RHYTHMS } from "@/lib/synclab/arp-pattern";
+import { ARP_RHYTHMS, DETROIT_ARPS } from "@/lib/synclab/arp-pattern";
 import { bassPlaybackSound } from "@/lib/synclab/bass-playback-sound";
 import { usePreviewTrack } from "@/lib/synclab/use-preview-track";
 import { MELODY_GENERATOR_VOLUME } from "@/lib/synclab/tool-levels";
@@ -121,7 +121,7 @@ const freshSession = (): Session => {
   if (!first) throw new Error("Missing melody recipe");
   return {
     mode: "melody",
-    synth: "poly",
+    synth: /^Poly/.test(first.sound) ? "poly" : "spec4",
     slots: Array.from({ length: SLOTS }, (_, i) =>
       i === 0 ? presetPattern(first) : defaultBlgPattern(first.pattern.root),
     ),
@@ -689,7 +689,7 @@ export function BassGenerator() {
                   slots,
                   names,
                   octave: first.octave,
-                  synth: mode === "melody" ? "poly" : "spec4",
+                  synth: /^Poly/.test(first.sound) ? "poly" : "spec4",
                   sound: first.sound,
                 };
               });
@@ -896,6 +896,29 @@ export function BassGenerator() {
         )}
         {harmony.output === "arp" && (
           <>
+            <label className="blg-lcd">
+              <span className="blg-label">DETROIT ELECTRO ARP</span>
+              <select
+                className="blg-select"
+                aria-label="Detroit electro arpeggio"
+                value={
+                  DETROIT_ARPS.find((p) => JSON.stringify(p.arp) === JSON.stringify(harmony.arp))
+                    ?.id ?? ""
+                }
+                onChange={(e) => {
+                  const recipe = DETROIT_ARPS.find((p) => p.id === e.target.value);
+                  if (recipe)
+                    setHarmony({ arp: { ...recipe.arp, notes: [...(recipe.arp.notes ?? [])] } });
+                }}
+              >
+                <option value="">Choose a groove / Custom</option>
+                {DETROIT_ARPS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="blg-lcd">
               <span className="blg-label">ARP RATE</span>
               <select

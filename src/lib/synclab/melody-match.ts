@@ -5,6 +5,7 @@
  * tests agree. Nothing here makes sound; the panel turns these into ordinary channels.
  */
 import type { Track } from "./types";
+import { DETROIT_ARPS, arpHit } from "./arp-pattern";
 
 export interface MatchNote {
   step: number;
@@ -216,41 +217,27 @@ export function padChords(mel: Melody, key: SongKey, barSteps: number, seed = 0)
   });
 }
 
-const ARP_SHAPES = [
-  [0, 1, 2, 3],
-  [3, 2, 1, 0],
-  [0, 1, 2, 3, 2, 1],
-  [0, 2, 1, 3],
-  [0, 3, 1, 2, 3, 1],
-];
-// Broken, syncopated 16ths rather than a straight machine-gun run.
-const ARP_RHYTHMS = [
-  "x.xx.xx.x.xx.x.x",
-  "x..x..x.x..x..xx",
-  "x.x.xx.xx.x.xxx.",
-  "xx.x.xx.xx.x.xx.",
-];
+export const arpeggioStyleName = (seed = 0) => DETROIT_ARPS[seed % DETROIT_ARPS.length]!.label;
 
-/** Broken chords that run through each bar's chord; every seed gives another shape and rhythm. */
+/** Two-bar electro conversations, voiced to the melody's chords, at the song's exact tempo. */
 export function arpeggio(mel: Melody, key: SongKey, barSteps: number, seed = 0): MatchNote[] {
-  const shape = ARP_SHAPES[seed % ARP_SHAPES.length]!;
-  const rhythm = ARP_RHYTHMS[Math.floor(seed / ARP_SHAPES.length + seed) % ARP_RHYTHMS.length]!;
+  const recipe = DETROIT_ARPS[seed % DETROIT_ARPS.length]!;
   const out: MatchNote[] = [];
   barChords(mel, key, barSteps).forEach((tri, b) => {
     const root = above(tri[0]!, 60);
     const third = above(tri[1]!, root);
-    const tones = [root, third, above(tri[2]!, third), root + 12];
-    let k = 0;
+    const tones = [root, third, above(tri[2]!, third)];
     for (let s = 0; s < barSteps; s++) {
-      if (rhythm[s % rhythm.length] !== "x") continue;
-      out.push({
-        step: b * barSteps + s,
-        length: 1,
-        pitch: tones[shape[k % shape.length]!]!,
-        // Accent the beat, lean on the 8ths, and let the in-between 16ths sit back.
-        velocity: s % 4 === 0 ? 0.84 : s % 2 === 0 ? 0.66 : 0.5,
-      });
-      k++;
+      const step = b * barSteps + s;
+      const hit = arpHit(recipe.arp, tones, step);
+      if (!hit || step >= mel.steps) continue;
+      for (const pitch of hit.pitches)
+        out.push({
+          step,
+          length: Math.min(hit.length * recipe.arp.gate, barSteps - s, mel.steps - step),
+          pitch: Math.min(127, pitch),
+          velocity: 0.84 * hit.accent * (s % 2 === 1 ? 0.82 : 1),
+        });
     }
   });
   return out;

@@ -671,7 +671,7 @@ export const MELODY_PRESETS: BlgPreset[] = SOUL_MELODIES.map(
     label,
     genre: `Melodies · ${style}`,
     bpm,
-    sound: "Poly Synth Stage Piano",
+    sound: style === "Detroit Electro" ? "Metro Pluck" : "Poly Synth Stage Piano",
     octave,
     pattern: {
       ...defaultBlgPattern(root),

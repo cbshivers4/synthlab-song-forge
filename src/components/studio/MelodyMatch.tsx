@@ -1,3 +1,4 @@
+import { DETROIT_ARPS } from "@/lib/synclab/arp-pattern";
 import {
   DRUM_KIT_VOLUME,
   DRUM_SOUND_VOLUME,
@@ -82,6 +83,7 @@ import {
   CHANT_IDEAS,
   DRUM_STYLES,
   arpeggio,
+  arpeggioStyleName,
   chordStyleName,
   counterMelody,
   detectKey,
@@ -1297,6 +1299,26 @@ export function MelodyMatch() {
             here. Add it to the song and open the channel to shape it.
           </p>
         )}
+        {part === "arp" && (
+          <Select
+            value={DETROIT_ARPS[seed.arp % DETROIT_ARPS.length]!.id}
+            onValueChange={(id) => {
+              const index = DETROIT_ARPS.findIndex((p) => p.id === id);
+              if (index >= 0) change({ seed: { ...cfgRef.current.seed, arp: index } }, "arp");
+            }}
+          >
+            <SelectTrigger aria-label="Detroit electro arpeggio" className="min-h-11 w-64">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DETROIT_ARPS.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         {extra}
         {buttons(part)}
       </div>
@@ -1941,7 +1963,7 @@ export function MelodyMatch() {
                 [
                   ["chords", "Chords", chordStyleName(seed.chords)],
                   ["answer", "Answer melody", "A second line in the melody's gaps"],
-                  ["arp", "Arpeggio", "Fast broken chords"],
+                  ["arp", "Arpeggio", arpeggioStyleName(seed.arp)],
                   ["stabs", "Stabs", stabStyleName(seed.stabs)],
                   ["fx", "FX sounds", fxStyleName(seed.fx)],
                 ] as const

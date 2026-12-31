@@ -8,6 +8,88 @@
  */
 import type { SynthPatch } from "./types";
 
+/** Original two-bar electro grooves; shared by both melody tools, never a tempo change. */
+export const DETROIT_ARPS: { id: string; label: string; arp: SynthPatch["arp"] }[] = [
+  {
+    id: "circuit",
+    label: "Detroit Circuit",
+    arp: {
+      on: true,
+      rate: 1,
+      direction: "up",
+      octaves: 1,
+      gate: 0.55,
+      rhythm: "X..x.xx.X.x..x.xX.x..xx.X..x.x.x",
+      notes: [0, 0, 12, 0, 0, 0, 12, 0],
+    },
+  },
+  {
+    id: "relay",
+    label: "Octave Relay",
+    arp: {
+      on: true,
+      rate: 1,
+      direction: "alternate",
+      octaves: 1,
+      gate: 0.45,
+      rhythm: "X.x..x.X..xx.x..X..xx.x.X.x..x.x",
+      notes: [0, 12, 0, 0, 12, 0],
+    },
+  },
+  {
+    id: "neon",
+    label: "Neon Answer",
+    arp: {
+      on: true,
+      rate: 1,
+      direction: "updown",
+      octaves: 1,
+      gate: 0.65,
+      rhythm: "X..x.x.X.x..xx..X.x.x..X..xx.x.x",
+      notes: [],
+    },
+  },
+  {
+    id: "satellite",
+    label: "Satellite Steps",
+    arp: {
+      on: true,
+      rate: 1,
+      direction: "down",
+      octaves: 2,
+      gate: 0.48,
+      rhythm: "X.xx..x.X..x.x..X..x.xx.X.x.x..x",
+      notes: [],
+    },
+  },
+  {
+    id: "machine",
+    label: "Machine Conversation",
+    arp: {
+      on: true,
+      rate: 1,
+      direction: "up",
+      octaves: 1,
+      gate: 0.4,
+      rhythm: "X.x.x..X.xx...x.X..xx.x.X.x..xx.",
+      notes: [0, 12, 0, 12, 0, 0],
+    },
+  },
+  {
+    id: "skyway",
+    label: "Skyway Glide",
+    arp: {
+      on: true,
+      rate: 1,
+      direction: "updown",
+      octaves: 1,
+      gate: 0.8,
+      rhythm: "X--x..x.X.x..x..X.x..x.X--x.x.x.",
+      notes: [0, 0, 12, 0],
+    },
+  },
+];
+
 export const ARP_RHYTHMS: { id: string; label: string; steps: string }[] = [
   { id: "straight", label: "Straight", steps: "" },
   { id: "accent4", label: "Accent on 1", steps: "Xxxx" },

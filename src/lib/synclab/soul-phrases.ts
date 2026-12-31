@@ -24,7 +24,155 @@ const PFUNK = "P-Funk & Boogie";
 const GOSPEL = "Gospel & Neo-Soul";
 const HIPHOP = "Hip-Hop & G-Funk";
 
+/** Fresh electro phrases: low pedal notes, octave punches and a different second-bar answer. */
+export const DETROIT_BASSLINES: SoulBass[] = [
+  [
+    "metro-circuit",
+    "Metro Circuit",
+    ELECTRO_FUNK_GENRE,
+    "Electro Tech Bass",
+    128,
+    9,
+    52,
+    "0! . . 0? 12: . 0 . . 7: . 0? 10 . 12! . | 0! . 12: . . 0? 7 . 10! . 7: . 5 . 3 -1?",
+  ],
+  [
+    "chrome-pocket",
+    "Chrome Pocket",
+    ELECTRO_FUNK_GENRE,
+    "Robot Funk Bass",
+    126,
+    2,
+    54,
+    "0! . 0? 12: . 7 . . 0! . . 10: . 12 . 7 | 0! . . 7: 0? . 12! . . 10 7 . 5: . -2 -1?",
+  ],
+  [
+    "voltage-strut",
+    "Voltage Strut",
+    ELECTRO_FUNK_GENRE,
+    "Techno City Bass",
+    132,
+    4,
+    51,
+    "0! . . 12: 0? . 7 . 0! . 10: . . 7 12 . | 0! 0? . 7 . 12: . 10 0! . . 5: . 3 2 -1?",
+  ],
+  [
+    "midnight-transmitter",
+    "Midnight Transmitter",
+    ELECTRO_FUNK_GENRE,
+    "Cyber Glide Bass",
+    122,
+    7,
+    52,
+    "0! . . . 7 . 0? 12: . 10 . 7 0! . . 3 | 0! . 7 . . 10: 12! . 7 . 5 . 3 . -2 -1?",
+  ],
+  [
+    "robot-backbeat",
+    "Robot Backbeat",
+    ELECTRO_FUNK_GENRE,
+    "Machine Sub Pluck",
+    130,
+    0,
+    53,
+    "0! 0? . 12: . . 7 . 0! . 0? 10 . 7 . 12 | 0! . 12: . 0? 7 . 10 . 12! . 7 5 . 3 -1?",
+  ],
+  [
+    "eastside-relay",
+    "Eastside Relay",
+    ELECTRO_FUNK_GENRE,
+    "Electro Tech Bass",
+    134,
+    5,
+    51,
+    "0! . 7: . . 0? 12 . 0! . . 10 12: . 7 . | 0! . 10: 12 . 0? . 7 5! . 3 . 0 . -2 -1?",
+  ],
+  [
+    "satellite-pocket",
+    "Satellite Pocket",
+    ELECTRO_FUNK_GENRE,
+    "Robot Funk Bass",
+    124,
+    11,
+    55,
+    "0! . . 7: . 0? 12 . . 10 0! . 7 . 12: . | 0! . 0? 12: . 10 . 7 0! . 5 . 3: . 2 -1?",
+  ],
+  [
+    "steel-funk-return",
+    "Steel Funk Return",
+    ELECTRO_FUNK_GENRE,
+    "Cyber Glide Bass",
+    127,
+    6,
+    53,
+    "0! . 0? . 12: . 7 . . 0 10! . 7 . . 12 | 0! . 7 . 10: . 12! . 0? . 5: . 3 . -2 -1?",
+  ],
+];
+
+export const DETROIT_MELODIES: SoulMelody[] = [
+  [
+    "neon-interchange",
+    "Neon Interchange",
+    "Detroit Electro",
+    128,
+    9,
+    4,
+    52,
+    "0! . . 7: . 12 . 10 . 7: . 3 . 0? . 7 | 12! . 10 . . 7: 5 . 3! . . 7 . 2 0 .",
+  ],
+  [
+    "robot-conversation",
+    "Robot Conversation",
+    "Detroit Electro",
+    126,
+    2,
+    4,
+    54,
+    "0! . 12: . . 7 10 . 12! . . 7: . 3 . 0? | 7! . . 10: 12 . 7 . 5! . 3 . . 2 0 .",
+  ],
+  [
+    "orbital-funk",
+    "Orbital Funk",
+    "Detroit Electro",
+    132,
+    4,
+    4,
+    51,
+    "0! . . 3: 7 . 10 . 12! . 7: . . 10 . 7 | 10! . 12 . 15: . 12 . 7! . . 5 3 . 0? .",
+  ],
+  [
+    "afterhours-grid",
+    "Afterhours Grid",
+    "Detroit Electro",
+    122,
+    7,
+    4,
+    52,
+    "0! . . . 7: . 10 . . 12! . 7 . 3 . 0? | 7! . . 10 . 12: . 15 12! . . 7 5 . 0 .",
+  ],
+  [
+    "electric-skyline",
+    "Electric Skyline",
+    "Detroit Electro",
+    130,
+    0,
+    4,
+    53,
+    "0! . 7: . . 12 10 . 7! . . 3: . 5 . 7 | 12! . 15: . 12 . 10 . 7! . 5 . 3 . 0? .",
+  ],
+  [
+    "future-soul-signal",
+    "Future Soul Signal",
+    "Detroit Electro",
+    124,
+    5,
+    4,
+    55,
+    "0! . . 7 . 10: . 12 . 7! . 5 . 3: . 0? | 12! . 10 . . 7 5: . 3! . . 2 0 . . .",
+  ],
+];
+
 export const SOUL_BASSLINES: SoulBass[] = [
+  ...DETROIT_BASSLINES,
   // ---- Detroit electro funk: machine funk on the tech basses ----
   [
     "motor-city-strut",
@@ -481,6 +629,7 @@ export const SOUL_BASSLINES: SoulBass[] = [
 ];
 
 export const SOUL_MELODIES: SoulMelody[] = [
+  ...DETROIT_MELODIES,
   // ---- Detroit techno ----
   [
     "city-strings",

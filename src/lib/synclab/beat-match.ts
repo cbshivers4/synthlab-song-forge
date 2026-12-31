@@ -231,6 +231,9 @@ export function beatMelody(beat: Beat, key: SongKey, barSteps: number, seed = 0)
 
 export const BASS_STYLES = [
   { id: "electrofunk", label: "Detroit electro funk" },
+  { id: "circuitfunk", label: "Detroit circuit funk" },
+  { id: "octaverelay", label: "Detroit octave relay" },
+  { id: "nightdrive", label: "Detroit night drive" },
   { id: "coldelectro", label: "Cold lab electro" },
   { id: "ghettotech", label: "Ghetto tech bounce" },
   { id: "soulwalk", label: "Soul walk" },
@@ -243,6 +246,24 @@ export type BassStyleId = (typeof BASS_STYLES)[number]["id"];
  * g/o = quiet ghost root/octave, - = hold, . = rest.
  */
 const BASS_LINES: Record<BassStyleId, [string, string][]> = {
+  circuitfunk: [
+    ["r..gR.r..5.r7.R.", "r.R..g5.7.5.3.rc"],
+    ["r.gR..5.r..7.R..", "r..5R.g.7.R.35.c"],
+    ["r..R.g5.r.7..R..", "r.g5..R.7.5.3.rc"],
+    ["r.5..gR.r..7.R..", "r..R7.g.5.R.3.rc"],
+  ],
+  octaverelay: [
+    ["r.R..gR.r..R.5..", "r..R.g5.R.7.3.rc"],
+    ["r.gR..r.R..g5.R.", "r.R..75.g.R.3.rc"],
+    ["r..R.gR.r.5..R..", "r.gR..7.R.5.3.rc"],
+    ["r.R.g.rR..5..R..", "r..R7.gR..5.3.rc"],
+  ],
+  nightdrive: [
+    ["r--..g.5.r..R.7.", "r--.R.g.7.5.3.rc"],
+    ["r-..5.g.r..7.R..", "r--.7.R.5.g.3.rc"],
+    ["r--.g.5..R.7.r..", "r-.R..7.5.g.3.rc"],
+    ["r-..g.5.r--.7.R.", "r--.R.g.5.7.3.rc"],
+  ],
   // Funky machine bass: heavy one, pushed 16ths, octave pops and a walk-up into the repeat.
   electrofunk: [
     ["r..r..R.r.g.7.R.", "r..R.r..7.r..5.c"],

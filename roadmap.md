@@ -1,3 +1,7 @@
+# Current — Detroit electro basslines and arpeggios
+- [x] Add eight original Detroit Electro Funk basslines, six Detroit Electro melody starters, six shared selectable electro arpeggios and three new Melody Match bass styles (four variations each).
+- [x] Six new musical regression tests pass; desktop 1280×1800 and phone 463×960 checks confirm recipe changes, running previews, arp selection/Another one, added notes and unchanged BPM. Full suite: 1,942 passed, 16 skipped. Not checked by ear or on physical devices.
+
 # Current — Timeline menu and moving holiday decorations
 - [x] Restore the compact timeline Add Track dropdown while retaining exact instrument selection; opening a category adds nothing and choosing a sound adds one unarmed track.
 - [x] Add seasonal falling particles on login and motion around all existing logo placements; desktop and phone holiday movement, pause and reduced-motion checks passed.
