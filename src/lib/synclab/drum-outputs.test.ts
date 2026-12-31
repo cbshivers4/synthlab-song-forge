@@ -70,6 +70,54 @@ const engine = () => ({
 });
 
 describe("individual drum mixer channels", () => {
+  it("separates only selected sounds and plays unchecked sounds in the machine without doubling", () => {
+    const src = machine();
+    const next = splitDrumTracks([src], "kit", uid(), ["kick"]);
+    expect(next).toHaveLength(2);
+    expect(next[0]!.muted).toBe(false);
+    expect(next[0]!.pads!.map((p) => p.muted)).toEqual([true, false]);
+    expect(next[0]!.drumPatterns![0]!.map((p) => p.muted)).toEqual([true, false]);
+    expect(next[1]!.pads!.map((p) => p.id)).toEqual(["kick"]);
+    expect(next[1]!.armed).toBe(false);
+    expect(next[0]!.armed).toBe(true);
+    expect(Object.keys(next[1]!.drumSequences![0]![0]!.hits)).toEqual(["kick"]);
+    const e = engine();
+    scheduleStep(e as never, next, tp, 0, 0, OFFLINE_LIVE);
+    expect(e.playDrum.mock.calls.map((args) => [args[0], args[1].id])).toEqual([
+      ["kit", "snare"], [next[1]!.id, "kick"],
+    ]);
+  });
+  it("leaves the song untouched for empty or unknown sound choices", () => {
+    const ts = [machine()];
+    expect(splitDrumTracks(ts, "kit", uid(), [])).toBe(ts);
+    expect(splitDrumTracks(ts, "kit", uid(), ["missing"])).toBe(ts);
+  });
+  it("allows more sounds later without duplicate tracks and keeps the way back", () => {
+    const ids = uid();
+    const first = splitDrumTracks([machine()], "kit", ids, ["kick"]);
+    expect(splitDrumTracks(first, "kit", ids, ["kick"])).toBe(first);
+    const next = splitDrumTracks(first, "kit", ids, ["snare"]);
+    expect(next).toHaveLength(3);
+    expect(next[0]!.muted).toBe(true);
+    const back = mergeDrumChannels(next, "kit");
+    expect(back).toHaveLength(1);
+    expect(back[0]!.muted).toBe(false);
+    expect(back[0]!.pads!.map((p) => p.muted)).toEqual([false, false]);
+  });
+  it("retains unchecked mixer outputs and returns edited selected hits to the machine", () => {
+    const ids = uid();
+    const sep = separateDrumOutputs([machine()], "kit", ids);
+    const next = splitDrumTracks(sep, "kit", ids, ["kick"]);
+    expect(drumOutputChildren(next, "kit").map((t) => t.drumOutput!.padId)).toEqual(["snare"]);
+    expect(drumDestination(next[0]!, "snare", next)).toBe(sep[2]!.id);
+    const child = next.find((t) => t.drumSplit?.padId === "kick")!;
+    child.pads![0]!.steps = [0, 0, 0, 1];
+    const back = mergeDrumChannels(next, "kit");
+    expect(back).toHaveLength(1);
+    expect(back[0]!.pads![0]!.steps).toEqual([0, 0, 0, 1]);
+    expect(back[0]!.pads![1]!.steps).toEqual([1, 0, 0, 0]);
+  });
+
   it("keeps one sequencer and adds unarmed unity-gain sound channels", () => {
     const src = machine();
     const next = separateDrumOutputs([src], src.id, uid());

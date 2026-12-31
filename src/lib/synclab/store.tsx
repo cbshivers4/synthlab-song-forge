@@ -651,7 +651,7 @@ interface StudioApi extends StudioState {
   applyMixBalance: (moves: import("./mix-assistant").BalanceMove[]) => boolean;
   removeTrack: (id: string) => void;
   duplicateTrack: (id: string) => void;
-  configureDrumChannels: (id: string, mode: "outputs" | "split" | "merge") => void;
+  configureDrumChannels: (id: string, mode: "outputs" | "split" | "merge", padIds?: string[]) => void;
   moveTrack: (id: string, dir: -1 | 1) => void;
   moveTrackToIndex: (id: string, index: number) => void;
   /** Move one note block / beat part [a, b) onto another channel at step `to`; null when it can't go there. */
@@ -4755,7 +4755,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return id;
       },
       updateTrack,
-      configureDrumChannels: (id, mode) => {
+      configureDrumChannels: (id, mode, padIds) => {
         const source = tracksRef.current.find((t) => t.id === id);
         if (!source || source.kind !== "drum") return;
         if (transportRef.current.recording) {
@@ -4782,9 +4782,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           });
           return;
         }
-        setTracks((ts) => mode === "outputs" ? separateDrumOutputs(ts, id, uid) : splitDrumTracks(ts, id, uid));
+        const next = mode === "outputs"
+          ? separateDrumOutputs(tracksRef.current, id, uid)
+          : splitDrumTracks(tracksRef.current, id, uid, padIds);
+        if (next === tracksRef.current) return;
+        setTracks(next);
         toast.success(mode === "outputs" ? "Individual drum mixer channels ready" : "Drum sounds split into tracks", {
-          description: mode === "outputs" ? "Edit the beat here; mix each sound in the mixer. The machine channel controls the whole kit." : "The original machine is kept muted. Undo restores the previous layout.",
+          description: mode === "outputs" ? "Edit the beat here; mix each sound in the mixer. The machine channel controls the whole kit." : padIds ? "Chosen sounds have their own timeline tracks. Unchosen sounds stay in the machine. Back to one machine brings them together again." : "The original machine is kept muted. Undo restores the previous layout.",
         });
       },
       applyMixBalance: (moves) => {

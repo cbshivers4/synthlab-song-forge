@@ -129,12 +129,20 @@ export function removeDrumChannel(tracks: Track[], id: string): Track[] {
     });
 }
 
-/** Retain the original as a muted backup. New tracks contain exactly one pad across all banks. */
-export function splitDrumTracks(tracks: Track[], id: string, uid: () => string): Track[] {
+/** Split chosen sounds (or all by default); unsplit sounds stay in the machine, without doubled hits. */
+export function splitDrumTracks(
+  tracks: Track[], id: string, uid: () => string, padIds?: string[],
+): Track[] {
   const source = tracks.find((t) => t.id === id);
   if (!source || source.kind !== "drum" || source.printedAudio || source.clips?.length)
     return tracks;
-  const split = outputPads(source).map((pad): Track => {
+  const alreadySplit = new Set(drumSplitChildren(tracks, id).map((t) => splitLink(t, tracks)?.padId));
+  const chosen = padIds ? new Set(padIds) : undefined;
+  const pads = outputPads(source).filter((p) => !alreadySplit.has(p.id) && (!chosen || chosen.has(p.id)));
+  if (!pads.length) return tracks;
+  const moved = new Set(pads.map((p) => p.id));
+  const allSplit = outputPads(source).every((p) => moved.has(p.id) || alreadySplit.has(p.id));
+  const split = pads.map((pad): Track => {
     const existing = tracks.find(
       (t) => t.id === source.drumOutputs?.[pad.id] && t.drumOutput?.parentId === id,
     );
@@ -186,16 +194,21 @@ export function splitDrumTracks(tracks: Track[], id: string, uid: () => string):
     };
   });
   const result = tracks
-    .filter((t) => t.drumOutput?.parentId !== id)
+    .filter((t) => t.drumOutput?.parentId !== id || !moved.has(t.drumOutput.padId))
     .map((t) =>
       t.id === id
         ? {
             ...t,
-            muted: true,
-            solo: false,
-            muteEvents: undefined,
-            soloEvents: undefined,
-            drumOutputs: undefined,
+            muted: allSplit ? true : source.muted,
+            ...(allSplit ? { solo: false, muteEvents: undefined, soloEvents: undefined } : {}),
+            // Selected sounds now play on their own tracks, not a second time here.
+            ...(chosen ? {
+              pads: source.pads?.map((p) => moved.has(p.id) ? { ...p, muted: true } : p),
+              drumPatterns: source.drumPatterns?.map((bank) => bank.map((p) => moved.has(p.id) ? { ...p, muted: true } : p)),
+            } : {}),
+            drumOutputs: source.drumOutputs ? Object.fromEntries(
+              Object.entries(source.drumOutputs).filter(([padId]) => !moved.has(padId)),
+            ) : undefined,
           }
         : t,
     );

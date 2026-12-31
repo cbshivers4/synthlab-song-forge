@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +13,7 @@ import {
   drumOutputChildren,
   drumSplitChildren,
   splitLink,
+  outputPads,
 } from "@/lib/synclab/drum-outputs";
 import type { Track } from "@/lib/synclab/types";
 
@@ -23,6 +25,12 @@ export function DrumMixerOptions({ track }: { track: Track }) {
   ]);
   const [split, setSplit] = useState(false);
   const [merge, setMerge] = useState(false);
+  const [choose, setChoose] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const splitPadIds = useStudioSelect((api) =>
+    drumSplitChildren(api.tracks, track.id).map((t) => splitLink(t, api.tracks)?.padId).join(","),
+  );
+  const available = outputPads(track).filter((p) => !splitPadIds.split(",").includes(p.id));
   const outputs = useStudioSelect((api) => drumOutputChildren(api.tracks, track.id).length);
   const splitTracks = useStudioSelect((api) => drumSplitChildren(api.tracks, track.id).length);
   // Opened from one of the split tracks: offer the way back right here too.
@@ -76,7 +84,7 @@ export function DrumMixerOptions({ track }: { track: Track }) {
     outputs > 0
       ? `${outputs} separate mixer channel${outputs === 1 ? "" : "s"} — the machine still plays the beat here, and each sound has its own volume, pan, mute, solo and effects in the mixer.`
       : splitTracks > 0
-        ? `${splitTracks} split track${splitTracks === 1 ? "" : "s"} — each sound is its own timeline track you edit on its own, and the machine is muted as a backup.`
+        ? `${splitTracks} split track${splitTracks === 1 ? "" : "s"} — each sound is its own timeline track you edit on its own, and unsplit sounds stay in the machine (muted as a backup when all sounds are split).`
         : "One drum machine — every sound plays from this channel and mixes together.";
   return (
     <div
@@ -99,6 +107,13 @@ export function DrumMixerOptions({ track }: { track: Track }) {
           onClick={() => setSplit(true)}
         >
           Split sounds into tracks
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={transport.recording || recorded || available.length === 0}
+          onClick={() => { setChosen([]); setChoose(true); }}
+        >
+          Choose sounds for timeline
         </Button>
         {outputs > 0 && (
           <Button variant="secondary" onClick={() => setPanel("mixer")}>
@@ -124,6 +139,34 @@ export function DrumMixerOptions({ track }: { track: Track }) {
       {(track.printedAudio || !!track.clips?.length) && (
         <p className="mt-2 text-sm">Splitting is for editable drum patterns, not recorded audio.</p>
       )}
+      <Dialog open={choose} onOpenChange={setChoose}>
+        <DialogContent className="app-menu">
+          <DialogTitle>Choose drum sounds for timeline</DialogTitle>
+          <DialogDescription>
+            Only checked sounds get their own editable timeline tracks. Unchecked sounds keep
+            playing in this machine. Banks and patterns are preserved; effects are copied to each
+            chosen track and may sound different. Back to one machine brings them together again.
+          </DialogDescription>
+          <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto" role="group" aria-label="Drum sounds to separate">
+            {available.map((pad) => (
+              <label key={pad.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-border bg-surface p-2 text-base font-bold text-foreground">
+                <Checkbox aria-label={pad.name} className="h-5 w-5"
+                  checked={chosen.includes(pad.id)}
+                  onCheckedChange={(checked) => setChosen((ids) => checked === true ? [...ids, pad.id] : ids.filter((id) => id !== pad.id))}
+                />
+                {pad.name}
+              </label>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setChoose(false)}>Cancel</Button>
+            <Button disabled={chosen.length === 0 || transport.recording} onClick={() => {
+              configureDrumChannels(track.id, "split", chosen);
+              setChoose(false);
+            }}>Separate selected sounds</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={split} onOpenChange={setSplit}>
         <DialogContent className="app-menu">
           <DialogTitle>Split drum sounds into tracks?</DialogTitle>
