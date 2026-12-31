@@ -37,6 +37,22 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "choose-timeline-instrument",
+    category: "Getting started",
+    title: "Add a track and choose your instrument",
+    tags: "timeline add track instrument choose picker search synth sound phone computer",
+    body: [
+      "Click ADD TRACK above the computer timeline, or + Track on the phone timeline. The full instrument list opens immediately; you can search by instrument, category or sound name.",
+      "Select the exact sound to add one unarmed track. Opening, searching or closing the picker adds nothing and does not open the instrument editor. Existing tracks and ARM selections stay unchanged.",
+      "Track → Choose an instrument on the computer and Choose an instrument in the phone menu open the same choices. Audio, Drum machine, Pad Sampler and MIDI remain available under Other track types.",
+    ],
+    can: [
+      "Choose the instrument sound before it is added to the timeline.",
+      "Cancel without adding a track; save the song manually when ready.",
+    ],
+    cant: ["Load a native VST or AU plug-in through this built-in instrument picker."],
+  },
+  {
     id: "all-in-one-beat-screen",
     category: "Getting started",
     title: "All-in-one beat screen: fewer menu trips",
@@ -1367,9 +1383,15 @@ export const KNOWLEDGE_BASE: Article[] = [
     category: "AI & smart tools",
     title: "Generate Stem",
     tags: "generate music instrument part audio clip",
-    body: ["Pick an instrument, key and style, then press Generate to create a 30-second part. Play the result or add it as a separate audio track."],
-    can: ["Create a new part for your song. Each generation uses one of the existing 25 daily AI uses."],
-    cant: ["Generation is not included in free accounts; existing founder and eligible legacy-account access still applies. The model can include other sounds: no stem separation is performed."],
+    body: [
+      "Pick an instrument, key and style, then press Generate to create a 30-second part. Play the result or add it as a separate audio track.",
+    ],
+    can: [
+      "Create a new part for your song. Each generation uses one of the existing 25 daily AI uses.",
+    ],
+    cant: [
+      "Generation is not included in free accounts; existing founder and eligible legacy-account access still applies. The model can include other sounds: no stem separation is performed.",
+    ],
   },
   {
     id: "ai-limits",

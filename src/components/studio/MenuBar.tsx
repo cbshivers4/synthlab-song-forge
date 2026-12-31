@@ -19,6 +19,7 @@ import { consumeTakeFailure, TakeNotKeptError } from "@/lib/synclab/take-status"
 import { importAudioToTimeline, AUDIO_IMPORT_ACCEPT } from "@/lib/synclab/import-audio";
 import { clipFromFile } from "@/lib/synclab/local-files";
 import { DeviceClock } from "./DeviceClock";
+import { AddInstrumentDialog } from "./AddTrackMenu";
 import { FounderAnalyticsShortcut } from "./FounderAnalyticsShortcut";
 import { ShareSongButton } from "./collab/ShareSong";
 import { requestBluetoothSettings } from "./Settings";
@@ -141,6 +142,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
   const t = useT();
   const language = useLanguage();
   const [qwertyOn, setQwertyOn] = useState(false);
+  const [instrumentOpen, setInstrumentOpen] = useState(false);
   useEffect(() => {
     const sync = () => setQwertyOn(qwertyEnabled());
     sync();
@@ -371,8 +373,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "panel:appearance": () => setPanel("appearance"),
     "panel:settings": () => setPanel("settings"),
     "track:audio": () => addTrack("audio", "AUDIO", undefined, { keepPanel: true }),
-    "track:synth": () =>
-      addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead", { keepPanel: true }),
+    "track:synth": () => setInstrumentOpen(true),
     "track:midi": () => addTrack("midi", "MIDI", "Deep Keys", { keepPanel: true }),
     "track:drum": () => addTrack("drum", "DRUM MACHINE", undefined, { keepPanel: true }),
     "track:sampler": () => addTrack("sampler", "PAD SAMPLER", undefined, { keepPanel: true }),
@@ -630,13 +631,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
             <MenubarItem onClick={() => addTrack("audio", "AUDIO", undefined, { keepPanel: true })}>
               {t("Add Audio Track")}
             </MenubarItem>
-            <MenubarItem
-              onClick={() =>
-                addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead", { keepPanel: true })
-              }
-            >
-              {t("Add Sync 4 Synth")}
-            </MenubarItem>
+            <MenubarItem onClick={() => setInstrumentOpen(true)}>Choose an instrument…</MenubarItem>
             <MenubarItem onClick={() => addTrack("midi", "MIDI", "Deep Keys", { keepPanel: true })}>
               {t("Add MIDI Track")}
             </MenubarItem>
@@ -949,6 +944,7 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
         </>
       )}
 
+      <AddInstrumentDialog open={instrumentOpen} onOpenChange={setInstrumentOpen} />
       <Dialog open={saveAsOpen} onOpenChange={setSaveAsOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

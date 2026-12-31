@@ -1,3 +1,7 @@
+# Current — Explicit timeline instrument selection
+- [x] Replace automatic synth shortcuts with a shared searchable instrument picker on desktop and phone, including Track menu commands.
+- [x] Desktop 1280×1800, tablet 820×1180 and phone 463×960: opening/searching/cancelling add nothing; Rhodes Soul adds one unarmed track with its exact patch, without opening the editor or changing existing tracks. Desktop Track menu and phone menu checked. All 1,916 tests pass (16 skipped); physical devices not tested.
+
 # Current — Choose drum sounds for timeline
 - [x] Add a sound picker alongside both existing drum-channel options; move only selected sounds and keep the rest playing in the machine.
 - [x] Selected-sound scheduling, banks, retained mixer outputs and returning to one machine covered by 25 drum-channel tests. Phone 463×960 and desktop 1280×1800 preview checks passed; all 1,910 tests passed (16 skipped). Physical devices and account Save/Open were not exercised.

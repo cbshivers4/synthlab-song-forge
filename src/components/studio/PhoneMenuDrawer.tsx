@@ -36,7 +36,7 @@ export function PhoneMenuDrawer({
 }: {
   open: boolean;
   onClose: () => void;
-  onSheet: (sheet: "tempo" | "sections") => void;
+  onSheet: (sheet: "tempo" | "sections" | "addtrack") => void;
   /** Sounds and tools, offered only while searching. */
   extra: readonly { label: string; open: () => void }[];
 }) {
@@ -116,7 +116,11 @@ export function PhoneMenuDrawer({
       title: "TRACK",
       items: [
         { label: "Add drum machine", run: menu("track:drum"), find: "new track" },
-        { label: "Add Sync 4 Synth", run: menu("track:synth"), find: "new track synth" },
+        {
+          label: "Choose an instrument",
+          run: () => onSheet("addtrack"),
+          find: "new track synth Sync 4",
+        },
         { label: "Add audio track", run: menu("track:audio"), find: "new microphone vocal" },
         { label: "Add Pad Sampler", run: menu("track:sampler"), find: "new track sampler" },
         { label: "Add MIDI track", run: menu("track:midi"), find: "new" },
