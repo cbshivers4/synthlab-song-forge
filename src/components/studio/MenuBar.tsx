@@ -370,12 +370,13 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
     "panel:plugins": () => setPanel("plugins"),
     "panel:appearance": () => setPanel("appearance"),
     "panel:settings": () => setPanel("settings"),
-    "track:audio": () => addTrack("audio", "AUDIO"),
-    "track:synth": () => addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead"),
-    "track:midi": () => addTrack("midi", "MIDI", "Deep Keys"),
-    "track:drum": () => addTrack("drum", "DRUM MACHINE"),
-    "track:sampler": () => addTrack("sampler", "PAD SAMPLER"),
-    "track:ai-vocal": () => addTrack("ai-vocal", "AI VOCAL"),
+    "track:audio": () => addTrack("audio", "AUDIO", undefined, { keepPanel: true }),
+    "track:synth": () =>
+      addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead", { keepPanel: true }),
+    "track:midi": () => addTrack("midi", "MIDI", "Deep Keys", { keepPanel: true }),
+    "track:drum": () => addTrack("drum", "DRUM MACHINE", undefined, { keepPanel: true }),
+    "track:sampler": () => addTrack("sampler", "PAD SAMPLER", undefined, { keepPanel: true }),
+    "track:ai-vocal": () => addTrack("ai-vocal", "AI VOCAL", undefined, { keepPanel: true }),
     "panel:genstem": () => setPanel("genstem"),
     "panel:voice": () => setPanel("voice"),
     "help:center": () => openHelp("help"),
@@ -626,19 +627,27 @@ export function MenuBar({ phone = false }: { phone?: boolean } = {}) {
         <MenubarMenu>
           <MenubarTrigger className={trig}>{t("Track")}</MenubarTrigger>
           <MenubarContent>
-            <MenubarItem onClick={() => addTrack("audio", "AUDIO")}>
+            <MenubarItem onClick={() => addTrack("audio", "AUDIO", undefined, { keepPanel: true })}>
               {t("Add Audio Track")}
             </MenubarItem>
-            <MenubarItem onClick={() => addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead")}>
+            <MenubarItem
+              onClick={() =>
+                addTrack("instrument", "SYNC 4 SYNTH", "Cybotron Lead", { keepPanel: true })
+              }
+            >
               {t("Add Sync 4 Synth")}
             </MenubarItem>
-            <MenubarItem onClick={() => addTrack("midi", "MIDI", "Deep Keys")}>
+            <MenubarItem onClick={() => addTrack("midi", "MIDI", "Deep Keys", { keepPanel: true })}>
               {t("Add MIDI Track")}
             </MenubarItem>
-            <MenubarItem onClick={() => addTrack("drum", "DRUM MACHINE")}>
+            <MenubarItem
+              onClick={() => addTrack("drum", "DRUM MACHINE", undefined, { keepPanel: true })}
+            >
               {t("Add Drum Machine")}
             </MenubarItem>
-            <MenubarItem onClick={() => addTrack("sampler", "PAD SAMPLER")}>
+            <MenubarItem
+              onClick={() => addTrack("sampler", "PAD SAMPLER", undefined, { keepPanel: true })}
+            >
               {t("Add Pad Sampler")}
             </MenubarItem>
           </MenubarContent>

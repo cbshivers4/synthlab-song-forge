@@ -36,68 +36,68 @@ export const TRACK_CHOICES: readonly {
     label: "Audio — mic, guitar, line in",
     short: "Audio / mic",
     icon: Mic,
-    add: (add) => add("audio", "AUDIO"),
+    add: (add) => add("audio", "AUDIO", undefined, { keepPanel: true }),
   },
   {
     label: "Sync 4 Synth — software synth",
     short: "Sync 4 Synth",
     icon: Music2,
-    add: (add) => add("instrument", "SYNC 4 SYNTH", "Cybotron Lead"),
+    add: (add) => add("instrument", "SYNC 4 SYNTH", "Cybotron Lead", { keepPanel: true }),
   },
   {
     label: "Acid bass — TD-3 style, with notes",
     short: "Acid bass",
     icon: Waves,
-    add: (add) => add("instrument", "ACID BASS", "TD-3 Acid Saw"),
+    add: (add) => add("instrument", "ACID BASS", "TD-3 Acid Saw", { keepPanel: true }),
   },
   {
     label: "Poly synth — chords, with notes",
     short: "Poly synth",
     icon: Piano,
-    add: (add) => add("instrument", "POLY SYNTH", "Poly Synth Brass"),
+    add: (add) => add("instrument", "POLY SYNTH", "Poly Synth Brass", { keepPanel: true }),
   },
   {
     label: "Modular Tech Synth — patch cables",
     short: "Modular Tech",
     icon: Waves,
-    add: (add) => add("instrument", "MODULAR TECH", "Modular Tech Empty Rack"),
+    add: (add) => add("instrument", "MODULAR TECH", "Modular Tech Empty Rack", { keepPanel: true }),
   },
   {
     label: "Granular Synth — grain clouds, your samples",
     short: "Granular synth",
     icon: Sparkles,
-    add: (add) => add("instrument", "GRANULAR SYNTH", "Granular Glass Cloud"),
+    add: (add) => add("instrument", "GRANULAR SYNTH", "Granular Glass Cloud", { keepPanel: true }),
   },
   {
     label: "Guitar — acoustic, electric and bass, playable neck",
     short: "Guitar",
     icon: Guitar,
-    add: (add) => add("instrument", "GUITAR", "Guitar Steel Acoustic"),
+    add: (add) => add("instrument", "GUITAR", "Guitar Steel Acoustic", { keepPanel: true }),
   },
   {
     label: "Drum machine",
     short: "Drum machine",
     icon: Disc3,
-    add: (add) => add("drum", "DRUM MACHINE"),
+    add: (add) => add("drum", "DRUM MACHINE", undefined, { keepPanel: true }),
   },
   {
     label: "Pad Sampler — 16 pads, chop and sequence",
     short: "Pad Sampler",
     icon: AudioLines,
-    add: (add) => add("sampler", "PAD SAMPLER"),
+    add: (add) => add("sampler", "PAD SAMPLER", undefined, { keepPanel: true }),
   },
   {
     label: "MIDI channel",
     short: "MIDI channel",
     icon: Piano,
-    add: (add) => add("midi", "MIDI", "Deep Keys"),
+    add: (add) => add("midi", "MIDI", "Deep Keys", { keepPanel: true }),
   },
   {
     label: "External MIDI instrument — hardware synth",
     short: "Hardware synth",
     icon: Cable,
     add: (add) => {
-      const id = add("midi", "EXT SYNTH", "Deep Keys");
+      const id = add("midi", "EXT SYNTH", "Deep Keys", { keepPanel: true });
       if (id) window.setTimeout(() => openTrackSettings(id), 50);
     },
   },
@@ -128,7 +128,9 @@ export function AddTrackMenu({ size = "default" }: { size?: "default" | "sm" }) 
         {INSTRUMENTS.map((group) => (
           <DropdownMenuItem
             key={group.category}
-            onClick={() => addTrack("instrument", group.category, group.items[0])}
+            onClick={() =>
+              addTrack("instrument", group.category, group.items[0], { keepPanel: true })
+            }
           >
             <span className="font-mono text-[11px] text-primary">{group.category}</span>
             <span className="text-muted-foreground">{group.items[0]}</span>
