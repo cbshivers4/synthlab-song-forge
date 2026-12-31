@@ -4951,6 +4951,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             name: `${src.name} COPY`,
             drumOutputs: undefined,
             drumOutput: undefined,
+            // A copy is its own track: Back to one machine must never fold or remove it.
+            drumSplit: undefined,
           };
           if (copy.pads) copy.pads = copy.pads.map((p) => ({ ...p, id: uid() }));
           if (copy.notes) copy.notes = copy.notes.map((n) => ({ ...n, id: uid() }));

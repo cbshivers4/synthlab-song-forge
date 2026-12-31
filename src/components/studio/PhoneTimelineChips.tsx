@@ -6,6 +6,7 @@ import { EffectScroll } from "./EffectScroll";
 import { TRACK_CHOICES } from "./AddTrackMenu";
 import { useWorkflowActions } from "./WorkflowBar";
 import { openSongArranger } from "./SongArranger";
+import { DrumBackButton } from "./DrumBackButton";
 
 const view = (command: string) => () =>
   window.dispatchEvent(new CustomEvent("synclab:timeline-view", { detail: command }));
@@ -23,7 +24,7 @@ export function PhoneTimelineChips({
   onMore: () => void;
   onOrder: () => void;
 }) {
-  const { transport, setTransport } = useStudio();
+  const { transport, setTransport, selected } = useStudio();
   const scroll = useRef<HTMLDivElement>(null);
   const scrollTools = (dir: -1 | 1) => {
     const box = scroll.current;
@@ -60,6 +61,9 @@ export function PhoneTimelineChips({
         <Button className="pz-tl-chip" onClick={openSongArranger}>
           Arrange
         </Button>
+        {selected?.kind === "drum" && (
+          <DrumBackButton track={selected} className="pz-tl-chip shrink-0 whitespace-nowrap" />
+        )}
         {away && (
           <Button className="pz-tl-chip" data-tone="add" onClick={view("playhead")}>
             Jump to playhead
