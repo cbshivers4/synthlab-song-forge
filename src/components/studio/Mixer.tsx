@@ -635,7 +635,6 @@ export function Mixer({
               [
                 ["audio", "Audio"],
                 ["midi", "MIDI"],
-                ["instrument", "Synth"],
                 ["drum", "Drums"],
                 ["sampler", "Sampler"],
               ] as const
@@ -648,6 +647,12 @@ export function Mixer({
                 + {label}
               </button>
             ))}
+            <button
+              onClick={() => setPanel("browser")}
+              className="h-7 rounded-sm border border-border bg-surface-2 px-3 font-mono text-[9px] uppercase tracking-wider text-foreground transition-colors hover:border-primary/60 hover:text-primary"
+            >
+              + Choose instrument
+            </button>
           </div>
         </div>
       ) : touchStrips ? (
