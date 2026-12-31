@@ -620,6 +620,8 @@ export interface Track {
   drumOutputs?: Record<string, string> | undefined;
   /** Mixer-only drum output feeding its parent machine's input, before the parent's effects. */
   drumOutput?: { parentId: string; padId: string; direct?: boolean } | undefined;
+  /** Timeline track produced by splitting this machine; bookkeeping only, audio ignores it. */
+  drumSplit?: { parentId: string; padId: string } | undefined;
   /** eight recallable drum sequencer snapshots */
   drumPatterns?: DrumPad[][] | undefined;
   /** zero-based active drum pattern slot */

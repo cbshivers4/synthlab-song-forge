@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   drumDestination,
+  drumOutputChildren,
+  drumSplitChildren,
+  mergeDrumChannels,
   outputPads,
   removeDrumChannel,
   separateDrumOutputs,
@@ -198,5 +201,43 @@ describe("individual drum mixer channels", () => {
     e.syncMix(tracks);
     expect(output.pan.connect).toHaveBeenLastCalledWith(bus);
     expect(output.pan.disconnect).toHaveBeenLastCalledWith(e.channel("kit").input);
+  });
+  it("folds split tracks back into one machine and keeps the edits", () => {
+    const split = splitDrumTracks([machine()], "kit", uid());
+    expect(drumSplitChildren(split, "kit")).toHaveLength(2);
+    const kick = split.find((t) => t.drumSplit?.padId === "kick")!;
+    kick.drumSequences = [[{ steps: 4, hits: { kick: { steps: [0, 0, 0, 1] } } }]];
+    const back = mergeDrumChannels(split, "kit");
+    expect(back).toHaveLength(1);
+    const m = back[0]!;
+    expect(m.muted).toBe(false);
+    expect(m.drumOutputs).toBeUndefined();
+    expect(m.drumSequences?.[0]?.[0]?.hits["kick"]?.steps).toEqual([0, 0, 0, 1]);
+    expect(m.drumSequences?.[0]?.[0]?.hits["snare"]?.steps).toEqual([0, 0, 1, 0]);
+    expect(drumSplitChildren(back, "kit")).toHaveLength(0);
+  });
+  it("returns separate mixer channels to the machine channel", () => {
+    const sep = separateDrumOutputs([machine()], "kit", uid());
+    expect(drumOutputChildren(sep, "kit")).toHaveLength(2);
+    const back = mergeDrumChannels(sep, "kit");
+    expect(back).toHaveLength(1);
+    expect(back[0]!.drumOutputs).toBeUndefined();
+    expect(back[0]!.muted).toBe(false);
+    expect(drumDestination(back[0]!, "kick", back)).toBe("kit");
+  });
+  it("keeps a recording made on a split track as its own track", () => {
+    const split = splitDrumTracks([machine()], "kit", uid());
+    const recorded = split.find((t) => t.drumSplit?.padId === "kick")!;
+    recorded.printedAudio = true;
+    const back = mergeDrumChannels(split, "kit");
+    expect(back).toHaveLength(2);
+    expect(back[0]!.muted).toBe(false);
+    const kept = back.find((t) => t.id === recorded.id)!;
+    expect(kept.drumSplit).toBeUndefined();
+    expect(kept.printedAudio).toBe(true);
+  });
+  it("leaves a machine that was never split or separated untouched", () => {
+    const list = [machine()];
+    expect(mergeDrumChannels(list, "kit")).toBe(list);
   });
 });

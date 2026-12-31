@@ -26,6 +26,16 @@ export function trackIsAudible(t: Track, tracks: Track[]): boolean {
   );
 }
 
+/** Mixer-only output channels belonging to this machine. */
+export function drumOutputChildren(tracks: Track[], id: string): Track[] {
+  return tracks.filter((t) => t.drumOutput?.parentId === id);
+}
+
+/** Timeline tracks produced by splitting this machine. */
+export function drumSplitChildren(tracks: Track[], id: string): Track[] {
+  return tracks.filter((t) => t.drumSplit?.parentId === id);
+}
+
 export function separateDrumOutputs(tracks: Track[], id: string, uid: () => string): Track[] {
   const source = tracks.find((t) => t.id === id);
   if (!source || source.kind !== "drum") return tracks;
@@ -131,6 +141,7 @@ export function splitDrumTracks(tracks: Track[], id: string, uid: () => string):
       automation: clone.automation?.map((lane) => ({ ...lane, id: uid() })),
       drumOutputs: undefined,
       drumOutput: undefined,
+      drumSplit: { parentId: source.id, padId: pad.id },
       clips: [],
       activeClipId: undefined,
       recording: false,
@@ -152,5 +163,77 @@ export function splitDrumTracks(tracks: Track[], id: string, uid: () => string):
         : t,
     );
   result.splice(result.findIndex((t) => t.id === id) + 1, 0, ...split);
+  return result;
+}
+
+/** Fold one split track's own sound back into the machine, leaving every other sound alone. */
+function foldPadBack(machine: Track, child: Track, padId: string): Track {
+  const next: Track = { ...machine };
+  const pad = child.pads?.find((p) => p.id === padId);
+  if (pad && next.pads?.some((p) => p.id === padId)) {
+    next.pads = next.pads.map((p) => (p.id === padId ? pad : p));
+  }
+  const banks = child.drumPatterns;
+  const target = next.drumPatterns;
+  if (target && banks) {
+    next.drumPatterns = target.map((bank, i) => {
+      const src = banks[i]?.find((p) => p.id === padId);
+      return src && bank.some((p) => p.id === padId)
+        ? bank.map((p) => (p.id === padId ? src : p))
+        : bank;
+    });
+  }
+  const seqBanks = child.drumSequences;
+  const seqTarget = next.drumSequences;
+  if (seqTarget && seqBanks) {
+    next.drumSequences = seqTarget.map((bank, i) => {
+      const srcBank = seqBanks[i];
+      if (!srcBank) return bank;
+      return bank.map((seq, slot) => {
+        const hits = srcBank[slot]?.hits[padId];
+        return seq && hits ? { ...seq, hits: { ...seq.hits, [padId]: hits } } : seq;
+      });
+    });
+  }
+  return next;
+}
+
+/**
+ * Return every sound to one machine: drop mixer-only outputs, fold split tracks back in with the
+ * hits edited on them, and unmute the machine. Recordings made on a split track stay their own track.
+ */
+export function mergeDrumChannels(tracks: Track[], id: string): Track[] {
+  const source = tracks.find((t) => t.id === id);
+  if (!source || source.kind !== "drum") return tracks;
+  const outputs = drumOutputChildren(tracks, id).map((t) => t.id);
+  const split = drumSplitChildren(tracks, id);
+  if (!outputs.length && !split.length && !source.drumOutputs) return tracks;
+
+  let merged: Track = { ...source, drumOutputs: undefined, muted: false, solo: false };
+  const kept: Track[] = [];
+  for (const child of split) {
+    const padId = child.drumSplit?.padId;
+    if (!padId) continue;
+    if (child.clips?.length || child.printedAudio) {
+      kept.push({ ...child, drumSplit: undefined });
+      continue;
+    }
+    merged = foldPadBack(merged, child, padId);
+  }
+
+  const keptIds = new Set(kept.map((k) => k.id));
+  const removed = new Set([
+    ...outputs,
+    ...split.filter((c) => !keptIds.has(c.id)).map((c) => c.id),
+  ]);
+  const result: Track[] = [];
+  for (const t of tracks) {
+    if (t.id === id) {
+      result.push(merged, ...kept);
+      continue;
+    }
+    if (removed.has(t.id) || keptIds.has(t.id)) continue;
+    result.push(t.drumSplit?.parentId === id ? { ...t, drumSplit: undefined } : t);
+  }
   return result;
 }

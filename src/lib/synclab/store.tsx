@@ -83,7 +83,13 @@ import { toast } from "sonner";
 import { getEngine } from "./audio-engine";
 import { startArmedMetronome } from "./armed-metronome";
 import { phoneOutputDevice, playbackScheduleAhead } from "./phone-output";
-import { removeDrumChannel, separateDrumOutputs, splitDrumTracks, trackIsAudible } from "./drum-outputs";
+import {
+  mergeDrumChannels,
+  removeDrumChannel,
+  separateDrumOutputs,
+  splitDrumTracks,
+  trackIsAudible,
+} from "./drum-outputs";
 import {
   stepsPerBar,
   setBeatsPerBar,
@@ -645,7 +651,7 @@ interface StudioApi extends StudioState {
   applyMixBalance: (moves: import("./mix-assistant").BalanceMove[]) => boolean;
   removeTrack: (id: string) => void;
   duplicateTrack: (id: string) => void;
-  configureDrumChannels: (id: string, mode: "outputs" | "split") => void;
+  configureDrumChannels: (id: string, mode: "outputs" | "split" | "merge") => void;
   moveTrack: (id: string, dir: -1 | 1) => void;
   moveTrackToIndex: (id: string, index: number) => void;
   /** Move one note block / beat part [a, b) onto another channel at step `to`; null when it can't go there. */
@@ -4759,6 +4765,20 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         if (mode === "split" && (source.printedAudio || source.clips?.length)) {
           toast.error("Recorded drum audio cannot be split into individual sounds", {
             description: "Use separate mixer channels for the editable pads instead. Your recordings stay unchanged.",
+          });
+          return;
+        }
+        if (mode === "merge") {
+          const remaining = mergeDrumChannels(tracksRef.current, id);
+          if (remaining === tracksRef.current) return;
+          const kept = new Set(remaining.map((t) => t.id));
+          for (const t of tracksRef.current) if (!kept.has(t.id)) getEngine().removeChannel(t.id);
+          setTracks(remaining);
+          setSelectedId((s) => (s && !kept.has(s) ? id : s));
+          setSelectedIds((s) => s.filter((x) => kept.has(x)));
+          toast.success("Back to one drum machine", {
+            description:
+              "Every sound plays from the machine channel again, with the hits you changed on the split tracks kept.",
           });
           return;
         }

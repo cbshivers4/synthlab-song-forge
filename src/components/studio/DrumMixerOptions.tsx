@@ -7,7 +7,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useStudioFields } from "@/lib/synclab/store";
+import { useStudioFields, useStudioSelect } from "@/lib/synclab/store";
+import { drumOutputChildren, drumSplitChildren } from "@/lib/synclab/drum-outputs";
 import type { Track } from "@/lib/synclab/types";
 
 export function DrumMixerOptions({ track }: { track: Track }) {
@@ -17,7 +18,16 @@ export function DrumMixerOptions({ track }: { track: Track }) {
     "transport",
   ]);
   const [split, setSplit] = useState(false);
-  const outputs = Object.keys(track.drumOutputs ?? {}).length;
+  const [merge, setMerge] = useState(false);
+  const outputs = useStudioSelect((api) => drumOutputChildren(api.tracks, track.id).length);
+  const splitTracks = useStudioSelect((api) => drumSplitChildren(api.tracks, track.id).length);
+  const recorded = !!track.clips?.length || !!track.printedAudio;
+  const state =
+    outputs > 0
+      ? `${outputs} separate mixer channel${outputs === 1 ? "" : "s"} — the machine still plays the beat here, and each sound has its own volume, pan, mute, solo and effects in the mixer.`
+      : splitTracks > 0
+        ? `${splitTracks} split track${splitTracks === 1 ? "" : "s"} — each sound is its own timeline track you edit on its own, and the machine is muted as a backup.`
+        : "One drum machine — every sound plays from this channel and mixes together.";
   return (
     <div
       className="w-full rounded border border-border bg-surface p-3 text-foreground"
@@ -25,20 +35,17 @@ export function DrumMixerOptions({ track }: { track: Track }) {
       aria-label="Drum mixer options"
     >
       <strong className="text-base">Drum mixer channels</strong>
-      <p className="my-2 text-sm">
-        Keep one drum machine and mix each sound separately, or put each sound on its own timeline
-        track.
-      </p>
+      <p className="my-2 text-sm">{state}</p>
       <div className="flex flex-wrap gap-2">
         <Button
-          disabled={transport.recording}
+          disabled={transport.recording || outputs > 0}
           onClick={() => configureDrumChannels(track.id, "outputs")}
         >
           Separate mixer channels
         </Button>
         <Button
           variant="secondary"
-          disabled={transport.recording || !!track.clips?.length || !!track.printedAudio}
+          disabled={transport.recording || recorded || splitTracks > 0}
           onClick={() => setSplit(true)}
         >
           Split sounds into tracks
@@ -48,11 +55,20 @@ export function DrumMixerOptions({ track }: { track: Track }) {
             Open mixer
           </Button>
         )}
+        {(outputs > 0 || splitTracks > 0) && (
+          <Button
+            variant="secondary"
+            disabled={transport.recording}
+            onClick={() => setMerge(true)}
+          >
+            Back to one machine
+          </Button>
+        )}
       </div>
       {outputs > 0 && (
         <p className="mt-2 text-sm">
-          {outputs} sound outputs · The machine channel controls the whole kit, including its
-          effects. Delete a sound output to return that sound to the machine channel.
+          The machine channel controls the whole kit, including its effects. Delete a sound output to
+          return that sound to the machine channel.
         </p>
       )}
       {(track.printedAudio || !!track.clips?.length) && (
@@ -65,7 +81,7 @@ export function DrumMixerOptions({ track }: { track: Track }) {
             Each sound gets its own editable track with its banks and patterns. The original machine
             stays muted as a backup. Its effects are copied to each new track, which can sound
             different from processing the whole kit together. Do not unmute the backup unless you
-            want both versions playing. Undo restores the previous layout.
+            want both versions playing. Use Back to one machine to return to a single drum machine.
           </DialogDescription>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setSplit(false)}>
@@ -78,6 +94,34 @@ export function DrumMixerOptions({ track }: { track: Track }) {
               }}
             >
               Split drum sounds
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={merge} onOpenChange={setMerge}>
+        <DialogContent className="app-menu">
+          <DialogTitle>Back to one drum machine?</DialogTitle>
+          <DialogDescription>
+            {outputs > 0 &&
+              `Removes ${outputs} separate mixer channel${outputs === 1 ? "" : "s"} `}
+            {outputs > 0 && splitTracks > 0 && "and "}
+            {splitTracks > 0 &&
+              `folds ${splitTracks} split track${splitTracks === 1 ? "" : "s"} `}
+            back into {track.name}. The hits you changed on those tracks are kept, the machine is
+            unmuted, and its channel plays the whole beat again. Any recording made on a split track
+            stays as its own track.
+          </DialogDescription>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setMerge(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                configureDrumChannels(track.id, "merge");
+                setMerge(false);
+              }}
+            >
+              Back to one machine
             </Button>
           </DialogFooter>
         </DialogContent>
