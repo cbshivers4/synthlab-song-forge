@@ -972,3 +972,4 @@ Done: 8 guitars + 6 bass guitars (modelled strings, guitar.ts), 24 presets, pane
 - [ ] Recording clarity on the owner's phone and microphone needs the owner's ears; no real phone here.
 
 - Done (Dec 31 2026): Auto Scratch DJ on the DJ Decks — any sample, 14 scratch types plus Let it play/Rest, editable boxes, added to the song as separate blocks. Not yet heard on a real phone.
+- Done (Dec 31 2026): Live DJ on the DJ Decks — mixes the list across both decks (load, tempo match, bar-line blends with bass swap, finished song removed), scratch-in / beat juggle for hip hop tempos, Mix now, blend length, order and repeat. Checked with test beats in a test browser; not yet heard with real songs or on a real phone.

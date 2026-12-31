@@ -62,6 +62,7 @@ import { PhonesPanel, PhonesSheet, togglePhonesCue } from "./DjPhones";
 import { useFrame } from "./dj-frame";
 import { DjFxPanel, DjFxSheet, DjSamplePads } from "./DjExtras";
 import { DjAutoScratch } from "./DjAutoScratch";
+import { DjLiveDj } from "./DjLiveDj";
 
 /** Re-render on any deck/mixer change. */
 function useDjVersion() {
@@ -198,6 +199,7 @@ function DjDesk() {
           <DjSamplePads />
         </div>
       )}
+      {!phone && <DjLiveDj />}
       {!phone && <DjAutoScratch />}
       {!phone && <RecordPanel />}
       {!phone && <DjController />}

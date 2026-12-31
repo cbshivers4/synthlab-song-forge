@@ -1,0 +1,26 @@
+/* DJ Decks: Live DJ (shares the Auto Scratch panel look) */
+.dj-live[data-on] {
+  border-color: oklch(0.62 0.17 150);
+}
+.dj-scratch .dj-scratch-btn.dj-live-go {
+  min-width: 150px;
+}
+.dj-live .dj-live-status {
+  flex: 1 1 220px;
+}
+.dj-live .dj-live-status span {
+  white-space: normal;
+}
+.dj-live .dj-live-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: oklch(0.88 0.12 150);
+}
+.dj-live .dj-live-count:empty {
+  display: none;
+}
+.dj-live .dj-fx-btn[role="switch"][aria-checked="true"] {
+  background: var(--dj-cue-2);
+  border-color: transparent;
+  color: oklch(0.12 0 0);
+}

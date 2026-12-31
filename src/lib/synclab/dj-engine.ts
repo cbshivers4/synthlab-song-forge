@@ -411,6 +411,37 @@ class Deck {
     if (was) this.play();
   }
 
+  /** Takes the song off the deck, leaving it empty (mixer settings stay as they are). */
+  eject() {
+    this.stopSource();
+    this.scratch?.stop();
+    this.scratch = null;
+    this.held = null;
+    this.releaseArt();
+    this.buffer = null;
+    this.wave = null;
+    this.overview = null;
+    this.offset = 0;
+    this.state = {
+      ...this.state,
+      name: null,
+      loading: false,
+      error: null,
+      duration: 0,
+      bpm: 0,
+      firstBeat: 0,
+      playing: false,
+      pitch: 0,
+      cue: 0,
+      hotCues: [null, null, null, null],
+      loop: null,
+      art: null,
+      artFrom: null,
+      loadSeq: 0,
+    };
+    this.onChange();
+  }
+
   hotCue(i: number) {
     const at = this.state.hotCues[i];
     if (at == null) {
@@ -976,11 +1007,15 @@ class DjMixer {
    * Plays prepared audio over the mix on the sample-pad path, so it is under MASTER LEVEL and in
    * the mix recording. Returns a function that fades it out and stops it.
    */
-  playOverMix(buffer: AudioBuffer, opts: { loop?: boolean; offset?: number } = {}): () => void {
+  playOverMix(
+    buffer: AudioBuffer,
+    opts: { loop?: boolean; offset?: number; when?: number } = {},
+  ): () => void {
     void this.ctx.resume?.();
     const src = this.ctx.createBufferSource();
     const gain = this.ctx.createGain();
-    const t = this.ctx.currentTime;
+    // `when` lands it on an exact moment of the audio clock (a beat of the playing deck)
+    const t = Math.max(this.ctx.currentTime, opts.when ?? 0);
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(1, t + 0.008);
     src.buffer = buffer;
