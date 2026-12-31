@@ -44,7 +44,7 @@ export function useTrackEq(t: Track) {
 }
 
 /** Always-visible 3-band channel EQ. Creates a real Channel EQ insert on first use. */
-export function ChannelEq({ t }: { t: Track }) {
+export function ChannelEq({ t, compact = false }: { t: Track; compact?: boolean }) {
   const { eq, setBand } = useTrackEq(t);
   const bands = [
     ["high", "High"],
@@ -70,7 +70,7 @@ export function ChannelEq({ t }: { t: Track }) {
             max={18}
             step={0.5}
             unit=" dB"
-            size={32}
+            size={compact ? 26 : 32}
             onChange={(value) => setBand(id, value)}
           />
         ))}

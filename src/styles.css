@@ -6583,6 +6583,56 @@ main[data-panel-full="true"] .mx-console:not(.mx-phone) .mx-master .mx-row-fader
   will-change: transform;
 }
 
+/* Thin desktop channels: width-only compacting; all mixer actions remain available. */
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin {
+  width: 92px;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-head {
+  display: grid;
+  grid-template-columns: 12px 12px minmax(0, 1fr) 20px 16px 16px;
+  grid-template-rows: 24px minmax(30px, 1fr);
+  gap: 2px;
+  padding: 2px;
+  overflow: hidden;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-head > button {
+  min-width: 0;
+  width: 100%;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-head > .mx-header-gain {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-header-gain .hardware-knob {
+  width: 100%;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-eq-knobs {
+  gap: 0;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-name {
+  gap: 2px;
+  padding-inline: 4px;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-name > svg {
+  width: 14px;
+  height: 14px;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-name .mx-name-btn {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-name [aria-label^="Rename"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-row-name [aria-label^="Clip indicator"] {
+  width: 8px;
+  height: 8px;
+}
+
 /* Mixer legibility: wider channels, bigger and brighter labels so every control reads clearly. */
 .mx-console:not(.mx-phone) .mx-channel {
   width: 132px;

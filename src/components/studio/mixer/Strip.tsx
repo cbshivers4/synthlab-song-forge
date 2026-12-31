@@ -120,12 +120,15 @@ export function Strip({
   t,
   selected,
   narrow,
+  thin = false,
   index,
   onSelect,
 }: {
   t: Track;
   selected: boolean;
   narrow: boolean;
+  /** Desktop-only narrow presentation; never changes the channel's available controls. */
+  thin?: boolean;
   index: number;
   onSelect: () => void;
 }) {
@@ -147,7 +150,7 @@ export function Strip({
       }}
       className={cn(
         "mx-channel flex shrink-0 cursor-pointer flex-col border-r border-border transition-colors",
-        narrow ? "w-[92px]" : "w-[132px]",
+        thin ? "mx-channel-thin" : narrow ? "w-[92px]" : "w-[132px]",
       )}
       data-selected={selected}
       aria-label={`${t.name} mixer channel`}
@@ -238,7 +241,7 @@ export function Strip({
         <Scope scopeId={`ch:${t.id}`} height={40} compact color={t.color} />
       </div>
 
-      <ChannelEq t={t} />
+      <ChannelEq t={t} compact={thin} />
 
       <DeviceSlots t={t} narrow={narrow} />
 

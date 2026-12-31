@@ -89,7 +89,7 @@ export function Mixer({
     tracks,
     customBuses.map((b) => b.id),
   );
-  const [narrow, setNarrow] = useState(false);
+  const [narrow, setNarrow] = useState(true);
   // Tablets default to finger-sized strips; the full desk stays one tap away (device preference).
   const [touchPref, setTouchPref] = useState(true);
   useEffect(() => {
@@ -676,7 +676,8 @@ export function Mixer({
               key={t.id}
               t={t}
               index={tracks.indexOf(t)}
-              narrow={isMobile || narrow}
+              narrow={isMobile}
+              thin={!isMobile && narrow}
               selected={t.id === selectedId}
               onSelect={() => {
                 select(t.id);
