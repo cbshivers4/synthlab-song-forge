@@ -17,6 +17,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useStudio } from "@/lib/synclab/store";
@@ -24,6 +27,11 @@ import { INSTRUMENTS } from "@/lib/synclab/presets";
 import { openTrackSettings } from "@/components/studio/TrackSettingsDialog";
 
 type AddTrack = ReturnType<typeof useStudio>["addTrack"];
+
+/** Add exactly the instrument the user picked; never substitute a category's first preset. */
+export function addInstrumentTrack(addTrack: AddTrack, name: string): string {
+  return addTrack("instrument", name.toUpperCase(), name, { keepPanel: true });
+}
 
 /** Every kind of channel that can be added; the computer menu and the phone sheet list the same ones. */
 export const TRACK_CHOICES: readonly {
@@ -124,17 +132,21 @@ export function AddTrackMenu({ size = "default" }: { size?: "default" | "sm" }) 
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="label-xs">Instrument browser</DropdownMenuLabel>
+        <DropdownMenuLabel className="label-xs">Choose an instrument</DropdownMenuLabel>
         {INSTRUMENTS.map((group) => (
-          <DropdownMenuItem
-            key={group.category}
-            onClick={() =>
-              addTrack("instrument", group.category, group.items[0], { keepPanel: true })
-            }
-          >
-            <span className="font-mono text-[11px] text-primary">{group.category}</span>
-            <span className="text-muted-foreground">{group.items[0]}</span>
-          </DropdownMenuItem>
+          <DropdownMenuSub key={group.category}>
+            <DropdownMenuSubTrigger>
+              <Music2 className="size-4" /> {group.category}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-72">
+              <DropdownMenuLabel className="label-xs">{group.category}</DropdownMenuLabel>
+              {group.items.map((name) => (
+                <DropdownMenuItem key={name} onClick={() => addInstrumentTrack(addTrack, name)}>
+                  <Music2 className="size-4" /> {name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Mic } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Mic, Music2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStudio, useStudioFields } from "@/lib/synclab/store";
 import { EffectScroll } from "./EffectScroll";
-import { TRACK_CHOICES } from "./AddTrackMenu";
+import { addInstrumentTrack, TRACK_CHOICES } from "./AddTrackMenu";
+import { INSTRUMENTS } from "@/lib/synclab/presets";
 import { useWorkflowActions } from "./WorkflowBar";
 import { openSongArranger } from "./SongArranger";
 import { DrumBackButton } from "./DrumBackButton";
@@ -151,10 +152,53 @@ export function PhoneTimelineChips({
 /** "+ Track" sheet: every kind of channel, plus the microphone switch for the selected track. */
 export function PhoneAddTrack({ onDone }: { onDone: () => void }) {
   const { addTrack, selected, updateTrack, transport } = useStudio();
+  const [choosingInstrument, setChoosingInstrument] = useState(false);
   const busy = !!transport.recording || transport.countInLeft != null;
+  if (choosingInstrument) {
+    return (
+      <div className="pz-add-track">
+        <div className="pz-add-track-selected">
+          <Button variant="outline" onClick={() => setChoosingInstrument(false)}>
+            <ChevronLeft /> Track types
+          </Button>
+          <strong>Choose an instrument</strong>
+        </div>
+        {INSTRUMENTS.map((group) => (
+          <section key={group.category} aria-label={group.category}>
+            <h3 className="px-2 py-1 font-display text-sm font-bold text-primary">
+              {group.category}
+            </h3>
+            <div className="pz-add-track-grid">
+              {group.items.map((name) => (
+                <Button
+                  key={name}
+                  variant="outline"
+                  aria-label={`Add instrument ${name}`}
+                  onClick={() => {
+                    addInstrumentTrack(addTrack, name);
+                    onDone();
+                  }}
+                >
+                  {name}
+                </Button>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="pz-add-track">
       <div className="pz-add-track-grid">
+        <Button
+          variant="outline"
+          className="col-span-full"
+          aria-label="Choose an instrument"
+          onClick={() => setChoosingInstrument(true)}
+        >
+          <Music2 /> Choose an instrument
+        </Button>
         {TRACK_CHOICES.map(({ short, label, icon: Icon, add }) => (
           <Button
             key={label}
