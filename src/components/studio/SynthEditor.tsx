@@ -64,6 +64,7 @@ import { SynthHoldButton } from "./SynthHoldButton";
 import { FavoritePresetKeys } from "./FavoritePresetKeys";
 import { ARP_NOTE_PATTERNS, ARP_RHYTHMS } from "@/lib/synclab/arp-pattern";
 import { PIANO_MODELS, type PianoModel } from "@/lib/synclab/piano-voice";
+import { InstrumentChannelLevel } from "./InstrumentChannelLevel";
 
 const WAVES: OscWave[] = ["sine", "triangle", "sawtooth", "square", "pulse", "noise", "wavetable"];
 
@@ -530,6 +531,7 @@ function SynthTrackEditor({
     />
   );
   const skinControls = <SkinControls skinKey="synth" image controls={`synth-${synthStyle}`} />;
+  const channelLevel = <InstrumentChannelLevel track={track} />;
   const midiLearn = (
     <MidiLearnStrip
       id={track.id}
@@ -1826,6 +1828,7 @@ function SynthTrackEditor({
             </DialogContent>
           </Dialog>
         </div>
+        {channelLevel}
         {shown === "play" && (
           <PlayViewport>
             <div className="pz-synth-play">
@@ -2066,6 +2069,7 @@ function SynthTrackEditor({
             </Popover>
           </div>
         </div>
+        {channelLevel}
         {pages}
         {keysShown && (
           <div
@@ -2102,6 +2106,7 @@ function SynthTrackEditor({
         {keyboardToggle}
         {initializeButton}
       </div>
+      {channelLevel}
       {favorites}
 
       <PitchWheels trackId={track.id} />

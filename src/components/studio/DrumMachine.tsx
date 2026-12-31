@@ -60,6 +60,7 @@ import { HardwareBypass } from "./HardwareBypass";
 import { flamPad, mutateDrumPad, rollPad } from "./drum-fill-actions";
 import { HitMarks } from "./DrumHitMarks";
 import { hasFlam, rollSize } from "@/lib/synclab/drum-fills";
+import { InstrumentChannelLevel } from "./InstrumentChannelLevel";
 
 const PRESET_KEY = "synclab.drumPresets.v1";
 type DrumPreset = { name: string; pads: Partial<DrumPad>[] };
@@ -562,6 +563,7 @@ export function DrumMachine({ track }: { track: Track }) {
         <span className="label-xs">SYNCLAB · DRUM MACHINE</span>
         <HardwareBypass track={track} />
       </div>
+      <InstrumentChannelLevel track={track} />
       <div
         className="drum-view-tabs grid grid-cols-4 gap-1"
         role="tablist"

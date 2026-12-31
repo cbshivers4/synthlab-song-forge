@@ -454,6 +454,8 @@ const dictionary: Readonly<Record<string, string>> = {
   "Also available on desktop and tablet at": "デスクトップとタブレットでも利用できます：",
   "On iPhone and iPad, MIDI controllers aren’t supported in Safari. Microphone recording is supported when you allow microphone access.":
     "iPhone と iPad の Safari は MIDI コントローラーに対応していません。マイクへのアクセスを許可すると、マイク録音は利用できます。",
+  "Channel volume": "チャンネル音量",
+  "Level": "レベル",
 };
 
 export default dictionary;

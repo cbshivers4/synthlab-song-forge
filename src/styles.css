@@ -27616,3 +27616,163 @@ button[aria-label^="Solo "][aria-pressed="true"] {
 .browser-readable .text-muted-foreground {
   color: oklch(0.88 0.01 250);
 }
+
+/* Instrument channel controls: the same fader taper and real analysers as the mixer,
+   available inside every synth and drum machine. All moving readings stay on the
+   shared 20 fps display clock; this section never owns an audio timer. */
+.instrument-channel-level {
+  display: grid;
+  flex-shrink: 0;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--surface) 88%, var(--background));
+}
+.instrument-channel-fader-row {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) 68px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.instrument-channel-fader-row > .label-xs {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.instrument-channel-fader {
+  min-width: 0;
+}
+.instrument-channel-fader .ui-slider-track {
+  height: 6px;
+  background: color-mix(in oklab, var(--primary) 22%, var(--background));
+}
+.instrument-channel-fader .ui-slider-range {
+  background: var(--primary);
+}
+.instrument-channel-fader [role="slider"] {
+  position: relative;
+  width: 32px;
+  height: 28px;
+  border-radius: 4px;
+  border-color: var(--mixer-edge);
+  background: linear-gradient(
+    180deg,
+    var(--mixer-fader-light),
+    var(--mixer-fader-mid) 45%,
+    var(--mixer-fader-dark)
+  );
+  box-shadow: var(--mixer-fader-shadow);
+}
+.instrument-channel-fader [role="slider"]::before {
+  content: "";
+  position: absolute;
+  top: 16%;
+  bottom: 16%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  border-radius: 1px;
+  background: var(--mixer-fader-line);
+}
+.instrument-channel-db {
+  min-width: 0;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.instrument-channel-db small {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.instrument-channel-signal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.8fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.instrument-channel-meter,
+.instrument-channel-scope {
+  min-width: 0;
+}
+.instrument-channel-meter .label-xs {
+  font-size: 10px;
+  font-weight: 800;
+}
+.instrument-channel-scope .effect-live-scope {
+  min-width: 0;
+}
+
+/* Phone instruments keep finger-sized faders and a readable, real signal display. */
+.phone-zones .instrument-channel-level {
+  gap: 4px;
+  padding: 6px;
+}
+.phone-zones .instrument-channel-fader-row {
+  grid-template-columns: auto minmax(100px, 1fr) 60px;
+  gap: 6px;
+}
+.phone-zones .instrument-channel-fader-row > .label-xs {
+  font-size: 10px;
+}
+.phone-zones .instrument-channel-fader {
+  height: 44px;
+}
+.phone-zones .instrument-channel-fader [role="slider"] {
+  width: 36px;
+  height: 32px;
+}
+.phone-zones .instrument-channel-signal-row {
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 0.8fr);
+  gap: 6px;
+}
+.phone-zones .instrument-channel-scope .effect-live-scope {
+  height: 56px !important;
+}
+.phone-zones .instrument-channel-scope .scope-expand-btn {
+  width: 32px;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+.phone-zones .instrument-channel-meter button {
+  min-height: 32px !important;
+  height: 32px;
+}
+
+/* The sideways-phone STEPS view already has a fixed grid. Give the channel
+   section its own middle row instead of letting it overlap the step grid. */
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) {
+  grid-template-rows: 36px 84px minmax(0, 1fr) !important;
+}
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > .instrument-channel-level {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+  gap: 2px;
+  padding: 4px;
+  overflow: hidden;
+}
+.phone-zones .drum-machine[data-phone-view="roll"]:has(.drum-roll-fit) > .drum-roll-fit {
+  grid-row: 3;
+}
+.phone-zones .drum-machine[data-phone-view="roll"] .instrument-channel-fader-row {
+  grid-template-columns: auto minmax(100px, 1fr) 58px;
+}
+.phone-zones .drum-machine[data-phone-view="roll"] .instrument-channel-fader {
+  height: 34px;
+}
+.phone-zones .drum-machine[data-phone-view="roll"] .instrument-channel-fader [role="slider"] {
+  width: 32px;
+  height: 26px;
+}
+.phone-zones .drum-machine[data-phone-view="roll"] .instrument-channel-signal-row {
+  grid-template-columns: minmax(0, 1fr) 160px;
+}
+.phone-zones .drum-machine[data-phone-view="roll"] .instrument-channel-scope .effect-live-scope {
+  height: 40px !important;
+}
