@@ -103,6 +103,8 @@ export interface Peer {
   userId: string;
   name: string;
   email: string;
+  /** The channel this person currently has selected, or null when nothing is selected. */
+  focusTrackId: string | null;
   joinedAt: number;
   seenAt: number;
 }
@@ -115,6 +117,17 @@ export function livePeers(peers: Iterable<Peer>, now = Date.now()): Peer[] {
   return [...peers]
     .filter((p) => now - p.seenAt < PEER_TIMEOUT_MS)
     .sort((a, b) => a.joinedAt - b.joinedAt || a.clientId.localeCompare(b.clientId));
+}
+
+/** Reads the selected channel from a presence message; older messages simply have no focus. */
+export function focusFromPresence(payload: Record<string, unknown>): string | null {
+  const id = payload["trackId"];
+  return typeof id === "string" && id.length > 0 ? id : null;
+}
+
+/** Current collaborators who have this channel selected. */
+export function peersOnTrack(peers: Iterable<Peer>, trackId: string, now = Date.now()): Peer[] {
+  return livePeers(peers, now).filter((p) => p.focusTrackId === trackId);
 }
 
 /**

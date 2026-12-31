@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { TEST_MODE } from "../test-mode";
-import { livePeers, PRESENCE_EVERY_MS, type Peer } from "./sync";
+import { focusFromPresence, livePeers, PRESENCE_EVERY_MS, type Peer } from "./sync";
 
 /**
  * One live connection to a shared song. Every edit, "still here" signal and catch-up copy is a
@@ -51,6 +51,7 @@ export class LiveSong {
   private timers: ReturnType<typeof setInterval>[] = [];
   private queue: Promise<unknown> = Promise.resolve();
   private closed = false;
+  private started = false;
 
   constructor(
     readonly projectId: string,
@@ -58,7 +59,13 @@ export class LiveSong {
     private handlers: LiveHandlers,
   ) {
     const now = Date.now();
-    this.me = { ...me, clientId: this.clientId, joinedAt: now, seenAt: now };
+    this.me = {
+      ...me,
+      clientId: this.clientId,
+      joinedAt: now,
+      seenAt: now,
+      focusTrackId: null,
+    };
   }
 
   otherPeers(): Peer[] {
@@ -82,6 +89,7 @@ export class LiveSong {
     await new Promise<void>((resolve) => {
       channel.subscribe((status) => {
         if (status === "SUBSCRIBED") {
+          this.started = true;
           emit({ connected: true });
           resolve();
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
@@ -99,7 +107,20 @@ export class LiveSong {
   }
 
   private presence() {
-    return { name: this.me.name, email: this.me.email, joinedAt: this.me.joinedAt };
+    return {
+      name: this.me.name,
+      email: this.me.email,
+      joinedAt: this.me.joinedAt,
+      trackId: this.me.focusTrackId,
+    };
+  }
+
+  /** Shares the channel this person is working on without changing anyone's playback or arm state. */
+  setFocus(trackId: string | null) {
+    const next = trackId || null;
+    if (this.me.focusTrackId === next) return;
+    this.me.focusTrackId = next;
+    if (this.started && !this.closed) void this.send("presence", this.presence());
   }
 
   private publishPeers() {
@@ -122,15 +143,17 @@ export class LiveSong {
     const p = op.payload;
     if (op.kind === "hello" || op.kind === "presence") {
       const prev = this.peers.get(op.client_id);
+      const focusTrackId = focusFromPresence(p);
       this.peers.set(op.client_id, {
         clientId: op.client_id,
         userId: op.user_id,
         name: String(p["name"] ?? "Someone"),
         email: String(p["email"] ?? ""),
+        focusTrackId,
         joinedAt: Number(p["joinedAt"] ?? Date.now()),
         seenAt: Date.now(),
       });
-      if (!prev || op.kind === "hello") this.publishPeers();
+      if (!prev || op.kind === "hello" || prev.focusTrackId !== focusTrackId) this.publishPeers();
       // say hi back so the newcomer sees who's already here
       if (op.kind === "hello") void this.send("presence", this.presence());
     } else if (op.kind === "leave") {
@@ -172,6 +195,7 @@ export class LiveSong {
     if (this.closed) return;
     void this.send("leave", {});
     this.closed = true;
+    this.started = false;
     this.timers.forEach(clearInterval);
     if (this.channel) void supabase.removeChannel(this.channel);
     emit({ projectId: null, connected: false, peers: [], problem: null });

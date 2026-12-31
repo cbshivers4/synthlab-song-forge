@@ -1,5 +1,6 @@
 /** German. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "{name} is working on this track": "{name} arbeitet an dieser Spur",
   "Recording & collaboration requests": "Aufnahme- und Kollaborationsanfragen",
   "Tell SYNCLAB about your recording or collaboration idea.": "Erzählen Sie SYNCLAB von Ihrer Aufnahme- oder Kollaborationsidee.",
   "Back to SYNCLAB": "Zurück zu SYNCLAB",

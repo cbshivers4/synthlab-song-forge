@@ -128,6 +128,7 @@ import {
   synthStyleOf,
 } from "./shared";
 import { TrackFavoritesMenu } from "./TrackFavoritesMenu";
+import { TrackFocusTags } from "../collab/TrackFocusTags";
 import { ReverseRecording } from "./ReverseRecording";
 import { useBounceInPlace } from "./useBounceInPlace";
 import { toggleClipReverse } from "@/lib/synclab/reverse-recording";
@@ -977,7 +978,7 @@ export const TrackRow = memo(function TrackRow({
             ) : (
               <Button
                 variant="ghost"
-                className="phone-track-name h-6 min-w-0 flex-1 justify-start px-0 py-0 text-left font-display text-[11px] font-semibold"
+                className="phone-track-name h-6 min-w-0 flex-1 justify-start gap-1 overflow-hidden px-0 py-0 text-left font-display text-[11px] font-semibold"
                 title={track.name}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -989,9 +990,10 @@ export const TrackRow = memo(function TrackRow({
                   selectForEditing(canvasPoint(e.clientX, e.clientY));
                 }}
               >
-                <span className="truncate">
+                <span className="min-w-0 flex-1 truncate">
                   {compact ? track.name : `${index + 1}. ${track.name}`}
                 </span>
+                <TrackFocusTags trackId={track.id} />
               </Button>
             )}
             {!renaming && (

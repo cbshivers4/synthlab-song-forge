@@ -4,7 +4,9 @@ import {
   applyTrackChange,
   chunkTracks,
   cleanEmail,
+  focusFromPresence,
   livePeers,
+  peersOnTrack,
   trackKey,
   type Peer,
 } from "./sync";
@@ -17,6 +19,7 @@ const peer = (clientId: string, joinedAt: number, seenAt = Date.now()): Peer => 
   userId: clientId,
   name: clientId,
   email: `${clientId}@x.com`,
+  focusTrackId: null,
   joinedAt,
   seenAt,
 });
@@ -55,6 +58,18 @@ describe("live song sync", () => {
     const me = peer("me", 5);
     expect(answersJoin(me, [peer("old", 1), peer("new", 9)], "new")).toBe(false);
     expect(answersJoin(me, [peer("new", 9)], "new")).toBe(true);
+  });
+  it("shows only current collaborators focused on this track", () => {
+    const now = Date.now();
+    const a = { ...peer("a", 1, now), focusTrackId: "drums" };
+    const b = { ...peer("b", 2, now), focusTrackId: "bass" };
+    const old = { ...peer("old", 0, now - 60_000), focusTrackId: "drums" };
+    expect(peersOnTrack([a, b, old], "drums", now).map((p) => p.clientId)).toEqual(["a"]);
+  });
+  it("reads track focus from presence and treats missing values as no focus", () => {
+    expect(focusFromPresence({ trackId: "drums" })).toBe("drums");
+    expect(focusFromPresence({ trackId: null })).toBeNull();
+    expect(focusFromPresence({})).toBeNull();
   });
   it("checks invite emails", () => {
     expect(cleanEmail(" Jane@Example.com ")).toBe("jane@example.com");

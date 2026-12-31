@@ -1,5 +1,6 @@
 /** Japanese. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "{name} is working on this track": "{name}さんがこのトラックで作業しています",
   "Recording & collaboration requests": "レコーディング・コラボレーションのリクエスト",
   "Tell SYNCLAB about your recording or collaboration idea.": "レコーディングやコラボレーションのアイデアをSYNCLABにお送りください。",
   "Back to SYNCLAB": "SYNCLABに戻る",

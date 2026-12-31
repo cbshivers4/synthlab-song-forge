@@ -307,6 +307,7 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Type the other person's email and press Invite. SYNCLAB doesn't email them for you: press the envelope next to their name to send the link from your own email app, or press Copy song link and send it any way you like.",
       "They sign in to SYNCLAB with that same email. The song appears under Recent files marked “Shared with you”, or opens straight away from the link.",
       "While you both have it open, the SHARE button shows LIVE and each person's initials. New channels, notes, drum hits, recordings, mixer moves, effects, tempo and song length show up on the other screens within a moment.",
+      "A name tag beside a track name shows who currently has that track selected. Select another track and your tag moves; nobody's playback, selection or record-arm button is changed for them.",
       "Saving is still manual: File → Save saves the shared song for everyone in it. Changes nobody saves are gone when everyone closes the song.",
     ],
     can: [

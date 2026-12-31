@@ -27,8 +27,9 @@ const FLUSH_MS = 150;
  * Mounted once per layout. Saving stays manual: nothing here writes the saved song.
  */
 export function CollabBridge() {
-  const { tracks, collabSong, applyRemote } = useStudioFields([
+  const { tracks, selectedId, collabSong, applyRemote } = useStudioFields([
     "tracks",
+    "selectedId",
     "collabSong",
     "applyRemote",
   ]);
@@ -38,6 +39,8 @@ export function CollabBridge() {
 
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
   const songRef = useRef(collabSong);
   songRef.current = collabSong;
   const applyRef = useRef(applyRemote);
@@ -231,6 +234,8 @@ export function CollabBridge() {
         { onOp: (op, from) => onOpRef.current(op, from) },
       );
       liveRef.current = live;
+      // The first hello already carries the current selection; later selections send presence.
+      live.setFocus(selectedIdRef.current);
       void live.start();
     });
     const bye = () => live?.stop();
@@ -244,6 +249,11 @@ export function CollabBridge() {
       liveRef.current = null;
     };
   }, [shared, projectId]);
+
+  // Your selected channel is a name tag for everyone else; it never changes their selection.
+  useEffect(() => {
+    liveRef.current?.setFocus(selectedId);
+  }, [selectedId]);
 
   // Your own edits go out to everyone else.
   useEffect(() => {

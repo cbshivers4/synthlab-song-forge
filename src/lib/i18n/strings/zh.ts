@@ -1,5 +1,6 @@
 /** Simplified Chinese. Keys are the English text shown in the app; a missing key shows English. */
 const dictionary: Readonly<Record<string, string>> = {
+  "{name} is working on this track": "{name} 正在处理这条音轨",
   "Recording & collaboration requests": "录音与合作请求",
   "Tell SYNCLAB about your recording or collaboration idea.": "告诉 SYNCLAB 您的录音或合作想法。",
   "Back to SYNCLAB": "返回 SYNCLAB",
