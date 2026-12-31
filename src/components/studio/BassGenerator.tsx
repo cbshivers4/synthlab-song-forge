@@ -34,8 +34,8 @@ import { PatternWaveform } from "./PatternWaveform";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/synclab/store";
-import { getBeatsPerBar, stepSeconds } from "@/lib/synclab/timebase";
-import { fitBassline, songContentBars } from "@/lib/synclab/bass-fit";
+import { getBeatsPerBar } from "@/lib/synclab/timebase";
+import { fitBassline } from "@/lib/synclab/bass-fit";
 import { getEngine } from "@/lib/synclab/audio-engine";
 import { useLoopPreview } from "@/lib/synclab/use-loop-preview";
 import { activeSongClock } from "@/lib/synclab/song-clock";
@@ -330,20 +330,8 @@ export function BassGenerator() {
   }, [notes, drawPatch, total, transport.bpm]);
 
   const pv = usePreviewTrack({ loopUntilStop: true });
-  // The bassline fills only the bars your song already has (an 8-bar beat gets 8 bars of bass),
-  // or the whole song when the timeline is still empty; it never runs past the song end.
-  const contentBars = useMemo(
-    () =>
-      songContentBars(
-        tracks,
-        barSteps,
-        stepSeconds(transport.bpm),
-        transport.bars,
-        target !== "new" ? [target] : [],
-      ),
-    [tracks, barSteps, transport.bpm, transport.bars, target],
-  );
-  const fillBars = Math.min(transport.bars, contentBars || transport.bars);
+  // Repeat the phrase to the timeline's song end, even when other channels finish earlier.
+  const fillBars = Math.max(1, transport.bars);
   const fit = (n: typeof notes) => fitBassline(n, total, fillBars, transport.bars, barSteps);
   const build = (trackName: string) => {
     const id = addTrack("instrument", trackName, sound.instrument, { keepPanel: true });
@@ -1389,7 +1377,7 @@ export function BassGenerator() {
         </select>
         <span className="font-mono text-[11px] text-foreground">
           FILLS {fillBars} BAR{fillBars > 1 ? "S" : ""} ·{" "}
-          {contentBars ? "AS LONG AS YOUR SONG" : "WHOLE SONG"}
+          WHOLE SONG
         </span>
         <span className="font-mono text-[11px] text-muted-foreground">
           {rootsPerBar.map((r) => NOTE_NAMES[r]).join(" → ")} · pattern is{" "}

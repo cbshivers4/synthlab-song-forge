@@ -58,6 +58,13 @@ describe("bassline fills only the song's bars", () => {
     expect(songContentBars([], 16, 0.1, 16)).toBe(0);
     expect(fitBassline([note(0)], 64, 16, 16, 16).cuts).toEqual([]);
   });
+  it("repeats a four-bar phrase to the full 16-bar timeline song", () => {
+    const fit = fitBassline([note(0), note(8)], 64, 16, 16, 16);
+    expect(fit.steps).toBe(256);
+    expect(fit.notes).toHaveLength(8);
+    expect(fit.notes!.map((n) => n.step).sort((a, b) => a - b)).toEqual([0, 8, 64, 72, 128, 136, 192, 200]);
+    expect(fit.cuts).toEqual([]);
+  });
   it("never runs past the song end", () => {
     expect(
       fitBassline([note(0)], 64, 32, 16, 16).notes!.every((n) => n.step + n.length <= 256),
