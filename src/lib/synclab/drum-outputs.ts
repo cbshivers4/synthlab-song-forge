@@ -31,9 +31,46 @@ export function drumOutputChildren(tracks: Track[], id: string): Track[] {
   return tracks.filter((t) => t.drumOutput?.parentId === id);
 }
 
+/**
+ * Which machine a split track came from. Songs split before the link was saved carry no
+ * `drumSplit`, so recognise them by shape: a one-sound drum track named "<machine> · <sound>"
+ * whose sound belongs to that machine.
+ */
+export function splitLink(
+  t: Track,
+  tracks: Track[],
+): { parentId: string; padId: string } | undefined {
+  if (t.drumSplit) return t.drumSplit;
+  if (t.kind !== "drum" || t.drumOutput || t.drumOutputs) return undefined;
+  const own = outputPads(t);
+  const pad = own[0];
+  if (own.length !== 1 || !pad) return undefined;
+  const name = t.name.toLowerCase();
+  const parent = tracks.find((row) => {
+    if (row.id === t.id || row.kind !== "drum" || row.drumSplit) return false;
+    if (!name.startsWith(`${row.name.toLowerCase()} · `)) return false;
+    const pads = outputPads(row);
+    return pads.length > 1 && pads.some((p) => p.id === pad.id);
+  });
+  return parent ? { parentId: parent.id, padId: pad.id } : undefined;
+}
+
 /** Timeline tracks produced by splitting this machine. */
 export function drumSplitChildren(tracks: Track[], id: string): Track[] {
-  return tracks.filter((t) => t.drumSplit?.parentId === id);
+  return tracks.filter((t) => splitLink(t, tracks)?.parentId === id);
+}
+
+/**
+ * The machine that Back to one machine acts on from this track: the machine itself when it has
+ * sound channels or split tracks, or the machine a sound channel or split track belongs to.
+ */
+export function drumMachineFor(t: Track, tracks: Track[]): string | undefined {
+  const parentId = t.drumOutput?.parentId ?? splitLink(t, tracks)?.parentId;
+  if (parentId) return tracks.some((row) => row.id === parentId) ? parentId : undefined;
+  if (t.kind !== "drum") return undefined;
+  return drumOutputChildren(tracks, t.id).length || drumSplitChildren(tracks, t.id).length
+    ? t.id
+    : undefined;
 }
 
 export function separateDrumOutputs(tracks: Track[], id: string, uid: () => string): Track[] {
@@ -212,7 +249,7 @@ export function mergeDrumChannels(tracks: Track[], id: string): Track[] {
   let merged: Track = { ...source, drumOutputs: undefined, muted: false, solo: false };
   const kept: Track[] = [];
   for (const child of split) {
-    const padId = child.drumSplit?.padId;
+    const padId = splitLink(child, tracks)?.padId;
     if (!padId) continue;
     if (child.clips?.length || child.printedAudio) {
       kept.push({ ...child, drumSplit: undefined });

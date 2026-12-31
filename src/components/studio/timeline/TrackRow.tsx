@@ -4,7 +4,7 @@ import { getPlayStep } from "@/lib/synclab/playhead";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/synclab/workflow";
 import { loopRegion } from "@/lib/synclab/recording-region";
-import { drumOutputChildren, drumSplitChildren } from "@/lib/synclab/drum-outputs";
+import { drumMachineFor } from "@/lib/synclab/drum-outputs";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { stepsPerBar, songSteps, stepSeconds, positionLabel } from "@/lib/synclab/timebase";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -237,11 +237,9 @@ export const TrackRow = memo(function TrackRow({
   const allTracks = useTrackOutline();
   const folders = useTrackFolders();
   // The way back shows only when this machine has its own sound channels or split tracks.
-  const drumBackCount =
-    track.kind === "drum"
-      ? drumOutputChildren(allTracks, track.id).length +
-        drumSplitChildren(allTracks, track.id).length
-      : 0;
+  // Shown on the machine and on each of its split tracks, so it is found from whichever is tapped.
+  const drumMachineId = drumMachineFor(track, allTracks);
+  const drumMachineName = allTracks.find((t) => t.id === drumMachineId)?.name ?? track.name;
   const fileStudio = useStudioFields([
     "addClip",
     "addTrack",
@@ -1121,7 +1119,7 @@ export const TrackRow = memo(function TrackRow({
                         : "Change voice / preset"}
                   </DropdownMenuItem>
                 )}
-                {drumBackCount > 0 && (
+                {drumMachineId && (
                   <DropdownMenuItem
                     disabled={transport.recording}
                     onClick={(e) => {
@@ -2418,14 +2416,16 @@ export const TrackRow = memo(function TrackRow({
               <AlertDialogTitle>Back to one drum machine?</AlertDialogTitle>
               <AlertDialogDescription>
                 Removes the separate mixer channels and folds the split tracks back into{" "}
-                {track.name}. The hits you changed on those tracks are kept, and the machine
+                {drumMachineName}. The hits you changed on those tracks are kept, and the machine
                 channel plays the whole beat again. Any recording made on a split track stays
                 as its own track.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => configureDrumChannels(track.id, "merge")}>
+              <AlertDialogAction
+                onClick={() => drumMachineId && configureDrumChannels(drumMachineId, "merge")}
+              >
                 Back to one machine
               </AlertDialogAction>
             </AlertDialogFooter>

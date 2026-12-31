@@ -8,7 +8,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useStudioFields, useStudioSelect } from "@/lib/synclab/store";
-import { drumOutputChildren, drumSplitChildren } from "@/lib/synclab/drum-outputs";
+import {
+  drumOutputChildren,
+  drumSplitChildren,
+  splitLink,
+} from "@/lib/synclab/drum-outputs";
 import type { Track } from "@/lib/synclab/types";
 
 export function DrumMixerOptions({ track }: { track: Track }) {
@@ -21,7 +25,53 @@ export function DrumMixerOptions({ track }: { track: Track }) {
   const [merge, setMerge] = useState(false);
   const outputs = useStudioSelect((api) => drumOutputChildren(api.tracks, track.id).length);
   const splitTracks = useStudioSelect((api) => drumSplitChildren(api.tracks, track.id).length);
+  // Opened from one of the split tracks: offer the way back right here too.
+  const parentId = useStudioSelect((api) => splitLink(track, api.tracks)?.parentId);
+  const parentName = useStudioSelect(
+    (api) => api.tracks.find((t) => t.id === parentId)?.name ?? "the drum machine",
+  );
   const recorded = !!track.clips?.length || !!track.printedAudio;
+  if (parentId) {
+    return (
+      <div
+        className="w-full rounded border border-border bg-surface p-3 text-foreground"
+        role="group"
+        aria-label="Drum mixer options"
+      >
+        <strong className="text-base">Drum mixer channels</strong>
+        <p className="my-2 text-sm">
+          This is one sound split from {parentName}. Back to one machine folds every split sound
+          into {parentName} again, keeping the hits you changed.
+        </p>
+        <Button disabled={transport.recording} onClick={() => setMerge(true)}>
+          Back to one machine
+        </Button>
+        <Dialog open={merge} onOpenChange={setMerge}>
+          <DialogContent className="app-menu">
+            <DialogTitle>Back to one drum machine?</DialogTitle>
+            <DialogDescription>
+              Folds the split tracks back into {parentName}. The hits you changed on those tracks
+              are kept, the machine is unmuted, and its channel plays the whole beat again. Any
+              recording made on a split track stays as its own track.
+            </DialogDescription>
+            <DialogFooter>
+              <Button variant="secondary" onClick={() => setMerge(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  configureDrumChannels(parentId, "merge");
+                  setMerge(false);
+                }}
+              >
+                Back to one machine
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
   const state =
     outputs > 0
       ? `${outputs} separate mixer channel${outputs === 1 ? "" : "s"} — the machine still plays the beat here, and each sound has its own volume, pan, mute, solo and effects in the mixer.`

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   drumDestination,
+  drumMachineFor,
   drumOutputChildren,
   drumSplitChildren,
   mergeDrumChannels,
@@ -239,5 +240,24 @@ describe("individual drum mixer channels", () => {
   it("leaves a machine that was never split or separated untouched", () => {
     const list = [machine()];
     expect(mergeDrumChannels(list, "kit")).toBe(list);
+  });
+  it("finds the way back from a split track, including songs split before the link was saved", () => {
+    const split = splitDrumTracks([machine()], "kit", uid());
+    expect(drumMachineFor(split[1]!, split)).toBe("kit");
+    expect(drumMachineFor(split[0]!, split)).toBe("kit");
+    const legacy = split.map((t) => {
+      const { drumSplit: _link, ...rest } = t;
+      return rest as Track;
+    });
+    expect(drumSplitChildren(legacy, "kit")).toHaveLength(2);
+    expect(drumMachineFor(legacy[2]!, legacy)).toBe("kit");
+    const back = mergeDrumChannels(legacy, "kit");
+    expect(back.map((t) => t.id)).toEqual(["kit"]);
+    expect(back[0]!.muted).toBe(false);
+  });
+  it("offers no way back on an ordinary drum machine", () => {
+    const list = [machine(), { ...machine(), id: "other", name: "KIT 2" }];
+    expect(drumMachineFor(list[0]!, list)).toBeUndefined();
+    expect(drumMachineFor(list[1]!, list)).toBeUndefined();
   });
 });
