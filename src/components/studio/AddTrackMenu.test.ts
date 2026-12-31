@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { addInstrumentTrack, instrumentGroupsForSearch, TRACK_CHOICES } from "./AddTrackMenu";
+import { addInstrumentTrack, instrumentGroupsForSearch, TRACK_CHOICES, TRACK_INSTRUMENT_GROUPS } from "./AddTrackMenu";
 
 describe("Add Track choices", () => {
   it("never offers an automatic software-instrument shortcut", () => {
@@ -29,5 +29,18 @@ describe("Add Track choices", () => {
     expect(addTrack).toHaveBeenCalledWith("instrument", "RHODES SOUL", "Rhodes Soul", {
       keepPanel: true,
     });
+  });
+
+  it.each([
+    ["GUITAR", "Guitar Steel Acoustic"],
+    ["MODULAR TECH", "Modular Tech Empty Rack"],
+    ["GRANULAR SYNTH", "Granular Glass Cloud"],
+    ["TOUCH SYNTH", "Touch Synth"],
+  ])("offers %s in every shared timeline instrument picker", (category, sound) => {
+    expect(TRACK_INSTRUMENT_GROUPS.find((group) => group.category === category)?.items).toContain(sound);
+    expect(instrumentGroupsForSearch(category).flatMap((group) => group.items)).toContain(sound);
+    const addTrack = vi.fn(() => "new-track");
+    addInstrumentTrack(addTrack, sound);
+    expect(addTrack).toHaveBeenCalledExactlyOnceWith("instrument", sound.toUpperCase(), sound === "Touch Synth" ? "Cybotron Lead" : sound, { keepPanel: true });
   });
 });

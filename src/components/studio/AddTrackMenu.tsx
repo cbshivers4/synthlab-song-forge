@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useStudioFields, type useStudio } from "@/lib/synclab/store";
-import { INSTRUMENTS } from "@/lib/synclab/presets";
+import { INSTRUMENTS, SYNTH_PRESETS } from "@/lib/synclab/presets";
 import { openTrackSettings } from "./TrackSettingsDialog";
 import { EffectScroll } from "./EffectScroll";
 
@@ -23,8 +23,22 @@ type AddTrack = ReturnType<typeof useStudio>["addTrack"];
 
 /** Add exactly the instrument the user picked; never substitute a category's first preset. */
 export function addInstrumentTrack(addTrack: AddTrack, name: string): string {
-  return addTrack("instrument", name.toUpperCase(), name, { keepPanel: true });
+  return addTrack("instrument", name.toUpperCase(), name === "Touch Synth" ? "Cybotron Lead" : name, { keepPanel: true });
 }
+
+/** Use the existing factory libraries; Touch Synth is identified by its channel name. */
+export const TRACK_INSTRUMENT_GROUPS = [
+  ...INSTRUMENTS,
+  ...[
+    { category: "GUITAR", factoryCategory: "Guitar" },
+    { category: "MODULAR TECH", factoryCategory: "Modular Tech" },
+    { category: "GRANULAR SYNTH", factoryCategory: "Granular" },
+  ].map(({ category, factoryCategory }) => ({
+    category,
+    items: SYNTH_PRESETS.filter((preset) => preset.category === factoryCategory).map((preset) => preset.name),
+  })),
+  { category: "TOUCH SYNTH", items: ["Touch Synth"] },
+];
 
 /** Channel types without a software-instrument preset. Instruments always use the picker. */
 export const TRACK_CHOICES: readonly {
@@ -70,7 +84,7 @@ export const TRACK_CHOICES: readonly {
 
 export function instrumentGroupsForSearch(search: string) {
   const query = search.trim().toLowerCase();
-  return INSTRUMENTS.map((group) => ({
+  return TRACK_INSTRUMENT_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((name) => `${group.category} ${name}`.toLowerCase().includes(query)),
   })).filter((group) => group.items.length > 0);
@@ -196,7 +210,7 @@ export function AddTrackMenu({ size = "default" }: { size?: "default" | "sm" }) 
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Choose an instrument</DropdownMenuLabel>
-        {INSTRUMENTS.map((group) => (
+        {TRACK_INSTRUMENT_GROUPS.map((group) => (
           <DropdownMenuSub key={group.category}>
             <DropdownMenuSubTrigger>
               <Music2 className="size-4" /> {group.category}
