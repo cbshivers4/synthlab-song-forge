@@ -27876,10 +27876,8 @@ button[aria-label^="Solo "][aria-pressed="true"] {
   place-items: center;
   width: var(--holiday-decoration-size, 22px);
   height: var(--holiday-decoration-size, 22px);
-  border: 1px solid color-mix(in oklab, var(--holiday-accent) 65%, var(--border));
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--background) 92%, var(--holiday-accent));
-  box-shadow: 0 0 12px color-mix(in oklab, var(--holiday-accent) 35%, transparent);
+  border: none;
+  background: transparent;
 }
 .holiday-decoration svg {
   width: 70%;
