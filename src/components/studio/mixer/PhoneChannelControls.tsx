@@ -33,6 +33,7 @@ import { EqCurve, useTrackEq } from "./ChannelEq";
 import { InsertRack } from "./InsertRack";
 import { EffectScroll } from "../EffectScroll";
 import { ChannelPresets } from "./ChannelPresets";
+import { DrumBackButton } from "../DrumBackButton";
 import { useMasterFx } from "./MasterStrip";
 import { BUSES, BUS_COLOR, SEND_KEYS, VCA_IDS, toDb } from "./shared";
 import { BusTemplateMenu } from "./BusTemplates";
@@ -582,6 +583,10 @@ function TrackChannel({ t, index }: { t: Track; index: number }) {
             Reset channel
           </BigButton>
           <BigButton onClick={() => duplicateTrack(t.id)}>Duplicate</BigButton>
+          <DrumBackButton
+            track={t}
+            className="col-span-2 min-h-12 rounded-md border border-border bg-surface px-3 font-mono text-sm font-bold uppercase text-foreground"
+          />
           <BigButton
             className={cn(
               "col-span-2 flex items-center justify-center gap-2",

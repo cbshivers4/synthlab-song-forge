@@ -6607,6 +6607,18 @@ main[data-panel-full="true"] .mx-console:not(.mx-phone) .mx-master .mx-row-fader
 }
 .mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-header-gain .hardware-knob {
   width: 100%;
+  /* Dial beside its label, Learn and value: stacked they spill up over the channel menu. */
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-auto-rows: min-content;
+  column-gap: 4px;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  justify-items: start;
+}
+.mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-header-gain .hardware-knob > :first-child {
+  grid-row: 1 / span 3;
 }
 .mx-console:not(.mx-phone) .mx-channel.mx-channel-thin .mx-eq-knobs {
   gap: 0;

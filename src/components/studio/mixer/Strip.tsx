@@ -26,6 +26,7 @@ import { Scope } from "../Scope";
 import { ChannelEq } from "./ChannelEq";
 import { DeviceSlots, SendsMenu } from "./InsertRack";
 import { ChannelPresets } from "./ChannelPresets";
+import { DrumBackButton } from "../DrumBackButton";
 import {
   BUSES,
   BUS_COLOR,
@@ -105,6 +106,10 @@ function ChannelMenu({ t }: { t: Track }) {
             Duplicate
           </button>
         </div>
+        <DrumBackButton
+          track={t}
+          className="h-8 w-full rounded-sm border border-border bg-secondary font-mono text-[10px] uppercase text-secondary-foreground hover:bg-accent"
+        />
         <button
           onClick={() => removeTrack(t.id)}
           className="h-6 w-full rounded-sm border border-destructive/50 font-mono text-[8px] uppercase text-destructive hover:bg-destructive/10"
