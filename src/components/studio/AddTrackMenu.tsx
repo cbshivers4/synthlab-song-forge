@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { AudioLines, Cable, Disc3, Mic, Piano, Plus } from "lucide-react";
+import { AudioLines, Cable, Disc3, Mic, Music2, Piano, Plus } from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
+  DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -170,18 +175,43 @@ export function AddInstrumentDialog({
 }
 
 export function AddTrackMenu({ size = "default" }: { size?: "default" | "sm" }) {
-  const [open, setOpen] = useState(false);
+  const { addTrack } = useStudioFields(["addTrack"]);
   return (
-    <>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
       <Button
         size={size}
         aria-label="Add track"
         className="glow font-display font-semibold tracking-wide"
-        onClick={() => setOpen(true)}
       >
         <Plus className="size-4" /> ADD TRACK
       </Button>
-      <AddInstrumentDialog open={open} onOpenChange={setOpen} />
-    </>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-72">
+        <DropdownMenuLabel>New channel</DropdownMenuLabel>
+        {TRACK_CHOICES.map(({ label, icon: Icon, add }) => (
+          <DropdownMenuItem key={label} onClick={() => add(addTrack)}>
+            <Icon className="size-4" /> {label}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Choose an instrument</DropdownMenuLabel>
+        {INSTRUMENTS.map((group) => (
+          <DropdownMenuSub key={group.category}>
+            <DropdownMenuSubTrigger>
+              <Music2 className="size-4" /> {group.category}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-72">
+              <DropdownMenuLabel>{group.category}</DropdownMenuLabel>
+              {group.items.map((name) => (
+                <DropdownMenuItem key={name} onClick={() => addInstrumentTrack(addTrack, name)}>
+                  <Music2 className="size-4" /> {name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

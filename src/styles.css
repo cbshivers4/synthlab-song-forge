@@ -28029,3 +28029,93 @@ button[aria-label^="Solo "][aria-pressed="true"] {
   color: inherit !important;
   font-weight: inherit !important;
 }
+
+/* Seasonal motion is compositor-only and never intercepts studio controls. */
+.holiday-particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.holiday-particle {
+  position: absolute;
+  top: -24px;
+  left: var(--holiday-x);
+  width: var(--holiday-particle-size);
+  height: var(--holiday-particle-size);
+  color: var(--holiday-secondary, var(--foreground));
+  opacity: 0;
+  animation: holiday-fall var(--holiday-duration) var(--holiday-delay) linear infinite;
+}
+.holiday-decorations .holiday-particles { inset: -16px; }
+.holiday-decoration { animation: holiday-bob 4s ease-in-out infinite alternate; }
+.holiday-decoration-two { animation-delay: -1.5s; }
+.holiday-decoration-three { animation-delay: -3s; }
+.holiday-atmosphere {
+  --holiday-secondary: var(--foreground);
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.holiday-atmosphere[data-holiday="new-year"] { --holiday-secondary: #f4c95d; }
+.holiday-atmosphere[data-holiday="valentines"] { --holiday-secondary: #f28aa9; }
+.holiday-atmosphere[data-holiday="halloween"] { --holiday-secondary: #f29b4b; }
+.holiday-atmosphere[data-holiday="christmas"] { --holiday-secondary: #f4f7fc; }
+.holiday-atmosphere .holiday-particle { animation-name: holiday-page-fall; }
+.holiday-motion-toggle {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+html[data-holiday-paused="true"] :is(.holiday-particle, .holiday-decoration) {
+  animation-play-state: paused;
+}
+.holiday-snowcap {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 0;
+  height: 6px;
+  border-radius: 70% 35% 45% 20%;
+  background: var(--holiday-secondary);
+}
+.holiday-decorations[data-holiday="christmas"] .holiday-snowcap { background: var(--foreground); }
+@keyframes holiday-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  15%, 70% { opacity: 0.75; }
+  100% { transform: translate3d(16px, 110px, 0) rotate(90deg); opacity: 0; }
+}
+@keyframes holiday-page-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  15%, 75% { opacity: 0.5; }
+  100% { transform: translate3d(36px, 100cqh, 0) rotate(180deg); opacity: 0; }
+}
+@keyframes holiday-bob {
+  from { transform: translate3d(0, -2px, 0) rotate(-5deg); }
+  to { transform: translate3d(0, 2px, 0) rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-particles .holiday-particle { animation: none; display: none; }
+  .holiday-decoration { animation: none; }
+  .holiday-motion-toggle { display: none; }
+}
+.holiday-calendar-controls {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-bottom: 8px;
+  color: var(--foreground);
+  font-size: 12px;
+}

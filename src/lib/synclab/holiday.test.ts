@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { holidayForDate } from "./holiday";
+import { holidayForDate, nationalHolidayForDate, type NationalHoliday } from "./holiday";
+
+describe("country-based major holidays", () => {
+  const national: NationalHoliday = { date: "2027-07-04", name: "Independence Day", countryCode: "US", nationalHoliday: true, holidayTypes: ["Public"] };
+  it("shows the country's national public holiday near its date", () => {
+    expect(nationalHolidayForDate(new Date(2027, 6, 4), "US", [national])).toEqual({ kind: "national", name: "Independence Day" });
+    expect(nationalHolidayForDate(new Date(2027, 6, 4), "CA", [national])).toBeNull();
+  });
+  it("excludes regional and optional observances", () => {
+    expect(nationalHolidayForDate(new Date(2027, 6, 4), "US", [{ ...national, nationalHoliday: false }])).toBeNull();
+    expect(nationalHolidayForDate(new Date(2027, 6, 4), "US", [{ ...national, holidayTypes: ["Observance"] }])).toBeNull();
+  });
+  it("stays undecorated away from the holiday and when no calendar is available", () => {
+    expect(nationalHolidayForDate(new Date(2027, 6, 10), "US", [national])).toBeNull();
+    expect(nationalHolidayForDate(new Date(2027, 6, 4), "US", [])).toBeNull();
+  });
+});
 
 describe("holiday logo calendar", () => {
   it("uses New Year around the turn of the year", () => {

@@ -28,7 +28,7 @@ import { openHelp } from "@/components/studio/HelpCenter";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useT } from "@/lib/i18n/language";
 import { PhoneAvailabilityNotice } from "./PhoneAvailabilityNotice";
-import { HolidayLogo } from "./HolidayLogo";
+import { HolidayAtmosphere, HolidayCalendarControls, HolidayLogo } from "./HolidayLogo";
 
 const FEATURES: { icon: React.ReactNode; title: string; body: string }[] = [
   {
@@ -275,6 +275,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
   return (
     <div className="login-screen flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
       <img src={studioPhoto} alt="" className="login-photo" />
+      <HolidayAtmosphere />
       <div className="login-inner mx-auto flex min-h-0 w-full flex-1 flex-col">
         {/* Brand line: the mark, the tagline and where it comes from, all in one row. */}
         <header className="login-head shrink-0">
@@ -294,6 +295,7 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
           </div>
         </header>
 
+        <HolidayCalendarControls />
         {/* Two columns: everything the studio does, and the way in. */}
         <div className="login-cols min-h-0 flex-1">
           <div className="login-side min-w-0">

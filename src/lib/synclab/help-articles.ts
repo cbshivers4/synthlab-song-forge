@@ -37,13 +37,26 @@ export type Article = {
 
 export const KNOWLEDGE_BASE: Article[] = [
   {
+    id: "holiday-decorations",
+    category: "Getting started",
+    title: "Holiday decorations and your country",
+    tags: "holiday country calendar national decorations animation logo",
+    body: [
+      "On the opening screen, check Holiday country. Your browser's region suggests a country when available; change it to the country you live in. The choice stays on this device.",
+      "SYNCLAB uses Nager.Date's national public holiday calendar for that country, not regional holidays or optional observances. Decorations appear from three days before through the day after a holiday, with seasonal movement around the logos and falling particles on the opening screen.",
+      "Pause holiday animation stops the movement; Resume turns it back on. Reduced-motion settings turn animation off automatically. If the country calendar is unavailable, SYNCLAB says so and does not invent a holiday.",
+    ],
+    can: ["Change the holiday country without changing the song or your language.", "Pause opening-screen animation."],
+    cant: ["Determine where you live from browser language alone.", "Guarantee calendar coverage for every country."],
+  },
+  {
     id: "choose-timeline-instrument",
     category: "Getting started",
     title: "Add a track and choose your instrument",
     tags: "timeline add track instrument choose picker search synth sound phone computer",
     body: [
-      "Click ADD TRACK above the computer timeline, or + Track on the phone timeline. The full instrument list opens immediately; you can search by instrument, category or sound name.",
-      "Select the exact sound to add one unarmed track. Opening, searching or closing the picker adds nothing and does not open the instrument editor. Existing tracks and ARM selections stay unchanged.",
+      "Click ADD TRACK above the computer timeline for the compact menu. Open an instrument category, then choose its exact sound. On the phone, + Track opens the searchable instrument list.",
+      "Select the exact sound to add one unarmed track. Opening a category, searching or closing the picker adds nothing and does not open the instrument editor. Existing tracks and ARM selections stay unchanged.",
       "Track → Choose an instrument on the computer and Choose an instrument in the phone menu open the same choices. Audio, Drum machine, Pad Sampler and MIDI remain available under Other track types.",
     ],
     can: [

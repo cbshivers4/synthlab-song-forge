@@ -1,3 +1,9 @@
+# Current — Timeline menu and moving holiday decorations
+- [x] Restore the compact timeline Add Track dropdown while retaining exact instrument selection; opening a category adds nothing and choosing a sound adds one unarmed track.
+- [x] Add seasonal falling particles on login and motion around all existing logo placements; desktop and phone holiday movement, pause and reduced-motion checks passed.
+- [x] Follow each person’s country using national public holidays; country override, honest unavailable state and national-only filtering tests added. Browser region is a suggestion, not residence detection.
+- [x] Computer, tablet and phone previews verified country switching and logo motion; unavailable-calendar check passed. Full suite: 1,919 passed, 16 skipped. Physical devices were not tested.
+
 # Current — Explicit timeline instrument selection
 - [x] Replace automatic synth shortcuts with a shared searchable instrument picker on desktop and phone, including Track menu commands.
 - [x] Desktop 1280×1800, tablet 820×1180 and phone 463×960: opening/searching/cancelling add nothing; Rhodes Soul adds one unarmed track with its exact patch, without opening the editor or changing existing tracks. Desktop Track menu and phone menu checked. All 1,916 tests pass (16 skipped); physical devices not tested.

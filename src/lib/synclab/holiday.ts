@@ -1,4 +1,28 @@
-export type HolidayKind = "new-year" | "valentines" | "halloween" | "christmas";
+export type HolidayKind = "new-year" | "valentines" | "halloween" | "christmas" | "easter" | "national";
+
+export type NationalHoliday = {
+  date: string;
+  name: string;
+  countryCode: string;
+  nationalHoliday: boolean;
+  holidayTypes: string[];
+};
+
+/** Only nationwide public holidays, from the selected country's calendar. */
+export function nationalHolidayForDate(date: Date, country: string, holidays: NationalHoliday[]) {
+  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const matches = holidays.filter((holiday) => {
+    if (holiday.countryCode !== country || !holiday.nationalHoliday || !holiday.holidayTypes.includes("Public")) return false;
+    const day = Date.parse(`${holiday.date}T00:00:00Z`);
+    const distance = (day - today) / 86400000;
+    return distance >= -1 && distance <= 3;
+  }).sort((a, b) => Math.abs(Date.parse(a.date) - today) - Math.abs(Date.parse(b.date) - today));
+  const holiday = matches[0];
+  if (!holiday) return null;
+  const name = holiday.name.toLowerCase();
+  const kind: HolidayKind = /new year/.test(name) ? "new-year" : /christmas/.test(name) ? "christmas" : /easter|good friday/.test(name) ? "easter" : "national";
+  return { kind, name: holiday.name };
+}
 
 /** Local-calendar holiday windows for the small seasonal logo accents. */
 export function holidayForDate(date: Date): HolidayKind | null {
