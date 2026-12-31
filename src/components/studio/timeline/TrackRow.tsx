@@ -4,6 +4,7 @@ import { getPlayStep } from "@/lib/synclab/playhead";
 import { editorPanelFor } from "@/lib/synclab/track-editor";
 import { deleteSelectedPart, selectedClip, selectedPartBounds } from "@/lib/synclab/workflow";
 import { loopRegion } from "@/lib/synclab/recording-region";
+import { drumOutputChildren, drumSplitChildren } from "@/lib/synclab/drum-outputs";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { stepsPerBar, songSteps, stepSeconds, positionLabel } from "@/lib/synclab/timebase";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -46,6 +47,7 @@ import {
   Plus,
   Folder,
   FolderOpen,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -186,6 +188,7 @@ export const TrackRow = memo(function TrackRow({
     assignTrackFolder,
     swapTake,
     stretchClip,
+    configureDrumChannels,
   } = useStudioFields([
     "selectedId",
     "selectedIds",
@@ -220,6 +223,7 @@ export const TrackRow = memo(function TrackRow({
     "assignTrackFolder",
     "swapTake",
     "stretchClip",
+    "configureDrumChannels",
   ]);
   // Song settings only: pressing Play or Stop must not redraw every track row.
   const transport = useSongSettings();
@@ -232,6 +236,12 @@ export const TrackRow = memo(function TrackRow({
   // Order, names and kinds only: a knob or fader on another channel must not redraw this row.
   const allTracks = useTrackOutline();
   const folders = useTrackFolders();
+  // The way back shows only when this machine has its own sound channels or split tracks.
+  const drumBackCount =
+    track.kind === "drum"
+      ? drumOutputChildren(allTracks, track.id).length +
+        drumSplitChildren(allTracks, track.id).length
+      : 0;
   const fileStudio = useStudioFields([
     "addClip",
     "addTrack",
@@ -252,6 +262,7 @@ export const TrackRow = memo(function TrackRow({
     setRenameName(track.name);
     setRenaming(true);
   };
+  const [drumMerge, setDrumMerge] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1108,6 +1119,17 @@ export const TrackRow = memo(function TrackRow({
                       : editorPanel === "pads"
                         ? "Change sample / sound"
                         : "Change voice / preset"}
+                  </DropdownMenuItem>
+                )}
+                {drumBackCount > 0 && (
+                  <DropdownMenuItem
+                    disabled={transport.recording}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDrumMerge(true);
+                    }}
+                  >
+                    <Layers className="size-4" /> Back to one machine
                   </DropdownMenuItem>
                 )}
                 <TrackFavoritesMenu track={track} />
@@ -2390,6 +2412,25 @@ export const TrackRow = memo(function TrackRow({
           />
         )}
         {reverseOpen && <ReverseRecording track={track} onClose={() => setReverseOpen(false)} />}
+        <AlertDialog open={drumMerge} onOpenChange={setDrumMerge}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Back to one drum machine?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Removes the separate mixer channels and folds the split tracks back into{" "}
+                {track.name}. The hits you changed on those tracks are kept, and the machine
+                channel plays the whole beat again. Any recording made on a split track stays
+                as its own track.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={() => configureDrumChannels(track.id, "merge")}>
+                Back to one machine
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         <AlertDialog open={confirm} onOpenChange={setConfirm}>
           <AlertDialogContent>
             <AlertDialogHeader>
