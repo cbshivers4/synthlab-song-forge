@@ -638,6 +638,8 @@ export function MelodyMatch() {
   const [starterId, setStarterId] = useState(MATCH_STARTERS[0]?.id ?? "");
   const starterPreview = useRef<string | null>(null);
   const starterPlaying = useRef(false);
+  /** Which choice the preview channel's notes were built from. */
+  const starterBuilt = useRef<string | null>(null);
   const [starterOn, setStarterOn] = useState(false);
   const [sourceId, setSourceId] = useState<string | null>(null);
   const candidates = useMemo(() => {
@@ -1044,9 +1046,8 @@ export function MelodyMatch() {
       if (now.current.playing) stopSong();
     }
   };
-  /** Audition the starting phrase in place; Stop leaves its notes available for matching. */
-  const startStarter = (choice = starterId) => {
-    getEngine().init();
+  /** Write the chosen phrase into the preview channel (made when missing); never changes mute or playback. */
+  const buildStarter = (choice: string): string => {
     const phrase = matchStarter(choice, barSteps);
     const made: Made = {
       kind: "notes", ...phrase,
@@ -1055,12 +1056,18 @@ export function MelodyMatch() {
     let id = starterPreview.current;
     if (id && now.current.tracks.some((t) => t.id === id)) {
       applyTo(id, made);
-      updateTrack(id, { muted: false });
     } else {
       id = create(made, `${PREVIEW_NAME}STARTING MELODY`, "lead");
       starterPreview.current = id;
     }
+    starterBuilt.current = choice;
     setSourceId(id);
+    return id;
+  };
+  /** Audition the starting phrase in place; Stop leaves its notes available for matching. */
+  const startStarter = (choice = starterId) => {
+    getEngine().init();
+    updateTrack(buildStarter(choice), { muted: false });
     starterPlaying.current = true;
     setStarterOn(true);
     holdSongOpen(!transport.recording);
@@ -1079,14 +1086,20 @@ export function MelodyMatch() {
     }
   };
   const keepStarter = () => {
-    if (!starterPreview.current) startStarter();
+    const had = starterPreview.current;
+    if (!had || !now.current.tracks.some((t) => t.id === had)) startStarter();
+    // Stopped, then another choice picked: the kept notes must be the ones now shown.
+    else if (starterBuilt.current !== starterId) buildStarter(starterId);
     const id = starterPreview.current;
     if (!id) return;
     updateTrack(id, { name: "MELODY MATCH START", muted: false });
     starterPreview.current = null;
+    starterBuilt.current = null;
     starterPlaying.current = false;
     setStarterOn(false);
     startedSong.current = 0;
+    // The kept melody is a normal channel now: the song ends normally unless a part is still being tried.
+    holdSongOpen(Object.values(on).some(Boolean) && !transport.recording);
     toast.success("Melody added — build your parts below");
   };
   const add = async (part: PartKey) => {
