@@ -1,5 +1,6 @@
 import { notifyOwner } from "@lovable.dev/email-js";
 import type { MusicianRequestInput } from "./musician-requests";
+import { isMusicianRequestAttachmentPath } from "./musician-request-attachments";
 
 export type MusicianRequestResult = { error: string | null };
 
@@ -8,7 +9,10 @@ export async function saveMusicianRequest(
   data: MusicianRequestInput,
 ): Promise<MusicianRequestResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const id = crypto.randomUUID();
+  const id = data.id;
+  if (data.attachments.some((file) => !isMusicianRequestAttachmentPath(file.path, id))) {
+    return { error: "An attachment does not belong to this request." };
+  }
   const { error } = await supabaseAdmin.from("musician_requests").insert({
     id,
     name: data.name,
@@ -16,8 +20,10 @@ export async function saveMusicianRequest(
     request_type: data.requestType,
     project_name: data.projectName,
     message: data.message,
+    attachments: data.attachments as never,
   });
   if (error) {
+    // Never remove paths supplied by a public caller: a duplicate id could name another request.
     console.error("musician request insert failed", error);
     return { error: "The request could not be saved. Please try again." };
   }
@@ -36,6 +42,7 @@ export async function saveMusicianRequest(
             "",
             data.message,
             "",
+            `Attachments: ${data.attachments.length}`,
             `Request ID: ${id}`,
             "Read and manage requests: https://synclabsapp.com/admin?tab=requests",
           ].join("\n"),

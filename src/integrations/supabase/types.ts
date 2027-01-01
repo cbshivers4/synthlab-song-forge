@@ -643,6 +643,7 @@ export type Database = {
       }
       musician_requests: {
         Row: {
+          attachments: NonNullable<Json>
           created_at: string
           email: string
           id: string
@@ -655,6 +656,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachments?: NonNullable<Json>
           created_at?: string
           email: string
           id?: string
@@ -666,6 +668,7 @@ export type Database = {
           request_type: string
         }
         Update: {
+          attachments?: NonNullable<Json>
           created_at?: string
           email?: string
           id?: string

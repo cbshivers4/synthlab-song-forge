@@ -1,6 +1,6 @@
 import { formatDuration } from "@/lib/founder/visits";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   Copy,
@@ -12,15 +12,26 @@ import {
   Mic,
   RefreshCw,
   Send,
+  Trash2,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { SupportConversation } from "@/components/studio/SupportConversation";
 import { cn } from "@/lib/utils";
 import { readAttachments } from "@/lib/synclab/support-attachments";
@@ -41,6 +52,8 @@ import {
 } from "@/lib/founder/email-campaign";
 import { countryName } from "@/lib/founder/links";
 import { sendMusicianReply } from "@/lib/founder/musician-reply.functions";
+import { deleteMusicianRequest } from "@/lib/founder/musician-request-delete.functions";
+import { readMusicianRequestAttachments } from "@/lib/musician-request-attachments";
 import {
   founderBadgesQuery,
   founderOverviewQuery,
@@ -142,6 +155,15 @@ function downloadCsv(name: string, rows: (string | number)[][]) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function copyEmail(email: string) {
+  try {
+    await navigator.clipboard.writeText(email);
+    toast.success("Email copied");
+  } catch {
+    toast.error("Couldn't copy the email", { description: email });
+  }
 }
 
 export function FounderDashboard({
@@ -704,16 +726,23 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [replyIds, setReplyIds] = useState<Record<string, string>>({});
   const [sending, setSending] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MusicianRequestRow | null>(null);
   const queryClient = useQueryClient();
-
-  const copyEmail = async (email: string) => {
-    try {
-      await navigator.clipboard.writeText(email);
-      toast.success("Email copied");
-    } catch {
-      toast.error("Couldn't copy the email", { description: email });
-    }
-  };
+  const removeRequest = useServerFn(deleteMusicianRequest);
+  const deleteMutation = useMutation({
+    mutationFn: removeRequest,
+    onSuccess: (result) => {
+      setDeleteTarget(null);
+      setOpen(null);
+      void queryClient.invalidateQueries({ queryKey: ["founder", "musician-requests"] });
+      if (result.warning) toast.warning(result.warning);
+      else toast.success("Message deleted");
+    },
+    onError: (error) =>
+      toast.error("Couldn't delete the message", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      }),
+  });
 
   const sendReply = async (request: MusicianRequestRow) => {
     const body = (drafts[request.id] ?? "").trim();
@@ -763,7 +792,11 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
         {rows.map((request) => {
           const expanded = open === request.id;
           return (
-            <li key={request.id} className="rounded-lg border border-border bg-card">
+            <li
+              key={request.id}
+              data-request-id={request.id}
+              className="rounded-lg border border-border bg-card"
+            >
               <Button
                 type="button"
                 variant="ghost"
@@ -791,6 +824,9 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
               {expanded && (
                 <div className="space-y-3 border-t border-border p-3 text-sm">
                   <p className="whitespace-pre-wrap">{request.message}</p>
+                  <MessageAttachments
+                    files={readMusicianRequestAttachments(request.attachments, request.id)}
+                  />
                   {request.reply_body && request.replied_at ? (
                     <div className="rounded-lg border border-border bg-muted/40 p-3">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -821,6 +857,15 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
                       <Copy className="size-4" />
                       Copy email
                     </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => setDeleteTarget(request)}
+                    >
+                      <Trash2 className="size-4" />
+                      Delete message
+                    </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {request.name} · {request.email}
@@ -831,6 +876,37 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
           );
         })}
       </ul>
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(value) => {
+          if (!value && !deleteMutation.isPending) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this message?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget?.name}’s request and its attached files will be permanently removed.
+              This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending || !deleteTarget}
+              onClick={() => {
+                if (deleteTarget) {
+                  deleteMutation.mutate({ data: { requestId: deleteTarget.id } });
+                }
+              }}
+            >
+              <Trash2 className="size-4" />
+              {deleteMutation.isPending ? "Deleting…" : "Delete permanently"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -877,6 +953,7 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
           return (
             <li
               key={m.id}
+              data-message-id={m.id}
               className={cn(
                 "rounded-lg border bg-card",
                 m.status === "open" ? "border-primary/50" : "border-border",
@@ -939,6 +1016,10 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
                     </details>
                   )}
                   <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="ghost" onClick={() => void copyEmail(m.email)}>
+                      <Copy className="size-4" />
+                      Copy email
+                    </Button>
                     {m.status !== "closed" ? (
                       <Button
                         size="sm"

@@ -1,3 +1,9 @@
+# Current — Voice, attachments and deletion for Musician requests
+- [x] The public Recording & collaboration form records voice messages and attaches pictures, audio or other files; text can accompany them or be left out. Up to 5 files, 25 MB each.
+- [x] Founder request cards play voice recordings, open private files, copy the sender's email and permanently delete the request with its files.
+- [x] The main Messages inbox now has Copy email too.
+- [x] Real desktop flow passed with a simulated microphone, two uploaded files, founder playback, both Copy email actions and permanent deletion; phone-size form controls checked at 390×844. Both test rows and all uploaded test files were removed. Full suite: 1,964 passed, 16 skipped. A physical microphone was not tested.
+
 # Current — Attachments in messages
 - [x] Send and receive pictures, screenshots, audio and other files in Help Center → My messages; replies work for both the sender and the founder.
 - [x] Up to 5 files per reply, 25 MB each; a voice message counts as one. Files stay private to the conversation and are removed when the message is deleted.

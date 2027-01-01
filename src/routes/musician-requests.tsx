@@ -1,18 +1,22 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { VoiceRecorder } from "@/components/studio/VoiceRecorder";
+import { MAX_ATTACHMENTS, addAttachments, formatBytes } from "@/lib/synclab/support-attachments";
+import { isAudioFile } from "@/lib/synclab/voice-message";
+import { uploadMusicianRequestAttachments } from "@/lib/musician-request-upload";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { LegalFooter } from "@/components/legal/LegalPage";
 import { useT } from "@/lib/i18n/language";
 import { submitMusicianRequest } from "@/lib/musician-requests.functions";
-import type { MusicianRequestInput } from "@/lib/musician-requests";
+import type { MusicianRequestForm } from "@/lib/musician-requests";
 
 export const Route = createFileRoute("/musician-requests")({
   head: () => ({
@@ -35,7 +39,7 @@ export const Route = createFileRoute("/musician-requests")({
   component: MusicianRequestsRoute,
 });
 
-const EMPTY_FORM: MusicianRequestInput = {
+const EMPTY_FORM: MusicianRequestForm = {
   name: "",
   email: "",
   requestType: "recording",
@@ -46,11 +50,27 @@ const EMPTY_FORM: MusicianRequestInput = {
 
 function MusicianRequestsRoute() {
   const t = useT();
-  const [form, setForm] = useState<MusicianRequestInput>(EMPTY_FORM);
+  const [form, setForm] = useState<MusicianRequestForm>(EMPTY_FORM);
+  const [files, setFiles] = useState<File[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [sent, setSent] = useState(false);
   const submit = useServerFn(submitMusicianRequest);
   const mutation = useMutation({
-    mutationFn: (data: MusicianRequestInput) => submit({ data }),
+    mutationFn: async ({
+      form: input,
+      files: picked,
+    }: {
+      form: MusicianRequestForm;
+      files: File[];
+    }) => {
+      // The id is chosen before upload so every file belongs to this request only.
+      const id = crypto.randomUUID();
+      const attachments = await uploadMusicianRequestAttachments(id, picked);
+      const message =
+        input.message.trim() ||
+        (picked.some(isAudioFile) ? "Voice message attached." : "Files attached to this request.");
+      return submit({ data: { ...input, id, message, attachments } });
+    },
     onSuccess: (result) => {
       if (result.error) {
         toast.error(t("The request couldn't be sent. Please try again."), {
@@ -60,10 +80,21 @@ function MusicianRequestsRoute() {
       }
       setSent(true);
     },
-    onError: () => toast.error(t("The request couldn't be sent. Please try again.")),
+    onError: (error) =>
+      toast.error(t("The request couldn't be sent. Please try again."), {
+        description: error instanceof Error ? error.message : "Please try again.",
+      }),
   });
 
-  const update = <K extends keyof MusicianRequestInput>(key: K, value: MusicianRequestInput[K]) =>
+  const pickFiles = (picked: File[]) => {
+    const next = addAttachments(files, picked);
+    setFiles(next.files);
+    if (next.rejected.length) {
+      toast("Some files weren't attached", { description: next.rejected.join(" · ") });
+    }
+  };
+
+  const update = <K extends keyof MusicianRequestForm>(key: K, value: MusicianRequestForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
   return (
@@ -113,11 +144,15 @@ function MusicianRequestsRoute() {
             className="mt-10 space-y-5 rounded-xl border border-border/70 bg-card p-5 sm:p-7"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+              if (!form.name.trim() || !form.email.trim()) {
                 toast.error(t("Name, email, request type and message are required."));
                 return;
               }
-              mutation.mutate(form);
+              if (!form.message.trim() && files.length === 0) {
+                toast.error("Write your message, record a voice message or attach a file first.");
+                return;
+              }
+              mutation.mutate({ form, files });
             }}
           >
             <p className="text-sm text-muted-foreground">
@@ -162,7 +197,7 @@ function MusicianRequestsRoute() {
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={form.requestType}
                 onChange={(event) =>
-                  update("requestType", event.target.value as MusicianRequestInput["requestType"])
+                  update("requestType", event.target.value as MusicianRequestForm["requestType"])
                 }
               >
                 <option value="recording">{t("Recording")}</option>
@@ -184,12 +219,71 @@ function MusicianRequestsRoute() {
               <Textarea
                 id="musician-message"
                 name="message"
-                required
                 rows={7}
                 maxLength={10_000}
                 value={form.message}
                 onChange={(event) => update("message", event.target.value)}
               />
+            </div>
+            <div className="rounded-md border border-border/70 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold">Voice message & attachments</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Record a voice message, or add pictures, audio or any file. Up to 5 files, 25 MB
+                    each.
+                  </p>
+                </div>
+                <VoiceRecorder
+                  disabled={mutation.isPending || files.length >= MAX_ATTACHMENTS}
+                  onRecorded={(file) => pickFiles([file])}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={mutation.isPending || files.length >= MAX_ATTACHMENTS}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <Paperclip className="size-3.5" />
+                  Add files
+                </Button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  aria-label="Request attachments"
+                  onChange={(event) => {
+                    pickFiles(Array.from(event.target.files ?? []));
+                    event.target.value = "";
+                  }}
+                />
+              </div>
+              {files.length > 0 && (
+                <ul className="mt-2 space-y-1" aria-label="Selected attachments">
+                  {files.map((file, index) => (
+                    <li
+                      key={`${file.name}-${file.size}-${index}`}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded bg-muted/40 px-2 py-1 text-xs"
+                    >
+                      <span className="min-w-0 truncate">
+                        {file.name}{" "}
+                        <span className="text-muted-foreground">({formatBytes(file.size)})</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+                        aria-label={`Remove ${file.name}`}
+                        disabled={mutation.isPending}
+                        onClick={() => setFiles((current) => current.filter((x) => x !== file))}
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div
               aria-hidden="true"
