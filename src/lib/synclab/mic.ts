@@ -79,6 +79,27 @@ export function outputRoutingHint(apple: boolean = isAppleMobile()): string {
     : "This browser plays through your computer's selected output — change it in system sound settings.";
 }
 
+/** True when the page shows no address bar: the Play Store / installed app, or full screen. */
+function runsWithoutAddressBar(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    if (document.referrer.startsWith("android-app://")) return true;
+    return window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Android steps for a blocked microphone. The Play Store app is the website running on Chrome,
+ * so it has no address bar and the switch lives in Chrome's own site settings.
+ */
+export function androidMicHelp(noAddressBar: boolean): string {
+  return noAddressBar
+    ? "Microphone blocked. This app runs on Chrome, so allow it there: open the Chrome app › ⋮ › Settings › Site settings › Microphone › synclabsapp.com › Allow. Also check Android Settings › Apps › Chrome › Permissions › Microphone › Allow. Then close and reopen SYNCLAB and tap Enable microphone."
+    : "Microphone blocked. On Android Chrome: tap the icon left of the address › Permissions › Microphone › Allow (also check Android Settings › Apps › Chrome › Permissions). Then reload and tap Enable microphone.";
+}
+
 function describe(err: unknown): string {
   const e = err as { name?: string; message?: string };
   switch (e?.name) {
@@ -87,7 +108,7 @@ function describe(err: unknown): string {
       if (isAppleMobile())
         return "Microphone blocked. On iPhone or iPad: Settings › Safari (or Chrome) › Microphone › Allow, or tap aA in Safari's address bar › Website Settings › Microphone › Allow. Then reload and tap Enable microphone.";
       if (typeof navigator !== "undefined" && /Android/.test(navigator.userAgent))
-        return "Microphone blocked. On Android Chrome: tap the icon left of the address › Permissions › Microphone › Allow (also check Android Settings › Apps › Chrome › Permissions). Then reload and tap Enable microphone.";
+        return androidMicHelp(runsWithoutAddressBar());
       return inFrame()
         ? "Microphone access was blocked. Open the app in its own browser tab, then choose Allow when asked."
         : "Microphone access was blocked. Click the padlock in the address bar and allow the microphone for this site.";
