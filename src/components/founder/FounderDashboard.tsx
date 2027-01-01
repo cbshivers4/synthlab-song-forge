@@ -23,8 +23,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SupportConversation } from "@/components/studio/SupportConversation";
 import { cn } from "@/lib/utils";
-import { ATTACHMENT_BUCKET, formatBytes, readAttachments } from "@/lib/synclab/support-attachments";
-import { isAudioFile } from "@/lib/synclab/voice-message";
+import { readAttachments } from "@/lib/synclab/support-attachments";
+import { MessageAttachments } from "@/components/studio/MessageAttachments";
 import { syncAllToLoops, type FounderAccount } from "@/utils/founder.functions";
 import {
   formatPlace,
@@ -696,80 +696,6 @@ function Accounts({ accounts }: { accounts: FounderAccount[] }) {
 
 type MessageRow = Database["public"]["Tables"]["support_tickets"]["Row"];
 
-/** Files sent with a message: pictures show as previews, everything opens or downloads. */
-function MessageAttachments({ raw, userId }: { raw: unknown; userId: string | null }) {
-  const files = useMemo(() => readAttachments(raw, userId), [raw, userId]);
-  const { data: urls, isError } = useQuery({
-    queryKey: ["founder", "attachments", files.map((f) => f.path)],
-    enabled: files.length > 0,
-    staleTime: 30 * 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from(ATTACHMENT_BUCKET).createSignedUrls(
-        files.map((f) => f.path),
-        60 * 60,
-      );
-      if (error) throw error;
-      return Object.fromEntries(data.map((d) => [d.path ?? "", d.signedUrl ?? ""]));
-    },
-  });
-  if (files.length === 0) return null;
-  return (
-    <div className="space-y-2">
-      <p className="font-semibold">Attachments ({files.length})</p>
-      {isError && <p className="text-xs text-destructive">Couldn't load the attached files.</p>}
-      <ul className="flex flex-wrap gap-2">
-        {files.map((f) => {
-          const url = urls?.[f.path];
-          return (
-            <li
-              key={f.path}
-              className={cn(
-                "rounded-md border border-border bg-background p-2",
-                isAudioFile(f) ? "w-72 max-w-full" : "w-40",
-              )}
-            >
-              {url && f.type.startsWith("image/") && (
-                <a href={url} target="_blank" rel="noreferrer">
-                  <img
-                    src={url}
-                    alt={f.name}
-                    loading="lazy"
-                    className="mb-2 h-24 w-full rounded object-cover"
-                  />
-                </a>
-              )}
-              {url && isAudioFile(f) && (
-                <audio controls preload="none" src={url} className="mb-2 w-full">
-                  <track kind="captions" />
-                </audio>
-              )}
-              <p className="truncate text-xs" title={f.name}>
-                {f.name}
-              </p>
-              <p className="text-[11px] text-muted-foreground">{formatBytes(f.size)}</p>
-              {url ? (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  download={f.name}
-                  className="text-xs font-semibold text-primary underline"
-                >
-                  Open
-                </a>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  {isError ? "Unavailable" : "Loading…"}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 type MusicianRequestRow = Database["public"]["Tables"]["musician_requests"]["Row"];
 
 /** The dedicated musician inbox: no support tickets or public request data are mixed in. */
@@ -1003,7 +929,7 @@ function Messages({ rows, loading }: { rows: MessageRow[]; loading: boolean }) {
                   {m.project_name && (
                     <p className="text-xs text-muted-foreground">Project: {m.project_name}</p>
                   )}
-                  <MessageAttachments raw={m.attachments} userId={m.user_id} />
+                  <MessageAttachments files={readAttachments(m.attachments, m.user_id)} />
                   {m.diagnostics && Object.keys(m.diagnostics as object).length > 0 && (
                     <details className="text-xs text-muted-foreground">
                       <summary className="cursor-pointer">Device details</summary>

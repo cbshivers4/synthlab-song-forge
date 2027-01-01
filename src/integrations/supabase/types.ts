@@ -897,6 +897,7 @@ export type Database = {
       }
       support_ticket_replies: {
         Row: {
+          attachments: NonNullable<Json>
           audio_path: string | null
           author_id: string
           body: string
@@ -906,6 +907,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachments?: NonNullable<Json>
           audio_path?: string | null
           author_id: string
           body: string
@@ -914,6 +916,7 @@ export type Database = {
           ticket_id: string
         }
         Update: {
+          attachments?: NonNullable<Json>
           audio_path?: string | null
           author_id?: string
           body?: string

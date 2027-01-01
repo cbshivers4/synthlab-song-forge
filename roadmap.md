@@ -1,3 +1,8 @@
+# Current — Attachments in messages
+- [x] Send and receive pictures, screenshots, audio and other files in Help Center → My messages; replies work for both the sender and the founder.
+- [x] Up to 5 files per reply, 25 MB each; a voice message counts as one. Files stay private to the conversation and are removed when the message is deleted.
+- [x] Real signed-in desktop flow passed: incoming attachment, user reply attachment, founder reply attachment, receipt in My messages, opening files and cleanup. Phone 390×844 conversation checked. Full suite: 1,960 passed, 16 skipped.
+
 # Current — Reply to musician requests inside SYNCLAB
 - Rule (owner, Jan 1 2027): the founder types the reply inside SYNCLAB and the app emails it to the musician; no mail-app handoff.
 - [x] Sender domain notify.synclabsapp.com is active and the app email templates are in place.

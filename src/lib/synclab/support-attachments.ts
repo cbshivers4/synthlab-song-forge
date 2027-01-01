@@ -10,14 +10,16 @@ type FileLike = { name: string; size: number };
 export function addAttachments<T extends FileLike>(
   current: readonly T[],
   picked: readonly T[],
+  reserved = 0,
 ): { files: T[]; rejected: string[] } {
   const files = [...current];
   const rejected: string[] = [];
+  const limit = Math.max(0, MAX_ATTACHMENTS - Math.max(0, Math.floor(reserved)));
   for (const f of picked) {
     if (f.size <= 0) rejected.push(`${f.name} is empty`);
     else if (f.size > MAX_ATTACHMENT_BYTES) rejected.push(`${f.name} is larger than 25 MB`);
     else if (files.some((x) => x.name === f.name && x.size === f.size)) continue;
-    else if (files.length >= MAX_ATTACHMENTS)
+    else if (files.length >= limit)
       rejected.push(`${f.name} was left out (up to ${MAX_ATTACHMENTS} files per message)`);
     else files.push(f);
   }
@@ -38,6 +40,17 @@ export function safeFileName(name: string): string {
 
 export function attachmentPath(userId: string, ticketId: string, index: number, name: string) {
   return `${userId}/${ticketId}/${index + 1}-${safeFileName(name)}`;
+}
+
+/** Reply files live beside voice replies, under the message they answer. */
+export function replyAttachmentPath(
+  authorId: string,
+  ticketId: string,
+  groupId: string,
+  index: number,
+  name: string,
+) {
+  return `${authorId}/replies/${ticketId}/${groupId}-${index + 1}-${safeFileName(name)}`;
 }
 
 export function formatBytes(n: number): string {
@@ -63,4 +76,14 @@ export function readAttachments(raw: unknown, userId: string | null): TicketAtta
     });
   }
   return out.slice(0, MAX_ATTACHMENTS);
+}
+
+/** Only files belonging to this reply's author and conversation are shown. */
+export function readReplyAttachments(
+  raw: unknown,
+  authorId: string,
+  ticketId: string,
+): TicketAttachment[] {
+  const prefix = `${authorId}/replies/${ticketId}/`;
+  return readAttachments(raw, authorId).filter((file) => file.path.startsWith(prefix));
 }
