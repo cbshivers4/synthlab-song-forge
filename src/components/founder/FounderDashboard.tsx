@@ -38,6 +38,7 @@ import {
   emailForDay,
 } from "@/lib/founder/email-campaign";
 import { countryName } from "@/lib/founder/links";
+import { musicianReplyLink } from "@/lib/founder/musician-reply";
 import {
   founderBadgesQuery,
   founderOverviewQuery,
@@ -772,6 +773,14 @@ type MusicianRequestRow = Database["public"]["Tables"]["musician_requests"]["Row
 /** The dedicated musician inbox: no support tickets or public request data are mixed in. */
 function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loading: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
+  const copyEmail = async (email: string) => {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast.success("Email copied");
+    } catch {
+      toast.error("Couldn't copy the email", { description: email });
+    }
+  };
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
@@ -815,8 +824,20 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
               {expanded && (
                 <div className="space-y-3 border-t border-border p-3 text-sm">
                   <p className="whitespace-pre-wrap">{request.message}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild size="sm">
+                      <a href={musicianReplyLink(request)}>
+                        <Mail className="size-4" />
+                        Reply by email
+                      </a>
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => copyEmail(request.email)}>
+                      <Copy className="size-4" />
+                      Copy email
+                    </Button>
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    Reply to {request.name}: {request.email}
+                    {request.name} · {request.email}
                   </p>
                 </div>
               )}
