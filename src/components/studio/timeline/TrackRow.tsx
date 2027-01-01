@@ -2124,6 +2124,9 @@ export const TrackRow = memo(function TrackRow({
           <LevelBar
             id={track.id}
             color={track.color}
+            {...(compact && track.kind === "audio"
+              ? { className: "pz-track-input-meter" }
+              : {})}
             source={
               (track.armed || track.recording) &&
               (track.kind === "audio" || track.kind === "ai-vocal" || track.kind === "sampler")
