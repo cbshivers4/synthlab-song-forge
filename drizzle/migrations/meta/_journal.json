@@ -190,6 +190,13 @@
       "when": 1798635265348,
       "tag": "0026_support_reply_voice_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798827669077,
+      "tag": "0027_store_musician_request_replies",
+      "breakpoints": true
     }
   ]
 }

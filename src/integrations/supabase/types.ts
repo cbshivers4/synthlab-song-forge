@@ -649,6 +649,8 @@ export type Database = {
           message: string
           name: string
           project_name: string
+          replied_at: string | null
+          reply_body: string | null
           request_type: string
         }
         ComputedFields: never
@@ -659,6 +661,8 @@ export type Database = {
           message: string
           name: string
           project_name?: string
+          replied_at?: string | null
+          reply_body?: string | null
           request_type: string
         }
         Update: {
@@ -668,6 +672,8 @@ export type Database = {
           message?: string
           name?: string
           project_name?: string
+          replied_at?: string | null
+          reply_body?: string | null
           request_type?: string
         }
         Relationships: []

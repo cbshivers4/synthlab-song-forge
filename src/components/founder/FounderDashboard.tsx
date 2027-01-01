@@ -11,6 +11,7 @@ import {
   MapPin,
   Mic,
   RefreshCw,
+  Send,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { SupportConversation } from "@/components/studio/SupportConversation";
 import { cn } from "@/lib/utils";
 import { ATTACHMENT_BUCKET, formatBytes, readAttachments } from "@/lib/synclab/support-attachments";
@@ -38,7 +40,7 @@ import {
   emailForDay,
 } from "@/lib/founder/email-campaign";
 import { countryName } from "@/lib/founder/links";
-import { musicianReplyLink } from "@/lib/founder/musician-reply";
+import { sendMusicianReply } from "@/lib/founder/musician-reply.functions";
 import {
   founderBadgesQuery,
   founderOverviewQuery,
@@ -773,6 +775,11 @@ type MusicianRequestRow = Database["public"]["Tables"]["musician_requests"]["Row
 /** The dedicated musician inbox: no support tickets or public request data are mixed in. */
 function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loading: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [replyIds, setReplyIds] = useState<Record<string, string>>({});
+  const [sending, setSending] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
   const copyEmail = async (email: string) => {
     try {
       await navigator.clipboard.writeText(email);
@@ -781,6 +788,40 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
       toast.error("Couldn't copy the email", { description: email });
     }
   };
+
+  const sendReply = async (request: MusicianRequestRow) => {
+    const body = (drafts[request.id] ?? "").trim();
+    if (!body) {
+      toast.error("Write a reply first");
+      return;
+    }
+    // One id per reply attempt: pressing Send twice in a row sends once.
+    const replyId = replyIds[request.id] ?? crypto.randomUUID();
+    setReplyIds((prev) => ({ ...prev, [request.id]: replyId }));
+    setSending(request.id);
+    try {
+      const result = await sendMusicianReply({ data: { requestId: request.id, replyId, body } });
+      if (result.sent) {
+        toast.success("Reply sent to " + request.email);
+        setDrafts((prev) => ({ ...prev, [request.id]: "" }));
+        setReplyIds((prev) => {
+          const next = { ...prev };
+          delete next[request.id];
+          return next;
+        });
+        void queryClient.invalidateQueries({ queryKey: ["founder", "musician-requests"] });
+      } else if (result.reason === "recipient_suppressed") {
+        toast.error("This address can't receive mail from SYNCLAB");
+      } else {
+        toast.error("The reply didn't send");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The reply didn't send");
+    } finally {
+      setSending(null);
+    }
+  };
+
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
@@ -824,12 +865,31 @@ function MusicianRequests({ rows, loading }: { rows: MusicianRequestRow[]; loadi
               {expanded && (
                 <div className="space-y-3 border-t border-border p-3 text-sm">
                   <p className="whitespace-pre-wrap">{request.message}</p>
+                  {request.reply_body && request.replied_at ? (
+                    <div className="rounded-lg border border-border bg-muted/40 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Your reply · {when(request.replied_at)}
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap">{request.reply_body}</p>
+                    </div>
+                  ) : null}
+                  <Textarea
+                    value={drafts[request.id] ?? ""}
+                    onChange={(event) =>
+                      setDrafts((prev) => ({ ...prev, [request.id]: event.target.value }))
+                    }
+                    placeholder={"Write your reply to " + request.name}
+                    aria-label={"Reply to " + request.name}
+                    className="min-h-28"
+                  />
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button asChild size="sm">
-                      <a href={musicianReplyLink(request)}>
-                        <Mail className="size-4" />
-                        Reply by email
-                      </a>
+                    <Button
+                      size="sm"
+                      disabled={sending === request.id}
+                      onClick={() => void sendReply(request)}
+                    >
+                      <Send className="size-4" />
+                      {sending === request.id ? "Sending…" : "Send reply"}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => copyEmail(request.email)}>
                       <Copy className="size-4" />

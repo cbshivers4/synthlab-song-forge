@@ -1,8 +1,10 @@
 # Current — Reply to musician requests inside SYNCLAB
 - Rule (owner, Jan 1 2027): the founder types the reply inside SYNCLAB and the app emails it to the musician; no mail-app handoff.
-- [ ] BLOCKED on the owner: the project has no sender email domain, so the app cannot email an outside address yet. Owner must set one up (they own synclabsapp.com) and verify it.
-- [ ] Once the domain is verified: scaffold app email templates, store each reply with its request, and send it to the musician's address from the founder dashboard.
-- [x] Interim path that works today: each musician request card has Reply by email (opens the mail app with the musician's address, a Re: subject and their message quoted) and Copy email. Checked signed in on the founder dashboard; 4 focused tests pass.
+- [x] Sender domain notify.synclabsapp.com is active and the app email templates are in place.
+- [x] Each reply is stored with its request (the reply text and the time it was sent) and shown on the request card.
+- [x] A founder-only server function sends the reply to the address already stored on the request; the browser never supplies the recipient, and a double-pressed Send sends once.
+- [x] Checked signed in on the founder dashboard: typed reply, Send reply, "Reply sent" toast, the reply recorded on the card, and a delivered send in the email log. The test row was removed afterwards.
+- [x] Full suite 1,956 passed, 16 skipped; build OK.
 
 # Current — Melody Match starter playback
 - [x] Add independent Start melody / Stop melody and six Detroit arpeggio starters; choices update the same preview and Start with this melody retains editable notes.

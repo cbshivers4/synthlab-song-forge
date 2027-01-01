@@ -91,7 +91,10 @@
     "vexflow": "4.2.5",
     "vite-tsconfig-paths": "^6.0.2",
     "ws": "^8.23.4",
-    "zod": "^4.6.6"
+    "zod": "^4.6.6",
+    "@lovable.dev/webhooks-js": "0.0.3",
+    "@react-email/components": "^1.0.12",
+    "@react-email/render": "^2.0.10"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
@@ -123,5 +126,10 @@
   "productName": "SYNCLAB",
   "version": "1.0.0",
   "description": "SYNCLAB — record, produce and finish music.",
-  "author": "SYNCLAB"
+  "author": "SYNCLAB",
+  "pnpm": {
+    "overrides": {
+      "entities": "4.5.0"
+    }
+  }
 }
