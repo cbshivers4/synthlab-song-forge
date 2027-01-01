@@ -2,21 +2,27 @@
 const dictionary: Readonly<Record<string, string>> = {
   "{name} is working on this track": "{name}さんがこのトラックで作業しています",
   "Recording & collaboration requests": "レコーディング・コラボレーションのリクエスト",
-  "Tell SYNCLAB about your recording or collaboration idea.": "レコーディングやコラボレーションのアイデアをSYNCLABにお送りください。",
+  "Tell SYNCLAB about your recording or collaboration idea.":
+    "レコーディングやコラボレーションのアイデアをSYNCLABにお送りください。",
   "Back to SYNCLAB": "SYNCLABに戻る",
   "Request sent": "リクエストを送信しました",
-  "Thanks — your request was sent to SYNCLAB.": "ありがとうございます。リクエストをSYNCLABに送信しました。",
-  "The request couldn't be sent. Please try again.": "リクエストを送信できませんでした。もう一度お試しください。",
-  "Use this form for recording sessions, features, remixes and other musical collaborations.": "レコーディング、フィーチャリング、リミックス、その他の音楽コラボレーションにこのフォームをご利用ください。",
+  "Thanks — your request was sent to SYNCLAB.":
+    "ありがとうございます。リクエストをSYNCLABに送信しました。",
+  "The request couldn't be sent. Please try again.":
+    "リクエストを送信できませんでした。もう一度お試しください。",
+  "Use this form for recording sessions, features, remixes and other musical collaborations.":
+    "レコーディング、フィーチャリング、リミックス、その他の音楽コラボレーションにこのフォームをご利用ください。",
   "Your name": "お名前",
-  "Email": "メールアドレス",
-  "Your email is only used to reply to this request.": "メールアドレスはこのリクエストへの返信にのみ使用します。",
+  Email: "メールアドレス",
+  "Your email is only used to reply to this request.":
+    "メールアドレスはこのリクエストへの返信にのみ使用します。",
   "Request type": "リクエストの種類",
-  "Recording": "レコーディング",
-  "Collaboration": "コラボレーション",
+  Recording: "レコーディング",
+  Collaboration: "コラボレーション",
   "Project or song name (optional)": "プロジェクトまたは曲名（任意）",
   "What would you like to make?": "何を作りたいですか？",
-  "Name, email, request type and message are required.": "名前、メールアドレス、リクエストの種類、メッセージは必須です。",
+  "Name, email, request type and message are required.":
+    "名前、メールアドレス、リクエストの種類、メッセージは必須です。",
   "Sending…": "送信中…",
   "Send request": "リクエストを送信",
   "Free · no card needed": "無料・カード不要",
@@ -455,7 +461,19 @@ const dictionary: Readonly<Record<string, string>> = {
   "On iPhone and iPad, MIDI controllers aren’t supported in Safari. Microphone recording is supported when you allow microphone access.":
     "iPhone と iPad の Safari は MIDI コントローラーに対応していません。マイクへのアクセスを許可すると、マイク録音は利用できます。",
   "Channel volume": "チャンネル音量",
-  "Level": "レベル",
+  Level: "レベル",
+  "Install SYNCLAB": "SYNCLABをインストール",
+  "SYNCLAB installed": "SYNCLABはインストール済みです",
+  "Open it from the SYNCLAB icon on your home screen.":
+    "ホーム画面のSYNCLABアイコンから開いてください。",
+  "On Android, open Chrome's ⋮ menu and choose Install app or Add to Home screen.":
+    "AndroidではChromeの⋮メニューを開き、「アプリをインストール」または「ホーム画面に追加」を選択してください。",
+  "On iPhone or iPad, open SYNCLAB in Safari, tap Share, then Add to Home Screen.":
+    "iPhoneまたはiPadではSafariでSYNCLABを開き、「共有」→「ホーム画面に追加」の順にタップしてください。",
+  "Open your browser menu and choose Install app or Add to Home screen.":
+    "ブラウザのメニューを開き、「アプリをインストール」または「ホーム画面に追加」を選択してください。",
+  "Install accepted. Your browser is adding SYNCLAB to your home screen.":
+    "インストールを承認しました。ブラウザがSYNCLABをホーム画面に追加しています。",
 };
 
 export default dictionary;

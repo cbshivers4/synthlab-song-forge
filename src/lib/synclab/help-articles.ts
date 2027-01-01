@@ -46,8 +46,14 @@ export const KNOWLEDGE_BASE: Article[] = [
       "SYNCLAB uses Nager.Date's national public holiday calendar for that country, not regional holidays or optional observances. Decorations appear from three days before through the day after a holiday, with seasonal movement around the logos and falling particles on the opening screen.",
       "Pause holiday animation stops the movement; Resume turns it back on. Reduced-motion settings turn animation off automatically. If the country calendar is unavailable, SYNCLAB says so and does not invent a holiday.",
     ],
-    can: ["Change the holiday country without changing the song or your language.", "Pause opening-screen animation."],
-    cant: ["Determine where you live from browser language alone.", "Guarantee calendar coverage for every country."],
+    can: [
+      "Change the holiday country without changing the song or your language.",
+      "Pause opening-screen animation.",
+    ],
+    cant: [
+      "Determine where you live from browser language alone.",
+      "Guarantee calendar coverage for every country.",
+    ],
   },
   {
     id: "choose-timeline-instrument",
@@ -1576,6 +1582,25 @@ export const KNOWLEDGE_BASE: Article[] = [
       "Phones can't record other apps' sound.",
       "iPhone can't use MIDI in the browser; Android needs Chrome.",
       "Phone speakers and Bluetooth headphones add delay; use wired headphones for recording.",
+    ],
+  },
+  {
+    id: "install-home-screen",
+    category: "Phone & tablet",
+    title: "Install SYNCLAB on your home screen",
+    tags: "install app home screen android chrome iphone ipad safari icon microphone",
+    body: [
+      "On a phone, press Install SYNCLAB on the opening screen or in Help. When the browser offers its install prompt, confirm it; otherwise follow the steps shown for Android or iPhone/iPad.",
+      "On Android, Chrome's ⋮ menu offers Install app or Add to Home screen. On iPhone or iPad, open SYNCLAB in Safari, tap Share, then Add to Home Screen.",
+      "Open SYNCLAB from its home-screen icon. Allow microphone access when the browser asks; installing the app does not grant microphone permission by itself.",
+    ],
+    can: [
+      "Put a SYNCLAB icon on your phone or tablet home screen and open the website version from it.",
+      "Use the same account, projects and microphone permission controls as the website.",
+    ],
+    cant: [
+      "This does not install or change the separate Play Store package managed by its publisher.",
+      "Home-screen installation does not add offline mode; SYNCLAB still needs an internet connection.",
     ],
   },
   {

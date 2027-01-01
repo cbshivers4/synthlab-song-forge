@@ -7,16 +7,18 @@ const dictionary: Readonly<Record<string, string>> = {
   "Request sent": "请求已发送",
   "Thanks — your request was sent to SYNCLAB.": "谢谢——您的请求已发送给 SYNCLAB。",
   "The request couldn't be sent. Please try again.": "无法发送请求，请重试。",
-  "Use this form for recording sessions, features, remixes and other musical collaborations.": "使用此表单提交录音、客串、混音和其他音乐合作请求。",
+  "Use this form for recording sessions, features, remixes and other musical collaborations.":
+    "使用此表单提交录音、客串、混音和其他音乐合作请求。",
   "Your name": "您的姓名",
-  "Email": "电子邮件",
+  Email: "电子邮件",
   "Your email is only used to reply to this request.": "您的电子邮件仅用于回复此请求。",
   "Request type": "请求类型",
-  "Recording": "录音",
-  "Collaboration": "合作",
+  Recording: "录音",
+  Collaboration: "合作",
   "Project or song name (optional)": "项目或歌曲名称（可选）",
   "What would you like to make?": "您想创作什么？",
-  "Name, email, request type and message are required.": "姓名、电子邮件、请求类型和留言均为必填项。",
+  "Name, email, request type and message are required.":
+    "姓名、电子邮件、请求类型和留言均为必填项。",
   "Sending…": "正在发送…",
   "Send request": "发送请求",
   "Free · no card needed": "免费 · 无需银行卡",
@@ -439,7 +441,18 @@ const dictionary: Readonly<Record<string, string>> = {
   "On iPhone and iPad, MIDI controllers aren’t supported in Safari. Microphone recording is supported when you allow microphone access.":
     "在 iPhone 和 iPad 上，Safari 不支持 MIDI 控制器。允许访问麦克风后即可使用麦克风录音。",
   "Channel volume": "通道音量",
-  "Level": "电平",
+  Level: "电平",
+  "Install SYNCLAB": "安装 SYNCLAB",
+  "SYNCLAB installed": "SYNCLAB 已安装",
+  "Open it from the SYNCLAB icon on your home screen.": "请从主屏幕上的 SYNCLAB 图标打开。",
+  "On Android, open Chrome's ⋮ menu and choose Install app or Add to Home screen.":
+    "在 Android 上，打开 Chrome 的 ⋮ 菜单，然后选择“安装应用”或“添加到主屏幕”。",
+  "On iPhone or iPad, open SYNCLAB in Safari, tap Share, then Add to Home Screen.":
+    "在 iPhone 或 iPad 上，用 Safari 打开 SYNCLAB，轻点“共享”，然后轻点“添加到主屏幕”。",
+  "Open your browser menu and choose Install app or Add to Home screen.":
+    "打开浏览器菜单，选择“安装应用”或“添加到主屏幕”。",
+  "Install accepted. Your browser is adding SYNCLAB to your home screen.":
+    "已接受安装。浏览器正在将 SYNCLAB 添加到主屏幕。",
 };
 
 export default dictionary;

@@ -2,21 +2,26 @@
 const dictionary: Readonly<Record<string, string>> = {
   "{name} is working on this track": "{name} arbeitet an dieser Spur",
   "Recording & collaboration requests": "Aufnahme- und Kollaborationsanfragen",
-  "Tell SYNCLAB about your recording or collaboration idea.": "Erzählen Sie SYNCLAB von Ihrer Aufnahme- oder Kollaborationsidee.",
+  "Tell SYNCLAB about your recording or collaboration idea.":
+    "Erzählen Sie SYNCLAB von Ihrer Aufnahme- oder Kollaborationsidee.",
   "Back to SYNCLAB": "Zurück zu SYNCLAB",
   "Request sent": "Anfrage gesendet",
   "Thanks — your request was sent to SYNCLAB.": "Danke — Ihre Anfrage wurde an SYNCLAB gesendet.",
-  "The request couldn't be sent. Please try again.": "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
-  "Use this form for recording sessions, features, remixes and other musical collaborations.": "Verwenden Sie dieses Formular für Aufnahmesessions, Features, Remixe und andere musikalische Zusammenarbeiten.",
+  "The request couldn't be sent. Please try again.":
+    "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+  "Use this form for recording sessions, features, remixes and other musical collaborations.":
+    "Verwenden Sie dieses Formular für Aufnahmesessions, Features, Remixe und andere musikalische Zusammenarbeiten.",
   "Your name": "Ihr Name",
-  "Email": "E-Mail",
-  "Your email is only used to reply to this request.": "Ihre E-Mail wird nur verwendet, um auf diese Anfrage zu antworten.",
+  Email: "E-Mail",
+  "Your email is only used to reply to this request.":
+    "Ihre E-Mail wird nur verwendet, um auf diese Anfrage zu antworten.",
   "Request type": "Anfrageart",
-  "Recording": "Aufnahme",
-  "Collaboration": "Zusammenarbeit",
+  Recording: "Aufnahme",
+  Collaboration: "Zusammenarbeit",
   "Project or song name (optional)": "Projekt- oder Songname (optional)",
   "What would you like to make?": "Was möchten Sie erstellen?",
-  "Name, email, request type and message are required.": "Name, E-Mail, Anfrageart und Nachricht sind erforderlich.",
+  "Name, email, request type and message are required.":
+    "Name, E-Mail, Anfrageart und Nachricht sind erforderlich.",
   "Sending…": "Wird gesendet…",
   "Send request": "Anfrage senden",
   "Free · no card needed": "Kostenlos · keine Karte nötig",
@@ -464,7 +469,19 @@ const dictionary: Readonly<Record<string, string>> = {
   "On iPhone and iPad, MIDI controllers aren’t supported in Safari. Microphone recording is supported when you allow microphone access.":
     "Auf iPhone und iPad unterstützt Safari keine MIDI-Controller. Mikrofonaufnahmen funktionieren, wenn du den Mikrofonzugriff erlaubst.",
   "Channel volume": "Kanallautstärke",
-  "Level": "Pegel",
+  Level: "Pegel",
+  "Install SYNCLAB": "SYNCLAB installieren",
+  "SYNCLAB installed": "SYNCLAB installiert",
+  "Open it from the SYNCLAB icon on your home screen.":
+    "Öffne es über das SYNCLAB-Symbol auf deinem Startbildschirm.",
+  "On Android, open Chrome's ⋮ menu and choose Install app or Add to Home screen.":
+    "Öffne auf Android das Menü ⋮ in Chrome und wähle App installieren oder Zum Startbildschirm hinzufügen.",
+  "On iPhone or iPad, open SYNCLAB in Safari, tap Share, then Add to Home Screen.":
+    "Öffne auf iPhone oder iPad SYNCLAB in Safari, tippe auf Teilen und dann auf Zum Home-Bildschirm.",
+  "Open your browser menu and choose Install app or Add to Home screen.":
+    "Öffne das Menü deines Browsers und wähle App installieren oder Zum Startbildschirm hinzufügen.",
+  "Install accepted. Your browser is adding SYNCLAB to your home screen.":
+    "Installation bestätigt. Dein Browser fügt SYNCLAB zum Startbildschirm hinzu.",
 };
 
 export default dictionary;
