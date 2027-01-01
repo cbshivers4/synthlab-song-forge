@@ -474,18 +474,6 @@ const dictionary: Readonly<Record<string, string>> = {
     "Sur iPhone et iPad, Safari ne prend pas en charge les contrôleurs MIDI. L’enregistrement au micro fonctionne lorsque vous autorisez l’accès au micro.",
   "Channel volume": "Volume de la voie",
   Level: "Niveau",
-  "Install SYNCLAB": "Installer SYNCLAB",
-  "SYNCLAB installed": "SYNCLAB installé",
-  "Open it from the SYNCLAB icon on your home screen.":
-    "Ouvrez-le depuis l’icône SYNCLAB sur votre écran d’accueil.",
-  "On Android, open Chrome's ⋮ menu and choose Install app or Add to Home screen.":
-    "Sur Android, ouvrez le menu ⋮ de Chrome et choisissez Installer l’application ou Ajouter à l’écran d’accueil.",
-  "On iPhone or iPad, open SYNCLAB in Safari, tap Share, then Add to Home Screen.":
-    "Sur iPhone ou iPad, ouvrez SYNCLAB dans Safari, touchez Partager, puis Sur l’écran d’accueil.",
-  "Open your browser menu and choose Install app or Add to Home screen.":
-    "Ouvrez le menu de votre navigateur et choisissez Installer l’application ou Ajouter à l’écran d’accueil.",
-  "Install accepted. Your browser is adding SYNCLAB to your home screen.":
-    "Installation acceptée. Votre navigateur ajoute SYNCLAB à votre écran d’accueil.",
 };
 
 export default dictionary;

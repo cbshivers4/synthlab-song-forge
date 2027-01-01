@@ -442,17 +442,6 @@ const dictionary: Readonly<Record<string, string>> = {
     "在 iPhone 和 iPad 上，Safari 不支持 MIDI 控制器。允许访问麦克风后即可使用麦克风录音。",
   "Channel volume": "通道音量",
   Level: "电平",
-  "Install SYNCLAB": "安装 SYNCLAB",
-  "SYNCLAB installed": "SYNCLAB 已安装",
-  "Open it from the SYNCLAB icon on your home screen.": "请从主屏幕上的 SYNCLAB 图标打开。",
-  "On Android, open Chrome's ⋮ menu and choose Install app or Add to Home screen.":
-    "在 Android 上，打开 Chrome 的 ⋮ 菜单，然后选择“安装应用”或“添加到主屏幕”。",
-  "On iPhone or iPad, open SYNCLAB in Safari, tap Share, then Add to Home Screen.":
-    "在 iPhone 或 iPad 上，用 Safari 打开 SYNCLAB，轻点“共享”，然后轻点“添加到主屏幕”。",
-  "Open your browser menu and choose Install app or Add to Home screen.":
-    "打开浏览器菜单，选择“安装应用”或“添加到主屏幕”。",
-  "Install accepted. Your browser is adding SYNCLAB to your home screen.":
-    "已接受安装。浏览器正在将 SYNCLAB 添加到主屏幕。",
 };
 
 export default dictionary;

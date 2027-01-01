@@ -1,6 +1,5 @@
 import { useIsLandscapePhone } from "@/hooks/use-mobile";
 import { useT } from "@/lib/i18n/language";
-import { InstallAppButton } from "./InstallAppButton";
 
 /** Phone-only guidance; never changes access to recording or MIDI. */
 export function PhoneAvailabilityNotice() {
@@ -24,7 +23,6 @@ export function PhoneAvailabilityNotice() {
           "On iPhone and iPad, MIDI controllers aren’t supported in Safari. Microphone recording is supported when you allow microphone access.",
         )}
       </p>
-      <InstallAppButton />
     </aside>
   );
 }

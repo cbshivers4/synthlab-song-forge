@@ -1585,25 +1585,6 @@ export const KNOWLEDGE_BASE: Article[] = [
     ],
   },
   {
-    id: "install-home-screen",
-    category: "Phone & tablet",
-    title: "Install SYNCLAB on your home screen",
-    tags: "install app home screen android chrome iphone ipad safari icon microphone",
-    body: [
-      "On a phone, press Install SYNCLAB on the opening screen or in Help. When the browser offers its install prompt, confirm it; otherwise follow the steps shown for Android or iPhone/iPad.",
-      "On Android, Chrome's ⋮ menu offers Install app or Add to Home screen. On iPhone or iPad, open SYNCLAB in Safari, tap Share, then Add to Home Screen.",
-      "Open SYNCLAB from its home-screen icon. Allow microphone access when the browser asks; installing the app does not grant microphone permission by itself.",
-    ],
-    can: [
-      "Put a SYNCLAB icon on your phone or tablet home screen and open the website version from it.",
-      "Use the same account, projects and microphone permission controls as the website.",
-    ],
-    cant: [
-      "This does not install or change the separate Play Store package managed by its publisher.",
-      "Home-screen installation does not add offline mode; SYNCLAB still needs an internet connection.",
-    ],
-  },
-  {
     id: "tablet",
     category: "Phone & tablet",
     title: "Tablets",
