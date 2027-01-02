@@ -3334,8 +3334,11 @@ export class SyncLabEngine {
   private liveSamples = new Map<string, AudioBufferSourceNode[]>();
   /** voices grouped by an arbitrary key so pads can choke each other */
   private keyedSamples = new Map<string, AudioBufferSourceNode[]>();
-  /** Each live sample voice's level and release, so a key release can fade it out smoothly. */
-  private sampleAmps = new WeakMap<AudioBufferSourceNode, { amp: GainNode; release: number }>();
+  /** Live sample voices: release fades and a crossfaded filter that can move without retriggering. */
+  private sampleAmps = new WeakMap<
+    AudioBufferSourceNode,
+    { amp: GainNode; release: number; filter: BiquadFilterNode; dry: GainNode; wet: GainNode }
+  >();
   private sampleTriggerVersions = new Map<string, number>();
 
   /** Loudest absolute sample (0..1) in the start..end part of a loaded sample, across all channels; 0 when not loaded. */
@@ -3595,27 +3598,37 @@ export class SyncLabEngine {
     }
     amp.gain.linearRampToValueAtTime(0.0001, t0 + len + rel);
 
-    let head: AudioNode = src;
-    if (s.filterType && s.filterType !== "off") {
-      const f = ctx.createBiquadFilter();
-      f.type = s.filterType;
-      const base = clamp(
-        (s.cutoff ?? 18000) * Math.pow(2, Math.max(0, s.velFilter ?? 0) * vel),
-        20,
-        20000,
+    // Every pad voice has a dry/filtered crossfade. Off is truly dry; moving Cutoff or Resonance
+    // can therefore be heard on a held pad without stopping or retriggering it.
+    const filterType = s.filterType ?? "off";
+    const filtered = filterType !== "off";
+    const filter = ctx.createBiquadFilter();
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+    filter.type = filtered ? filterType : "lowpass";
+    const filterBase = clamp(
+      (s.cutoff ?? 18000) * Math.pow(2, Math.max(0, s.velFilter ?? 0) * vel),
+      20,
+      20000,
+    );
+    filter.frequency.value = filterBase;
+    const fEnv = clamp(s.filterEnv ?? 0, -4, 4);
+    if (filtered && fEnv) {
+      // Filter envelope: the cutoff starts fEnv octaves away and sweeps back to its setting.
+      filter.frequency.setValueAtTime(clamp(filterBase * Math.pow(2, fEnv), 20, 20000), t0);
+      filter.frequency.exponentialRampToValueAtTime(
+        filterBase,
+        t0 + Math.max(0.01, s.filterDecay ?? 0.3),
       );
-      f.frequency.value = base;
-      const fEnv = clamp(s.filterEnv ?? 0, -4, 4);
-      if (fEnv) {
-        // Filter envelope: the cutoff starts fEnv octaves away and sweeps back to its setting.
-        f.frequency.setValueAtTime(clamp(base * Math.pow(2, fEnv), 20, 20000), t0);
-        f.frequency.exponentialRampToValueAtTime(base, t0 + Math.max(0.01, s.filterDecay ?? 0.3));
-      }
-      f.Q.value = clamp(s.resonance ?? 0.7, 0.1, 24);
-      src.connect(f);
-      head = f;
     }
-    head.connect(amp);
+    filter.Q.value = clamp(s.resonance ?? 0.7, 0.1, 24);
+    dry.gain.value = filtered ? 0 : 1;
+    wet.gain.value = filtered ? 1 : 0;
+    src.connect(dry);
+    dry.connect(amp);
+    src.connect(filter);
+    filter.connect(wet);
+    wet.connect(amp);
     let out: AudioNode = amp;
     if (s.pan) {
       const panner = ctx.createStereoPanner();
@@ -3627,7 +3640,7 @@ export class SyncLabEngine {
     src.start(t0, offset, s.loop ? undefined : window);
     src.stop(t0 + len + rel + 0.02);
 
-    this.sampleAmps.set(src, { amp, release: rel });
+    this.sampleAmps.set(src, { amp, release: rel, filter, dry, wet });
     const live = this.liveSamples.get(trackId) ?? [];
     live.push(src);
     this.liveSamples.set(trackId, live);
@@ -3636,6 +3649,9 @@ export class SyncLabEngine {
     src.onended = () => {
       try {
         src.disconnect();
+        filter.disconnect();
+        dry.disconnect();
+        wet.disconnect();
         amp.disconnect();
         if (out !== amp) out.disconnect();
       } catch {
@@ -3791,6 +3807,38 @@ export class SyncLabEngine {
       );
     };
     return true;
+  }
+
+  /** Move the filter of already-sounding pad voices, without stopping or retriggering them. */
+  updateSampleFilter(
+    trackId: string,
+    voiceKeys: string[],
+    s: {
+      filterType?: "off" | "lowpass" | "highpass" | "bandpass" | "notch" | undefined;
+      cutoff?: number | undefined;
+      resonance?: number | undefined;
+    },
+  ) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const type = s.filterType ?? "off";
+    const on = type !== "off";
+    for (const voiceKey of voiceKeys) {
+      for (const src of this.keyedSamples.get(`${trackId}|${voiceKey}`) ?? []) {
+        const voice = this.sampleAmps.get(src);
+        if (!voice) continue;
+        voice.filter.type = on ? type : "lowpass";
+        holdAt(voice.filter.frequency, now);
+        voice.filter.frequency.setTargetAtTime(clamp(s.cutoff ?? 18000, 20, 20000), now, 0.015);
+        holdAt(voice.filter.Q, now);
+        voice.filter.Q.setTargetAtTime(clamp(s.resonance ?? 0.7, 0.1, 24), now, 0.015);
+        holdAt(voice.dry.gain, now);
+        voice.dry.gain.setTargetAtTime(on ? 0 : 1, now, 0.01);
+        holdAt(voice.wet.gain, now);
+        voice.wet.gain.setTargetAtTime(on ? 1 : 0, now, 0.01);
+      }
+    }
   }
 
   /** True while a voice started with this voice key is still sounding. */

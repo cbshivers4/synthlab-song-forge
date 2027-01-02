@@ -16,6 +16,7 @@ import {
   AudioLines,
   Circle,
   Copy,
+  Filter as FilterIcon,
   Grid2x2,
   Mic,
   Play,
@@ -115,12 +116,13 @@ const STEPS = 16;
 const KEYMAP = "1234qwerasdfzxcv".split("");
 /** Typing key for each pad, laid out like the pads on screen (top row = 1 2 3 4). */
 const PAD_KEYS = Array.from({ length: 16 }, (_, pad) => KEYMAP[slotPad(pad)] ?? "");
-type MpcMode = "pads" | "sample" | "seq" | "chop" | "padfx";
+type MpcMode = "pads" | "sample" | "seq" | "chop" | "filter" | "padfx";
 const MODES: { id: MpcMode; label: string }[] = [
   { id: "pads", label: "Pads" },
   { id: "sample", label: "Sample" },
   { id: "seq", label: "Sequence" },
   { id: "chop", label: "Chop" },
+  { id: "filter", label: "Filter" },
   { id: "padfx", label: "Pad sound" },
 ];
 type KnobPage = "trim" | "tune" | "filter";
@@ -902,8 +904,20 @@ export function PadSampler() {
     });
   };
 
-  const patch = (i: number, next: Partial<Pad>) =>
+  const patch = (i: number, next: Partial<Pad>) => {
+    const current = padsRef.current[i];
+    if (!current) return;
+    const updated = { ...current, ...next };
     setPads((p) => (p[i] ? { ...p, [i]: { ...(p[i] as Pad), ...next } } : p));
+    if ("filterType" in next || "cutoff" in next || "resonance" in next) {
+      const id = voiceTrackRef.current ?? trackId;
+      if (id) {
+        const keys = [`pad${i}`, ...(polyKeysRef.current.get(i) ?? [])];
+        if (updated.choke) keys.push(`choke${updated.choke}`);
+        getEngine().updateSampleFilter(id, keys, updated);
+      }
+    }
+  };
 
   const clearPad = (i: number) => {
     stopPad(i);
@@ -1494,6 +1508,18 @@ export function PadSampler() {
                   disabled={micOn}
                   onClick={() => {
                     setFullUnit(true);
+                    setMode("filter");
+                  }}
+                >
+                  <FilterIcon className="size-4 shrink-0" /> Filter
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="gap-1.5"
+                  disabled={micOn}
+                  onClick={() => {
+                    setFullUnit(true);
                     setMode("chop");
                   }}
                 >
@@ -1713,6 +1739,14 @@ export function PadSampler() {
                   pressed={mode === "padfx"}
                   title="Envelope, filter and playback of the selected pad"
                   onClick={() => setMode(mode === "padfx" ? "pads" : "padfx")}
+                />
+                <MpcButton
+                  label="FILTER"
+                  tone="orange"
+                  lit={mode === "filter"}
+                  pressed={mode === "filter"}
+                  title="Filter the selected pad: type, cutoff, resonance and envelope"
+                  onClick={() => setMode(mode === "filter" ? "pads" : "filter")}
                 />
                 <MpcButton
                   label="KNOB PAGE"
@@ -2583,6 +2617,43 @@ export function PadSampler() {
             ) : (
               <p className="rounded-md border border-border bg-surface-2/40 p-3 text-sm text-muted-foreground">
                 Pad {padLabel} is empty. Load or record a sound on it, then chop it here.
+              </p>
+            ))}
+
+          {mode === "filter" &&
+            (selPad ? (
+              <section
+                className="space-y-3 rounded-md border border-border bg-surface-2/40 p-3"
+                aria-label={`${padLabel} filter controls`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="mr-auto min-w-0">
+                    <h3 className="font-display text-sm font-bold">FILTER · {padLabel}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Choose Off, Low pass, High pass, Band pass or Notch. Cutoff and Resonance also
+                      move a pad that is already sounding.
+                    </p>
+                  </div>
+                  <Button size="sm" variant="secondary" className="min-h-10 gap-1.5" onClick={() => trigger(sel)}>
+                    <Play className="size-4" /> Play
+                  </Button>
+                  <Button size="sm" variant="ghost" className="min-h-10 gap-1.5" onClick={() => stopPad(sel)}>
+                    <Square className="size-4" /> Stop
+                  </Button>
+                </div>
+                <PadSoundEditor
+                  key={`filter-${sel}`}
+                  name={`Pad ${padLabel}`}
+                  sound={selPad}
+                  sections={["filter"]}
+                  knobSize={isMobile ? 56 : 48}
+                  midiTarget={(field) => ({ id: `sampler-pad:${sel}`, param: `pad:${field}` })}
+                  onChange={(next) => patch(sel, next)}
+                />
+              </section>
+            ) : (
+              <p className="rounded-md border border-border bg-surface-2/40 p-3 text-sm text-muted-foreground">
+                Pad {padLabel} is empty. Load or record a sound on it to use its filter.
               </p>
             ))}
 

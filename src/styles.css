@@ -22518,6 +22518,12 @@ html.phone-console-active .timeline-options-menu :is(p, [class*="text-muted-fore
   font-weight: 600;
   white-space: nowrap;
 }
+.phone-zones .pz-add-track-grid button {
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  line-height: 1.2;
+}
 .phone-zones .pz-add-track button svg {
   width: 18px;
   height: 18px;

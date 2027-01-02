@@ -131,7 +131,7 @@ export function PadSoundEditor({
                 type="button"
                 size="sm"
                 variant={(v.filterType ?? "off") === f.value ? "default" : "outline"}
-                className="h-8 px-2 text-[10px] sm:h-6"
+                className="min-h-10 px-3 text-[11px]"
                 aria-pressed={(v.filterType ?? "off") === f.value}
                 onClick={() => onChange({ filterType: f.value })}
               >
