@@ -442,6 +442,23 @@ const dictionary: Readonly<Record<string, string>> = {
     "在 iPhone 和 iPad 上，Safari 不支持 MIDI 控制器。允许访问麦克风后即可使用麦克风录音。",
   "Channel volume": "通道音量",
   Level: "电平",
+  "Welcome back": "欢迎回来",
+  "Sign in to open your studio and your saved songs.": "登录以打开你的工作室和已保存的歌曲。",
+  "or use your email": "或使用邮箱",
+  "Email address": "邮箱地址",
+  "Show password": "显示密码",
+  "Hide password": "隐藏密码",
+  "Opening Google…": "正在打开Google…",
+  "We’ll email you a link to choose a new password.": "我们会通过邮件发送设置新密码的链接。",
+  "We’ll email you a link that signs you in — no password needed.": "我们会通过邮件发送登录链接，无需密码。",
+  "Google sign-in is blocked inside this app’s built-in browser. Open synclabsapp.com in Chrome or Safari, or sign in with your email below.": "此应用的内置浏览器会阻止Google登录。请在Chrome或Safari中打开synclabsapp.com，或在下方使用邮箱登录。",
+  "At least 6 characters. Very common or leaked passwords (like “password123”) are not accepted.": "至少6个字符。不接受非常常见或已泄露的密码（如“password123”）。",
+  "That email already has an account. Sign in, or use Continue with Google if you joined with Google.": "该邮箱已有账户。请登录；如果你是用Google注册的，请使用“使用Google继续”。",
+  "Wrong email or password. If you joined with Google, use Continue with Google. Otherwise try again or use Forgot password.": "邮箱或密码错误。如果你是用Google注册的，请使用“使用Google继续”。否则请重试或使用“忘记密码”。",
+  "That password appears in lists of leaked passwords, so it can’t be used. Try a longer one — a few unrelated words work well.": "该密码出现在已泄露密码列表中，无法使用。请尝试更长的密码——几个不相关的词就很好。",
+  "That email address can’t receive mail. Check the spelling and try again.": "该邮箱地址无法接收邮件。请检查拼写后重试。",
+  "Can’t reach SYNCLAB right now. Check your connection and try again.": "目前无法连接SYNCLAB。请检查网络后重试。",
+  "That link has expired. Ask for a new one.": "该链接已过期。请重新获取。",
 };
 
 export default dictionary;

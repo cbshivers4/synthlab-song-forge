@@ -1,3 +1,13 @@
+# Current — Login, Google sign-in, passwords and upright phone login
+- [x] Sign-in card rebuilt: Welcome back, Continue with Google (first), Apple, email, password with show/hide, Sign in, Forgot password, Create account; blue accents on the sign-in and new-password screens only.
+- [x] Password rules shown before registering (6 characters; leaked/common passwords refused by the sign-in service) and every rejection explained in plain words that stay on screen.
+- [x] Registering an email that already has an account sends the person to sign in instead of waiting for an email that never comes.
+- [x] Phone login follows how the phone is held (upright or sideways) and scrolls; Projects and the studio stay sideways.
+- [x] An ended session returns the Projects screen to sign-in; an open song is never closed for it.
+- [x] Checked in the browser: upright/sideways/rotation, show/hide, wrong password, forgot password, leaked password, existing-email registration, new-password page, signed-in phone straight to Projects, sideways studio, sign out. The live Continue with Google button reaches Google's sign-in page.
+- [ ] Owner to try before publishing (cannot be done from here): a real Google sign-in, a real new-email registration through the confirmation email, and a real password reset through the emailed link.
+- [ ] Owner setting: Google's page says "continue to Lovable" until the owner adds SYNCLAB's own Google credentials under Users → Settings → Sign in methods → Google.
+
 # Current — Phone Add Track and Pad Sampler filter
 - [x] Restore the phone's earlier + Track menu: track-type buttons first, then Choose an instrument with the full instrument categories; choosing a sound adds one unarmed track without opening its editor.
 - [x] Add a dedicated Pad Sampler Filter page on phone and computer, a Filter shortcut on phone Easy pads, and live cutoff/resonance updates for sounding pads without retriggering.

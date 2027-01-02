@@ -1308,7 +1308,8 @@ function Stages() {
       <ProjectCloseGuard />
       <ResumePlaceKeeper />
       <MidiClockFollow />
-      <PhoneOrientation />
+      {/* Sign-in and registration follow how the phone is held; the studio stays sideways. */}
+      <PhoneOrientation upright={stage === "welcome"} />
       <SplashScreen />
       <HelpCenter />
       {stage === "welcome" &&

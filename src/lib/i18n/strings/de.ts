@@ -470,6 +470,23 @@ const dictionary: Readonly<Record<string, string>> = {
     "Auf iPhone und iPad unterstützt Safari keine MIDI-Controller. Mikrofonaufnahmen funktionieren, wenn du den Mikrofonzugriff erlaubst.",
   "Channel volume": "Kanallautstärke",
   Level: "Pegel",
+  "Welcome back": "Willkommen zurück",
+  "Sign in to open your studio and your saved songs.": "Melde dich an, um dein Studio und deine gespeicherten Songs zu öffnen.",
+  "or use your email": "oder mit E-Mail",
+  "Email address": "E-Mail-Adresse",
+  "Show password": "Passwort anzeigen",
+  "Hide password": "Passwort verbergen",
+  "Opening Google…": "Google wird geöffnet…",
+  "We’ll email you a link to choose a new password.": "Wir senden dir einen Link, um ein neues Passwort zu wählen.",
+  "We’ll email you a link that signs you in — no password needed.": "Wir senden dir einen Anmeldelink — ganz ohne Passwort.",
+  "Google sign-in is blocked inside this app’s built-in browser. Open synclabsapp.com in Chrome or Safari, or sign in with your email below.": "Die Google-Anmeldung ist im eingebauten Browser dieser App gesperrt. Öffne synclabsapp.com in Chrome oder Safari oder melde dich unten mit deiner E-Mail an.",
+  "At least 6 characters. Very common or leaked passwords (like “password123”) are not accepted.": "Mindestens 6 Zeichen. Sehr häufige oder geleakte Passwörter (wie “password123”) werden nicht akzeptiert.",
+  "That email already has an account. Sign in, or use Continue with Google if you joined with Google.": "Diese E-Mail hat bereits ein Konto. Melde dich an oder nutze Weiter mit Google, wenn du dich mit Google registriert hast.",
+  "Wrong email or password. If you joined with Google, use Continue with Google. Otherwise try again or use Forgot password.": "E-Mail oder Passwort falsch. Wenn du dich mit Google registriert hast, nutze Weiter mit Google. Sonst versuche es erneut oder nutze Passwort vergessen.",
+  "That password appears in lists of leaked passwords, so it can’t be used. Try a longer one — a few unrelated words work well.": "Dieses Passwort steht in Listen geleakter Passwörter und kann nicht verwendet werden. Nimm ein längeres — ein paar Wörter ohne Zusammenhang funktionieren gut.",
+  "That email address can’t receive mail. Check the spelling and try again.": "Diese Adresse kann keine E-Mails empfangen. Prüfe die Schreibweise und versuche es erneut.",
+  "Can’t reach SYNCLAB right now. Check your connection and try again.": "SYNCLAB ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+  "That link has expired. Ask for a new one.": "Dieser Link ist abgelaufen. Fordere einen neuen an.",
 };
 
 export default dictionary;

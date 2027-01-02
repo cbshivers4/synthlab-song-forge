@@ -2,7 +2,10 @@ import {
   AudioLines,
   Disc3,
   Download,
+  Eye,
+  EyeOff,
   Grid2x2,
+  Loader2,
   Mic,
   Music2,
   Piano,
@@ -27,6 +30,12 @@ import { LegalFooter } from "@/components/legal/LegalPage";
 import { openHelp } from "@/components/studio/HelpCenter";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useT } from "@/lib/i18n/language";
+import {
+  authErrorMessage,
+  inAppBrowser,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULES,
+} from "@/lib/auth-messages";
 import { PhoneAvailabilityNotice } from "./PhoneAvailabilityNotice";
 import { HolidayAtmosphere, HolidayCalendarControls, HolidayLogo } from "./HolidayLogo";
 
@@ -156,17 +165,34 @@ const APPLE_ICON = (
   </svg>
 );
 
+type LoginMode = "signin" | "signup" | "forgot" | "magic";
+
 /** `next` is a validated same-origin path (an assistant's connect request) to return to after signing in. */
 export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
   const { setStage, setSignedIn } = useApp();
   const t = useT();
   const returnUrl = () =>
     next ? new URL(next, window.location.origin).href : window.location.origin;
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "magic" | null>(null);
+  const [mode, setModeState] = useState<LoginMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState<"google" | "apple" | null>(null);
+  /** Stays on screen until the next attempt, so it can be read (toasts are gone in seconds). */
+  const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  // Google blocks sign-in from browsers built into other apps; say so instead of failing silently.
+  const [embedded, setEmbedded] = useState(false);
+  useEffect(() => setEmbedded(inAppBrowser(navigator.userAgent)), []);
+
+  const setMode = (m: LoginMode) => {
+    setModeState(m);
+    setProblem(null);
+    setNotice(null);
+    setShowPassword(false);
+  };
 
   const enterStudio = () => {
     if (next) {
@@ -192,88 +218,103 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const friendlyError = (err: unknown) => {
-    const msg = err instanceof Error ? err.message : "";
-    if (msg.includes("Invalid login credentials"))
-      return t("Wrong email or password. Try again, or use Forgot password below.");
-    if (msg.includes("Email not confirmed"))
-      return t("Confirm your email first — check your inbox for the confirmation link.");
-    if (msg.includes("rate limit") || msg.includes("too many"))
-      return t("Too many emails right now. Wait a minute and try again.");
-    if (msg.includes("at least 6")) return t("Password must be at least 6 characters.");
-    if (msg.includes("already registered"))
-      return t("That email already has an account — sign in instead.");
-    if (msg.includes("valid email")) return t("Enter a valid email address.");
-    return err instanceof Error ? err.message : t("Something went wrong. Try again.");
-  };
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
+    setProblem(null);
+    setNotice(null);
+    const address = email.trim();
     try {
       if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        const { error } = await supabase.auth.resetPasswordForEmail(address, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
-        toast.success(t("Check your email"), {
-          description: t(
-            "We sent you a password-reset link. Open it on this device to set a new password.",
-          ),
-        });
-        setMode("signin");
+        setModeState("signin");
+        setNotice(
+          t("We sent you a password-reset link. Open it on this device to set a new password."),
+        );
+        toast.success(t("Check your email"));
         return;
       }
       if (mode === "magic") {
         const { error } = await supabase.auth.signInWithOtp({
-          email,
+          email: address,
           options: { emailRedirectTo: returnUrl() },
         });
         if (error) throw error;
-        toast.success(t("Check your email"), {
-          description: t("We sent a sign-in link. Open it on this device — no password needed."),
-        });
-        setMode(null);
+        setModeState("signin");
+        setNotice(t("We sent a sign-in link. Open it on this device — no password needed."));
+        toast.success(t("Check your email"));
         return;
       }
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: address,
           password,
           options: { emailRedirectTo: returnUrl() },
         });
         if (error) throw error;
+        // An email that already has an account comes back with no sign-in method and no
+        // email is sent; say so instead of leaving the person waiting for a message.
+        if (!data.session && data.user && (data.user.identities?.length ?? 0) === 0) {
+          setModeState("signin");
+          setPassword("");
+          setProblem(
+            t(
+              "That email already has an account. Sign in, or use Continue with Google if you joined with Google.",
+            ),
+          );
+          return;
+        }
         if (!data.session) {
-          toast(t("Check your email"), { description: t("Confirm your address, then sign in.") });
-          setMode("signin");
+          setModeState("signin");
+          setPassword("");
+          setNotice(`${t("Check your email")} — ${t("Confirm your address, then sign in.")}`);
+          toast(t("Check your email"));
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) throw error;
       }
     } catch (err) {
-      toast.error(friendlyError(err));
+      setProblem(
+        t(
+          authErrorMessage(
+            err,
+            mode === "signup" ? "signup" : mode === "signin" ? "signin" : "email",
+          ),
+        ),
+      );
     } finally {
       setBusy(false);
     }
   };
 
   const oauth = async (provider: "google" | "apple") => {
+    if (oauthBusy) return;
+    setOauthBusy(provider);
+    setProblem(null);
+    setNotice(null);
     try {
       const result = await lovable.auth.signInWithOAuth(provider, {
         redirect_uri: returnUrl(),
       });
-      if (result.error) {
-        toast.error(result.error.message ?? t("Sign-in failed"));
-      }
+      // Redirected: the browser is leaving for the provider. Signed in: the session
+      // listener above opens the studio. Only a failure needs a message here.
+      if (result.error) setProblem(t(authErrorMessage(result.error, "signin")));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("Sign-in failed"));
+      setProblem(t(authErrorMessage(err, "signin")));
+    } finally {
+      setOauthBusy(null);
     }
   };
 
+  const usesPassword = mode === "signin" || mode === "signup";
+
   return (
-    <div className="login-screen flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
+    <div className="login-screen login-v2 login-blue flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
       <img src={studioPhoto} alt="" className="login-photo" />
       <HolidayAtmosphere />
       <div className="login-inner mx-auto flex min-h-0 w-full flex-1 flex-col">
@@ -295,7 +336,9 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
           </div>
         </header>
 
-        <HolidayCalendarControls />
+        <div className="login-holiday">
+          <HolidayCalendarControls />
+        </div>
         {/* Two columns: everything the studio does, and the way in. */}
         <div className="login-cols min-h-0 flex-1">
           <div className="login-side min-w-0">
@@ -354,160 +397,217 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
 
           {/* Sign-in card */}
           <div className="login-auth login-signin min-w-0">
-            <h2 className="login-auth-title">{t("Your studio awaits.")}</h2>
-            <p className="login-auth-note">{t("Sign in to SYNCLAB")}</p>
-
-            <Button
-              className="login-btn-primary login-trial w-full"
-              onClick={() => setMode("signup")}
-            >
-              {t("START FREE")}
-            </Button>
-            <p className="login-fine login-trial-note">{t("Free · no card needed")}</p>
-            <p className="login-fine login-browser-note">
-              {t("Works in Chrome, Edge, Safari and Firefox. Best on desktop.")}
-            </p>
-            <PhoneAvailabilityNotice />
-            <label className="login-fine login-optin flex cursor-pointer items-start gap-2 text-left">
-              <Checkbox
-                checked={marketingOptIn}
-                onCheckedChange={(v) => {
-                  const on = v === true;
-                  setMarketingOptIn(on);
-                  try {
-                    if (on) localStorage.setItem(MARKETING_OPT_IN_KEY, "1");
-                    else localStorage.removeItem(MARKETING_OPT_IN_KEY);
-                  } catch {
-                    /* storage unavailable */
-                  }
-                }}
-                className="mt-0.5"
-              />
-              <span>{t("Email me SYNCLAB tips, tutorials and offers. Unsubscribe anytime.")}</span>
-            </label>
-
-            <div className="login-divider">
-              <span className="rounded-full border border-border bg-background px-3 py-0.5">
-                {t("or secure login")}
-              </span>
+            <div className="login-card-head">
+              <h2 className="login-auth-title">
+                {mode === "signup"
+                  ? t("Create your account")
+                  : mode === "forgot"
+                    ? t("Reset your password")
+                    : mode === "magic"
+                      ? t("Sign in with an email link")
+                      : t("Welcome back")}
+              </h2>
+              <p className="login-auth-note">
+                {mode === "signup"
+                  ? t("Free · no card needed")
+                  : mode === "forgot"
+                    ? t("We’ll email you a link to choose a new password.")
+                    : mode === "magic"
+                      ? t("We’ll email you a link that signs you in — no password needed.")
+                      : t("Sign in to open your studio and your saved songs.")}
+              </p>
             </div>
 
-            <div className="login-row login-provider-row">
-              <Button
-                variant="outline"
-                className="login-btn-provider login-btn-google"
-                onClick={() => void oauth("google")}
-              >
-                {GOOGLE_ICON}
-                <span className="login-provider-label">{t("Continue with Google")}</span>
-              </Button>
-              <Button
-                variant="secondary"
-                className="login-btn-provider"
-                onClick={() => void oauth("apple")}
-              >
-                {APPLE_ICON}
-                <span className="login-provider-label">{t("Continue with Apple")}</span>
-              </Button>
-            </div>
+            {usesPassword && (
+              <>
+                <div className="login-row login-provider-row">
+                  <Button
+                    variant="outline"
+                    className="login-btn-provider login-btn-google"
+                    disabled={oauthBusy !== null}
+                    onClick={() => void oauth("google")}
+                  >
+                    {GOOGLE_ICON}
+                    <span className="login-provider-label">
+                      {oauthBusy === "google" ? t("Opening Google…") : t("Continue with Google")}
+                    </span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="login-btn-provider"
+                    disabled={oauthBusy !== null}
+                    onClick={() => void oauth("apple")}
+                  >
+                    {APPLE_ICON}
+                    <span className="login-provider-label">{t("Continue with Apple")}</span>
+                  </Button>
+                </div>
+                {embedded && (
+                  <p className="login-hint login-embedded" role="note">
+                    {t(
+                      "Google sign-in is blocked inside this app’s built-in browser. Open synclabsapp.com in Chrome or Safari, or sign in with your email below.",
+                    )}
+                  </p>
+                )}
+                <div className="login-divider">
+                  <span className="rounded-full border border-border bg-background px-3 py-0.5">
+                    {t("or use your email")}
+                  </span>
+                </div>
+              </>
+            )}
 
-            {mode ? (
-              <form onSubmit={submit} className="login-form space-y-2 pt-1">
-                <h2 className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                  {mode === "signup"
-                    ? t("Create your account")
-                    : mode === "forgot"
-                      ? t("Reset your password")
-                      : mode === "magic"
-                        ? t("Sign in with an email link")
-                        : t("Sign in")}
-                </h2>
-                <div className="login-form-fields">
-                  <Input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="you@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                  {mode !== "forgot" && mode !== "magic" && (
+            <form onSubmit={submit} className="login-form">
+              <div className="login-field">
+                <label className="login-label" htmlFor="login-email">
+                  {t("Email address")}
+                </label>
+                <Input
+                  id="login-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="you@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              {usesPassword && (
+                <div className="login-field">
+                  <label className="login-label" htmlFor="login-password">
+                    {t("Password")}
+                  </label>
+                  <div className="login-pw">
                     <Input
-                      type="password"
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
                       required
-                      minLength={6}
+                      minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : undefined}
                       autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                      placeholder={t("Password")}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      aria-describedby={mode === "signup" ? "login-password-rules" : undefined}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
+                    <button
+                      type="button"
+                      className="login-pw-toggle"
+                      aria-label={showPassword ? t("Hide password") : t("Show password")}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((v) => !v)}
+                    >
+                      {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                    </button>
+                  </div>
+                  {mode === "signup" && (
+                    <p id="login-password-rules" className="login-hint">
+                      {t(PASSWORD_RULES)}
+                    </p>
                   )}
                 </div>
-                <Button type="submit" className="login-btn-form w-full" disabled={busy}>
-                  {busy
-                    ? t("WORKING…")
-                    : mode === "signup"
-                      ? t("CREATE ACCOUNT")
-                      : mode === "forgot"
-                        ? t("SEND RESET LINK")
-                        : mode === "magic"
-                          ? t("SEND SIGN-IN LINK")
-                          : t("SIGN IN")}
+              )}
+
+              {mode === "signup" && (
+                <label className="login-fine login-optin flex cursor-pointer items-start gap-2 text-left">
+                  <Checkbox
+                    checked={marketingOptIn}
+                    onCheckedChange={(v) => {
+                      const on = v === true;
+                      setMarketingOptIn(on);
+                      try {
+                        if (on) localStorage.setItem(MARKETING_OPT_IN_KEY, "1");
+                        else localStorage.removeItem(MARKETING_OPT_IN_KEY);
+                      } catch {
+                        /* storage unavailable */
+                      }
+                    }}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    {t("Email me SYNCLAB tips, tutorials and offers. Unsubscribe anytime.")}
+                  </span>
+                </label>
+              )}
+
+              {problem && (
+                <p className="login-problem" role="alert">
+                  {problem}
+                </p>
+              )}
+              {notice && (
+                <p className="login-notice" role="status">
+                  {notice}
+                </p>
+              )}
+
+              <Button type="submit" className="login-btn-form w-full" disabled={busy}>
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                {busy
+                  ? t("WORKING…")
+                  : mode === "signup"
+                    ? t("CREATE ACCOUNT")
+                    : mode === "forgot"
+                      ? t("SEND RESET LINK")
+                      : mode === "magic"
+                        ? t("SEND SIGN-IN LINK")
+                        : t("SIGN IN")}
+              </Button>
+
+              {mode === "signin" && (
+                <Button
+                  variant="link"
+                  type="button"
+                  className="login-link"
+                  onClick={() => setMode("forgot")}
+                >
+                  {t("Forgot password?")}
                 </Button>
-                {mode === "signin" && (
-                  <Button
-                    variant="link"
-                    type="button"
-                    className="login-link"
-                    onClick={() => setMode("forgot")}
-                  >
-                    {t("Forgot password?")}
-                  </Button>
-                )}
-                {(mode === "forgot" || mode === "magic") && (
-                  <Button
-                    variant="link"
-                    type="button"
-                    className="login-link"
-                    onClick={() => setMode("signin")}
-                  >
-                    {t("Back to sign in")}
-                  </Button>
-                )}
-                {mode !== "forgot" && mode !== "magic" && (
-                  <Button
-                    variant="link"
-                    type="button"
-                    className="login-link"
-                    onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-                  >
-                    {mode === "signup"
-                      ? t("Already have an account? Sign in")
-                      : t("New here? Create an account")}
-                  </Button>
-                )}
-              </form>
-            ) : (
-              <div className="login-row">
+              )}
+            </form>
+
+            {mode === "signin" && (
+              <div className="login-create">
                 <Button
                   variant="outline"
-                  className="login-btn-oauth"
-                  onClick={() => setMode("signin")}
-                >
-                  {t("SIGN IN")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="login-btn-oauth"
+                  type="button"
+                  className="login-btn-create w-full"
                   onClick={() => setMode("signup")}
                 >
                   {t("CREATE ACCOUNT")}
                 </Button>
               </div>
             )}
-
-            {!mode && (
-              <Button variant="link" className="login-link" onClick={() => setMode("magic")}>
+            {mode === "signup" && (
+              <Button
+                variant="link"
+                type="button"
+                className="login-link"
+                onClick={() => setMode("signin")}
+              >
+                {t("Already have an account? Sign in")}
+              </Button>
+            )}
+            {(mode === "forgot" || mode === "magic") && (
+              <Button
+                variant="link"
+                type="button"
+                className="login-link"
+                onClick={() => setMode("signin")}
+              >
+                {t("Back to sign in")}
+              </Button>
+            )}
+            {mode === "signin" && (
+              <Button
+                variant="link"
+                type="button"
+                className="login-link"
+                onClick={() => setMode("magic")}
+              >
                 {t("Email me a sign-in link instead")}
               </Button>
             )}
@@ -515,7 +615,10 @@ export function WelcomeScreen({ next }: { next?: string | undefined } = {}) {
             <p className="login-fine">
               <strong>{t("SYNCLAB is free. Save, export and master your songs.")}</strong>
             </p>
-            <p className="login-fine">{t("No card, no trial, no time limit.")}</p>
+            <p className="login-fine login-browser-note">
+              {t("Works in Chrome, Edge, Safari and Firefox. Best on desktop.")}
+            </p>
+            <PhoneAvailabilityNotice />
           </div>
         </div>
 

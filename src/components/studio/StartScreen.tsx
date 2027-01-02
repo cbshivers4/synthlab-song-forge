@@ -276,6 +276,18 @@ export function StartScreen() {
           .getSession()
           .then(({ data }) => readWorkDraftNote(data.session?.user.id ?? ""))
           .catch(() => null));
+  // A session that ended (expired, or signed out in another tab) returns to sign-in from the
+  // projects screen, where nothing unsaved can be lost; an open song is never closed for it.
+  useEffect(() => {
+    if (TEST_MODE) return undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_OUT") return;
+      setSignedIn(false);
+      setStage("welcome");
+    });
+    return () => sub.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     let gone = false;
     void checkDraft().then((note) => {

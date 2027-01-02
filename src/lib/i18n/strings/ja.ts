@@ -462,6 +462,23 @@ const dictionary: Readonly<Record<string, string>> = {
     "iPhone と iPad の Safari は MIDI コントローラーに対応していません。マイクへのアクセスを許可すると、マイク録音は利用できます。",
   "Channel volume": "チャンネル音量",
   Level: "レベル",
+  "Welcome back": "おかえりなさい",
+  "Sign in to open your studio and your saved songs.": "サインインしてスタジオと保存した曲を開きます。",
+  "or use your email": "またはメールを使用",
+  "Email address": "メールアドレス",
+  "Show password": "パスワードを表示",
+  "Hide password": "パスワードを隠す",
+  "Opening Google…": "Googleを開いています…",
+  "We’ll email you a link to choose a new password.": "新しいパスワードを設定するリンクをメールで送ります。",
+  "We’ll email you a link that signs you in — no password needed.": "サインイン用のリンクをメールで送ります。パスワードは不要です。",
+  "Google sign-in is blocked inside this app’s built-in browser. Open synclabsapp.com in Chrome or Safari, or sign in with your email below.": "このアプリ内のブラウザではGoogleサインインがブロックされます。ChromeまたはSafariでsynclabsapp.comを開くか、下のメールでサインインしてください。",
+  "At least 6 characters. Very common or leaked passwords (like “password123”) are not accepted.": "6文字以上。よく使われる、または流出したパスワード（“password123”など）は使えません。",
+  "That email already has an account. Sign in, or use Continue with Google if you joined with Google.": "このメールにはすでにアカウントがあります。サインインするか、Googleで登録した場合は「Googleで続ける」を使ってください。",
+  "Wrong email or password. If you joined with Google, use Continue with Google. Otherwise try again or use Forgot password.": "メールまたはパスワードが違います。Googleで登録した場合は「Googleで続ける」を使ってください。それ以外はもう一度試すか、「パスワードをお忘れですか？」を使ってください。",
+  "That password appears in lists of leaked passwords, so it can’t be used. Try a longer one — a few unrelated words work well.": "そのパスワードは流出したパスワードの一覧に含まれているため使えません。もっと長いものを試してください。関連のない単語をいくつか並べると安全です。",
+  "That email address can’t receive mail. Check the spelling and try again.": "そのメールアドレスはメールを受信できません。入力を確認してもう一度お試しください。",
+  "Can’t reach SYNCLAB right now. Check your connection and try again.": "現在SYNCLABに接続できません。接続を確認してもう一度お試しください。",
+  "That link has expired. Ask for a new one.": "そのリンクは期限切れです。新しいリンクをリクエストしてください。",
 };
 
 export default dictionary;

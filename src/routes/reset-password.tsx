@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import synclabLogoAsset from "@/assets/synclab-logo-neon.jpg.asset.json";
+import { authErrorMessage, PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "@/lib/auth-messages";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -27,22 +28,23 @@ function ResetPasswordPage() {
   const [validLink, setValidLink] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    // An expired or already-used link arrives with an error instead of a session.
+    const failed = /error(_code|_description)?=/.test(window.location.hash + window.location.search);
     void supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
-      const hash = window.location.hash;
-      const isRecovery = hash.includes("type=recovery");
-      if (data.session || isRecovery) {
-        setValidLink(true);
-      }
+      const isRecovery = window.location.hash.includes("type=recovery");
+      if (!failed && (data.session || isRecovery)) setValidLink(true);
       setChecking(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      if (session) setValidLink(true);
+      if (session && !failed) setValidLink(true);
     });
     return () => {
       active = false;
@@ -53,12 +55,13 @@ function ResetPasswordPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters.");
+    setProblem(null);
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      setProblem("Password must be at least 6 characters.");
       return;
     }
     if (password !== confirm) {
-      toast.error("The two passwords don't match.");
+      setProblem("The two passwords don’t match.");
       return;
     }
     setBusy(true);
@@ -72,26 +75,15 @@ function ResetPasswordPage() {
       setConfirm("");
       void navigate({ to: "/" });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("rate limit") || msg.includes("too many")) {
-        toast.error("Too many attempts right now. Wait a minute and try again.");
-      } else if (msg.includes("at least 6")) {
-        toast.error("Password must be at least 6 characters.");
-      } else {
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : "Could not update the password. Open the email link again.",
-        );
-      }
+      setProblem(authErrorMessage(err, "reset"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-[100dvh] overflow-y-auto bg-background px-4 py-10 text-foreground">
-      <div className="mx-auto flex w-full max-w-sm flex-col items-center">
+    <div className="login-blue login-standalone min-h-[100dvh] overflow-y-auto bg-background px-4 py-10 text-foreground">
+      <div className="login-auth login-standalone-card mx-auto flex w-full max-w-sm flex-col items-center">
         <img
           src={synclabLogoAsset.url}
           alt="SYNCLAB"
@@ -107,26 +99,61 @@ function ResetPasswordPage() {
             <p className="mt-1 text-center text-sm text-muted-foreground">
               Choose a new password for your SYNCLAB account.
             </p>
-            <form onSubmit={submit} className="mt-6 w-full space-y-3">
-              <Input
-                type="password"
-                required
-                minLength={6}
-                autoComplete="new-password"
-                placeholder="New password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <Input
-                type="password"
-                required
-                minLength={6}
-                autoComplete="new-password"
-                placeholder="Repeat new password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-              <Button type="submit" className="w-full" disabled={busy}>
+            <form onSubmit={submit} className="login-form mt-6 w-full">
+              <div className="login-field">
+                <label className="login-label" htmlFor="new-password">
+                  New password
+                </label>
+                <div className="login-pw">
+                  <Input
+                    id="new-password"
+                    type={show ? "text" : "password"}
+                    required
+                    minLength={PASSWORD_MIN_LENGTH}
+                    autoComplete="new-password"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-describedby="new-password-rules"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="login-pw-toggle"
+                    aria-label={show ? "Hide password" : "Show password"}
+                    aria-pressed={show}
+                    onClick={() => setShow((v) => !v)}
+                  >
+                    {show ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                  </button>
+                </div>
+                <p id="new-password-rules" className="login-hint">
+                  {PASSWORD_RULES}
+                </p>
+              </div>
+              <div className="login-field">
+                <label className="login-label" htmlFor="repeat-password">
+                  Repeat new password
+                </label>
+                <Input
+                  id="repeat-password"
+                  type={show ? "text" : "password"}
+                  required
+                  minLength={PASSWORD_MIN_LENGTH}
+                  autoComplete="new-password"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+              </div>
+              {problem && (
+                <p className="login-problem" role="alert">
+                  {problem}
+                </p>
+              )}
+              <Button type="submit" className="login-btn-form w-full" disabled={busy}>
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
                 {busy ? "WORKING…" : "SAVE NEW PASSWORD"}
               </Button>
             </form>

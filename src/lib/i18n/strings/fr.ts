@@ -474,6 +474,23 @@ const dictionary: Readonly<Record<string, string>> = {
     "Sur iPhone et iPad, Safari ne prend pas en charge les contrôleurs MIDI. L’enregistrement au micro fonctionne lorsque vous autorisez l’accès au micro.",
   "Channel volume": "Volume de la voie",
   Level: "Niveau",
+  "Welcome back": "Bon retour",
+  "Sign in to open your studio and your saved songs.": "Connectez-vous pour ouvrir votre studio et vos morceaux enregistrés.",
+  "or use your email": "ou utilisez votre e-mail",
+  "Email address": "Adresse e-mail",
+  "Show password": "Afficher le mot de passe",
+  "Hide password": "Masquer le mot de passe",
+  "Opening Google…": "Ouverture de Google…",
+  "We’ll email you a link to choose a new password.": "Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+  "We’ll email you a link that signs you in — no password needed.": "Nous vous enverrons un lien de connexion — sans mot de passe.",
+  "Google sign-in is blocked inside this app’s built-in browser. Open synclabsapp.com in Chrome or Safari, or sign in with your email below.": "La connexion Google est bloquée dans le navigateur intégré de cette application. Ouvrez synclabsapp.com dans Chrome ou Safari, ou connectez-vous avec votre e-mail ci-dessous.",
+  "At least 6 characters. Very common or leaked passwords (like “password123”) are not accepted.": "Au moins 6 caractères. Les mots de passe très courants ou divulgués (comme “password123”) sont refusés.",
+  "That email already has an account. Sign in, or use Continue with Google if you joined with Google.": "Cet e-mail a déjà un compte. Connectez-vous, ou utilisez Continuer avec Google si vous vous êtes inscrit avec Google.",
+  "Wrong email or password. If you joined with Google, use Continue with Google. Otherwise try again or use Forgot password.": "E-mail ou mot de passe incorrect. Si vous vous êtes inscrit avec Google, utilisez Continuer avec Google. Sinon, réessayez ou utilisez Mot de passe oublié.",
+  "That password appears in lists of leaked passwords, so it can’t be used. Try a longer one — a few unrelated words work well.": "Ce mot de passe figure dans des listes de mots de passe divulgués et ne peut pas être utilisé. Essayez-en un plus long — quelques mots sans rapport fonctionnent bien.",
+  "That email address can’t receive mail. Check the spelling and try again.": "Cette adresse ne peut pas recevoir d’e-mails. Vérifiez l’orthographe et réessayez.",
+  "Can’t reach SYNCLAB right now. Check your connection and try again.": "Impossible de joindre SYNCLAB pour le moment. Vérifiez votre connexion et réessayez.",
+  "That link has expired. Ask for a new one.": "Ce lien a expiré. Demandez-en un nouveau.",
 };
 
 export default dictionary;

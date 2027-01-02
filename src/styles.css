@@ -3160,34 +3160,6 @@ body:has(.payment-test-banner) .phone-console.mobile-studio {
   padding-top: calc(5 * var(--ls));
   font-size: calc(9.5 * var(--ls));
 }
-/* Very short phone canvases (under ~370px tall): the feature list keeps its own
-   scroll so the sign-in card, trial terms and legal line stay fully visible. */
-@media (orientation: portrait) and (max-width: 370px), (max-height: 370px) {
-  .phone-console.phone-entry .login-side {
-    overflow-y: auto;
-  }
-}
-/* While the email/password form is open on a phone, the card drops the trial CTA,
-   the browser note and the divider so the whole form stays on one screen. */
-@media (orientation: portrait) and (max-width: 430px), (max-height: 400px) {
-  .phone-console.phone-entry .login-form {
-    padding-top: 0;
-  }
-  .phone-console.phone-entry .login-form > * {
-    margin-block-start: calc(2 * var(--ls)) !important;
-    margin-block-end: calc(2 * var(--ls)) !important;
-  }
-  .phone-console.phone-entry .login-form-fields input {
-    min-height: calc(24 * var(--ls));
-  }
-  .phone-console.phone-entry .login-signin:has(.login-form) .login-trial,
-  .phone-console.phone-entry .login-signin:has(.login-form) .login-trial-note,
-  .phone-console.phone-entry .login-signin:has(.login-form) .login-browser-note,
-  .phone-console.phone-entry .login-signin:has(.login-form) .login-divider {
-    display: none;
-  }
-}
-
 @media (max-height: 430px) {
   .phone-console .phone-mix-control-page {
     display: flex;
@@ -28146,4 +28118,281 @@ html[data-holiday-paused="true"] :is(.holiday-particle, .holiday-decoration) {
   margin-bottom: 8px;
   color: var(--foreground);
   font-size: 12px;
+}
+
+/* ============ Sign-in card: Welcome back, Google, email + password ============
+   Blue accents belong to the sign-in and new-password screens only; the studio keeps its theme. */
+.login-blue {
+  --primary: oklch(0.74 0.15 245);
+  --ring: oklch(0.74 0.15 245);
+  --primary-foreground: oklch(0.15 0.03 255);
+}
+.login-screen.login-v2 .login-signin,
+.login-standalone .login-standalone-card {
+  border: 1px solid color-mix(in oklab, var(--primary) 38%, var(--border));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--primary) 10%, transparent),
+    0 24px 70px -28px color-mix(in oklab, var(--primary) 60%, transparent);
+}
+.login-screen.login-v2 .login-signin {
+  justify-content: safe center;
+  gap: calc(7 * var(--ls));
+  padding: calc(14 * var(--ls)) calc(16 * var(--ls));
+}
+.login-standalone .login-standalone-card {
+  border-radius: 12px;
+  padding: 24px 20px;
+  background: color-mix(in oklab, var(--background) 88%, var(--primary) 4%);
+}
+.login-card-head {
+  display: grid;
+  gap: calc(2 * var(--ls));
+}
+.login-screen.login-v2 .login-auth-title {
+  font-size: calc(21 * var(--ls));
+  letter-spacing: -0.01em;
+}
+.login-screen.login-v2 .login-auth-note {
+  display: block;
+  margin-top: 0;
+  font-size: calc(11.5 * var(--ls));
+}
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.login-screen.login-v2 .login-form {
+  gap: calc(7 * var(--ls));
+}
+.login-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+.login-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.login-screen.login-v2 .login-label {
+  font-size: calc(11 * var(--ls));
+}
+.login-form input {
+  min-height: 40px;
+  font-size: 15px;
+}
+.login-screen.login-v2 .login-form input {
+  min-height: calc(38 * var(--ls));
+  font-size: max(14px, calc(13 * var(--ls)));
+}
+.login-form input:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 30%, transparent);
+}
+.login-pw {
+  position: relative;
+}
+.login-pw input {
+  padding-right: 46px;
+}
+.login-pw .login-pw-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.login-pw .login-pw-toggle:hover,
+.login-pw .login-pw-toggle[aria-pressed="true"] {
+  color: var(--primary);
+}
+.login-pw .login-pw-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.login-pw .login-pw-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.login-hint {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+  text-align: left;
+}
+.login-screen.login-v2 .login-hint {
+  font-size: max(11px, calc(10.5 * var(--ls)));
+}
+.login-problem,
+.login-notice {
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--foreground);
+}
+.login-problem {
+  border: 1px solid color-mix(in oklab, var(--destructive) 65%, transparent);
+  background: color-mix(in oklab, var(--destructive) 16%, transparent);
+}
+.login-notice {
+  border: 1px solid color-mix(in oklab, var(--primary) 60%, transparent);
+  background: color-mix(in oklab, var(--primary) 14%, transparent);
+}
+.login-screen.login-v2 .login-problem,
+.login-screen.login-v2 .login-notice {
+  font-size: max(12px, calc(11.5 * var(--ls)));
+}
+.login-btn-form {
+  min-height: 42px;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.login-screen.login-v2 .login-btn-form {
+  min-height: calc(42 * var(--ls));
+  font-size: calc(13 * var(--ls));
+}
+.login-create {
+  display: grid;
+  border-top: 1px solid var(--border);
+  padding-top: calc(7 * var(--ls));
+}
+.login-screen.login-v2 .login-btn-create {
+  min-height: calc(38 * var(--ls));
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+  font-size: calc(12 * var(--ls));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+.login-screen.login-v2 .login-signin > .login-link {
+  align-self: center;
+}
+
+/* Phones (upright or sideways): the page scrolls instead of shrinking, the sign-in card
+   comes first, and every field and button is finger-sized. */
+@media (max-width: 700px), (max-height: 560px) {
+  .login-screen.login-v2.login-blue {
+    --ls: 1.2px;
+  }
+  .login-screen.login-v2 .login-inner {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    gap: 14px;
+    padding: 14px 14px max(20px, env(safe-area-inset-bottom));
+  }
+  .login-screen.login-v2 .login-inner > * {
+    flex: none;
+  }
+  .login-screen.login-v2 .login-cols {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .login-screen.login-v2 .login-holiday {
+    order: 2;
+  }
+  .login-screen.login-v2 .login-foot {
+    order: 3;
+  }
+  .login-screen.login-v2 .login-signin {
+    order: -1;
+    overflow: visible;
+    gap: 12px;
+    padding: 18px 16px;
+    border-radius: 12px;
+  }
+  .login-screen.login-v2 .login-side {
+    overflow: visible;
+  }
+  .login-screen.login-v2 .login-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  .login-screen.login-v2 .login-auth-title {
+    font-size: 22px;
+  }
+  .login-screen.login-v2 .login-auth-note {
+    font-size: 13px;
+  }
+  .login-screen.login-v2 .login-provider-row {
+    gap: 8px;
+  }
+  .login-screen.login-v2 .login-btn-provider {
+    min-height: 46px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .login-screen.login-v2 .login-divider {
+    font-size: 10px;
+  }
+  .login-screen.login-v2 .login-form {
+    gap: 12px;
+  }
+  .login-screen.login-v2 .login-label {
+    font-size: 13px;
+  }
+  /* 16px keeps iPhone Safari from zooming the page when a field is tapped. */
+  .login-screen.login-v2 .login-form input {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .login-screen.login-v2 .login-hint {
+    font-size: 12.5px;
+  }
+  .login-screen.login-v2 .login-problem,
+  .login-screen.login-v2 .login-notice {
+    font-size: 14px;
+  }
+  .login-screen.login-v2 .login-btn-form {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .login-screen.login-v2 .login-btn-create {
+    min-height: 46px;
+    font-size: 14px;
+  }
+  .login-screen.login-v2 .login-link {
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .login-screen.login-v2 .login-fine {
+    font-size: 12.5px;
+  }
+  .login-screen.login-v2 .login-foot {
+    gap: 6px 16px;
+    font-size: 12px;
+  }
+}
+/* Phone held sideways: the card sits beside the feature list. */
+@media (max-height: 560px) and (min-width: 560px) and (orientation: landscape) {
+  .login-screen.login-v2 .login-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 52%);
+    align-items: start;
+    gap: 16px;
+  }
+  .login-screen.login-v2 .login-signin {
+    order: 0;
+  }
+  .login-screen.login-v2 .login-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
