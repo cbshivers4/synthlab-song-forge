@@ -24,6 +24,7 @@ function setup() {
     start: vi.fn(),
     stop: vi.fn(),
   });
+  const filterNode = () => ({ ...node(), frequency: param(), Q: param() });
   const engine = new SyncLabEngine();
   const ctx = {
     currentTime: 2,
@@ -31,6 +32,7 @@ function setup() {
     createStereoPanner: node,
     createAnalyser: node,
     createBufferSource: node,
+    createBiquadFilter: filterNode,
   } as unknown as AudioContext;
   engine.ctx = ctx;
   vi.spyOn(engine, "init").mockReturnValue(ctx);

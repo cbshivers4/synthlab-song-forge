@@ -1,7 +1,7 @@
 # Current — Phone Add Track and Pad Sampler filter
-- [ ] Restore the phone's earlier + Track menu: track-type buttons first, then Choose an instrument with the full instrument categories; choosing a sound adds one unarmed track without opening its editor.
-- [ ] Add a dedicated Pad Sampler Filter page on phone and computer, a Filter shortcut on phone Easy pads, and live cutoff/resonance updates for sounding pads without retriggering.
-- [ ] Verify both menus, the real filtered audio, phone-sized layouts and the full test suite.
+- [x] Restore the phone's earlier + Track menu: track-type buttons first, then Choose an instrument with the full instrument categories; choosing a sound adds one unarmed track without opening its editor.
+- [x] Add a dedicated Pad Sampler Filter page on phone and computer, a Filter shortcut on phone Easy pads, and live cutoff/resonance updates for sounding pads without retriggering.
+- [x] Verify both menus, the real filtered audio, phone-sized layouts and the full test suite. Browser checks passed for the phone menu, Easy pads Filter shortcut and live low-pass audio; changed phone screens passed the layout checker. Full suite: 1,964 passed, 16 skipped. The checker still reports unrelated Drum Machine/Synth scope overlaps.
 
 # Current — Voice, attachments and deletion for Musician requests
 - [x] The public Recording & collaboration form records voice messages and attaches pictures, audio or other files; text can accompany them or be left out. Up to 5 files, 25 MB each.
